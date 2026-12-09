@@ -49,7 +49,7 @@ npm run pack:android
 3. 将修改推送到 `main`，创建对应版本标签，例如 `v1.0.1`，并推送标签。也可以对已存在的版本标签手动运行 `Android release` 工作流。
 4. 工作流校验版本、运行 JS 检查、构建正式 APK 和 Android 单元测试，然后上传到 GitHub Releases。
 
-面向普通用户分享 `https://github.com/margaretbriggs18101985rgu-crypto/music-plus/releases/latest`。用户无需 GitHub 账号即可下载公开 Release 的安装包。
+面向普通用户分享 `https://github.com/zs2816248167my-art/music-plus/releases/latest`。用户无需 GitHub 账号即可下载公开 Release 的安装包。
 
 正式应用标识为 `io.github.musicplus.player`，独立于原版 LX Music。不要改变已发布应用的标识或签名；否则原用户无法直接覆盖更新。
 

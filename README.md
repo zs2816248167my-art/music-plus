@@ -2,7 +2,7 @@
 
 一个开源 Android 音乐播放器，使用 React Native 与原生 Compose 黑胶播放界面。
 
-**[下载安卓安装包 APK](https://github.com/margaretbriggs18101985rgu-crypto/music-plus/releases/latest)** · [查看源码](https://github.com/margaretbriggs18101985rgu-crypto/music-plus) · [反馈问题](https://github.com/margaretbriggs18101985rgu-crypto/music-plus/issues)
+**[下载安卓安装包 APK](https://github.com/zs2816248167my-art/music-plus/releases/latest)** · [查看源码](https://github.com/zs2816248167my-art/music-plus) · [反馈问题](https://github.com/zs2816248167my-art/music-plus/issues)
 
 ## 在安卓手机上安装
 
@@ -42,7 +42,7 @@ MUSIC++ 使用独立应用标识 `io.github.musicplus.player`，首次安装不�
 需要 Node.js 24.22.0、JDK 17 和 Android SDK API 36。完整工具链与配置见 [Android 构建说明](doc/ANDROID_BUILD.md)。
 
 ```sh
-git clone https://github.com/margaretbriggs18101985rgu-crypto/music-plus.git
+git clone https://github.com/zs2816248167my-art/music-plus.git
 cd music-plus
 npm ci
 npm run typecheck

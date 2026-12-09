@@ -31,7 +31,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/margaretbriggs18101985rgu-crypto/music-plus.git"
+    "url": "git+https://github.com/zs2816248167my-art/music-plus.git"
   },
   "keywords": [
     "music-player",
@@ -43,12 +43,13 @@
   },
   "license": "Apache-2.0",
   "contributors": [
+    "zs2816248167my-art",
     "margaretbriggs18101985rgu-crypto"
   ],
   "bugs": {
-    "url": "https://github.com/margaretbriggs18101985rgu-crypto/music-plus/issues"
+    "url": "https://github.com/zs2816248167my-art/music-plus/issues"
   },
-  "homepage": "https://github.com/margaretbriggs18101985rgu-crypto/music-plus#readme",
+  "homepage": "https://github.com/zs2816248167my-art/music-plus#readme",
   "dependencies": {
     "@craftzdog/react-native-buffer": "^6.1.2",
     "@react-native-async-storage/async-storage": "~2.1.2",
