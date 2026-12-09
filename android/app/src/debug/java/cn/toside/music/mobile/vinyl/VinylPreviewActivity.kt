@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsCompat
 /** Debug-only, explicitly labelled animation harness; does not manufacture audio progress. */
 class VinylPreviewActivity : AppCompatActivity() {
     private val clock = VinylRotationClock()
+    private var lyricSeekFixtureRevision = 0
     private val visualConfig = mutableStateOf(ImmersiveVisualConfig())
     private val state = mutableStateOf(VinylPlayerState(
         trackId = "visual-demo", title = "午后的唱片", artist = "界面演示 · 非音频播放",
@@ -73,7 +74,8 @@ class VinylPreviewActivity : AppCompatActivity() {
         if (action in setOf("snapshot", "toggle", "refresh", "buffer", "stop", "resume", "empty", "lyrics", "ambient-red", "ambient-blue", "ambient-white", "ambient-missing", "ambient-invalid", "ambient-off", "ambient-low", "ambient-high", "ambient-auto",
                 "fixture-single", "fixture-multiple", "fixture-next", "fixture-previous", "fixture-end", "fixture-start", "fixture-reduced",
                 "fixture-font-system", "fixture-font-wenkai", "fixture-font-xiaowei", "fixture-font-huangyou",
-                "fixture-pulse-on", "fixture-pulse-off", "fixture-background-off", "fixture-background-on", "fixture-highlight"))
+                "fixture-pulse-on", "fixture-pulse-off", "fixture-background-off", "fixture-background-on", "fixture-highlight",
+                "fixture-seek-single", "fixture-seek-multiple", "fixture-seek-reduced", "fixture-seek-start", "fixture-seek-end"))
             handleAction(action, intent.getDoubleExtra("vinyl_value", 0.0))
     }
 
@@ -93,6 +95,35 @@ class VinylPreviewActivity : AppCompatActivity() {
 
     private fun handleAction(action: String, value: Double) {
         when (action) {
+            "fixture-seek-single", "fixture-seek-multiple", "fixture-seek-reduced", "fixture-seek-start", "fixture-seek-end" -> {
+                // Controlled UI state only: these timestamps never represent audio-engine evidence.
+                val lines = listOf("初见星光", "风吹过窗", "沿途微光", "雨落心间", "听见远方", "穿过长夜", "把梦收藏",
+                    "依然向前", "等风停歇", "天色渐亮", "回望来路", "此刻相逢", "直到黎明")
+                    .mapIndexed { index, text -> VinylLyricLine(index * 5000.0, text,
+                        if (index == 4) "Listen to the stars" else "") }
+                val active = when (action) { "fixture-seek-start" -> 0; "fixture-seek-end" -> lines.lastIndex; else -> 4 }
+                visualConfig.value = ImmersiveVisualConfig(lyricMotionEnabled = action != "fixture-seek-reduced",
+                    respectReducedMotion = false, backgroundMotion = false, particleQuality = ParticleQuality.Off,
+                    lyricPulseEnabled = false, starPulseEnabled = false)
+                state.value = state.value.copy(trackId = "lyric-seek-fixture-${++lyricSeekFixtureRevision}",
+                    title = "歌词选句测试", artist = "界面演示 · 无音频", demo = true, lyricsVisible = true,
+                    hasTrack = true, isPlaying = false, isStopped = false, lyrics = lines, activeLyric = active,
+                    position = lines[active].time / 1000.0, duration = 65.0, positionDrivenLyrics = false,
+                    lyricDisplayMode = if (action == "fixture-seek-single") "single" else "multiple",
+                    lyricFontSize = 32f, lyricAlign = "center", lyricFontFamily = "system", lyricPulseEnabled = false,
+                    immersiveVisualsEnabled = true,
+                    lyricMotionEnabled = action != "fixture-seek-reduced", backgroundMotion = false,
+                    wallpaperPath = "", wallpaperKind = "none", seekRevision = state.value.seekRevision + 1)
+                logLyricSeekFixture(action)
+            }
+            "seekLyric" -> {
+                if (!state.value.trackId.startsWith("lyric-seek-fixture-") ||
+                    !value.isFinite() || value < 0.0 || value > state.value.duration) return
+                // Exercise the real Compose callback, then update labelled preview state only.
+                state.value = state.value.copy(position = value, activeLyric = lyricIndexAtPosition(state.value.lyrics, value),
+                    isPlaying = true, isStopped = false, seekRevision = state.value.seekRevision + 1)
+                logLyricSeekFixture(action)
+            }
             "fixture-highlight" -> {
                 visualConfig.value = visualConfig.value.copy(lyricMotionEnabled = false, backgroundMotion = false,
                     visualEffectsEnabled = false, particleQuality = ParticleQuality.Off)
@@ -146,7 +177,10 @@ class VinylPreviewActivity : AppCompatActivity() {
                     "ambient-high" -> ParticleQuality.High
                     else -> ParticleQuality.Auto
                 })
-            "snapshot" -> Log.i("VinylPreview", "demo=true angle=${clock.angle} playing=${state.value.isPlaying} lyrics=${state.value.lyricsVisible} line=${state.value.activeLyric}")
+            "snapshot" -> {
+                Log.i("VinylPreview", "demo=true angle=${clock.angle} playing=${state.value.isPlaying} lyrics=${state.value.lyricsVisible} line=${state.value.activeLyric}")
+                if (state.value.trackId.startsWith("lyric-seek-fixture-")) logLyricSeekFixture(action)
+            }
             "refresh" -> state.value = state.value.copy(artist = "界面演示 · 状态刷新 ${System.currentTimeMillis() % 10000}")
             "buffer" -> state.value = state.value.copy(isPlaying = false, isStopped = false)
             "stop" -> state.value = state.value.copy(isPlaying = false, isStopped = true)
@@ -183,6 +217,13 @@ class VinylPreviewActivity : AppCompatActivity() {
                     }
                 }.show()
         }
+    }
+
+    private fun logLyricSeekFixture(action: String) {
+        val current = state.value
+        Log.i("LyricSeekFixture", "audio=false action=$action track=${current.trackId} position=${current.position} " +
+            "duration=${current.duration} line=${current.activeLyric} playing=${current.isPlaying} " +
+            "mode=${current.lyricDisplayMode} lyrics=${current.lyricsVisible} revision=${current.seekRevision}")
     }
 }
 

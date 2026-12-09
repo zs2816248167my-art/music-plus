@@ -26,5 +26,25 @@ internal fun lyricCameraCenter(cursor: Float, firstIndex: Int, centers: FloatArr
     val lower = floor(local).toInt().coerceIn(0, centers.lastIndex)
     val upper = (lower + 1).coerceAtMost(centers.lastIndex)
     if (local < 0f) return centers.first() + local * ((centers.getOrNull(1) ?: (centers[0] + 80f)) - centers[0])
+    if (local > centers.lastIndex) return centers.last() + (local - centers.lastIndex) *
+        (centers.last() - (centers.getOrNull(centers.lastIndex - 1) ?: (centers.last() - 80f)))
     return centers[lower] + (centers[upper] - centers[lower]) * (local - lower).coerceIn(0f, 1f)
+}
+
+/** Inverse of the measured camera geometry; upward drags browse later lines. */
+internal fun lyricDragCursor(cursor: Float, deltaY: Float, count: Int, firstIndex: Int,
+    centers: FloatArray, fallbackSpacing: Float): Float {
+    if (count <= 0) return 0f
+    val current = (if (cursor.isFinite()) cursor else 0f).coerceIn(0f, (count - 1).toFloat())
+    if (!deltaY.isFinite()) return current
+    val spacing = fallbackSpacing.takeIf { it.isFinite() && it > 0f } ?: 80f
+    if (centers.size < 2) return (current - deltaY / spacing).coerceIn(0f, (count - 1).toFloat())
+    val target = lyricCameraCenter(current, firstIndex, centers) - deltaY
+    val lower = when {
+        target < centers.first() -> 0
+        target >= centers.last() -> centers.lastIndex - 1
+        else -> (0 until centers.lastIndex).first { target < centers[it + 1] }
+    }
+    val step = (centers[lower + 1] - centers[lower]).coerceAtLeast(1f)
+    return (firstIndex + lower + (target - centers[lower]) / step).coerceIn(0f, (count - 1).toFloat())
 }

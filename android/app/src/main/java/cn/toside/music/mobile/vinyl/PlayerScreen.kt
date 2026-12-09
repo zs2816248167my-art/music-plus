@@ -80,8 +80,8 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
             val landscape = maxWidth > maxHeight
             val density = LocalDensity.current
             var dockHeight by remember(landscape) { mutableStateOf(if (landscape) 112.dp else 232.dp) }
-            LaunchedEffect(landscape, chromeVisible, chromeLocked, interactionVersion) {
-                if (landscape && chromeVisible && !chromeLocked) {
+            LaunchedEffect(landscape, chromeVisible, chromeLocked, interactionVersion, drag.browsing, drag.dragging) {
+                if (landscape && chromeVisible && !chromeLocked && !drag.browsing && !drag.dragging) {
                     delay(3_000)
                     chromeVisible = false
                     if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=timeout")
@@ -114,7 +114,8 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
                                 Modifier.fillMaxSize(), audio, lyricPhase,
                                 onTap = stageTap,
                                 overlayInsets = if (chromeVisible) PaddingValues(top = 56.dp, bottom = dockHeight) else PaddingValues(),
-                                pulseEnabled = pulse && current, onInteraction = showChrome)
+                                pulseEnabled = pulse && current, onInteraction = showChrome,
+                                onSeek = { bodyAction("seekLyric", it) })
                             if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
                                 dockHeight = with(density) { it.height.toDp() }
                             }) {
@@ -164,7 +165,8 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, artwo
             }
             Column(Modifier.weight(.57f).fillMaxHeight().padding(top = if (chromeVisible) 56.dp else 8.dp, end = 20.dp, bottom = 4.dp)) {
                 ImmersiveLyricStage(state, drag, motion, Modifier.weight(1f), audio, phase,
-                    onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction)
+                    onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction,
+                    onSeek = { onAction("seekLyric", it) })
                 if (chromeVisible) {
                     Column(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() },
                         indication = null, onClickLabel = "隐藏播放控制", onClick = onBlankTap)
@@ -181,7 +183,8 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, artwo
         Column(Modifier.fillMaxSize()) {
             RecordStage(state, clock, artwork, Modifier.weight(1f).fillMaxWidth(), onStageTap)
             ImmersiveLyricStage(state, drag, motion, Modifier.weight(.70f), audio, phase,
-                onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction)
+                onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction,
+                onSeek = { onAction("seekLyric", it) })
             if (chromeVisible) ImmersivePlaybackDock(state, false, onAction = onAction, onBlankTap = onBlankTap)
         }
     }

@@ -84,6 +84,195 @@ test('track changes discard queued and in-flight seek results', async() => {
   assert.deepEqual(positions, [])
 })
 
+function lyricSeekFixture() {
+  const previous = { app_event: global.app_event, state_event: global.state_event, lx: global.lx }
+  const listeners = {}; const calls = []
+  const player = {
+    musicInfo: { id: 'song' },
+    isPlay: false,
+    progress: { nowPlayTime: 0, maxPlayTime: 180 },
+    playMusicInfo: { isTempPlay: true },
+  }
+  const fixture = {
+    player,
+    calls,
+    listeners,
+    actual: 0,
+    seek: async time => { fixture.actual = time },
+    position: async() => fixture.actual,
+    restore: () => { Object.assign(global, previous) },
+  }
+  global.lx = { isPlayedStop: true }
+  global.app_event = {
+    on: (name, callback) => { listeners[name] = callback },
+    seekCompleted: time => calls.push(['confirmed', time]),
+  }
+  global.state_event = { on: () => {} }
+  load('src/core/init/player/playProgress.ts', {
+    '@/core/list': {},
+    '@/core/player/progress': {
+      setNowPlayTime: time => { player.progress.nowPlayTime = time; calls.push(['progress', time]) },
+      setMaxplayTime: () => {},
+    },
+    '@/plugins/player': {
+      setCurrentTime: async time => { calls.push(['seek', time]); await fixture.seek(time) },
+      getDuration: async() => 180,
+      getPosition: async() => { calls.push(['position']); return fixture.position() },
+    },
+    '@/utils/common': {},
+    '@/utils/data': {},
+    '@/utils/tools': { throttleBackgroundTimer: fn => fn },
+    'react-native-background-timer': { setInterval: () => 1, clearInterval: () => {} },
+    '@/store/player/state': { __esModule: true, default: player },
+    '@/store/setting/state': { __esModule: true, default: { setting: { 'player.playbackRate': 1 } } },
+    '@/utils/nativeModules/utils': { onScreenStateChange: () => {} },
+    'react-native': { AppState: { addEventListener: () => {} } },
+    '@/core/player/seek': { createPlaybackSeeker },
+    '@/core/lyric': { syncPosition: time => calls.push(['lyrics', time]) },
+    '@/core/player/player': {
+      play: () => { calls.push(['play']); player.isPlay = true },
+      observePlaybackSource: () => {},
+      needsPlaybackSourceObservation: () => false,
+    },
+  }).default()
+  return fixture
+}
+
+test('playing a selected lyric waits for the native seek and confirmed position before resuming', async() => {
+  const f = lyricSeekFixture(); const nativeSeek = deferred(); const nativePosition = deferred()
+  f.seek = () => nativeSeek.promise
+  f.position = () => nativePosition.promise
+  try {
+    f.listeners.seekLyric(12.345)
+    assert.deepEqual(f.calls, [['seek', 12.345]])
+    assert.equal(f.player.isPlay, false)
+    nativeSeek.resolve()
+    await flush()
+    assert.deepEqual(f.calls, [['seek', 12.345], ['position']])
+    nativePosition.resolve(12.34)
+    await flush()
+    assert.deepEqual(f.calls, [['seek', 12.345], ['position'], ['progress', 12.34], ['lyrics', 12.34], ['confirmed', 12.34], ['play']])
+    assert.equal(f.player.isPlay, true)
+    assert.equal(global.lx.isPlayedStop, false)
+  } finally { f.restore() }
+})
+
+test('ordinary seeks stay paused while selected-lyric seeks leave playing audio uninterrupted', async() => {
+  const f = lyricSeekFixture()
+  try {
+    f.listeners.setProgress(10)
+    await flush()
+    assert.equal(f.player.isPlay, false)
+    assert.ok(!f.calls.some(([action]) => action == 'play'))
+    f.player.isPlay = true
+    f.calls.length = 0
+    f.listeners.seekLyric(20)
+    await flush()
+    assert.equal(f.player.progress.nowPlayTime, 20)
+    assert.equal(f.player.isPlay, true)
+    assert.ok(!f.calls.some(([action]) => action == 'play'))
+  } finally { f.restore() }
+})
+
+test('pausing while a lyric seek is in flight keeps the later pause intent', async() => {
+  const f = lyricSeekFixture(); const seek = deferred()
+  f.player.isPlay = true
+  f.seek = async time => { await seek.promise; f.actual = time }
+  try {
+    f.listeners.seekLyric(60)
+    f.player.isPlay = false
+    f.listeners.pause()
+    seek.resolve()
+    await flush()
+    assert.equal(f.player.progress.nowPlayTime, 60)
+    assert.equal(f.player.isPlay, false)
+    assert.ok(!f.calls.some(([action]) => action == 'play'))
+  } finally { f.restore() }
+})
+
+test('invalid lyric targets and missing tracks cannot seek or resume', async() => {
+  const f = lyricSeekFixture()
+  try {
+    for (const time of [NaN, Infinity, -1, 181]) f.listeners.seekLyric(time)
+    for (const duration of [0, NaN, Infinity]) {
+      f.player.progress.maxPlayTime = duration
+      f.listeners.seekLyric(10)
+    }
+    f.player.progress.maxPlayTime = 180
+    f.player.musicInfo.id = ''
+    f.listeners.seekLyric(10)
+    await flush()
+    assert.deepEqual(f.calls, [])
+  } finally { f.restore() }
+})
+
+test('failed lyric seeks publish actual audio time and never resume', async() => {
+  const f = lyricSeekFixture()
+  f.actual = 4.5
+  f.seek = async() => { throw Error('not seekable') }
+  try {
+    f.listeners.seekLyric(60)
+    await flush()
+    assert.equal(f.player.progress.nowPlayTime, 4.5)
+    assert.equal(f.player.isPlay, false)
+    assert.ok(!f.calls.some(([action]) => action == 'play'))
+  } finally { f.restore() }
+})
+
+test('a newer ordinary seek cancels autoplay from queued and in-flight lyric selections', async() => {
+  const f = lyricSeekFixture(); const first = deferred()
+  f.seek = async time => { if (time == 10) await first.promise; f.actual = time }
+  try {
+    f.listeners.seekLyric(10)
+    f.listeners.seekLyric(20)
+    f.listeners.setProgress(90)
+    first.resolve()
+    await flush()
+    assert.deepEqual(f.calls.filter(([action]) => action == 'seek'), [['seek', 10], ['seek', 90]])
+    assert.equal(f.player.progress.nowPlayTime, 90)
+    assert.equal(f.player.isPlay, false)
+  } finally { f.restore() }
+})
+
+test('rapid lyric selections play only after the newest request has confirmed', async() => {
+  const f = lyricSeekFixture(); const first = deferred(); const last = deferred()
+  f.seek = async time => { await (time == 10 ? first.promise : last.promise); f.actual = time }
+  try {
+    f.listeners.seekLyric(10)
+    f.listeners.seekLyric(20)
+    f.listeners.seekLyric(30)
+    first.resolve()
+    await flush()
+    assert.equal(f.player.isPlay, false)
+    assert.deepEqual(f.calls.filter(([action]) => action == 'seek'), [['seek', 10], ['seek', 30]])
+    last.resolve()
+    await flush()
+    assert.equal(f.player.progress.nowPlayTime, 30)
+    assert.equal(f.player.isPlay, true)
+    assert.deepEqual(f.calls.filter(([action]) => action == 'confirmed'), [['confirmed', 30]])
+    assert.deepEqual(f.calls.filter(([action]) => action == 'play'), [['play']])
+  } finally { f.restore() }
+})
+
+test('track changes and invalid native position readings cannot resume a lyric request', async() => {
+  const f = lyricSeekFixture(); const first = deferred()
+  f.seek = () => first.promise
+  try {
+    f.listeners.seekLyric(60)
+    f.player.musicInfo.id = 'next-song'
+    f.listeners.musicToggled()
+    first.resolve()
+    await flush()
+    assert.equal(f.player.isPlay, false)
+    assert.ok(!f.calls.some(([action]) => action == 'confirmed' || action == 'play'))
+    f.seek = async() => {}
+    f.position = async() => NaN
+    f.listeners.seekLyric(60)
+    await flush()
+    assert.ok(!f.calls.some(([action]) => action == 'confirmed' || action == 'play'))
+  } finally { f.restore() }
+})
+
 test('poll started before a seek cannot rewind the confirmed progress or lyric clock', async() => {
   const listeners = {}; const stateListeners = {}; const positions = []; const lyrics = []; const completed = []; const observations = []
   const oldPoll = deferred()

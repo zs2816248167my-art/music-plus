@@ -52,6 +52,10 @@ export class AppEvent extends Event {
     this.emit('setProgress', progress, maxPlayTime)
   }
 
+  seekLyric(position: number) {
+    this.emit('seekLyric', position)
+  }
+
   seekCompleted(position: number) {
     this.emit('seekCompleted', position)
   }

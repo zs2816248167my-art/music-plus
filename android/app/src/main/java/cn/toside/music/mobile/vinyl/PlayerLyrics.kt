@@ -3,6 +3,7 @@ package cn.toside.music.mobile.vinyl
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -11,6 +12,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -33,17 +35,26 @@ private fun lyricAlignment(value: String) = when (value) { "left" -> TextAlign.L
 @Composable
 internal fun PlayerLyrics(state: VinylPlayerState, modifier: Modifier,
     motionEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>, overlayTop: Dp = 0.dp, overlayBottom: Dp = 0.dp,
-    pulseEnabled: Boolean = motionEnabled && state.lyricPulseEnabled) = key(state.trackId) {
+    pulseEnabled: Boolean = motionEnabled && state.lyricPulseEnabled,
+    browse: LyricBrowseState? = null, onSeek: (Double) -> Unit = {}) = key(state.trackId) {
     // Center within the actual lyric viewport instead of fading future rows behind the dock.
-    val viewport = modifier.padding(top = overlayTop, bottom = overlayBottom)
-    if (state.lyricDisplayMode == "multiple" && state.lyrics.isNotEmpty()) {
-        MultiplePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase)
-    } else SinglePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase)
+    Box(modifier.padding(top = overlayTop, bottom = overlayBottom)) {
+        val viewport = Modifier.fillMaxSize()
+        if ((state.lyricDisplayMode == "multiple" || browse?.cursor != null) && state.lyrics.isNotEmpty()) {
+            MultiplePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase, browse, onSeek)
+        } else {
+            SideEffect {
+                browse?.displayedCursor = state.activeLyric.coerceIn(0, state.lyrics.lastIndex.coerceAtLeast(0)).toFloat()
+                browse?.measuredCenters = floatArrayOf()
+            }
+            SinglePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase, browse)
+        }
+    }
 }
 
 @Composable
 private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
-    motionEnabled: Boolean, pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>) {
+    motionEnabled: Boolean, pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>, browse: LyricBrowseState?) {
     val fx = lyricVisuals(state)
     val color = stageColor(Color(lyricColorArgb(state.lyricColor)), fx.colorTension)
     val family = lyricFontFamily(state.lyricFontFamily)
@@ -51,7 +62,7 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
     val measurer = rememberTextMeasurer()
     val position = rememberLyricPlaybackPosition(state)
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxWidth().onGloballyPositioned { browse?.viewportCoordinates = it }, contentAlignment = Alignment.Center) {
         val typography = lyricViewportTypography((maxWidth - 56.dp).value, maxHeight.value,
             state.lyricFontSize, density.fontScale, multiple = false)
         val slideDistance = with(density) { 26.dp.roundToPx() }
@@ -71,6 +82,7 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
             }, label = "lyric depth dissolve") { index ->
             val line = state.lyrics.getOrNull(index)
             val current = index == lineIndex
+            val textTarget = rememberLyricTouchTarget(browse.takeIf { current && line != null })
             val pitch = transition.animateFloat(transitionSpec = { tween(if (motionEnabled) 640 else 0, easing = LyricEase) }, label = "lyric depth pitch") {
                 when (it) { EnterExitState.PreEnter -> 8f; EnterExitState.Visible -> 0f; EnterExitState.PostExit -> -6f }
             }
@@ -106,16 +118,24 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
                 if (current) { liveRegion = LiveRegionMode.Polite; contentDescription = text }
                 else invisibleToUser()
             }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ReactiveLyricText(text, modifier = Modifier.fillMaxWidth(), fx = fx, audio = audio,
+                ReactiveLyricText(text, modifier = Modifier.fillMaxWidth().lyricTouchTarget(textTarget), fx = fx, audio = audio,
+                    onTextLayout = { textTarget?.layout = it },
                     reactive = current && state.isPlaying && pulseEnabled, tint = color,
                     highlightProgress = { lyricHighlightProgress(state.lyrics, index, position.value, state.duration, lineIndex) },
                     style = TextStyle(fontFamily = family, fontSynthesis = synthesis,
                     brush = Brush.verticalGradient(listOf(lerp(color, Color.White, .85f), lerp(color, Color.White, .55f))),
                     fontSize = font.sp, lineHeight = (font * 1.4f).sp, fontWeight = FontWeight.SemiBold,
                     textAlign = lyricAlignment(state.lyricAlign), shadow = Shadow(color.copy(alpha = .38f), Offset.Zero, 18f)))
-                if (!line?.translation.isNullOrBlank()) BasicText(line!!.translation, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp), style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = VinylPalette.White.copy(alpha = .68f),
-                        fontSize = translationFont.sp, lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                if (!line?.translation.isNullOrBlank()) {
+                    val translationTarget = rememberLyricTouchTarget(browse.takeIf { current })
+                    Box(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                        BasicText(line!!.translation, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { translationTarget?.layout = it },
+                            modifier = Modifier.fillMaxWidth().lyricTouchTarget(translationTarget),
+                            style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = VinylPalette.White.copy(alpha = .68f),
+                                fontSize = translationFont.sp, lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                    }
+                }
             }
         }
     }
@@ -123,7 +143,7 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
 
 @Composable
 private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, motionEnabled: Boolean,
-    pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>) {
+    pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>, browse: LyricBrowseState?, onSeek: (Double) -> Unit) {
     val position = rememberLyricPlaybackPosition(state)
     val active by remember(state.trackId, state.lyrics, state.positionDrivenLyrics, state.activeLyric, position) {
         derivedStateOf {
@@ -131,18 +151,24 @@ private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, mo
             else state.activeLyric.coerceIn(-1, state.lyrics.lastIndex)
         }
     }
+    val browsing = browse?.cursor != null
+    val target = browse?.cursor ?: active.toFloat()
     val camera = remember { Animatable(active.toFloat()) }
-    LaunchedEffect(active, motionEnabled, state.seekRevision) {
+    LaunchedEffect(target, motionEnabled, state.seekRevision, browse?.dragging) {
         // Seek directly to distant lines; adjacent lines keep their velocity on interruption.
-        if (!motionEnabled || abs(active - camera.value) > 3f) camera.snapTo(active.toFloat())
-        else camera.animateTo(active.toFloat(), spring(dampingRatio = 1f, stiffness = 95f, visibilityThreshold = .001f))
+        if (browse?.dragging == true || !motionEnabled || abs(target - camera.value) > 3f) camera.snapTo(target)
+        else camera.animateTo(target, spring(dampingRatio = 1f, stiffness = 95f, visibilityThreshold = .001f))
     }
     val fx = lyricVisuals(state)
     val color = stageColor(Color(lyricColorArgb(state.lyricColor)), fx.colorTension)
     val family = lyricFontFamily(state.lyricFontFamily)
     val synthesis = if (state.lyricFontFamily == "system") FontSynthesis.All else FontSynthesis.None
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.clipToBounds().semantics { contentDescription = "多排歌词区域" }, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.clipToBounds().onGloballyPositioned { browse?.viewportCoordinates = it }
+        .semantics {
+            contentDescription = "多排歌词区域"
+            if (browsing) customActions = listOf(CustomAccessibilityAction("回到当前歌词") { browse?.resume(); true })
+        }, contentAlignment = Alignment.Center) {
         val typography = lyricViewportTypography((maxWidth - 48.dp).value, maxHeight.value,
             state.lyricFontSize, density.fontScale, multiple = true)
         val font = typography.fontSp
@@ -155,23 +181,45 @@ private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, mo
         Layout(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), content = {
             for (index in window) key(index) {
                 val line = state.lyrics[index]
-                val textColor by animateColorAsState(if (index == active) Color.White else color,
+                val textTarget = rememberLyricTouchTarget(browse)
+                val isSelected = browsing && index == browse?.selectedIndex
+                val seek = lyricSeekAtIndex(state.lyrics, index, state.duration, state.hasTrack)
+                val textColor by animateColorAsState(if (if (browsing) isSelected else index == active) Color.White else color,
                     tween(if (motionEnabled) 420 else 0), label = "lyric focus color")
-                Column(Modifier.fillMaxWidth().semantics {
-                    if (index == active) { liveRegion = LiveRegionMode.Polite; contentDescription = line.text }
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Emphasis changes layers, never typography/layout, so rows do not reflow.
-                    ReactiveLyricText(line.text.ifBlank { "♪" }, modifier = Modifier.fillMaxWidth(), maxLines = 4,
-                        fx = fx, audio = audio, reactive = index == active && state.isPlaying && pulseEnabled, tint = color,
-                        highlightProgress = { lyricHighlightProgress(state.lyrics, index, position.value, state.duration, active) },
-                        overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = textColor,
-                            fontSize = font.sp, lineHeight = (font * 1.38f).sp,
-                            fontWeight = FontWeight.Bold, textAlign = lyricAlignment(state.lyricAlign),
-                            shadow = Shadow(color.copy(alpha = .25f), Offset.Zero, 12f)))
-                    if (line.translation.isNotBlank()) BasicText(line.translation, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = color.copy(alpha = .62f), fontSize = translationFont.sp,
-                            lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                val selection = if (isSelected) Modifier
+                    .clickable(enabled = seek != null, role = Role.Button, onClickLabel = "从这一句播放") { seek?.let(onSeek) }
+                    else Modifier
+                Box(Modifier.fillMaxWidth().then(selection).semantics {
+                    if (browsing) selected = isSelected
+                    if (!browsing && index == active) { liveRegion = LiveRegionMode.Polite; contentDescription = line.text }
+                }) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = if (browsing) 48.dp else 0.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Emphasis changes layers, never typography/layout, so rows do not reflow.
+                        ReactiveLyricText(line.text.ifBlank { "♪" }, modifier = Modifier.fillMaxWidth().lyricTouchTarget(textTarget), maxLines = 4,
+                            onTextLayout = { textTarget?.layout = it },
+                            fx = fx, audio = audio, reactive = !browsing && index == active && state.isPlaying && pulseEnabled, tint = color,
+                            highlightProgress = { if (browsing) 0f else lyricHighlightProgress(state.lyrics, index, position.value, state.duration, active) },
+                            overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = textColor,
+                                fontSize = font.sp, lineHeight = (font * 1.38f).sp,
+                                fontWeight = FontWeight.Bold, textAlign = lyricAlignment(state.lyricAlign),
+                                shadow = Shadow(color.copy(alpha = .25f), Offset.Zero, 12f)))
+                        if (line.translation.isNotBlank()) {
+                            val translationTarget = rememberLyricTouchTarget(browse)
+                            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                BasicText(line.translation, maxLines = 2, onTextLayout = { translationTarget?.layout = it },
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().lyricTouchTarget(translationTarget),
+                                    style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = color.copy(alpha = .62f), fontSize = translationFont.sp,
+                                        lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                            }
+                        }
+                    }
+                    if (isSelected) Box(Modifier.matchParentSize()) {
+                        BasicText(formatPlayerTime(line.time / 1000.0), modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                            style = TextStyle(color = Color.White.copy(alpha = .8f), fontSize = 11.sp))
+                        PlayerIconButton(PlayerIcon.Play, "从这一句播放", size = 20, enabled = seek != null,
+                            modifier = Modifier.align(Alignment.CenterEnd)) { seek?.let(onSeek) }
+                    }
                 }
             }
         }) { measurables, constraints ->
@@ -179,6 +227,9 @@ private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, mo
             val centers = lyricRowCenters(rows.map { it.height }.toIntArray(), gap.toPx())
             layout(constraints.maxWidth, constraints.maxHeight) {
                 val cursor = camera.value
+                browse?.displayedCursor = cursor
+                browse?.firstMeasuredIndex = window.first
+                browse?.measuredCenters = centers
                 val cameraY = lyricCameraCenter(cursor, window.first, centers)
                 rows.forEachIndexed { slot, row ->
                     val distance = abs(window.first + slot - cursor)
@@ -187,14 +238,14 @@ private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, mo
                     val edge = (minOf(y + row.height / 2f, constraints.maxHeight - y + row.height / 2f) /
                         row.height.coerceAtLeast(1)).coerceIn(0f, 1f)
                     row.placeRelativeWithLayer(0, (y - row.height / 2f).roundToInt()) {
-                        val enabled = state.isPlaying && pulseEnabled
+                        val enabled = !browsing && state.isPlaying && pulseEnabled
                         val sound = if (enabled) audio.value else AudioMotion()
                         val amount = lyricTextPulse(0.0, sound.beat * state.reactiveVisuals.bassWeight,
                             weightedAudioEnergy(sound, state.reactiveVisuals), enabled) * focus * state.reactiveVisuals.intensity
                         alpha = (.62f + focus * .38f) * edge
                         scaleX = .90f + focus * .10f + amount
                         scaleY = .90f + focus * .10f + amount * .8f
-                        rotationX = if (motionEnabled) ((window.first + slot - cursor) * -3f).coerceIn(-9f, 9f) else 0f
+                        rotationX = if (motionEnabled && !browsing) ((window.first + slot - cursor) * -3f).coerceIn(-9f, 9f) else 0f
                         cameraDistance = 1000.dp.toPx()
                     }
                 }

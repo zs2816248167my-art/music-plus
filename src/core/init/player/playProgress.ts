@@ -11,7 +11,7 @@ import { onScreenStateChange } from '@/utils/nativeModules/utils'
 import { AppState } from 'react-native'
 import { createPlaybackSeeker } from '@/core/player/seek'
 import { syncPosition as syncLyricPosition } from '@/core/lyric'
-import { observePlaybackSource, needsPlaybackSourceObservation } from '@/core/player/player'
+import { play, observePlaybackSource, needsPlaybackSourceObservation } from '@/core/player/player'
 
 const delaySavePlayInfo = throttleBackgroundTimer(() => {
   void savePlayInfo({
@@ -28,6 +28,7 @@ export default () => {
   let updateTimeout: number | null = null
   let positionRequest = 0
   let sourceObservationUntil = 0
+  let lyricPlayIntent = 0
 
   let isScreenOn = true
   const needsBackgroundObservation = () => Date.now() < sourceObservationUntil && needsPlaybackSourceObservation()
@@ -110,6 +111,19 @@ export default () => {
     seeker.request(duration > 0 ? Math.min(time, duration) : time)
   }
 
+  const seekLyric = (time: number) => {
+    const duration = playerState.progress.maxPlayTime
+    if (!playerState.musicInfo.id || !Number.isFinite(time) || time < 0 ||
+      !Number.isFinite(duration) || duration <= 0 || time > duration) return
+    const intent = ++lyricPlayIntent
+    seeker.request(time, () => {
+      if (intent == lyricPlayIntent && !playerState.isPlay) {
+        global.lx.isPlayedStop = false
+        play()
+      }
+    })
+  }
+
 
   const handlePlay = () => {
     // Keep only a short confirmation window when the screen is off. A stalled
@@ -121,6 +135,7 @@ export default () => {
     startUpdateTimeout()
   }
   const handlePause = () => {
+    lyricPlayIntent++
     observePlaybackSource(playerState.progress.nowPlayTime)
     // prevProgressStatus = 'paused'
     // handleSetTaskBarState(playProgress.progress, prevProgressStatus)
@@ -205,6 +220,7 @@ export default () => {
   global.app_event.on('stop', handleStop)
   global.app_event.on('error', handleError)
   global.app_event.on('setProgress', setProgress)
+  global.app_event.on('seekLyric', seekLyric)
   // global.app_event.on(eventPlayerNames.restorePlay, handleRestorePlay)
   // global.app_event.on('playerLoadeddata', handleLoadeddata)
   // global.app_event.on('playerCanplay', handleCanplay)

@@ -203,6 +203,12 @@ export default ({ componentId }: { componentId: string }) => {
           global.app_event.setProgress(Math.max(0, Math.min(value, progress.maxPlayTime)))
         }
         break
+      case 'seekLyric':
+        if (hasTrack && Number.isFinite(value) && Number.isFinite(progress.maxPlayTime) &&
+          progress.maxPlayTime > 0 && value >= 0 && value <= progress.maxPlayTime) {
+          global.app_event.seekLyric(value)
+        }
+        break
       case 'favorite':
         if (hasTrack) { if (favorite) uncollectMusic(); else collectMusic() }
         break

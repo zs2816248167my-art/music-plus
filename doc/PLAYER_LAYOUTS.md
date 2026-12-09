@@ -9,6 +9,8 @@
 - 底部控制栏完全透明，不绘制胶囊边框、面板底色或阴影。竖屏恢复原有歌手／操作、带时间的进度和五键播放比例，横屏保留对称的横向排列；播放键居中。全屏模式点击控制区域中无按钮的空白处隐藏控制栏和顶部操作，轻点歌词舞台恢复。按钮和进度拖动不会触发隐藏。
 - 两种布局都显示星空。保留特效开关、粒子档位、减少动画与省电适配；暂停时星空停在当前姿态。横屏避让刘海及系统导航栏。
 - 更多播放设置 → 歌词排版与翻译 → 歌词字体：提供默认字体、霞鹜文楷、站酷小薇和站酷庆科黄油体。卡片显示真实字体预览，选择立即保存，单句／多排、黑胶／全屏及横竖屏共用；无需联网下载。字体同时用于测量和显示，切换后重新计算换行及居中。
+- 从歌词文字或译文上开始拖动可浏览选句，中央选中行显示时间和播放按钮；点击选中行或按钮，从该句开始播放。保留原有字体、颜色、字号、行距及对齐，不绘制选句边框或面板底色。原本的单句模式会临时显示多排，返回跟随后恢复设置。浏览不改变音频进度，停止操作 5 秒或轻点舞台空白处后恢复跟随。
+- 手势按落点划分：歌词每一行的实际文字范围（含 6dp 触碰余量）用于选句，行间空白、文字两侧和舞台背景保留原有横向／竖向空间旋转。起点决定整次手势的用途，中途越界不会切换；关闭动效后仍可浏览选句。
 
 ## 字体来源与授权
 
@@ -51,8 +53,11 @@ cd ..
 $playerVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
 adb install -r "android/app/build/outputs/apk/debug/music-plus-v$playerVersion-universal.apk"
 python tools/test-player-motion.py
+python tools/test-lyric-seek.py
 ```
 
 `tools/test-player-motion.py` 使用明确标注“动画演示 · 无音频”的 Debug 数据，检查真实界面点击、首尾跳转、横屏、对称布局、隐藏／恢复、快速切句与减少动画，并保存原生截图和录屏。不能用这项测试冒充音频播放验证。
 
-本地证据目录：`build/motion-qa/`，控制栏修正复测在 `build/transparent-controls-qa/`。测试与视觉验收结果记录在根目录 `design-qa.md`。`npm run pack:android` 按当前 package.json 版本将正式签名包和 SHA256SUMS.txt 输出到 `build/apk/`；公开安装包以 [GitHub Releases](https://github.com/margaretbriggs18101985rgu-crypto/music-plus/releases) 为准。
+`tools/test-lyric-seek.py` 检查文字和译文触点选句、同高度文字两侧的空间旋转、选中行时间与确认按钮、单排临时浏览、首尾边界、关闭动效及 5 秒恢复，保存截图、UI XML 和 `audio=false` 的 Debug 日志。播放链路的异步跳转、过期请求和暂停意图另有 `tools/test-playback-sync.cjs` 单元回归；设备脚本可通过 `--adb`、`--serial` 指定测试目标。
+
+本地证据目录：`build/motion-qa/`，控制栏修正复测在 `build/transparent-controls-qa/`。测试与视觉验收结果记录在根目录 `design-qa.md`。`npm run pack:android` 按当前 package.json 版本将正式签名包和 SHA256SUMS.txt 输出到 `build/apk/`；公开安装包以 [GitHub Releases](https://github.com/zs2816248167my-art/music-plus/releases) 为准。

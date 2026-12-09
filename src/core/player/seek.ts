@@ -10,7 +10,7 @@ interface SeekDependencies {
 export const createPlaybackSeeker = (dependencies: SeekDependencies) => {
   let revision = 0
   let running = false
-  let pending: { time: number, id: string, revision: number } | null = null
+  let pending: { time: number, id: string, revision: number, onComplete?: () => void } | null = null
   const drain = async() => {
     if (running) return
     running = true
@@ -24,6 +24,7 @@ export const createPlaybackSeeker = (dependencies: SeekDependencies) => {
           const position = await dependencies.position()
           if (request.revision == revision && request.id == dependencies.trackId() && Number.isFinite(position)) {
             dependencies.commit(Math.max(0, position))
+            if (request.revision == revision && request.id == dependencies.trackId()) request.onComplete?.()
           }
         } catch (error) {
           if (request.revision != revision || request.id != dependencies.trackId()) continue
@@ -41,10 +42,10 @@ export const createPlaybackSeeker = (dependencies: SeekDependencies) => {
     get revision() { return revision },
     get busy() { return running || pending != null },
     invalidate() { revision++; pending = null },
-    request(time: number) {
+    request(time: number, onComplete?: () => void) {
       const id = dependencies.trackId()
       if (!id || !Number.isFinite(time)) return
-      pending = { time: Math.max(0, time), id, revision: ++revision }
+      pending = { time: Math.max(0, time), id, revision: ++revision, onComplete }
       void drain()
     },
   }

@@ -31,7 +31,7 @@ internal fun lyricVisuals(state: VinylPlayerState): ReactiveVisuals = if (state.
 internal fun ReactiveLyricText(text: String, modifier: Modifier, style: TextStyle,
     fx: ReactiveVisuals, audio: State<AudioMotion>, reactive: Boolean, tint: Color,
     maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip,
-    highlightProgress: (() -> Float)? = null) {
+    highlightProgress: (() -> Float)? = null, onTextLayout: ((TextLayoutResult) -> Unit)? = null) {
     var layout by remember(text, maxLines) { mutableStateOf<TextLayoutResult?>(null) }
     val textStyle = if (highlightProgress == null) style else style.copy(brush = SolidColor(tint))
     Box(modifier) {
@@ -42,6 +42,7 @@ internal fun ReactiveLyricText(text: String, modifier: Modifier, style: TextStyl
             style = style.copy(brush = SolidColor(tint), drawStyle = Stroke(width = 1.6f),
                 shadow = if (fx.bloom > 0f) Shadow(tint.copy(alpha = .65f), Offset.Zero, 16f * fx.bloom) else null))
         BasicText(text, maxLines = maxLines, overflow = overflow, modifier = Modifier.fillMaxWidth(),
+            onTextLayout = { onTextLayout?.invoke(it) },
             style = textStyle.copy(shadow = if (fx.bloom > 0f) Shadow(tint.copy(alpha = .45f), Offset.Zero, 20f * fx.bloom) else null))
         if (highlightProgress != null) BasicText(text, maxLines = maxLines, overflow = overflow,
             onTextLayout = { layout = it },
