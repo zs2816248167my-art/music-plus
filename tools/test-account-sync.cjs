@@ -1,16 +1,29 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { mkdtempSync, rmSync } = require('node:fs')
+const { existsSync, mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const { randomBytes } = require('node:crypto')
+const { execFileSync } = require('node:child_process')
 
-const serverModule = import('../server/dist/server/src/app.js')
-const databaseModule = import('../server/dist/server/src/db.js')
-const mergeModule = import('../server/dist/shared/sync/merge.js')
+const ensureServerBuilt = () => {
+  const rootDir = join(__dirname, '..')
+  const serverEntry = join(rootDir, 'server', 'dist', 'server', 'src', 'app.js')
+  if (!existsSync(serverEntry)) {
+    execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', join(rootDir, 'server', 'tsconfig.json')], {
+      cwd: rootDir,
+      stdio: 'inherit',
+    })
+  }
+}
 
 const runAccountSyncTest = async() => {
-  const [{ createApp }, { openDatabase }, { mergeSnapshot }] = await Promise.all([serverModule, databaseModule, mergeModule])
+  ensureServerBuilt()
+  const [{ createApp }, { openDatabase }, { mergeSnapshot }] = await Promise.all([
+    import('../server/dist/server/src/app.js'),
+    import('../server/dist/server/src/db.js'),
+    import('../server/dist/shared/sync/merge.js'),
+  ])
   const dataDir = mkdtempSync(join(tmpdir(), 'musicplus-account-sync-'))
   const jwtSecret = randomBytes(32).toString('hex')
   const password = randomBytes(16).toString('base64url')
