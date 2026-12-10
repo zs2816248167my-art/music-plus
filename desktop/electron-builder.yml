@@ -1,0 +1,20 @@
+appId: io.github.musicplus.desktop
+productName: MUSIC++
+directories:
+  output: release
+files:
+  - dist/**
+  - package.json
+asar: true
+win:
+  signAndEditExecutable: false
+  target:
+    - nsis
+    - portable
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}

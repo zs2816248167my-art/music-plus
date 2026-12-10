@@ -8,6 +8,7 @@ import List from './settings/List'
 import Sync from './settings/Sync'
 import Backup from './settings/Backup'
 import Other from './settings/Other'
+import AccountSync from './settings/AccountSync'
 import SceneTransition from '@/components/common/SceneTransition'
 
 export const SETTING_SCREENS = [
@@ -17,6 +18,7 @@ export const SETTING_SCREENS = [
   'search',
   'list',
   'sync',
+  'account_sync',
   'backup',
   'other',
 ] as const
@@ -58,6 +60,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
       case 'search': return <Search />
       case 'list': return <List />
       case 'sync': return <Sync />
+      case 'account_sync': return <AccountSync />
       case 'backup': return <Backup />
       case 'other': return <Other />
       case 'basic':

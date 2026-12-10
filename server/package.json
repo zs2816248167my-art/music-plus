@@ -1,0 +1,11 @@
+{
+  "name": "music-plus-sync-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server/src/index.js",
+    "test": "node --test test/*.test.mjs"
+  }
+}

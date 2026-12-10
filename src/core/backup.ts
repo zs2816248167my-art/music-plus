@@ -13,6 +13,7 @@ export interface BackupPayload { kind: BackupKind, appVersion: string, createdAt
 const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 const excluded: string[] = [
   storageDataPrefix.musicUrl, storageDataPrefix.musicOtherSource, storageDataPrefix.syncAuthKey,
+  storageDataPrefix.accountSession,
   storageDataPrefix.openStoragePath, storageDataPrefix.selectedManagedFolder,
 ]
 const settingsKeys: string[] = [storageDataPrefix.setting, storageDataPrefix.fontSize, storageDataPrefix.theme]

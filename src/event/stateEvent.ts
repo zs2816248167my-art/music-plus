@@ -16,6 +16,7 @@ import { type I18n } from '@/lang'
 // }
 
 export class StateEvent extends Event {
+  accountSyncUpdated() { this.emit('accountSyncUpdated') }
   configUpdated(keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) {
     this.emit('configUpdated', keys, setting)
   }

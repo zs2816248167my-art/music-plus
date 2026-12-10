@@ -25,6 +25,7 @@ test('first launch enters the home flow without agreement or startup dialogs, an
     './deeplink': { initDeeplink: async() => { calls.push('links') } },
     '@/core/version': { startAutoUpdateCheck: () => { calls.push('updates') } },
     '@/core/autoListSync': { startAutoListSync: () => { calls.push('autoLists') } },
+    '@/core/accountSync': { initAccountSync: async() => { calls.push('accountSync') } },
     '@/core/apiSource': { setApiSource: source => { assert.equal(source, 'user-source') } },
     '@/store/common/action': { default: { setFontSize() {} } },
     '@/utils/bootLog': { bootLog() {} },
@@ -39,6 +40,7 @@ test('first launch enters the home flow without agreement or startup dialogs, an
   assert.equal(await init(), home)
   assert.equal(calls.filter(call => call == 'updates').length, 1)
   assert.equal(calls.filter(call => call == 'autoLists').length, 1)
+  assert.equal(calls.filter(call => call == 'accountSync').length, 1)
   assert.equal(calls.filter(call => call == 'links').length, 1)
   assert.equal(calls.filter(call => call == './player').length, 1)
 })

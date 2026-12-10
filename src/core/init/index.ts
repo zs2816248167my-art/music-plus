@@ -13,6 +13,7 @@ import commonActions from '@/store/common/action'
 import { startAutoUpdateCheck } from '@/core/version'
 import { startAutoListSync } from '@/core/autoListSync'
 import { bootLog } from '@/utils/bootLog'
+import { initAccountSync } from '@/core/accountSync'
 
 let isFirstPush = true
 const handlePushedHomeScreen = async() => {
@@ -20,6 +21,7 @@ const handlePushedHomeScreen = async() => {
   isFirstPush = false
   startAutoUpdateCheck()
   startAutoListSync()
+  void initAccountSync()
   await initDeeplink()
 }
 

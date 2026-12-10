@@ -1,0 +1,16 @@
+services:
+  sync-server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-}
+      DATA_DIR: /app/data
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

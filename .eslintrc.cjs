@@ -77,6 +77,8 @@ module.exports = {
   },
   ignorePatterns: [
     '**/build/**',
+    'server/**',
+    'desktop/**',
     'node_modules',
     'tools/ui-preview',
     '*.min.js',

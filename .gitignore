@@ -37,6 +37,13 @@ keystore.properties
 #
 node_modules/
 /tools/ui-preview/dist/
+server/dist/
+server/data/
+server/*.db
+server/*.db-*
+desktop/dist/
+desktop/out/
+desktop/release/
 npm-debug.log
 yarn-error.log
 
