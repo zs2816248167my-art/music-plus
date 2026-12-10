@@ -4,7 +4,7 @@
 
 ## 当前项目概览
 
-- **项目名称**：MUSIC++（`package.json` 中 `name` 为 `music-plus`，当前版本 `1.2.1`，`versionCode` 为 `13`，Android `applicationId` 为 `io.github.musicplus.player`）。
+- **项目名称**：MUSIC++（`package.json` 中 `name` 为 `music-plus`，当前版本 `2.0.0`，`versionCode` 为 `14`，Android `applicationId` 为 `io.github.musicplus.player`，Windows `appId` 为 `io.github.musicplus.desktop`）。
 - **代码基线**：基于 `lyswhut/lx-music-mobile` v1.9.1 修改（`dev` 分支为上游 `fb848072`）。
 - **本地工作区**：`D:\MUSIC++`，当前所在分支 `codex/immersive-lyrics`（指向 `917da5a4`，与 `origin/main` 及 `main` 完全一致）。
 

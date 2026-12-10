@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
-  "desc": "MUSIC++ v1.3.0：新增 Windows 桌面端（Electron + React 完整播放器与沉浸歌词）及跨端账号登录与云同步系统（支持歌单、播放记录、不喜欢列表、搜索历史、自定义音源与偏好的智能合并与冲突解决，附带零依赖 Node.js + SQLite 轻量同步服务端）。",
+  "version": "2.0.0",
+  "desc": "MUSIC++ v2.0.0：新增 Windows 桌面端（Electron + React 完整播放器与沉浸歌词）及跨端账号登录与云同步系统（支持歌单、播放记录、不喜欢列表、搜索历史、自定义音源与偏好的智能合并与冲突解决，附带零依赖 Node.js + SQLite 轻量同步服务端）。",
   "history": [
     {
       "version": "1.2.1",
