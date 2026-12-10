@@ -90,5 +90,11 @@
   - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（主进程 + Vite 渲染进程）通过、`npm test`（桌面端存储 + 账号同步对接本地 `server/dist` 5 域同步与冲突合并）通过、`electron-builder --win --dir` 成功产出 `desktop/release/win-unpacked/MUSIC++.exe`。
 - **尚未验证 / 后续待办**：
   - 安卓端 Debug APK 尚未在 Android 模拟器上实机安装点击登录 UI 与真机网络联调；
-  - Windows 桌面端 `MUSIC++.exe` 尚未在本机图形界面人工点测五个在线平台的真实歌单/榜单/播放链路（`musicService.ts` 线上接口依赖各平台接口稳定性，推荐配合自定义音源使用）；
-  - 尚未提交 Git commit 或推送到远程分支（等待用户确认后提交/合并）。
+  - Windows 桌面端 `MUSIC++.exe` 尚未在本机图形界面人工点测五个在线平台的真实歌单/榜单/播放链路（`musicService.ts` 线上接口依赖各平台接口稳定性，推荐配合自定义音源使用）。
+
+### 3. GitHub 提交与 `v2.0.0` 发布记录（Antigravity）
+- **合并与提交**：`feat/windows-and-account-sync` 已合入 `main` 并推送至 `origin`（功能提交 `4eaf30ee`、版本配置 `fb45e39a`、CI 修复 `11ad830a`）。
+- **云端 CI**：`Run build test`（Run ID `48566990475`）与 `Android release`（Run ID `48566990767`）全部通过。
+- **正式 Release**：`https://github.com/zs2816248167my-art/music-plus/releases/tag/v2.0.0`（非草稿、非预发布），共 8 个附件：
+  - Windows：`MUSIC++-2.0.0-x64.exe`（NSIS 安装包）、`MUSIC++-2.0.0-portable.exe`（便携版）
+  - Android：5 架构正式签名 APK（`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`、`universal`）与 `SHA256SUMS.txt`。
