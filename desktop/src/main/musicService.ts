@@ -6,6 +6,7 @@ import type { Store } from './storage'
 import type { UserApiManager } from './userApiSandbox'
 import type { AudioProxy } from './audioProxy'
 import { SWRCache } from './cache'
+import { readTrackMetadata } from '../shared/trackMetadata'
 
 declare const require: NodeRequire
 
@@ -122,22 +123,16 @@ export function normalizeTrack(raw: any, source: string): Track {
   const value = { ...meta, ...(raw ?? {}) }
   const songmid = value.songmid ?? meta.songId ?? value.songId ?? value.id
   const id = stringValue(value.id ?? (songmid ? `${source}_${songmid}` : value.hash ?? meta.id))
-  const singer = value.singer ?? value.artist ?? value.singername ?? value.ARTIST ?? value.ar?.map?.((item: any) => item.name).join('、') ?? ''
+  const { picUrl, ...metadata } = readTrackMetadata(value, value.source ?? source)
   const types = value.types ?? meta.qualitys ?? []
   const _types = value._types ?? meta._qualitys ?? {}
-  const intervalValue = value.interval ?? value.duration ?? (value.dt != null ? formatSeconds(Math.round(Number(value.dt) / 1000)) : undefined)
   const track: Track = {
     ...raw,
     id: id || `${source}:${stringValue(value.name ?? value.songname)}`,
     songmid,
     source: value.source ?? source,
-    name: stringValue(value.name ?? value.songname ?? value.SONGNAME),
-    singer: stringValue(singer),
-    albumName: value.albumName ?? value.album ?? value.albumname ?? value.al?.name ?? meta.albumName,
-    albumId: value.albumId ?? value.al?.id ?? meta.albumId,
+    ...metadata,
     albumMid: value.albumMid ?? meta.albumMid,
-    img: value.img ?? value.pic ?? value.picUrl ?? value.albumpic ?? value.al?.picUrl ?? meta.picUrl,
-    interval: intervalValue == null ? undefined : stringValue(intervalValue),
     hash: value.hash ?? meta.hash,
     strMediaMid: value.strMediaMid ?? meta.strMediaMid,
     songId: value.songId ?? meta.id,
@@ -150,9 +145,9 @@ export function normalizeTrack(raw: any, source: string): Track {
     meta: {
       ...meta,
       songId: songmid,
-      albumName: value.albumName ?? value.album ?? value.albumname ?? value.al?.name ?? meta.albumName,
-      picUrl: value.picUrl ?? value.img ?? value.pic ?? value.albumpic ?? value.al?.picUrl ?? meta.picUrl,
-      albumId: value.albumId ?? value.al?.id ?? meta.albumId,
+      albumName: metadata.albumName,
+      picUrl,
+      albumId: metadata.albumId,
       albumMid: value.albumMid ?? meta.albumMid,
       qualitys: value.qualitys ?? types,
       _qualitys: value._qualitys ?? _types,
@@ -251,22 +246,32 @@ const neteasePlaylistFallback = async (id: string, page: number): Promise<Playli
   const playlist = body.playlist
   if (!playlist) throw new Error('网易云未返回歌单详情')
   let tracks = Array.isArray(playlist.tracks) ? playlist.tracks : []
-  const trackIds = Array.isArray(playlist.trackIds) ? playlist.trackIds.map((item: any) => String(item.id ?? item)) : []
-  if (trackIds.length > tracks.length) {
+  const trackIds: string[] = Array.isArray(playlist.trackIds) ? playlist.trackIds.map((item: any) => stringValue(item?.id ?? item)).filter(Boolean) : []
+  const tracksById = new Map<string, any>(tracks.map((song: any) => [stringValue(song?.id), song]))
+  const missingIds = trackIds.filter(id => !tracksById.has(id))
+  if (missingIds.length) {
     try {
-      const detail = await fetch(`https://music.163.com/api/song/detail?ids=${encodeURIComponent(JSON.stringify(trackIds))}`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
+      const detail = await fetch(`https://music.163.com/api/song/detail?ids=${encodeURIComponent(JSON.stringify(missingIds))}`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
       if (detail.ok) {
         const body = await detail.json() as any
-        if (Array.isArray(body.songs) && body.songs.length > tracks.length) tracks = body.songs
+        for (const song of Array.isArray(body.songs) ? body.songs : []) {
+          const songId = stringValue(song?.id)
+          if (songId && !tracksById.has(songId)) tracksById.set(songId, song)
+        }
       }
     } catch {
       // 歌单已返回部分歌曲时保留可用结果。
     }
   }
+  if (trackIds.length) {
+    const declaredIds = new Set(trackIds)
+    tracks = trackIds.flatMap(id => tracksById.has(id) ? [tracksById.get(id)] : [])
+      .concat(tracks.filter((song: any) => !declaredIds.has(stringValue(song?.id))))
+  }
   const limit = 1000
   return {
     list: normalizeList(tracks.slice((page - 1) * limit, page * limit), 'wy'),
-    total: Number(playlist.trackCount ?? trackIds.length ?? tracks.length),
+    total: Number(playlist.trackCount ?? (trackIds.length || tracks.length)),
     page,
     limit,
     source: 'wy',
@@ -529,10 +534,15 @@ export class MusicService {
   }
 
   async officialInfo(track: Track): Promise<OfficialSongInfo> {
-    const source = String(track.source)
-    const id = String(track.songId ?? track.songmid ?? track.meta?.songId ?? track.id)
-    const webUrl = source === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(id)}` : source === 'tx' ? `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(id)}` : source === 'kw' ? `https://www.kuwo.cn/play_detail/${encodeURIComponent(id)}` : source === 'kg' ? `https://www.kugou.com/song/#${encodeURIComponent(id)}` : source === 'mg' ? `https://music.migu.cn/v3/music/song/${encodeURIComponent(id)}` : undefined
-    return { name: track.name, singer: track.singer, albumName: track.albumName, interval: track.interval, source, songId: id, picUrl: track.img, webUrl, qualities: (track.types ?? track.meta?.qualitys ?? []).map(item => item.type) }
+    const source = typeof track.source === 'string' ? track.source : ''
+    const songId = [track.songId, track.songmid, track.meta?.songId, track.id].find(value =>
+      typeof value === 'string' ? value.trim() !== '' : typeof value === 'number' && Number.isFinite(value))
+    const id = stringValue(songId)
+    const webUrl = !id ? undefined : source === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(id)}` : source === 'tx' ? `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(id)}` : source === 'kw' ? `https://www.kuwo.cn/play_detail/${encodeURIComponent(id)}` : source === 'kg' ? `https://www.kugou.com/song/#${encodeURIComponent(id)}` : source === 'mg' ? `https://music.migu.cn/v3/music/song/${encodeURIComponent(id)}` : undefined
+    const { name, singer, albumName, interval, img } = readTrackMetadata(track, source)
+    const types = Array.isArray(track.types) ? track.types : Array.isArray(track.meta?.qualitys) ? track.meta.qualitys : []
+    const qualities = types.flatMap(item => typeof item?.type === 'string' && item.type.trim() ? [item.type] : [])
+    return { name, singer, albumName, interval, source, songId: id || undefined, picUrl: img, webUrl, qualities }
   }
 
   async recommendations(preferredSource?: OnlineMusicSource, options: { refresh?: boolean } = {}): Promise<RecommendResult> {

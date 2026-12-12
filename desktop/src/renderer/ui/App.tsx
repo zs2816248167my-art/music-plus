@@ -51,7 +51,9 @@ import ReportPage from './pages/ReportPage'
 import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 import { getPlaybackSnapshot, setPlaybackTime } from './playbackClock'
+import { PlaybackSlotGuard } from './playbackSlotGuard'
 import { cleanError, dayKey, sourceName } from './utils'
+import { repairSavedPlaylistTracks } from '../../shared/trackMetadata'
 
 type AppRoute =
   | { page: SidebarPage; playlistId?: string; libraryTab?: LibraryTab }
@@ -172,7 +174,7 @@ const defaultState: DesktopState = {
 const mergeState = (value: DesktopState): DesktopState => ({
   ...defaultState,
   ...value,
-  lists: { ...defaultState.lists, ...(value.lists ?? {}) },
+  lists: repairSavedPlaylistTracks({ ...defaultState.lists, ...(value.lists ?? {}) }),
   setting: { ...defaultState.setting, ...(value.setting ?? {}) },
   immersive: {
     ...DEFAULT_IMMERSIVE,
@@ -297,9 +299,23 @@ export default function App() {
   const [artistResult, setArtistResult] = useState<ArtistDetailResult | null>(null)
   const [artistLoading, setArtistLoading] = useState(false)
 
-  const [songInfoTrack, setSongInfoTrack] = useState<Track | null>(null)
-  const [songInfo, setSongInfo] = useState<OfficialSongInfo | null>(null)
-  const [songInfoLoading, setSongInfoLoading] = useState(false)
+  const [songInfoRequest, setSongInfoRequest] = useState<{ track: Track; info: OfficialSongInfo | null; loading: boolean } | null>(null)
+  const songInfoTrack = songInfoRequest?.track ?? null
+  const setSongInfoTrack = useCallback((track: Track | null) => {
+    const request = track ? { track, info: null, loading: true } : null
+    setSongInfoRequest(request)
+    if (!request) return
+
+    void (async () => {
+      let info: OfficialSongInfo | null = null
+      try {
+        info = await window.musicPlus.music.officialInfo(request.track)
+      } catch {
+        // 资料读取失败时，弹窗仍显示该曲目已有的信息。
+      }
+      setSongInfoRequest(current => current === request ? { ...request, info, loading: false } : current)
+    })()
+  }, [])
 
   const [importOpen, setImportOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
@@ -319,7 +335,7 @@ export default function App() {
   // 双槽位 Audio Refs
   const audioSlotsRef = useRef<[HTMLAudioElement | null, HTMLAudioElement | null]>([null, null])
   const activeSlotRef = useRef<0 | 1>(0)
-  const playSeqRef = useRef(0)
+  const playbackGuardRef = useRef(new PlaybackSlotGuard())
   const lyricSeqRef = useRef(0)
   const standbyPreparedRef = useRef<{ slot: 0 | 1; key: string; resolved: ResolveResult; ready: boolean } | null>(null)
   const prefetchedKeysRef = useRef<Set<string>>(new Set())
@@ -621,12 +637,16 @@ export default function App() {
     }
     flushListeningEvent()
     if (nextQueue && nextQueue.length > 0) setQueue(nextQueue)
-    const seq = ++playSeqRef.current
+    const guard = playbackGuardRef.current
+    const seq = guard.nextSequence()
+    guard.pauseAll(audioSlotsRef.current)
+    guard.unbindAll()
     const quality = stateRef.current.setting.playQuality
     const key = trackKeyOf(track, quality)
 
     setCurrentTrack(track)
     setPlaybackTime(0, 0, 0)
+    setIsPlaying(false)
     setLyric(null)
     desktopAudioAnalyzer.resetHistory()
     void desktopAudioAnalyzer.resume().catch(() => undefined)
@@ -639,7 +659,7 @@ export default function App() {
     }).catch(() => undefined)
     if (!track.img && track.source !== 'local') {
       void window.musicPlus.music.pic(track).then((img) => {
-        if (img && playSeqRef.current === seq) {
+        if (img && guard.isCurrent(seq)) {
           setCurrentTrack((prev) => (prev && sameTrack(prev, track) ? { ...prev, img } : prev))
         }
       }).catch(() => undefined)
@@ -647,26 +667,39 @@ export default function App() {
 
     // 命中备槽零延迟秒切
     const standby = standbyPreparedRef.current
-    if (!forceRefresh && standby && standby.key === key && audioSlotsRef.current[standby.slot]) {
+    const standbyAudio = standby ? audioSlotsRef.current[standby.slot] : null
+    if (
+      !forceRefresh &&
+      standby &&
+      standby.key === key &&
+      standbyAudio &&
+      (standbyAudio.src === standby.resolved.url || standbyAudio.currentSrc === standby.resolved.url)
+    ) {
       const prevAudio = getActiveAudio()
-      if (prevAudio) { prevAudio.pause(); prevAudio.currentTime = 0 }
+      guard.pauseSlot(prevAudio)
+      if (prevAudio && prevAudio !== standbyAudio) prevAudio.currentTime = 0
       activeSlotRef.current = standby.slot
+      guard.setActiveSlot(standby.slot)
+      guard.bindSlot(standby.slot, seq)
       standbyPreparedRef.current = null
-      const audio = audioSlotsRef.current[standby.slot]!
+      const audio = standbyAudio
+      audio.currentTime = 0
       desktopAudioAnalyzer.attachAudioElement(audio)
       audio.volume = stateRef.current.setting.muted ? 0 : (stateRef.current.setting.volume ?? 0.85)
       audio.muted = Boolean(stateRef.current.setting.muted)
       audio.playbackRate = stateRef.current.setting.playbackRate ?? 1
       try {
         await audio.play()
-        if (playSeqRef.current !== seq) return
+        if (guard.pauseIfStale(audio, seq)) return
         setIsPlaying(true)
         setPlaybackTime(audio.currentTime, Number.isFinite(audio.duration) ? audio.duration : 0, audio.buffered.length > 0 ? audio.buffered.end(audio.buffered.length - 1) : 0)
         window.musicPlus.playback.update(track, true)
         playStartInfoRef.current = { track, startedAt: Date.now(), listenedSec: 0 }
         console.info(`[TTFS] slotSwap=true totalMs=${(performance.now() - clickAt).toFixed(1)} track=${track.name}`)
       } catch (error) {
-        if (playSeqRef.current === seq) {
+        guard.pauseSlot(audio)
+        if (guard.isCurrent(seq)) {
+          guard.unbindAll()
           setIsPlaying(false)
           pushToast(`播放失败：${cleanError(error)}`, 'error')
         }
@@ -680,16 +713,26 @@ export default function App() {
 
     try {
       const resolved = await window.musicPlus.music.resolve(track, { quality, refresh: forceRefresh })
-      if (playSeqRef.current !== seq) return
+      if (guard.pauseIfStale(null, seq)) return
       const audio = getActiveAudio()
       if (!audio) return
+      guard.pauseAll(audioSlotsRef.current)
+      guard.setActiveSlot(activeSlotRef.current)
+      guard.bindSlot(activeSlotRef.current, seq)
       desktopAudioAnalyzer.attachAudioElement(audio)
-      audio.src = resolved.url
+      const sameSource = audio.src === resolved.url
+      audio.pause()
+      if (sameSource) {
+        audio.currentTime = 0
+      } else {
+        audio.src = resolved.url
+        audio.load()
+      }
       audio.volume = stateRef.current.setting.muted ? 0 : (stateRef.current.setting.volume ?? 0.85)
       audio.muted = Boolean(stateRef.current.setting.muted)
       audio.playbackRate = stateRef.current.setting.playbackRate ?? 1
       await audio.play()
-      if (playSeqRef.current !== seq) return
+      if (guard.pauseIfStale(audio, seq)) return
       setIsPlaying(true)
       window.musicPlus.playback.update(track, true)
       playStartInfoRef.current = { track, startedAt: Date.now(), listenedSec: 0 }
@@ -703,7 +746,9 @@ export default function App() {
       const days = [...new Set([...stateRef.current.listeningDays, dayKey()])]
       void persistPatch({ recentTracks: recent, listeningDays: days })
     } catch (error) {
-      if (playSeqRef.current === seq) {
+      if (guard.isCurrent(seq)) {
+        guard.pauseAll(audioSlotsRef.current)
+        guard.unbindAll()
         setIsPlaying(false)
         pushToast(cleanError(error), 'error')
       }
@@ -762,16 +807,27 @@ export default function App() {
       const quality = stateRef.current.setting.playQuality
       const key = trackKeyOf(next, quality)
       if (standbyPreparedRef.current?.key === key) return
+      const requestSeq = playbackGuardRef.current.seq
+      const requestKey = key
       void window.musicPlus.music.prefetch(next, { quality }).then((resolved) => {
         if (!resolved) return
         const standbySlot = getStandbySlot()
         const standbyAudio = audioSlotsRef.current[standbySlot]
-        if (!standbyAudio) return
-        standbyAudio.pause()
-        standbyAudio.src = resolved.url
-        standbyAudio.preload = 'auto'
-        standbyAudio.load()
-        standbyPreparedRef.current = { slot: standbySlot, key, resolved, ready: true }
+        const latestNext = computeNextTrack(1, false)
+        const latestQuality = stateRef.current.setting.playQuality
+        const expectedNextKey = latestNext ? trackKeyOf(latestNext, latestQuality) : ''
+        playbackGuardRef.current.applyPrefetchToStandby({
+          requestSeq,
+          key: requestKey,
+          currentKey: expectedNextKey,
+          standbySlot,
+          audio: standbyAudio,
+          resolved,
+          getUrl: (value) => value.url,
+          accept: (value) => {
+            standbyPreparedRef.current = { ...value, ready: true }
+          },
+        })
       }).catch(() => undefined)
     }, 1200)
     return () => window.clearTimeout(timer)
@@ -796,7 +852,12 @@ export default function App() {
       if (queueRef.current.length) void playTrack(queueRef.current[0], queueRef.current)
       return
     }
-    if (!audio) return
+    const current = currentTrackRef.current
+    const guard = playbackGuardRef.current
+    if (!audio || !guard.isSlotBound(activeSlotRef.current)) {
+      void playTrack(current)
+      return
+    }
     if (audio.paused) {
       void desktopAudioAnalyzer.resume().catch(() => undefined)
       void audio.play().then(() => {
@@ -917,7 +978,7 @@ export default function App() {
       offCmd()
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [artistName, changeVolume, commentsTrack, dialogModal, importOpen, pickerBatchTracks, pickerTrack, playStep, seekTo, showImmersive, showQueue, songInfoTrack, toggleMute, togglePlay])
+  }, [artistName, changeVolume, commentsTrack, dialogModal, importOpen, pickerBatchTracks, pickerTrack, playStep, seekTo, setSongInfoTrack, showImmersive, showQueue, songInfoTrack, toggleMute, togglePlay])
 
   // 热搜 & 防抖联想
   useEffect(() => {
@@ -1132,17 +1193,6 @@ export default function App() {
     }
   }, [pushToast, source])
 
-  const loadSongInfo = useCallback(async (track: Track) => {
-    setSongInfoLoading(true)
-    try {
-      const info = await window.musicPlus.music.officialInfo(track)
-      setSongInfo(info)
-    } catch (error) {
-      pushToast(cleanError(error), 'error')
-    } finally {
-      setSongInfoLoading(false)
-    }
-  }, [pushToast])
 
   const startDownload = useCallback(async (track: Track) => {
     if (track.source === 'local') {
@@ -1218,7 +1268,7 @@ export default function App() {
   // 渲染双 <audio> 槽位的通用事件处理
   const makeAudioHandlers = (slot: 0 | 1) => ({
     onTimeUpdate: (event: React.SyntheticEvent<HTMLAudioElement>) => {
-      if (activeSlotRef.current !== slot) return
+      if (!playbackGuardRef.current.canAcceptSlotEvent(slot)) return
       const audio = event.currentTarget
       setPlaybackTime(
         audio.currentTime,
@@ -1228,17 +1278,17 @@ export default function App() {
       if (playStartInfoRef.current) playStartInfoRef.current.listenedSec = audio.currentTime
     },
     onLoadedMetadata: (event: React.SyntheticEvent<HTMLAudioElement>) => {
-      if (activeSlotRef.current !== slot) return
+      if (!playbackGuardRef.current.canAcceptSlotEvent(slot)) return
       const audio = event.currentTarget
       setPlaybackTime(audio.currentTime, Number.isFinite(audio.duration) ? audio.duration : 0, audio.buffered.length > 0 ? audio.buffered.end(audio.buffered.length - 1) : 0)
     },
     onDurationChange: (event: React.SyntheticEvent<HTMLAudioElement>) => {
-      if (activeSlotRef.current !== slot) return
+      if (!playbackGuardRef.current.canAcceptSlotEvent(slot)) return
       const audio = event.currentTarget
       setPlaybackTime(audio.currentTime, Number.isFinite(audio.duration) ? audio.duration : 0, audio.buffered.length > 0 ? audio.buffered.end(audio.buffered.length - 1) : 0)
     },
     onEnded: () => {
-      if (activeSlotRef.current !== slot) return
+      if (!playbackGuardRef.current.canAcceptSlotEvent(slot)) return
       const track = currentTrackRef.current
       const info = playStartInfoRef.current
       const audio = audioSlotsRef.current[slot]
@@ -1249,7 +1299,7 @@ export default function App() {
       playStep(1, true)
     },
     onError: () => {
-      if (activeSlotRef.current !== slot || !currentTrackRef.current) return
+      if (!playbackGuardRef.current.canAcceptSlotEvent(slot) || !currentTrackRef.current) return
       setIsPlaying(false)
       pushToast('音频流播放中断，可尝试重新播放或切换音源', 'error')
     },
@@ -1842,10 +1892,9 @@ export default function App() {
       <SongInfoModal
         open={Boolean(songInfoTrack)}
         track={songInfoTrack}
-        info={songInfo}
-        loading={songInfoLoading}
+        info={songInfoRequest?.info}
+        loading={songInfoRequest?.loading}
         onClose={() => setSongInfoTrack(null)}
-        onLoad={(track) => void loadSongInfo(track)}
         onOpenExternal={(url) => void window.musicPlus.app.openExternal(url)}
       />
 

@@ -251,8 +251,52 @@
     - 封面图片代理：冷请求 `142.33ms` → L1 内存命中 **`1.64ms`**（**87x**）、重启后 L2 磁盘 LRU 命中 **`5.03ms`**（**28x**）。
   - **Android 端（根目录）**：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **286/286 全通过**（含新增 `tools/test-performance-optimizations.cjs` 2 项测试）、`npm run build-test`（Metro Android bundle）通过。
 - **尚未验证 / 可按需推进**：
-  - 尚未重新执行桌面端 `npm run pack:win` 打包新版 `MUSIC++.exe` 与 Android Debug APK 模拟器实机交互点测（可按需随时执行）。
+  - `v2.0.1` 已于 2026-12-12 推送至 GitHub（Commit `7edf10cc`，Tag `v2.0.1`）：云端 `Run build test`（Run ID `48956765729`）与 `Android release`（Run ID `48956765687`）全部成功；已发布正式 Release `https://github.com/zs2816248167my-art/music-plus/releases/tag/v2.0.1`，包含 Windows 安装版 `MUSIC++-2.0.1-x64.exe`、便携版 `MUSIC++-2.0.1-portable.exe`、5 架构正式签名 Android APK 及 `SHA256SUMS.txt` 共 8 个附件。
+  - 留待按需人工点测：`v2.0.1` 安装包与正式签名 APK 尚未在本地桌面图形界面或 Android 真机/模拟器中下载覆盖点测。
 
+### 11. 双端（Windows + Android）切歌显示已切换但仍播放原曲专项修复（Antigravity + Codex，2026-12-12）
+- **协同方式**：Antigravity 负责双端全链路根因定位、零冲突任务拆分、diff 深度审查（发现并补修了桌面端备槽预热 `expectedNextKey` 误比对当前曲目导致秒切失效及 Android 端 `playList.ts` 的 ESLint `require-atomic-updates` 报错）、全量静态检查与回归测试验收；Codex 双路并行完成 Windows 桌面端与 Android 端核心代码与单元测试编写。
+- **核心修复**：
+  1. **Windows 桌面端（`desktop/src/renderer/ui/playbackSlotGuard.ts`、`desktop/src/renderer/ui/App.tsx`、`desktop/test/desktop-playback-switch.test.mjs`）**：
+     - 新增零依赖双 `<audio>` 槽位守卫 `PlaybackSlotGuard`，统一管理切歌序号 `seq`、双槽绑定序号 `slotSeq`、事件归属校验 `canAcceptSlotEvent`、全槽安全停音 `pauseAll`、过期自动回滚 `pauseIfStale` 及备槽预热校验 `applyPrefetchToStandby`；
+     - `playTrack` 进入第一时间暂停所有槽位并解绑旧槽事件，彻底消灭 `resolve` 等待或失败期间旧歌继续发声与 `onTimeUpdate` 污染进度条；`resolve` / `audio.play()` 任意 `await` 后过期自动 `pause()`；备槽预热校验 `requestSeq`、实时 `expectedNextKey` 且禁止覆盖活跃槽；`togglePlay` 未绑定有效音频时改为触发 `playTrack` 避免误播旧槽；同 URL 切歌显式重置 `currentTime = 0`。
+  2. **Android 端（`src/plugins/player/playList.ts`、`tools/test-playback-speed.cjs`）**：
+     - 抽取 `scheduleQueueCleanup` + `cleanupPromise` 串行化旧轨道清理，避免未 `await` 的 `TrackPlayer.remove` 与后续 `addTracks` / `skip` 并发竞态；清理时排除当前 `keepIds` 与 `currentIndex` 并在 `finally` 中以原生 `TrackPlayer.getQueue()` 同步回 `list`，杜绝索引永久漂移；目标索引无效时刷新原生队列精确定位，找不到轨时抛明确错误而非 `skip(-1)`；
+     - `prepareSwitch()` 移除滞后 `state.isPlaying` 判断，无条件安全调用 `TrackPlayer.pause()`；
+     - `handlePlayMusic` 在 `cleanupPromise` / `getCurrentTrack` / `addTracks` / `getQueue` / `skip` / `seekTo` 各关键 `await` 点校验过期 `actionId`（`isStale()`），防止旧切歌反杀 `TrackPlayer.play()`。
+- **已实测通过（2026-12-12）**：
+  - **Windows 桌面端（`desktop/`）**：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` + 主进程 + Vite 1.66s）通过、`npm test` **33/33 全通过**（含新增 6 项切歌/备槽竞态测试）。
+  - **Android 端（根目录）**：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **290/290 全通过**（含新增 4 项 `playList.ts` 队列串行化与快切竞态回归测试）。
+- **未验证 / 可按需推进**：
+  - 本次修复尚未重新执行桌面端 `npm run pack:win` 打包新版 `MUSIC++.exe` 或重新构建 Android Debug/Release APK 并在真机/模拟器中实机点测（可按需随时打包或发布新版本）。
 
+### 12. Windows 网易云歌单曲目资料与「更多」黑屏（Codex，2026-12-13）
+- **根因**：网易云歌单回退响应可返回 `artists`、`album` 对象及毫秒 `duration`；旧版没有正确转换，把专辑对象和毫秒字符串写入歌单。点「更多」时专辑对象直接进入 React 子节点，导致根界面崩溃。原始歌曲 ID 仍可用于播放。
+- **修复**：`desktop/src/shared/trackMetadata.ts` 与 `desktop/src/main/musicService.ts` 统一读取新旧资料形态，保留 SDK/Android `meta` 和播放字段。歌单回退仅补请求缺少的 ID，并按歌单顺序合并；补请求失败保留已返回曲目。`App.tsx` 读取歌单状态时在内存中恢复旧条目可用字段，不单独重写数据、不联网补旧条目、不改 ID 或顺序。歌曲资料 IPC 和 `SongInfoModal.tsx` 都过滤非展示字段；每次打开只发一次请求，忽略已关闭或已切换曲目的旧响应，失败时展示当前曲目的本地资料。原始字段已丢失的旧条目只能显示占位。
+- **通过**：桌面 `npm run typecheck`、`npm run build`、`npm test`（46/46，含 13 项新回归）。使用隔离库、模拟网易云响应和 Windows Electron 实际构建的渲染端、preload、IPC 点测：旧资料恢复、新导入并保存、弹窗开关及过期响应隔离、IPC 失败后本地兜底，均通过；未出现渲染错误。测试未使用用户歌单或真实平台音频，未重新打包、发布 Windows 安装包，未改 Android、切歌或同步逻辑。
+- **推荐只验证、不修改**：用内存库与模拟候选验证：增加新的听歌记录后，同日同源普通刷新仍命中缓存；「换一批」重算使用新记录，可召回对应歌手的候选。桌面计时仍可能把暂停期间或拖动后的进度计入听歌时长；如需更及时且准确的推荐，另开阶段处理计时与缓存策略。
 
+### 13. Windows 本机 2.0.2 打包并原位更新（Codex，2026-12-13）
+- **委托范围**：用户明确要求覆盖本机旧版本。Windows x64 打包时通过 `extraMetadata.version` 将本地包标为 2.0.2，不改版本清单、不打 Git 标签、不发布。安装版、单文件便携版及安装包 blockmap 位于 `desktop/release/windows-local-2.0.2-20261213-002906/`，产物未签名。
+- **本机更新**：桌面 `MUSIC++.lnk` 指向 `desktop/release/win-unpacked/MUSIC++.exe`，未找到已注册的 NSIS 安装项，因此在原目录更新现用解包版，未另行运行安装程序。旧 2.0.1 完整目录保留在 `desktop/release/win-unpacked-before-2.0.2-20261213-003506/`；歌单及应用设置备份至 `%LOCALAPPDATA%/MUSIC++-UpdateBackups/20261213-003506/`。部署及隔离点测前后实际用户状态文件的 SHA-256 均与备份一致。
+- **通过**：桌面类型检查、生产构建及 46 项测试；从新包 `app.asar` 加载真实渲染端、preload 与 IPC 的隔离点测，覆盖旧歌单、新导入及「更多」；从原快捷方式目标路径启动已部署 EXE，在隔离配置目录下确认渲染成功且 IPC 返回版本 2.0.2。未实测真实账号或平台音频，未安装/启动生成的 NSIS 与单文件便携包，未改 Android 或推荐逻辑。
 
+### 14. 安卓端修复范围复核（Codex，2026-12-13）
+- **已包含的安卓优化**：`v2.0.1` 已包含安卓端搜索、歌单搜索、热搜、推荐请求缓存与并发初始化优化，以及列表渲染优化，相关代码位于 `src/utils/memoryLru.ts`、`src/core/search/`、`src/core/hotSearch.ts`、`src/core/init/index.ts`、`src/core/music/recommendation.ts`、`src/components/OnlineList/` 和 `src/screens/Home/Views/Mylist/MusicList/`。
+- **当前工作区已有的安卓切歌修复**：`src/plugins/player/playList.ts` 已加入队列清理串行化、原生队列同步、过期切歌动作检查和切歌前暂停。对应回归测试在此前验证中通过，根目录测试结果为 `npm test 290/290`、类型检查和 ESLint 通过。
+- **安卓推荐行为**：`src/screens/Home/Views/Search/BlankView/ListeningHome.tsx` 会读取最近播放记录，使用 `getRecommendationProfileKey(recent)` 触发推荐状态刷新，并将最近播放记录传入歌曲和歌单推荐请求。当前实现支持根据实际听歌记录更新推荐画像，仍需在安卓 APK 中完成听歌后刷新与「换一批」的实机点测。
+- **歌单资料与「更多」黑屏**：2026-12-13 的网易云歌单资料转换、旧条目恢复和资料弹窗防崩溃修复只覆盖 Windows 桌面端。安卓使用独立的 `ImportPlaylist.tsx`、`src/core/songlist.ts` 和网易云 SDK 资料链路，当前没有足够复现或代码证据确认安卓存在同一根因。
+- **打包状态**：上述当前工作区的安卓切歌修复尚未重新构建 Debug/Release APK，也未在 Android 真机或模拟器中点测。已发布的 `v2.0.1` 正式 APK 不应视为包含本节未重新打包的工作区修复。
+
+### 15. 安卓外部歌单导入失败与弹窗无法退出（Codex，2026-12-13）
+- **复现/定位**：Android Studio `MusicPlus_API37` 只读实例中的旧 Debug 对公开网易云歌单请求旧 `/api/linux/forward` 三次，弹窗显示 `try max num`；实网旧接口返回 HTTP 403，同歌单网页详情接口正常返回曲目。弹窗原先在读网络时同时禁用「取消」和系统返回。未尝试从用户截图重建分享链接或 token。
+- **改动**：`songlistImportInput.ts` 识别网易云及 QQ 分享说明中的直链、受支持的短链和数字 ID；`songlistImport.ts` 对公开网易云歌单走网页接口，分批补齐缺少的曲目，保持顺序和歌曲元数据。QQ 复用既有 SDK，透传取消。`ImportPlaylist.tsx` 在请求期间允许立即取消，读取共用 30 秒上限，过期/取消的响应不写入；本地落盘开始后仍可关闭弹窗，保存继续且同一弹窗不重复提交。
+- **通过**：根目录 `npm run typecheck`、`npm run lint`、`npm test`（323/323，包含 33 项导入回归）；桌面 `npm test`（46/46，包含共享 QQ SDK 构建）。Android Studio API 37 模拟器实网通过网易云直链 200 首、短链 1501 首（重启后仍存在），QQ 短链 223 首，及重复/单曲链接提示；模拟慢网确认取消和系统返回均可退出且不新增歌单；挂起连接确认超时后按钮可用、能重试，恢复网络后成功保存原链接。构建并核对 Debug 通用 APK：`build/apk/music-plus-v2.0.1-debug-universal.apk`，已安装到隔离模拟器点测。
+- **边界**：未修改通用网易云在线歌单详情/已有歌单同步、桌面业务逻辑或本地保存事务；保留原有在途改动。未验证实体手机、私密歌单或正式签名升级，未发布或提交。本地调试包不可作为正式更新包覆盖安装。
+
+### 16. `v2.0.2` 同步 GitHub 与正式发布（Antigravity，2026-12-13）
+- **版本与发布配置**：更新根目录 `package.json`（`version: "2.0.2"`、`versionCode: 16`）、`desktop/package.json`（`version: "2.0.2"`）、`publish/version.json` 与 `publish/release-notes.md`。
+- **本地验证与构建**：
+  - 根目录（Android）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **323/323 全通过**；
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm test` **46/46 全通过**、`npm run dist:win` 成功产出 `desktop/release/MUSIC++-2.0.2-x64.exe` 与 `desktop/release/MUSIC++-2.0.2-portable.exe`。
+- **发布流程**：提交工作区全部修复并推送 `main` 与 `v2.0.2` 标签至 GitHub，由 `.github/workflows/release.yml` 构建 5 架构正式签名 Android APK 与 `SHA256SUMS.txt` 发布 Release，并上传 Windows `v2.0.2` 安装版与便携版至同一 Release。

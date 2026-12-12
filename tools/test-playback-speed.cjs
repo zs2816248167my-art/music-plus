@@ -17,6 +17,72 @@ function loadCommonJs(file, dependencies = {}) {
   return moduleRecord.exports
 }
 
+const deferred = () => {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
+const flush = async() => {
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+
+const song = id => ({
+  id,
+  name: id,
+  singer: 'Singer',
+  meta: { albumName: '', picUrl: '' },
+})
+
+function playlistFixture(options = {}) {
+  const queue = []
+  const calls = { add: [], skip: [], play: [], pause: [], remove: [] }
+  let currentIndex = null
+  let addCount = 0
+  const addGate = options.addGate
+  const removeGate = options.removeGate
+  const trackPlayer = {
+    add: async tracks => {
+      calls.add.push(tracks.map(track => track.musicId))
+      addCount++
+      if (addGate && addCount === 1) await addGate.promise
+      const index = queue.length
+      queue.push(...tracks)
+      return index
+    },
+    getCurrentTrack: async() => currentIndex,
+    getQueue: async() => [...queue],
+    skip: async index => {
+      calls.skip.push({ index, musicId: queue[index]?.musicId })
+      currentIndex = index
+    },
+    play: async() => { calls.play.push(queue[currentIndex]?.musicId) },
+    pause: async() => { calls.pause.push(currentIndex) },
+    seekTo: async() => {},
+    getDuration: async() => 0,
+    updateNowPlayingMetadata: async() => {},
+    remove: async indexes => {
+      calls.remove.push([...indexes])
+      if (removeGate) await removeGate.promise
+      const currentId = currentIndex == null ? undefined : queue[currentIndex]?.id
+      const removeSet = new Set(indexes)
+      const nextQueue = queue.filter((_, index) => !removeSet.has(index) || index === currentIndex)
+      queue.splice(0, queue.length, ...nextQueue)
+      currentIndex = currentId == null ? currentIndex : queue.findIndex(track => track.id === currentId)
+    },
+  }
+  global.lx = { restorePlayInfo: null }
+  const playlist = loadCommonJs('src/plugins/player/playList.ts', {
+    'react-native-track-player': { default: trackPlayer, State: { Playing: 2 } },
+    'react-native-background-timer': { setTimeout: () => 1, clearTimeout: () => {} },
+    '@/config': { defaultUrl: 'about:blank' },
+    '@/store/setting/state': { default: { setting: { 'player.isShowBluetoothFullLyric': false, 'player.isShowNotificationImage': false } } },
+    '@/store/player/state': { default: { musicInfo: {}, lastLyric: null } },
+  })
+  return { playlist, queue, calls, addGate, removeGate }
+}
+
 test('playback hot path no longer contains artificial debounce delays', () => {
   const player = read('src/core/player/player.ts')
   const utils = read('src/plugins/player/utils.ts')
@@ -100,4 +166,51 @@ test('L1 music URL cache provides TTL, LRU and cleanup behavior', () => {
   cache.set('music_2_128k', '2')
   cache.removeByPrefix('music_')
   assert.equal(cache.size, 0)
+})
+
+test('delayed cleanup is serialized so rapid switches play the newest track', async() => {
+  const removeGate = deferred()
+  const f = playlistFixture({ removeGate })
+  await f.playlist.playMusic(song('A'), 'https://audio/A.mp3', 0)
+  await f.playlist.playMusic(song('B'), 'https://audio/B.mp3', 0)
+  const newest = f.playlist.playMusic(song('C'), 'https://audio/C.mp3', 0)
+  await flush()
+  assert.equal(f.calls.add.length, 2)
+  removeGate.resolve()
+  await newest
+  assert.equal(f.calls.skip.at(-1).musicId, 'C')
+  assert.equal(f.calls.play.at(-1), 'C')
+})
+
+test('cleanup excludes the native current index and resynchronizes the queue', async() => {
+  const f = playlistFixture()
+  await f.playlist.playMusic(song('A'), 'https://audio/A.mp3', 0)
+  await f.playlist.playMusic(song('B'), 'https://audio/B.mp3', 0)
+  await flush()
+  assert.deepEqual(f.calls.remove.at(-1), [0, 1])
+  assert.deepEqual(f.queue.map(track => track.musicId), ['B', 'B'])
+  await f.playlist.playMusic(song('C'), 'https://audio/C.mp3', 0)
+  assert.equal(f.calls.skip.at(-1).musicId, 'C')
+  assert.equal(f.calls.play.at(-1), 'C')
+})
+
+test('prepareSwitch pauses immediately even before the debounced playing state updates', async() => {
+  const f = playlistFixture()
+  assert.equal(f.playlist.state.isPlaying, false)
+  f.playlist.prepareSwitch()
+  await flush()
+  assert.equal(f.calls.pause.length, 1)
+})
+
+test('an obsolete switch cannot play after its add resolves', async() => {
+  const addGate = deferred()
+  const f = playlistFixture({ addGate })
+  const old = f.playlist.playMusic(song('A'), 'https://audio/A.mp3', 0)
+  await flush()
+  f.playlist.prepareSwitch()
+  const current = f.playlist.playMusic(song('B'), 'https://audio/B.mp3', 0)
+  addGate.resolve()
+  await Promise.all([old, current])
+  assert.equal(f.calls.play.includes('A'), false)
+  assert.equal(f.calls.play.at(-1), 'B')
 })

@@ -158,26 +158,56 @@ export const initTrackInfo = async(musicInfo: LX.Player.PlayMusic, mInfo: LX.Pla
 }
 
 
-const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true) => {
+let cleanupPromise = Promise.resolve()
+
+const scheduleQueueCleanup = (tracks: LX.Player.Track[]) => {
+  const keepIds = new Set(tracks.map(item => item.id))
+  const nextCleanup = (async() => {
+    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
+    const currentIndex = await TrackPlayer.getCurrentTrack()
+    const removeIndexes = queue
+      .map((item, index) => keepIds.has(item.id) || index == currentIndex ? -1 : index)
+      .filter(index => index >= 0)
+    try {
+      if (removeIndexes.length) await TrackPlayer.remove(removeIndexes)
+    } finally {
+      const syncedQueue = await TrackPlayer.getQueue() as LX.Player.Track[]
+      list.splice(0, list.length, ...syncedQueue)
+    }
+  })().catch(() => {})
+  cleanupPromise = nextCleanup
+}
+
+const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true, isStale = () => false) => {
 // console.log(tracks, time)
   const tracks = buildTracks(musicInfo, url)
   const track = tracks[0]
   // await updateMusicInfo(track)
+  await cleanupPromise.catch(() => {})
+  if (isStale()) return
   const currentTrackIndex = await TrackPlayer.getCurrentTrack()
+  if (isStale()) return
   const localLength = list.length
   const addedIndex = await addTracks(tracks)
   list.push(...tracks)
+  if (isStale()) return
   let targetIndex = typeof addedIndex == 'number' ? addedIndex : list.length - tracks.length
   if (targetIndex < 0 || list[targetIndex]?.id != track.id || (typeof addedIndex != 'number' && currentTrackIndex != null && currentTrackIndex >= localLength)) {
     const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
+    if (isStale()) return
     list.splice(0, list.length, ...queue)
     targetIndex = queue.findIndex(t => t.id == track.id)
   }
+  if (targetIndex < 0) throw new Error(`Track not found in native queue: ${track.id}`)
   await TrackPlayer.skip(targetIndex)
+  if (isStale()) return
 
   if (currentTrackIndex == null) {
     if (!isTempTrack(track.id as string)) {
-      if (time) await TrackPlayer.seekTo(time)
+      if (time) {
+        await TrackPlayer.seekTo(time)
+        if (isStale()) return
+      }
       if (global.lx.restorePlayInfo != null || !autoPlay) {
         await TrackPlayer.pause()
         // let startupAutoPlay = settingState.setting['player.startupAutoPlay']
@@ -194,6 +224,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
       if (time > 0) {
         await TrackPlayer.pause()
         await TrackPlayer.seekTo(time)
+        if (isStale()) return
       }
       if (autoPlay) await TrackPlayer.play()
       else if (time == 0) await TrackPlayer.pause()
@@ -201,8 +232,7 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
   }
 
   if (list.length > 2) {
-    const removeCount = list.length - 2
-    void TrackPlayer.remove(Array(removeCount).fill(null).map((_, i) => i)).then(() => list.splice(0, removeCount))
+    scheduleQueueCleanup(tracks)
   }
 }
 let playPromise = Promise.resolve()
@@ -210,10 +240,8 @@ let actionId = 0
 let switchPausePromise = Promise.resolve()
 export const prepareSwitch = () => {
   const id = ++actionId
-  if (state.isPlaying) {
-    switchPausePromise = Promise.resolve(TrackPlayer.pause()).catch(() => {})
-    void switchPausePromise
-  }
+  switchPausePromise = Promise.resolve(TrackPlayer.pause()).catch(() => {})
+  void switchPausePromise
   return id
 }
 export const playMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true) => {
@@ -222,7 +250,7 @@ export const playMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time
     if (id != actionId) return
     await switchPausePromise
     if (id != actionId) return
-    await handlePlayMusic(musicInfo, url, time, autoPlay)
+    await handlePlayMusic(musicInfo, url, time, autoPlay, () => id != actionId)
   })
   playPromise = operation
   return operation

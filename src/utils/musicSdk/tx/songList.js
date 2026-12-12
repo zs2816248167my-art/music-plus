@@ -2,6 +2,18 @@ import { httpFetch } from '../../request'
 import { decodeName, formatPlayTime, sizeFormate, dateFormat, formatPlayCount } from '../../index'
 import { formatSingerName } from '../utils'
 
+const fetchListDetail = async(url, options, signal) => {
+  if (signal?.aborted) throw new Error('已取消导入')
+  const { promise, cancelHttp } = httpFetch(url, options)
+  if (!signal) return promise
+  signal.addEventListener('abort', cancelHttp)
+  try {
+    return await promise
+  } finally {
+    signal.removeEventListener('abort', cancelHttp)
+  }
+}
+
 export default {
   _requestObj_tags: null,
   _requestObj_hotTags: null,
@@ -242,10 +254,11 @@ export default {
     return id
   },
   // 获取歌曲列表内的音乐
-  async getListDetail2(id, tryNum = 0) {
+  /** @param {AbortSignal} [signal] */
+  async getListDetail2(id, tryNum = 0, signal) {
     if (tryNum > 2) return Promise.reject(new Error('try max num'))
 
-    const requestObj_listDetail = httpFetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+    const { body } = await fetchListDetail('https://u.y.qq.com/cgi-bin/musicu.fcg', {
       method: 'post',
       headers: {
         Origin: 'https://y.qq.com',
@@ -277,10 +290,8 @@ export default {
           },
         },
       },
-    })
-    const { body } = await requestObj_listDetail.promise
-    // console.log(body)
-    if (body.code !== this.successCode) return this.getListDetail2(id, ++tryNum)
+    }, signal)
+    if (body.code !== this.successCode) return this.getListDetail2(id, ++tryNum, signal)
     if (body.req_1.code !== this.successCode) throw new Error('failed')
 
     const result = body.req_1.data
@@ -301,21 +312,21 @@ export default {
     }
   },
   // 获取歌曲列表内的音乐
-  async getListDetail(id, tryNum = 0) {
+  /** @param {AbortSignal} [signal] */
+  async getListDetail(id, tryNum = 0, signal) {
     if (tryNum > 2) return Promise.reject(new Error('try max num'))
 
     id = await this.getListId(id)
 
-    const requestObj_listDetail = httpFetch(this.getListDetailUrl(id), {
+    const { body } = await fetchListDetail(this.getListDetailUrl(id), {
       headers: {
         Origin: 'https://y.qq.com',
         Referer: `https://y.qq.com/n/yqq/playsquare/${id}.html`,
       },
-    })
-    const { body } = await requestObj_listDetail.promise
+    }, signal)
 
-    if (body.code !== this.successCode) return this.getListDetail(id, ++tryNum)
-    if (body.subcode !== this.successCode || !body.cdlist) return this.getListDetail2(id)
+    if (body.code !== this.successCode) return this.getListDetail(id, ++tryNum, signal)
+    if (body.subcode !== this.successCode || !body.cdlist) return this.getListDetail2(id, 0, signal)
     const cdlist = body.cdlist[0]
     return {
       list: this.filterListDetail(cdlist.songlist),
