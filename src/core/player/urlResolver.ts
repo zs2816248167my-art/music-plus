@@ -5,6 +5,18 @@ import BackgroundTimer from 'react-native-background-timer'
 import settingState from '@/store/setting/state'
 import { playbackSources } from './sourceReliability'
 import { musicVersionScore, rankMusicVersions } from '@/utils/musicVersionMatch'
+import { BUILTIN_USER_API_IDS, isBuiltinUserApiId } from '@/config/builtinUserApi'
+import { setApiSource } from '@/core/apiSource'
+
+let playbackSourcesReady = false
+let playbackSourcesReadyPromise: Promise<void> | null = null
+const ensurePlaybackSourcesReady = async() => {
+  if (playbackSourcesReady) return
+  playbackSourcesReadyPromise ??= playbackSources.ready().then(() => {
+    playbackSourcesReady = true
+  }).catch(() => {})
+  await withPlaybackTimeout(playbackSourcesReadyPromise, 1000).catch(() => {})
+}
 
 export const withPlaybackTimeout = async<T>(task: Promise<T>, delay = 12000): Promise<T> => {
   let timeout: number | undefined
@@ -27,11 +39,13 @@ export const createPlaybackUrlResolver = (
   isCurrent: () => boolean,
   onToggleSource: () => void,
   forcePreferred = false,
+  switchBuiltinApi?: (apiId: string) => Promise<boolean> | boolean,
+  onAutoSwitchApi?: (apiId: string) => void,
 ) => {
   const original = 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
   const preferred = original.meta.toggleMusicInfo
   const reference = preferred ?? original
-  const api = settingState.setting['common.apiSource'] ?? ''
+  let activeApi = settingState.setting['common.apiSource'] ?? ''
   const songIdentity = JSON.stringify([original.source, original.id])
   const track = JSON.stringify([original.source, original.id, preferred?.source ?? '', preferred?.id ?? ''])
   const failedSources = new Set<string>()
@@ -44,13 +58,13 @@ export const createPlaybackUrlResolver = (
   let confirmed = false
 
   const checkCurrent = () => {
-    if (!isCurrent() || (settingState.setting['common.apiSource'] ?? '') != api) throw new Error(requestMsg.cancelRequest)
+    if (!isCurrent() || (settingState.setting['common.apiSource'] ?? '') != activeApi) throw new Error(requestMsg.cancelRequest)
   }
   const fail = (info: LX.Music.MusicInfo) => {
     checkCurrent()
     if (failedSources.has(info.source)) return
     failedSources.add(info.source)
-    playbackSources.failure(api, track, info.source, songIdentity)
+    playbackSources.failure(activeApi, track, info.source, songIdentity)
   }
   const activate = (info: LX.Music.MusicInfo, url: string) => {
     current = info
@@ -72,7 +86,7 @@ export const createPlaybackUrlResolver = (
   const resolve = async(isRefresh = false): Promise<string> => {
     checkCurrent()
     // History is an optimization. Slow/unavailable storage cannot block audio.
-    await withPlaybackTimeout(playbackSources.ready(), 1000).catch(() => {})
+    await ensurePlaybackSourcesReady()
     checkCurrent()
     if (original.source == 'local' && !original.meta.toggleMusicInfo) {
       // Retain local file/tag matching and its existing online fallback.
@@ -104,7 +118,7 @@ export const createPlaybackUrlResolver = (
         checkCurrent()
         if (failedSources.has(info.source)) continue
         const manual = forcePreferred && info === preferred
-        if (!manual && (playbackSources.blockedTrack(api, track, info.source) || (!probe && playbackSources.blockedSource(api, info.source)))) continue
+        if (!manual && (playbackSources.blockedTrack(activeApi, track, info.source) || (!probe && playbackSources.blockedSource(activeApi, info.source)))) continue
         if (info.source != original.source) onToggleSource()
         try {
           const url = await request(info, refresh)
@@ -118,7 +132,7 @@ export const createPlaybackUrlResolver = (
       return null
     }
 
-    const known = playbackSources.remembered(api, track)
+    const known = playbackSources.remembered(activeApi, track)
     const recent = known && musicVersionScore(reference, known) != null ? known : undefined
     const primary = [
       ...(current ? [current] : []),
@@ -131,10 +145,10 @@ export const createPlaybackUrlResolver = (
       checkCurrent()
       onToggleSource()
       alternatives ??= withPlaybackTimeout(getOtherSource(reference)).then(infos => rankMusicVersions(reference, infos))
-      return playbackSources.sort(api, track, await alternatives)
+      return playbackSources.sort(activeApi, track, await alternatives)
     }
-    const remembered = playbackSources.preferred(api, track)
-    if (!preferred && !recent && remembered && remembered.source != original.source && !playbackSources.blockedSource(api, remembered.source)) {
+    const remembered = playbackSources.preferred(activeApi, track)
+    if (!preferred && !recent && remembered && remembered.source != original.source && !playbackSources.blockedSource(activeApi, remembered.source)) {
       try {
         const matches = (await findAlternatives()).filter(info => info.source == remembered.source)
         const url = await trySources(matches, true)
@@ -147,25 +161,79 @@ export const createPlaybackUrlResolver = (
     const url = await trySources(primary, isRefresh)
     if (url) return url
 
-    const candidates = await findAlternatives()
+    let candidates: LX.Music.MusicInfoOnline[] = []
+    try {
+      candidates = await findAlternatives()
+    } catch (error) {
+      checkCurrent()
+      if (error instanceof Error && error.message == requestMsg.cancelRequest) throw error
+      if (!isBuiltinUserApiId(activeApi)) throw error
+    }
     const alternateUrl = await trySources(candidates, true)
     if (alternateUrl) return alternateUrl
     // If every compatible source is cooling down, allow one recovery probe;
     // don't skip an entire playlist solely because the network was briefly down.
-    const probes = playbackSources.sort(api, track, [...primary, ...candidates])
-      .filter(info => !failedSources.has(info.source) && !playbackSources.blockedTrack(api, track, info.source))
-      .sort((a, b) => playbackSources.cooldownUntil(api, a.source) - playbackSources.cooldownUntil(api, b.source))
+    const probes = playbackSources.sort(activeApi, track, [...primary, ...candidates])
+      .filter(info => !failedSources.has(info.source) && !playbackSources.blockedTrack(activeApi, track, info.source))
+      .sort((a, b) => playbackSources.cooldownUntil(activeApi, a.source) - playbackSources.cooldownUntil(activeApi, b.source))
     if (probes.length) {
       const probe = await trySources(probes.slice(0, 1), true, true)
       if (probe) return probe
     }
+    if (isBuiltinUserApiId(activeApi)) {
+      const triedApis = new Set([activeApi])
+      const switchApi = switchBuiltinApi ?? (async(apiId: string) => {
+        setApiSource(apiId)
+        return withPlaybackTimeout(global.lx.apiInitPromise[0], 6000).catch(() => false)
+      })
+      for (const nextApiId of BUILTIN_USER_API_IDS) {
+        if (triedApis.has(nextApiId)) continue
+        triedApis.add(nextApiId)
+        checkCurrent()
+        activeApi = nextApiId
+        onAutoSwitchApi?.(nextApiId)
+        let initialized = false
+        try {
+          initialized = await switchApi(nextApiId)
+        } catch {
+          initialized = false
+        }
+        if (!initialized) continue
+        failedSources.clear()
+        const nextKnown = playbackSources.remembered(activeApi, track)
+        const nextRecent = nextKnown && musicVersionScore(reference, nextKnown) != null ? nextKnown : undefined
+        const nextPrimary = [
+          ...(preferred ? [preferred] : []),
+          ...(nextRecent ? [nextRecent] : []),
+          ...(!preferred || musicVersionScore(reference, original) != null ? [original] : []),
+        ]
+        const nextPrimaryUrl = await trySources(nextPrimary, true)
+        if (nextPrimaryUrl) return nextPrimaryUrl
+        let nextCandidates: LX.Music.MusicInfoOnline[] = []
+        try {
+          nextCandidates = await findAlternatives()
+        } catch (error) {
+          checkCurrent()
+          if (error instanceof Error && error.message == requestMsg.cancelRequest) throw error
+        }
+        const nextCandidateUrl = await trySources(nextCandidates, true)
+        if (nextCandidateUrl) return nextCandidateUrl
+        const nextProbes = playbackSources.sort(activeApi, track, [...nextPrimary, ...nextCandidates])
+          .filter(info => !failedSources.has(info.source) && !playbackSources.blockedTrack(activeApi, track, info.source))
+          .sort((a, b) => playbackSources.cooldownUntil(activeApi, a.source) - playbackSources.cooldownUntil(activeApi, b.source))
+        if (nextProbes.length) {
+          const nextProbe = await trySources(nextProbes.slice(0, 1), true, true)
+          if (nextProbe) return nextProbe
+        }
+      }
+    }
     throw new Error(global.i18n.t('toggle_source_failed'))
   }
   return Object.assign(resolve, {
-    needsObservation: () => isCurrent() && (settingState.setting['common.apiSource'] ?? '') == api &&
+    needsObservation: () => isCurrent() && (settingState.setting['common.apiSource'] ?? '') == activeApi &&
       current != null && current.source != 'local' && !confirmed,
     observe(position: number, playing: boolean, nativeTrackId: string, rate = 1) {
-      if (!isCurrent() || (settingState.setting['common.apiSource'] ?? '') != api || !current || current.source == 'local' ||
+      if (!isCurrent() || (settingState.setting['common.apiSource'] ?? '') != activeApi || !current || current.source == 'local' ||
         !playing || !Number.isFinite(position) || !nativeTrackId.endsWith(`__//${currentUrl}`)) {
         lastPosition = undefined; advanced = 0
         return
@@ -182,7 +250,7 @@ export const createPlaybackUrlResolver = (
       lastPosition = { position, at }
       if (advanced >= 3) {
         confirmed = true
-        playbackSources.success(api, track, current)
+        playbackSources.success(activeApi, track, current)
       }
     },
   })

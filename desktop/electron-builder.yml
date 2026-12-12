@@ -4,9 +4,11 @@ directories:
   output: release
 files:
   - dist/**
+  - resources/**
   - package.json
 asar: true
 win:
+  icon: resources/icon.ico
   signAndEditExecutable: false
   target:
     - nsis
@@ -16,5 +18,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
 portable:
   artifactName: ${productName}-${version}-portable.${ext}

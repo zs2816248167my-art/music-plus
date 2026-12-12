@@ -1,0 +1,5 @@
+export interface SkeletonProps { rows?: number; columns?: number }
+export function CardGridSkeleton({ rows = 1, columns = 5 }: SkeletonProps) { return <div className="card-grid">{Array.from({ length: rows * columns }, (_, index) => <div className="skeleton" style={{ aspectRatio: '1', borderRadius: 'var(--radius-md)' }} key={index} />)}</div> }
+export function HeroCardsSkeleton({ count = 5 }: { count?: number }) { return <div className="hero-grid">{Array.from({ length: count }, (_, index) => <div className="skeleton" style={{ minHeight: 180, borderRadius: 'var(--radius-lg)' }} key={index} />)}</div> }
+export function TrackListSkeleton({ rows = 7 }: { rows?: number }) { return <div className="track-list">{Array.from({ length: rows }, (_, index) => <div className="skeleton" style={{ height: 58, borderRadius: 'var(--radius-sm)' }} key={index} />)}</div> }
+export function ReportSkeleton() { return <div className="stat-grid">{Array.from({ length: 6 }, (_, index) => <div className="skeleton" style={{ height: 104, borderRadius: 'var(--radius-md)' }} key={index} />)}</div> }

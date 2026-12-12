@@ -14,14 +14,27 @@ import { startAutoUpdateCheck } from '@/core/version'
 import { startAutoListSync } from '@/core/autoListSync'
 import { bootLog } from '@/utils/bootLog'
 import { initAccountSync } from '@/core/accountSync'
+import { preinitPlayer } from '@/plugins/player'
 
 let isFirstPush = true
+let playerInitSetting: LX.AppSetting | null = null
 const handlePushedHomeScreen = async() => {
   if (!isFirstPush) return
   isFirstPush = false
   startAutoUpdateCheck()
   startAutoListSync()
   void initAccountSync()
+  if (playerInitSetting) {
+    void preinitPlayer({
+      volume: playerInitSetting['player.volume'],
+      playRate: playerInitSetting['player.playbackRate'],
+      cacheSize: playerInitSetting['player.cacheSize'] ? parseInt(playerInitSetting['player.cacheSize']) : 0,
+      isHandleAudioFocus: playerInitSetting['player.isHandleAudioFocus'],
+      isEnableAudioOffload: playerInitSetting['player.isEnableAudioOffload'],
+    }).catch(error => {
+      console.warn('Background player preinit failed', error)
+    })
+  }
   await initDeeplink()
 }
 
@@ -32,12 +45,14 @@ export default async() => {
   commonActions.setFontSize(global.lx.fontSize)
   bootLog('Font size changed.')
   const setting = await initSetting()
+  playerInitSetting = setting
   bootLog('Setting inited.')
   // console.log(setting)
 
-  await initTheme(setting)
+  const themePromise = initTheme(setting)
+  const i18nPromise = initI18n(setting)
+  await Promise.all([themePromise, i18nPromise])
   bootLog('Theme inited.')
-  await initI18n(setting)
   bootLog('I18n inited.')
 
   await initUserApi(setting)
@@ -48,12 +63,14 @@ export default async() => {
 
   registerPlaybackService()
   bootLog('Playback Service Registered.')
+  const dataPromise = dataInit(setting)
+  const commonStatePromise = initCommonState(setting)
+  await dataPromise
+  bootLog('Data inited.')
+  await commonStatePromise
+  bootLog('Common State inited.')
   await initPlayer(setting)
   bootLog('Player inited.')
-  await dataInit(setting)
-  bootLog('Data inited.')
-  await initCommonState(setting)
-  bootLog('Common State inited.')
 
   void initSync(setting)
   bootLog('Sync inited.')

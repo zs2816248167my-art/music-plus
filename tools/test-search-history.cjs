@@ -26,6 +26,8 @@ function historyStore(initial = [], read) {
     '@/store/search/state': { default: state },
     '@/store/search/action': { default: actions },
     '@/store/setting/state': { default: { setting } },
+    '@/utils/musicSdk': { default: {} },
+    '@/utils/memoryLru': load('src/utils/memoryLru.ts', {}),
     '@/utils/data': {
       getSearchHistory: async() => { reads++; return read ? read() : [...stored] },
       saveSearchHistory: async list => { stored = [...list]; saved.push([...list]) },

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const path = require('node:path')
 const ts = require('typescript')
 const { test } = require('node:test')
 
@@ -19,15 +20,34 @@ const sdk = {
     },
   },
 }
-const compiledModule = { exports: {} }
-const code = ts.transpileModule(fs.readFileSync('src/core/music/recommendation.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
-// eslint-disable-next-line no-new-func
-new Function('module', 'exports', 'require', code)(compiledModule, compiledModule.exports, id => {
-  if (id === '@/utils/musicSdk') return { default: sdk }
-  if (id === '@/utils') return { toNewMusicInfo: item => item }
-  return {}
-})
-const recommendation = compiledModule.exports
+const moduleCache = new Map()
+const resolveTs = (base, request) => {
+  const candidate = path.resolve(path.dirname(base), request)
+  for (const file of [candidate, `${candidate}.ts`, `${candidate}.js`, path.join(candidate, 'index.ts'), path.join(candidate, 'index.js')]) {
+    if (fs.existsSync(file) && fs.statSync(file).isFile()) return file
+  }
+  throw new Error(`Unable to resolve ${request} from ${base}`)
+}
+const loadTsModule = file => {
+  const absolute = path.resolve(file)
+  if (moduleCache.has(absolute)) return moduleCache.get(absolute).exports
+  const compiledModule = { exports: {} }
+  moduleCache.set(absolute, compiledModule)
+  const code = ts.transpileModule(fs.readFileSync(absolute, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
+    fileName: absolute,
+  }).outputText
+  const localRequire = id => {
+    if (id === '@/utils/musicSdk') return { __esModule: true, default: sdk }
+    if (id === '@/utils') return { toNewMusicInfo: item => item }
+    if (id.startsWith('.')) return loadTsModule(resolveTs(absolute, id))
+    return require(id)
+  }
+  // eslint-disable-next-line no-new-func
+  new Function('module', 'exports', 'require', code)(compiledModule, compiledModule.exports, localRequire)
+  return compiledModule.exports
+}
+const recommendation = loadTsModule('src/core/music/recommendation.ts')
 const music = (id, name, singer, albumName, interval) => ({ id, name, singer, interval, source: 'kw', meta: { albumName } })
 
 test('listening profile uses recency, repeat plays, duration, language and style signals', () => {
@@ -275,4 +295,42 @@ test('playlist recall reserves style, album and recent-track queries alongside a
   assert.ok(selectedQueries.has('摇滚歌曲0 歌手0'))
   assert.ok(selectedQueries.has('歌手0'))
   assert.ok(!selectedQueries.has('歌手1'))
+})
+
+test('shared recommendation adds playlist co-occurrence reason text', async() => {
+  const cooccurrence = { id: 'cooccurrence-song', name: '同现歌曲', singer: '新歌手', interval: '03:30', source: 'kw', meta: { albumName: '华语摇滚' } }
+  sdk.kw.musicSearch.search = async() => ({ list: [cooccurrence] })
+  sdk.kw.songList = {
+    search: async() => ({ list: [{ id: 'taste-list', name: '常听歌手精选', source: 'kw', author: '编辑部', play_count: '100' }] }),
+    getListDetail: async() => ({ list: [cooccurrence], total: 1, limit: 30 }),
+  }
+  const recent = [{ music: music('seed', '再見', '常听歌手', '华语摇滚', '04:20'), playedAt: Date.now(), playCount: 3, listenedSeconds: 500 }]
+  const result = await recommendation.getRecommendedSongs(recent, 'kw', { favorites: recent.map(item => item.music) })
+  assert.ok(result.some(item => item.music.id === 'cooccurrence-song'))
+  assert.ok(result.find(item => item.music.id === 'cooccurrence-song').reasonText)
+})
+
+test('shared recommendation filters disliked tracks immediately', async() => {
+  const disliked = { id: 'disliked', name: '不喜欢的歌', singer: '坏歌手', interval: '03:00', source: 'kw', meta: { albumName: '流行' } }
+  const liked = { id: 'liked', name: '可以的歌', singer: '好歌手', interval: '03:00', source: 'kw', meta: { albumName: '流行' } }
+  sdk.kw.musicSearch.search = async() => ({ list: [disliked, liked] })
+  const result = await recommendation.getRecommendedSongs([], 'kw', {
+    feedback: {
+      dislikedTrackIds: ['disliked'], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: Date.now(),
+    },
+  })
+  assert.ok(!result.some(item => item.music.id === 'disliked'))
+  assert.ok(result.some(item => item.music.id === 'liked'))
+})
+
+test('private FM returns a fresh batch of tracks', async() => {
+  sdk.kw.musicSearch.search = async() => ({
+    list: [
+      music('fm-1', '漫游一', '歌手一', '摇滚', '03:20'),
+      music('fm-2', '漫游二', '歌手二', '民谣', '03:40'),
+    ],
+  })
+  const result = await recommendation.getPrivateFMRecommendations([], 'kw', { limit: 2 })
+  assert.equal(result.length, 2)
+  assert.ok(result.every(item => item.reasonText))
 })

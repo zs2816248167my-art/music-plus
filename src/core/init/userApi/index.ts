@@ -7,6 +7,7 @@ import { getUserApiList } from '@/utils/data'
 import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
 import { BUILTIN_USER_API_ID } from '@/config/builtinUserApi'
 import { updateSetting } from '@/core/common'
+import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 
 
 export default async(setting: LX.AppSetting) => {
@@ -254,9 +255,14 @@ export default async(setting: LX.AppSetting) => {
     }
   })
 
-  setUserApiList(await getUserApiList())
-  // Seed only an unset source. Existing imported/selected sources remain selected.
-  if (!setting['common.apiSource']) {
+  const userApiList = await getUserApiList()
+  setUserApiList(userApiList)
+  const selectedApiId = setting['common.apiSource']
+  const isAvailable = Boolean(selectedApiId) && (
+    userApiList.some(api => api.id === selectedApiId) ||
+    apiSourceInfo.some(api => api.id === selectedApiId && !api.disabled)
+  )
+  if (!isAvailable) {
     setting['common.apiSource'] = BUILTIN_USER_API_ID
     updateSetting({ 'common.apiSource': BUILTIN_USER_API_ID })
   }

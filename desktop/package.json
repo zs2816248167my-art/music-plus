@@ -1,13 +1,14 @@
 {
   "name": "music-plus-desktop",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "MUSIC++ Windows Desktop Player",
   "author": "MUSIC++",
   "private": true,
   "main": "dist/desktop/src/main/index.js",
   "scripts": {
-    "dev": "concurrently -k \"npm:build:main -- --watch\" \"vite --host 127.0.0.1\" \"wait-on tcp:5173 dist/desktop/src/main/index.js && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
-    "build:main": "tsc -p tsconfig.main.json",
+    "dev": "concurrently -k \"npm run build:sdk && npm run build:main -- --watch\" \"vite --host 127.0.0.1\" \"wait-on tcp:5173 dist/desktop/src/main/index.js && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "build:sdk": "node scripts/build-music-sdk.mjs",
+    "build:main": "npm run build:sdk && tsc -p tsconfig.main.json",
     "build:renderer": "vite build",
     "build": "npm run build:main && npm run build:renderer",
     "pack:win": "npm run build && electron-builder --win --dir",

@@ -12,6 +12,7 @@ import { createStyle, type RowInfo } from '@/utils/tools'
 import Image from '@/components/common/Image'
 import { getDesignTokens } from '@/theme/design'
 import { getPicPath } from '@/core/music'
+import { prefetchMusicUrl } from '@/core/player/player'
 
 export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
 
@@ -29,14 +30,14 @@ const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
   return info
 }
 
-export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, selectedList, rowInfo, isShowAlbumName, isShowInterval }: {
+export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, isSelected, rowInfo, isShowAlbumName, isShowInterval }: {
   item: LX.Music.MusicInfoOnline
   index: number
   showSource?: boolean
   onPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onLongPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onShowMenu: (item: LX.Music.MusicInfoOnline, index: number, position: { x: number, y: number, w: number, h: number }) => void
-  selectedList: LX.Music.MusicInfoOnline[]
+  isSelected: boolean
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
@@ -60,8 +61,6 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     return () => { isActive = false }
   }, [item])
 
-  const isSelected = selectedList.includes(item)
-
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const handleShowMenu = () => {
     if (moreButtonRef.current?.measure) {
@@ -77,7 +76,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
 
   return (
     <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: ITEM_HEIGHT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
-      <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
+      <TouchableOpacity style={styles.listItemLeft} onPressIn={() => { prefetchMusicUrl(item) }} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         <Image url={coverUrl} style={styles.artwork} />
         <View style={styles.itemInfo}>
           <Text numberOfLines={1} size={16} color={colors.text}>{item.name}</Text>
@@ -103,7 +102,8 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     prevProps.index === nextProps.index &&
     prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
     prevProps.isShowInterval === nextProps.isShowInterval &&
-    nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(nextProps.item)
+    prevProps.isSelected === nextProps.isSelected &&
+    prevProps.showSource === nextProps.showSource
   )
 })
 

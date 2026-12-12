@@ -6,6 +6,7 @@ import BackgroundTimer from 'react-native-background-timer'
 import playerState from '@/store/player/state'
 import { setNowPlayTime } from '@/core/player/progress'
 import { withPlaybackTimeout } from '@/core/player/urlResolver'
+import { markFirstSound } from '@/core/player/ttfs'
 
 
 export default () => {
@@ -66,6 +67,8 @@ export default () => {
     setStatusText('')
     clearLoadingTimeout()
     clearDelayNextTimeout()
+    const musicInfo = playerState.playMusicInfo.musicInfo
+    if (musicInfo) markFirstSound(musicInfo)
   }
 
   const handleEmpied = () => {

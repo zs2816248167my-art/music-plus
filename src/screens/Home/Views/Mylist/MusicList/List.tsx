@@ -1,5 +1,5 @@
 import { playList } from '@/core/player/player'
-import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { useCallback, useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
 import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
 import listState from '@/store/list/state'
@@ -54,6 +54,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const prevSelectIndexRef = useRef(-1)
   const [selectedList, setSelectedList] = useState<LX.List.ListMusics>([])
   const selectedListRef = useRef<LX.List.ListMusics>([])
+  const selectedIdSet = useMemo(() => new Set(selectedList.map(item => item.id)), [selectedList])
   const currentListIdRef = useRef('')
   const waitJumpListPositionRef = useRef(false)
   const rowInfo = useRef(getRowInfo())
@@ -178,17 +179,17 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   }, [])
 
   const activeIndex = usePlayIndex()
-  const handlePlay = (index: number) => {
+  const handlePlay = useCallback((index: number) => {
     void playList(listState.activeListId, index)
-  }
+  }, [])
 
-  const handleUpdateSelectedList = (newList: LX.List.ListMusics) => {
+  const handleUpdateSelectedList = useCallback((newList: LX.List.ListMusics) => {
     if (selectedListRef.current.length && newList.length == currentList.length) onSelectAll(true)
     else if (selectedListRef.current.length == currentList.length) onSelectAll(false)
     selectedListRef.current = newList
     setSelectedList(newList)
-  }
-  const handleSelect = (item: LX.Music.MusicInfo, pressIndex: number) => {
+  }, [currentList.length, onSelectAll])
+  const handleSelect = useCallback((item: LX.Music.MusicInfo, pressIndex: number) => {
     let newList: LX.List.ListMusics
     if (selectModeRef.current == 'single') {
       prevSelectIndexRef.current = pressIndex
@@ -218,9 +219,9 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     }
 
     handleUpdateSelectedList(newList)
-  }
+  }, [currentList, handleUpdateSelectedList])
 
-  const handlePress = (item: LX.Music.MusicInfo, index: number) => {
+  const handlePress = useCallback((item: LX.Music.MusicInfo, index: number) => {
     // console.log(global.lx.homePagerIdle)
     requestAnimationFrame(() => {
       // console.log(global.lx.homePagerIdle)
@@ -231,25 +232,25 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         handlePlay(index)
       }
     })
-  }
+  }, [handlePlay, handleSelect])
 
-  const handleLongPress = (item: LX.Music.MusicInfo, index: number) => {
+  const handleLongPress = useCallback((item: LX.Music.MusicInfo, index: number) => {
     if (isMultiSelectModeRef.current) return
     prevSelectIndexRef.current = index
     handleUpdateSelectedList([item])
     onMuiltSelectMode()
-  }
+  }, [handleUpdateSelectedList, onMuiltSelectMode])
 
-  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleScroll = useCallback(({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (listFirstScrollRef.current) {
       listFirstScrollRef.current = false
       return
     }
     void saveListPosition(listState.activeListId, nativeEvent.contentOffset.y)
-  }
+  }, [])
 
 
-  const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
+  const renderItem = useCallback<NonNullable<FlatListType['renderItem']>>(({ item, index }) => (
     <ListItem
       item={item}
       index={index}
@@ -257,16 +258,16 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       onPress={handlePress}
       onLongPress={handleLongPress}
       onShowMenu={onShowMenu}
-      selectedList={selectedList}
+      isSelected={selectedIdSet.has(item.id)}
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
     />
-  )
-  const getkey: FlatListType['keyExtractor'] = item => item.id
-  const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
+  ), [activeIndex, handleLongPress, handlePress, isShowAlbumName, isShowInterval, onShowMenu, selectedIdSet])
+  const getkey = useCallback<NonNullable<FlatListType['keyExtractor']>>(item => item.id, [])
+  const getItemLayout = useCallback<NonNullable<FlatListType['getItemLayout']>>((data, index) => {
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-  }
+  }, [])
 
   return (
     <FlatList
@@ -274,13 +275,14 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       onScroll={handleScroll}
       style={styles.list}
       data={currentList}
-      maxToRenderPerBatch={4}
+      maxToRenderPerBatch={6}
+      updateCellsBatchingPeriod={32}
       numColumns={rowInfo.current.rowNum}
       horizontal={false}
       // updateCellsBatchingPeriod={80}
-      windowSize={8}
+      windowSize={6}
       removeClippedSubviews={true}
-      initialNumToRender={12}
+      initialNumToRender={10}
       renderItem={renderItem}
       keyExtractor={getkey}
       extraData={activeIndex}

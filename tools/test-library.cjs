@@ -31,6 +31,7 @@ function library(seed = {}) {
     if (id === '@/store/player/state') return { default: state }
     if (id === '@/store/setting/state') return { default: { setting: settings } }
     if (id === './recommendation') return { getTrackLanguage: () => 'en', getTrackStyles: () => ['pop'] }
+    if (id === './recommendationFeedback') return { recordRecommendationFeedbackAction: async() => ({}) }
     if (id === '@/config/constant') return { LIST_IDS: { DEFAULT: 'default' } }
     return {}
   })

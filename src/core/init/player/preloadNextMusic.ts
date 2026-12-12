@@ -16,8 +16,9 @@ const resetPreloadInfo = () => {
   preloadMusicInfo.isLoading = false
 }
 const preloadNextMusicUrl = async(curTime: number) => {
-  if (preloadMusicInfo.isLoading || curTime - preloadMusicInfo.preProgress < 3) return
+  if (preloadMusicInfo.isLoading || curTime < 3 || (preloadMusicInfo.preProgress > 0 && curTime - preloadMusicInfo.preProgress < 3)) return
   preloadMusicInfo.isLoading = true
+  preloadMusicInfo.preProgress = curTime
   console.log('preload next music url')
   const info = await getNextPlayMusicInfo()
   if (info) {
@@ -38,7 +39,7 @@ const preloadNextMusicUrl = async(curTime: number) => {
 export default () => {
   const setProgress = (time: number) => {
     if (!playerState.musicInfo.id) return
-    preloadMusicInfo.preProgress = time
+    if (time <= 0) preloadMusicInfo.preProgress = 0
   }
 
   const handleSetPlayInfo = () => {
@@ -50,12 +51,14 @@ export default () => {
     if (!preloadMusicInfo.info || preloadMusicInfo.info.isTempPlay) return
     resetRandomNextMusicInfo()
     preloadMusicInfo.info = null
-    preloadMusicInfo.preProgress = playerState.progress.nowPlayTime
+    preloadMusicInfo.preProgress = 0
   }
 
   const handlePlayProgressChanged: typeof global.state_event.playProgressChanged = (progress) => {
     const duration = progress.maxPlayTime
-    if (duration > 10 && duration - progress.nowPlayTime < 10 && !preloadMusicInfo.info) {
+    if (progress.nowPlayTime >= 3 && !preloadMusicInfo.info) {
+      void preloadNextMusicUrl(progress.nowPlayTime)
+    } else if (duration > 10 && duration - progress.nowPlayTime < 10 && !preloadMusicInfo.info) {
       void preloadNextMusicUrl(progress.nowPlayTime)
     }
   }

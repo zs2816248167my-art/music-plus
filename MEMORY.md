@@ -98,3 +98,161 @@
 - **正式 Release**：`https://github.com/zs2816248167my-art/music-plus/releases/tag/v2.0.0`（非草稿、非预发布），共 8 个附件：
   - Windows：`MUSIC++-2.0.0-x64.exe`（NSIS 安装包）、`MUSIC++-2.0.0-portable.exe`（便携版）
   - Android：5 架构正式签名 APK（`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`、`universal`）与 `SHA256SUMS.txt`。
+
+### 4. Windows 桌面端全面纠错与重构（Antigravity + Codex，2026-12-11）
+- **背景**：`v2.0.0` 桌面端初版存在酷我 403、假歌单/假榜单、LX 音源沙箱不兼容且未接入播放、`window.prompt` 失效、关闭窗口死锁、托盘空白图标、队列弹窗常驻遮挡、跨端同步版本号与结构冲突等一批致命问题。
+- **核心改造（零改动 `src/`、`shared/`、`server/`，零新增依赖）**：
+  1. **五平台真实 SDK 复用**：新增 `desktop/scripts/build-music-sdk.mjs` 与 `desktop/src/main/sdkShims/*`（使用 Vite 自带 `esbuild` 打包 `src/utils/musicSdk/{kw,kg,tx,wy,mg}`、`src/utils/musicVersionMatch.ts` 与 `molan-v2.3.4.json` 为自包含 `sdkBundle.cjs`，并在 `sdkShims/crypto.ts` 中对齐 16 字节 AES Key 根治网易云随机 `Invalid key length`）；重写 `desktop/src/main/musicService.ts`，补充网易云 `/api/cloudsearch/pc`、`/api/v6/playlist/detail` 兜底与咪咕 `lrcUrl` 兜底，双向兼容安卓 `meta` 字段，实现 15 分钟播放 URL 缓存、真实可达性 `probe` 与并发跨源自动换源。
+  2. **完整 LX 规范自定义音源沙箱**：重写 `desktop/src/main/userApiSandbox.ts`，支持 `/*! * @name */` 与 `// @name` 元信息解析、常驻 `vm` 运行时、LX 三参数 `request(url, opts, cb)`、标准 `{ type, musicInfo }` 契约、`utils.{crypto,buffer,zlib}`、防内网 SSRF、内置墨澜聚合音源（`user_api_builtin_molan`，支持启停）及真实流可达性测试。
+  3. **音频/本地流/封面代理与主进程加固**：重写 `desktop/src/main/audioProxy.ts`（受控 token 本地 Range/206 音频流、远程音频防盗链与 HTML/403 拦截、图片代理）；生成 `desktop/resources/icon.png` / `icon.ico` 并配置 `electron-builder.yml`；修复 `index.ts` 关闭窗口死锁、单实例重建、`whenReady` 后初始化 `JsonStorage` + 启动预热主音源与 `globalShortcut.register` 状态上报；修复 `storage.ts`（迁移旧版 `userList` 保留 ID、独立临时文件原子落盘、`safeStorage` 加密账号凭据、分域 `domainUpdatedAt`）与 `accountSync.ts`（纯数字 `versions`、in-flight 互斥、15s 超时、内置音源过滤与桌面本地设置保护）。
+  4. **渲染进程模块化重构**：拆分 `desktop/src/renderer/ui/App.tsx`、`style.css`、`utils.ts` 与 `components/{Modal,CoverImage,LyricsOverlay,TrackRow,DetailView,SourceStatusBadge}`，彻底移除 `window.prompt/confirm` 与 `document.getElementById`，修复队列独立开关 `showQueue`、Ref 解决快捷键闭包陈旧、切歌封面与播放/歌词竞态、歌单/榜单独立详情页、新增「本地音乐」专属页与四主题浅色对比度优化。
+- **已实测通过（2026-12-11）**：
+  - `desktop/`：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` + `tsc` + Vite）通过、`npm test` **9/9 全通过**（`desktop-sync.test.mjs` + 新增 `desktop-core.test.mjs`，覆盖 LX 协议/SSRF、AudioProxy Range/206、Storage 迁移、AccountSync 版本与设置保护、安卓 `meta` 互通、本地音频解析、跨源自动换源与死链过滤）。
+  - 五平台真实线上 E2E 验证：`kw / kg / tx / wy / mg` 全部 5 个平台的真实发现歌单、歌单详情、官方排行榜、榜单曲目、搜索与歌词均实网通过。
+  - `electron-builder --win --dir` 打包产出 `desktop/release/win-unpacked/MUSIC++.exe`（含 `resources/icon.ico` 与 `app.asar`）。
+- **风险与说明**：
+  - 内置墨澜聚合音源 v2.3.4 依赖的公开免费公益后端在当前时间点存在部分节点下线或音频中转 IP 超时（已由 `probe` 拦截死链避免静默卡死）；推荐在「自定义音源」页导入稳定第三方 LX 音源脚本，或搭配本地音乐使用。
+  - 本次尚未推送 GitHub 或发布新版本 Release（如需要可按需打包 NSIS/Portable 并发布 `v2.0.1`）。
+
+### 5. 双端（Windows + Android）内置多音源扩容与无歌源全面修复（Antigravity + Codex，2026-12-11）
+- **根因定位**：
+  1. 双端此前仅内置旧版「墨澜聚合音源 v2.3.4」（`2026-09-15`），实网排查其 5 大平台公益后端已全线失效（超时、接口不存在或旧域 `yy1.zddyr.top` 封禁），跨平台换源反复调用同一失效内置源导致双端均报“换源失败 / 搜索不到歌源”。
+  2. 双端沙箱存在多处兼容性缺陷：Windows `userApiSandbox.ts` 缺少 `console.group/info/debug`、`initReject` 未捕获导致异步拒绝、未支持 `follow_max: 0` 手动 302、`testApi` 使用错误的 `kg/mg` 测试 ID、`parseScriptMetadata` 未兼容 `/**` 注释；Android `request.js` 存在 `formData` 误遍历 `options.form` 崩溃与 JSON 字符串重复序列化 Bug。
+  3. Android 端单激活源模型此前在默认内置源失效时无法自动切换到其他内置源。
+- **核心改造（Antigravity 主控实网选源/方案/diff 审查/补丁与真机验播 + Codex 双端并行编码）**：
+  1. **GitHub 实网压测精选 6 个双端共享内置音源**（从 26 个活跃仓库源中逐条 HTTP 实测音频流/魔数/非试听体积 + 严格类 QuickJS 沙箱验证 + 外发域名白盒审计，剔除含 `new Function` 动态拉代码及失效源）：
+     - `user_api_builtin_fish`：Fish Music v1.9.0（默认主音源，`src/resources/user-api/fish-music-v1.9.0.json`）
+     - `user_api_builtin_dialen`：Dialen 多线验真音源 v1.0.10（全明文，`src/resources/user-api/dialen-v1.0.10.json`）
+     - `user_api_builtin_sixinone`：六源合一 v1.7.0（`src/resources/user-api/six-in-one-v1.7.0.json`）
+     - `user_api_builtin_molan`：墨澜聚合音源 v2.4.0（升级替代已删除的 `molan-v2.3.4.json`）
+     - `user_api_builtin_helloworld`：Hello World v260925（全明文，`src/resources/user-api/helloworld-v260925.json`）
+     - `user_api_builtin_stellarwave`：星澜聚合音源 StellarWave v4.0.2（全明文，`src/resources/user-api/stellarwave-v4.0.2.json`）
+     - 统一维护于 `src/config/builtinUserApi.ts` 与 `desktop/src/main/sdkShims/entry.ts`。
+  2. **Android 端修复与自动故障转移**：
+     - 修复 `src/core/init/userApi/request.js`（`formData`、`body` 防二次序列化、`follow_max: 0`、响应头归一化）与 `android/app/src/main/assets/script/user-api-preload.js`（补齐 `console` 方法、兼容 `{ url }` 返回值并保持禁止 `eval`/`Function` 红线）。
+     - `src/utils/data.ts`、`src/core/init/userApi/index.ts`、`Source.tsx`、`UserApiEditModal/List.tsx`、`src/core/accountSync.ts` 全面支持 6 个内置源展示、不可删除、启动无效源回退及云同步排除全部内置源。
+     - `src/core/apiSource.ts`、`src/core/player/urlResolver.ts`、`src/core/player/player.ts` 实现内置音源自动故障转移：当前内置源全平台出链失败时按注册表顺序自动切换下一内置源、等待 QuickJS 初始化完成并同步更新模块级 `urlApiSource` 防止 `isCurrent()` 丢弃结果。
+  3. **Windows 桌面端修复与自动故障转移**：
+     - 修复 `desktop/src/main/userApiSandbox.ts` 全部兼容 Bug，支持按 `apiId` 解析任意内置/自定义源与真实 5 平台 `testApi`；
+     - 升级 `desktop/src/main/musicService.ts`（主音源 → 自定义源 → 其余已启用内置源自动故障转移、90s 失败冷却、最多两档音质快速切换、过短占位流过滤）、`storage.ts`、`ipc.ts`（`disabledBuiltinApiIds` 支持 6 个内置源独立启停）、`index.ts`（启动预热）、`accountSync.ts`（云同步排除全部内置源）。
+- **已实测通过（2026-12-11）**：
+  - 根目录（Android）：`npm run typecheck` 通过、`npm run lint` 通过、`npm test` **267/267 全通过**（含新增 `tools/test-user-api-request.cjs`、6 内置源测试与自动切内置源回归测试）。
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` 1.9MB + 主进程 + Vite）通过、`npm test` **13/13 全通过**，额外修复了 `desktop/src/main/audioProxy.ts` 远程音频流 `AbortSignal.timeout(30000)` 覆盖整首播放时长且未绑定 `stream.on('error')` 导致播满 30 秒弹出主进程 `Uncaught Exception: TimeoutError` 的致命 Bug（改为仅建连/响应头阶段 20s `AbortController` 超时、拿到流后立即 `clearTimeout`、全面绑定流 `error` 监听与主进程兜底日志），并重新打包产出最新 `desktop/release/win-unpacked/MUSIC++.exe`。
+  - 桌面端实网五平台 E2E：默认主源 `Fish Music` 五平台（`tx / wy / kw / kg / mg`）经 `AudioProxy` 实测 **5/5 全通过**（HTTP 206 真音频流 3.2MB~10.7MB）；禁用主源模拟故障后自动接力 `Dialen`（tx/kw/kg）与 `六源合一`（mg）**4/4 全通过**。
+  - Android 实机模拟器验收：`npm run pack:android:debug` 构建 `build/apk/music-plus-v2.0.0-debug-universal.apk` 成功；在 Android Studio `MusicPlus_API37`（`emulator-5554`）覆盖安装并清数据冷启动，logcat 实测 QuickJS 正常初始化 `fish_music` 五平台，点击排行榜《我不难过 - 孙燕姿》直接取到网易云官方 CDN 音频并进入 `PlaybackState.PLAYING(3)`（`buffered position=15177`, `error=null`）。
+- **尚未执行 / 待按需推进**：
+  - 尚未提交本次工作区修改至 Git 或重新打包发布 Windows 安装包 / Android Release APK（如需要可按需打包发布新版本 Release）。
+
+### 6. 双端（Windows + Android）点击到出声（TTFS）极速起播优化（Antigravity + Codex，2026-12-11）
+- **协同方式**：Antigravity 负责双端瓶颈全链路定位、策略澄清（双端同步 / 均衡极速预热 / 音质不降级 / 内置 `[TTFS]` 毫秒打点）、任务拆解、diff 审查与边界补修、双端实测压测与打包；Codex 通过两个零冲突后台 `codex exec` 任务并行编码 Windows 桌面端（`desktop/`）与 Android 端（`src/` + `tools/`）。
+- **Windows 桌面端改造（`desktop/`）**：
+  1. **合并探活与首段流内存预缓存（`desktop/src/main/audioProxy.ts`）**：新增 `prefetchAndVerify`（单次 `Range: bytes=0-327679` 拉取并校验前 320KB 音频，过滤 HTML/JSON 与 `< 40KB` 占位流，内存 LRU 上限 32 首 / 16MB / TTL 15 分钟，支持 in-flight 去重）；`handleAudio` 命中缓存时 `< 1ms` 零拷贝直吐内存首段并无缝续流远程剩余字节（支持非 Range 上游字节跳过对齐、响应头规范校正、流背压与异常兜底），彻底消灭原 `probe` + `<audio>` 双倍建连。
+  2. **去重、阶梯竞速与轻量预热（`desktop/src/main/musicService.ts`、`ipc.ts`、`preload/index.ts`、`shared/ipcTypes.ts`）**：以 `audioProxy.prefetchAndVerify` 替代原 `probe`；新增 `inFlightResolve` 合并并发解析；`tryResolve` 实现 900ms 慢源阶梯竞速（主源快速失败则立即切换免干等 900ms，保留所选音质优先及平台兼容兜底）；新增 2 并发限流 `music:prefetch` 通道与 `ResolveResult.timing`。
+  3. **交互抢跑、双 `<audio>` 槽位秒切与 `[TTFS]` 打点（`desktop/src/renderer/ui/{App.tsx,components/TrackRow.tsx,components/DetailView.tsx}`）**：`TrackRow` 接入悬停 140ms 防抖与 `onPointerDown` 0ms 抢跑预热；稳定播放 1.2s 后自动预热下一曲并装载至备 `<audio>` 槽位，切歌命中时直接切槽播放（同步进度总时长、移除冗余 `audio.load()`、后台非阻塞落盘播放记录）；输出 `[TTFS]` 精确分段毫秒日志。
+- **Android 端改造（`src/` + `tools/`）**：
+  1. **零人为延迟与并发切歌保护（`src/core/player/player.ts`、`src/plugins/player/utils.ts`、`src/plugins/player/playList.ts`）**：移除 `debouncePlay` 200ms 与 `playMusic` 500ms/800ms 双重延迟，URL 请求点击瞬间零等待发出，封面与歌词经 `queueMicrotask` 异步触发；新增 `prepareSwitch()` + `actionId` + `switchPausePromise` 串行保护，并行止音且防异步旧暂停误杀新歌；精简 `handlePlayMusic` RN Bridge 往返（`time === 0` 跳过冗余 `pause` / `seekTo` / `getQueue`）。
+  2. **后台预初始化与 ExoPlayer 起播缓冲调优（`src/plugins/player/index.ts`、`src/core/init/index.ts`）**：`TrackPlayer.setupPlayer` 调优为 `playBuffer: 0.25`（250ms 起播，较 ExoPlayer 默认 2500ms 直降 10x）、`minBuffer: 3`、`maxBuffer: 1000`、`waitForBuffer: false`，共享 `initPromise` 防并发重复初始化；App 首页推入后后台静默预热播放器，首次点歌通知权限检查改为非阻塞。
+  3. **L1 内存缓存、触摸抢跑、提前预热与 `[TTFS]` 打点（`src/utils/data.ts`、`src/core/music/online.ts`、`src/core/player/urlResolver.ts`、`src/core/player/ttfs.ts`、`src/core/init/player/{preloadNextMusic,playerEvent}.ts`、`src/components/OnlineList/ListItem.tsx`、`src/screens/Home/Views/Mylist/MusicList/ListItem.tsx`）**：新增 200 条 / 15 分钟 TTL 内存 L1 URL LRU 缓存与 `getMusicUrl` in-flight 去重；列表项 `TouchableOpacity` 新增 `onPressIn` 触摸抢跑预热；下一曲预加载从“剩余 < 10s”提前至“播放满 3s 即预热”；新增 `ttfs.ts` 在播放前快照缓存命中态并于 `handlePlaying` 输出 `[TTFS]` 毫秒日志。
+- **已实测通过（2026-12-11）**：
+  - **Windows 桌面端（`desktop/`）**：`npm run typecheck` 通过、`npm run build` 通过、`npm test` **16/16 全通过**（新增 Preroll 续流零字节缺口、请求合并、900ms 阶梯竞速 3 项测试，主源秒挂故障转移耗时从 935ms 降至 6.5ms），`npm run pack:win` 成功产出最新 `desktop/release/win-unpacked/MUSIC++.exe`。
+  - **桌面端实网 TTFS 压测**（真实 QQ 音乐曲目，320k 音质，拉取完整 256KB 首段音频帧到达解码器）：旧链路（健康源 + 丢弃 probe + 重建连）`1113.3ms` → 新链路预热命中 **`12.27ms`**（`resolveMs=0.01ms`，`AudioProxy` 内存首段直吐 `12.24ms`，**实测 90.7x 提速**；叠加渲染层双槽位 `slotSwap` 可达 `< 10ms` / 100x+；冷点击遇主源超时时 900ms 阶梯竞速自动切 `Dialen` 救回，代理吐出前 256KB 仅 `5.34ms`）。
+  - **Android 端（根目录）**：`npm run typecheck` 通过、`npm run lint` 通过、`npm test` **271/271 全通过**（含新增 `tools/test-playback-speed.cjs` 回归测试与修复 `tools/test-playback-recovery.cjs` 测试桩），`npm run build-test`（Metro Android bundle）通过。
+- **未验证项**：
+  - Android 端本次改动尚未重新打包 Debug APK 并在启动后的 Android Studio 模拟器真机点歌抓取 `[TTFS]` logcat（本机检查时无运行中 AVD 设备，可按需启动模拟器进一步实测）。
+
+### 7. Windows 桌面端浅灰红现代 UI 重构、安卓全量功能对齐与沉浸式 3D 星空歌词移植（Antigravity + Codex，2026-12-11）
+- **协同方式**：Antigravity 负责整体视觉与功能方案确认、零冲突任务拆分、双路并行派单、代码与真机视觉像素审查、总控 `App.tsx` 集成与打包实测；Codex 依次完成 Phase 1（主进程/IPC 底座）与两路零冲突并行编码（Phase 2+3 浅灰红设计系统与全量 10 个业务页；Phase 4 沉浸式空间歌词与 3D 星空播放器）。仅改动 `desktop/`，零改动 `src/`、`shared/`、`server/`，零新增依赖。
+- **核心改造**：
+  1. **主进程全量能力对齐安卓（`desktop/src/shared/ipcTypes.ts`、`desktop/src/main/{index,ipc,storage,accountSync,musicService,audioProxy,listeningStats,downloadService}.ts`、`desktop/src/preload/index.ts`）**：
+     - 启用无边框自定义窗口栏（`frame: false` + 最小化/最大化/关闭/全屏 IPC）；`AudioProxy` 增加 CORS 响应头支持 Web Audio 实时 FFT 与 Canvas 封面主色提取；
+     - 补齐平台热搜、搜索联想、歌单分类标签、多平台分享链接/ID 导入歌单（`parsePlaylistInput`）、真实官方评论（网易云/QQ 热门与最新 + 回复）、歌手详情、歌曲百科、本地听歌画像智能推荐、本地听歌报告统计（`listeningStats.ts`）、基于真实音源的流式音频下载器（`downloadService.ts`）、备份导出/导入、封面与壁纸图片选择器；
+     - 持久化默认切换为 `'light'` 主题并深度合并 `immersive` / `reactiveVisuals` 27 项参数、`listeningEvents`、`downloads` 与 `customLyrics`。
+  2. **现代浅灰白 + 绯红桌面端 UI 与安卓全量功能页（`desktop/src/renderer/ui/{styles/{tokens,app}.css,components/*,pages/*,App.tsx}`）**：
+     - 全新浅灰白（`#F5F6F8` / `#FFFFFF`）+ 绯红（`#EC4141`）默认主题，保留深邃暗黑/极光蓝/暖金黑胶主题一键切换；全套 `Default/Hover/Pressed/Selected/Focus/Disabled` 六态规范与 150–250ms 自然过渡；
+     - 固定左侧三段导航栏 + 无边框顶栏（搜索历史/平台热搜/实时联想下拉、音源状态灯、窗口三键）+ 底部全宽固定播放控制栏（贴边绯红拖拽进度条、5 态循环模式、音质/倍速/睡眠定时、音量与队列抽屉）+ 全局轻量 Toast 队列 + 骨架屏 + 空态/网络异常一键重试；
+     - 落地全部 10 个页面（为我推荐、发现歌单、排行榜、搜索音乐/歌单、听歌报告、我喜欢的音乐/自建歌单含多选/排序/筛选/封面更换/导入导出、最近播放/本地与下载、自定义音源、账号与云同步、设置）与 6 个辅助抽屉/弹窗（播放队列、真实评论、歌手详情、歌曲百科、歌单导入、收藏到歌单）；
+     - 完整保留 12ms TTFS 双 `<audio>` 槽位秒切与预热引擎，并同步挂载 `DesktopAudioAnalyzer`。
+  3. **沉浸式空间歌词与 3D 星空播放器 1:1 移植（`desktop/src/renderer/ui/immersive/*`）**：
+     - `audioAnalyzer.ts`：Web Audio `AnalyserNode` 真实 32 段对数 FFT + 自适应低频 Kick 瞬态检测（暂停/无音频绝不伪造鼓点，兼容双 `<audio>` 槽位）；
+     - `starfieldEngine.ts` & `StarfieldCanvas.tsx`：最高 6400 颗双旋臂 3D 星河投影（`Auto 3600 / Low 1200 / High 6400 / Off`）、24 桶批量路径 60fps 绘制、粒子溢光、封面动态主色柔光、自定义壁纸、32 段透视音域地形网格与实时频谱柱（默认关闭可开启）；
+     - `VinylDisc.tsx`：同心沟槽黑胶唱片、连续帧旋转定格续转、金属唱臂平滑落针/抬针动画；
+     - `SpatialLyrics.tsx` & `ImmersivePlayer.tsx` & `PlayerSettingsDrawer.tsx`：唱片+歌词 / 全屏纯净歌词双模式 300ms 过渡、3s 空闲自动隐藏控件（带锁头）、星空与歌词同步 3D 拖拽旋转惯性回正、滚轮/拖动浏览与选句跳转、单句/多排、译文/罗马音/简繁转换、本地歌词编辑器与完整 4 组音频视觉滑块调节面板。
+- **已实测通过（2026-12-11）**：
+  - `desktop/`：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` + 主进程 + Vite 1.35s）通过、`npm test` **20/20 全通过**（含新增 `desktop-phase1.test.mjs` 4 项测试）、`npm run pack:win` 成功产出最新 `desktop/release/win-unpacked/MUSIC++.exe`；
+  - **真机 Electron 渲染实拍验证**：实际拉起 Electron 1280×800 窗口加载真实线上网易云推荐与 `Fish Music` 五平台音源，0 运行时业务报错，逐帧肉眼走查浅灰红首页、黑胶+3D 星空页、全屏纯净空间歌词页并完成 4 处像素精修（CSS 作用域隔离、左侧「创建的歌单」防折行、唱臂一体衔接、推荐海报 2 行截断）后复拍确认通过。
+- **未验证 / 待按需推进**：
+  - 尚未人工逐一点击测试全部 10 个子页面的真机网络交互（如 QQ/网易真实评论分页、音频流式下载写盘完成态）及发布新版本 GitHub Release（可按需继续验收或直接打包 NSIS/Portable 安装包）。
+
+### 8. Windows 桌面端排版重叠、星空闪烁与按钮失效专项修复（Antigravity + Codex，2026-12-12）
+- **协同方式**：Antigravity 定位全部 4 类根因、重构排行榜/听歌报告/发现歌单、完成 `App.tsx` 原子历史栈与全站回调接入及真机自动化断言与逐页截图复验；Codex 双路零冲突并行分别根治沉浸式星空/按钮问题与全站 9 个页面/样式组件优化。
+- **核心修复**：
+  1. **排行榜页重构（`ChartsPage.tsx`、`app.css`）**：解决左侧榜单列表在 Grid `stretch` 下拉高溢出与右侧重叠问题，改为左侧粘性独立榜单卡片目录（236px）+ 右侧大封面官方榜头图 + 完整歌曲操作列表。
+  2. **星空明显闪烁彻底根治（`StarfieldCanvas.tsx`）**：将 `playing` / `immersive` / `hue` / `stars` / `points` / `dragRotation` 改为 `ref` 驱动，rAF 循环仅在挂载时初始化一次（依赖仅 `[analyzer]`），仅真实尺寸变化才改 `canvas.width/height`，维护单调连续相位并增加亮度低通阻尼，暂停不跳回 0、静音不闪黑。
+  3. **返回与交互按钮全面修复（`ImmersivePlayer.tsx`、`SpatialLyrics.tsx`、`PlayerSettingsDrawer.tsx`、`immersive.css`、`TopBar.tsx`、`DetailView.tsx`、`App.tsx`、`app.css`）**：
+     - 给 `.immersive-player`、`.immersive-topbar`、`.app-topbar button *` 以及 `.app-frame.immersive-active` 下层顶栏全面强制 `-webkit-app-region: no-drag`，根治无边框窗口拖拽区吞掉返回按钮点击；
+     - 统一 `z-index` 层级（沉浸页 `50` < 辅助抽屉/弹窗 `80` < Toast `100`），移除 `SpatialLyrics` 误遮挡的中央播放遮罩与过早 `setPointerCapture`（位移 > 6px 才捕获），修复空歌词提示居中对齐；
+     - `App.tsx` 改用原子 `{ stack, index }` 历史栈防后退/前进失步；设置抽屉打开外部弹窗前自动收起。
+  4. **全站页面审查优化（`PlaylistPage.tsx`、`LibraryPage.tsx`、`SearchPage.tsx`、`DiscoverPage.tsx`、`ReportPage.tsx`、`ApisPage.tsx`、`AccountPage.tsx`、`SettingsPage.tsx`）**：清理歌单页重复与空回调按钮、修复多选匹配、补齐所有页封面代理与红心/下载/评论/百科回调、修正听歌报告 24h 柱状图比例、实现发现歌单全部分类标签面板展开、优化音源卡片间距与设置页 4 列带配色预览的主题卡。
+- **已实测通过（2026-12-12）**：
+  - `desktop/`：`npm run typecheck` 通过、`npm run build` 通过、`npm test` **20/20 全通过**、`npm run pack:win` 成功重新打包产出最新 `desktop/release/win-unpacked/MUSIC++.exe`。
+  - **真机 Electron 自动化交互与防闪烁实测**：
+    - `TEST_STARFIELD_STABILITY`：12 帧连续采样星空画布像素均值恒稳 `[29,29,29,29,29,29,29,29,29,29,29,29]`（0 闪烁、0 黑帧）；
+    - `TEST_IMMERSIVE_BACK`：沉浸页左上角返回按钮 `appRegion="no-drag"`、`hitInsideCloseBtn=true`、实测点击即刻收起沉浸页；
+    - `TEST_TOPBAR_BACK`：顶栏 `<` 返回按钮实测从「设置」准确退回「发现歌单」；
+    - 逐页真机截屏复验排行榜（浅/暗双色）、发现歌单、设置、自定义音源、账号与同步、我喜欢的音乐、沉浸星空页均零重叠、零错位。
+
+### 9. 双端（Windows + Android）网易云级多阶段音乐推荐算法与私人漫游 FM 升级（Antigravity + Codex，2026-12-12）
+- **协同方式**：Antigravity 负责现状诊断、方案确认、核心算法与双端零冲突拆解、代码审查与修复（类型窄化、ESLint 清零、中文播放量 `万/亿` 解析防 `NaN`）、全仓库验证及桌面端真实线上 E2E 实测；Codex 依次完成 Phase 1（`shared/recommendation/` + `shared/sync/` 反馈协议扩展）与 Phase 2 双路并行编码（Phase 2A Windows 桌面端；Phase 2B Android 端）。
+- **核心架构与改造**：
+  1. **双端共享推荐引擎（`shared/recommendation/{types,features,profile,recall,rank,rerank,reasons,playlists,fm,index}.ts`）**：
+     - **特征工程与版本质检（`features.ts`）**：支持 6 语种、14 类流派、7 类情绪场景词、`parsePlayCount`（中文 `万/亿` 与 `k/w` 精确解析）、跨源去重键及 `live / dj / instrumental / cover / remix / speedup` 版本质检。
+     - **长短期双兴趣 + 24h 时段画像（`profile.ts`）**：融合红心收藏、自建歌单、完播/回听、30s 内快切与「不感兴趣」负反馈，按短期（半衰期 3 天）与长期（半衰期 45 天）双衰减建模，分 `清晨通勤 / 白天专注 / 傍晚放松 / 深夜独处` 四时段统计偏好，自动识别 30 天以上未听的高爱度怀旧老歌，基于 UCB 思路动态调节探索率。
+     - **5 路并行召回（`recall.ts`）**：在线高赞歌单共现协同过滤（ItemCF / Swing 思想，跨歌手挖同气质曲目）+ 种子歌手深挖 + 时段情绪流派 + 怀旧锚点 + 榜单/新歌破圈探索，内置冷启动兜底。
+     - **多目标精排、MMR 打散与理由生成（`rank.ts` / `rerank.ts` / `reasons.ts` / `playlists.ts`）**：综合长短期口味、共现协同、时段场景、版本杂音降权（按用户自身偏好率豁免）、负反馈硬屏蔽/软降权与曝光疲劳惩罚；日推 30 首 MMR 滑动窗口打散（同歌手 ≤2 且不相邻、同专辑 ≤2、同流派连续 ≤3）与黄金节奏编排；产出具体化自然中文推荐理由并保留 Android i18n `legacyKey` 兼容；统一多源个性化歌单排序与作者打散。
+     - **私人漫游 / 私人 FM 实时引擎（`fm.ts`）**：维护会话态动态权重，完播/红心拉升同簇特征，30s 内快切/不感兴趣即时降权同歌手/同风格并重排队列，连续快切 ≥2 次触发换口味探索跳跃。
+  2. **跨端云同步向后兼容扩展（`shared/sync/{types,merge}.ts`）**：
+     - 在 `PreferencesDomainData` 中新增可选 `recommendationFeedback`（`dislikedTrackIds` / `dislikedArtists` / `skippedTracks` / `recentImpressions` / 探索计数），在 `mergePreferences` 中按时间戳去重合并并裁剪上限，老数据与 `server/` SQLite 存储 100% 向后兼容。
+  3. **Windows 桌面端全面接入（`desktop/`）**：
+     - 改造 `ipcTypes.ts`、`storage.ts`、`accountSync.ts`、`musicService.ts`、`ipc.ts`、`preload/index.ts`、`App.tsx`、`RecommendPage.tsx`、`TrackRow.tsx`、`app.css` 与 `desktop/test/desktop-core.test.mjs`；
+     - 落地每日推荐 30 首固定日池 + 「换一批」翻页、5 张升级 Hero 卡片（含「私人漫游 FM」与「时段场景雷达」）、单曲推荐理由胶囊、一键「不感兴趣」即时移除与降权、切歌/完播/红心实时反馈与 FM 自动续曲。
+  4. **Android 端全面接入（`src/` + `tools/`）**：
+     - 新增 `src/core/music/recommendationFeedback.ts`，升级 `src/core/music/{recommendation,recommendationPlayback,library}.ts`、`src/core/accountSync.ts`、`src/screens/Home/Views/Search/BlankView/ListeningHome.tsx` 与三语 `src/lang/{zh_cn,zh_tw,en_us}.json`，更新 `tools/test-recommendations.cjs`、`tools/test-library.cjs` 并新增 `tools/test-recommendation-engine.cjs`；
+     - 保持原有全部推荐函数导出签名向后兼容，新增自然中文理由展示、一键「不感兴趣」、快切自动负反馈与「私人漫游」快捷入口。
+- **已实测通过（2026-12-12）**：
+  - 共享推荐引擎单元测试 `tools/test-recommendation-engine.cjs`：**10/10 全通过**；
+  - 根目录（Android）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **284/284 全通过**（含 `test-recommendations.cjs` 22/22）、`npm run build-test`（Metro Android bundle）通过；
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build` 通过、`npm test` **23/23 全通过**；
+  - 云同步后端（`server/`）：`npm run build` 通过、`npm test` **6/6 全通过**；
+  - **桌面端真实线上网易云 E2E 实测**：真实听歌画像并发召回产出 30 首日推 + 12 个个性化歌单（耗时 `3.76s`，播放量正确显示 `417万 / 2695.2万 / 4129.5万`）、高赞歌单共现协同过滤命中并产出具体中文理由、私人漫游 FM 15 首正常返回、点击「不感兴趣」即时剔除验证通过。
+- **尚未验证 / 可按需推进**：
+  - Android 端本次改动尚未重新打包 Debug APK 并在 Android Studio 模拟器真机点测；Windows 桌面端尚未重新执行 `npm run pack:win` 产出新版 `MUSIC++.exe` 及图形界面人工点测（可按需随时执行）。
+
+### 10. 双端（Windows + Android）全链路响应/搜索/加载/流畅度极致性能优化（Antigravity + Codex，2026-12-12）
+- **协同方式**：Antigravity 负责双端热点瓶颈全量诊断、方案确认、三路零冲突任务拆解（Worker A 桌面主进程 / Worker B Android 核心 / Worker C 桌面渲染进程）、Codex 产出审查与类型/ESLint/测试边界修补、双端全量构建测试与实网量化基准压测；Codex 三路并行完成绝大部分多文件编码。零新增第三方依赖。
+- **核心改造**：
+  1. **Windows 桌面端主进程（`desktop/src/main/{cache,storage,audioProxy,musicService,ipc,index}.ts`、`desktop/src/preload/index.ts`、`desktop/src/shared/ipcTypes.ts`）**：
+     - **异步防抖存储（`storage.ts`、`index.ts`）**：新增只读零拷贝 `getSnapshot()`，将 `set/patch` 改为 300ms 防抖异步原子落盘队列（`fs/promises` + 临时文件 `rename`），`before-quit` 强制调用 `flushSync()` 保障零丢数，彻底消除主进程同步写盘卡顿；
+     - **封面双层 LRU 代理（`audioProxy.ts`）**：`/image` 新增 in-flight 请求合并 + L1 内存 LRU（256 张 / 32MB）+ L2 磁盘 LRU（`userData/cache/images`，100MB 上限自动淘汰），并修复 `upstream.url` 空串校验；
+     - **音乐服务全接口 SWR 缓存与预热（`cache.ts`、`musicService.ts`、`ipc.ts`）**：构建支持 `freshTtl / staleTtl` SWR、in-flight 去重与磁盘快照持久化（`userData/cache/api-cache.json`）的通用缓存层，覆盖 `search / tipSearch / hotSearch / searchPlaylists / playlists / playlistTags / playlist / charts / chartTracks / comments / artist / lyric / pic` 全部接口；`tipSearch` 与跨源 `lyric` 兜底改为有限并发竞速；`fmNext` 队列充裕时 0ms 秒出并后台静默补池；启动后后台 `warmup()` 预热并暴露 `music:prefetchDetail` 供卡片悬停预取。
+  2. **Windows 桌面端渲染进程（`desktop/src/renderer/ui/{playbackClock.ts,App.tsx,components/{VirtualTrackList,TrackRow,CoverImage,TopBar,PlayerBar,DetailView}.tsx,immersive/ImmersivePlayer.tsx,pages/{Playlist,Charts,Search,Library,Recommend,Discover}Page.tsx,styles/app.css}`）**：
+     - **高频进度状态彻底隔离（`playbackClock.ts`）**：基于 `useSyncExternalStore` 将每秒多次的 `timeupdate` 进度抽离出 `App.tsx`，仅由 `PlayerBar` 与 `ImmersivePlayer` 局部订阅，彻底消灭播放期间整棵应用树每秒全量重渲染；
+     - **零依赖虚拟滚动与记忆化**：新增 `VirtualTrackList.tsx`（>40 行启用窗口化虚拟滚动，视口+overscan 恒定低 DOM 节点）并接入 6 个核心歌曲列表页；`TrackRow`、`CoverImage` 全面 `React.memo`，`CoverImage` 增加模块级代理 URL 记忆 + `loading="lazy"` + `decoding="async"`；顶栏搜索增加本地历史/歌单 0ms 瞬时过滤 + 120ms 防抖防竞态；发现/推荐/榜单卡片悬停 120ms 静默预取详情。
+  3. **Android 端（`src/utils/memoryLru.ts`、`src/core/search/{music,songlist,search}.ts`、`src/core/hotSearch.ts`、`src/core/init/index.ts`、`src/core/music/recommendation.ts`、`src/components/OnlineList/{List,ListItem}.tsx`、`src/screens/Home/Views/Mylist/MusicList/{List,ListItem}.tsx`）**：
+     - 新增 `MemoryLru`（LRU + SWR + in-flight 去重）接入聚合搜索、单源搜索、歌单搜索、联想搜索、热搜与推荐底层请求；
+     - 重构聚合搜索 `all` 为分源 2500ms 软超时熔断 + 快源首包到达即时流式刷新 UI（不再被最慢平台卡死）；
+     - `src/core/init/index.ts` 将无依赖冷启动项改为 `Promise.all` 并行初始化；
+     - `OnlineList` 与 `Mylist/MusicList` 全面 `useCallback` / `React.memo` 稳定化、多选改用 `Set` O(1) 查询并调优 `FlatList` 批渲染参数。
+- **已实测通过（2026-12-12）**：
+  - **Windows 桌面端（`desktop/`）**：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` + 主进程 + Vite 1.52s）通过、`npm test` **27/27 全通过**（含新增 4 项缓存/异步存储/图片双层代理/FM 秒出测试）。
+  - **桌面端真实线上网易云量化压测**：
+    - 搜索 `周杰伦`（30 首）：冷请求 `661.89ms` → 命中缓存 **`0.023ms`**（**28,778x**）；
+    - 发现歌单（30 个）：冷请求 `206.78ms` → 命中缓存 **`0.0154ms`**（**13,427x**）；
+    - 官方排行榜（65 个）：冷请求 `117.77ms` → 命中缓存 **`0.0169ms`**（**6,968x**）；
+    - 封面图片代理：冷请求 `142.33ms` → L1 内存命中 **`1.64ms`**（**87x**）、重启后 L2 磁盘 LRU 命中 **`5.03ms`**（**28x**）。
+  - **Android 端（根目录）**：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **286/286 全通过**（含新增 `tools/test-performance-optimizations.cjs` 2 项测试）、`npm run build-test`（Metro Android bundle）通过。
+- **尚未验证 / 可按需推进**：
+  - 尚未重新执行桌面端 `npm run pack:win` 打包新版 `MUSIC++.exe` 与 Android Debug APK 模拟器实机交互点测（可按需随时执行）。
+
+
+
+

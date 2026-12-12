@@ -36,9 +36,38 @@ export interface RecentTracksDomainData {
   updatedAt: number
 }
 
+export interface RecommendationFeedbackRecord {
+  id: string
+  source?: string
+  name?: string
+  singer?: string
+  styles?: string[]
+  language?: string
+  count: number
+  updatedAt: number
+}
+
+export interface RecommendationImpressionRecord {
+  id: string
+  source?: string
+  shownAt: number
+  count: number
+}
+
+export interface RecommendationFeedbackState {
+  dislikedTrackIds: string[]
+  dislikedArtists: Record<string, { name: string, weight: number, updatedAt: number }>
+  skippedTracks: Record<string, RecommendationFeedbackRecord>
+  recentImpressions: Record<string, RecommendationImpressionRecord>
+  explorationSuccessCount?: number
+  explorationTotalCount?: number
+  updatedAt: number
+}
+
 export interface PreferencesDomainData {
   dislikeList: string[]
   searchHistory: string[]
+  recommendationFeedback?: RecommendationFeedbackState
   updatedAt: number
 }
 

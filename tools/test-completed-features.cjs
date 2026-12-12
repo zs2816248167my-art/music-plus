@@ -493,7 +493,14 @@ function dataEnvironment(storage) {
     '@/plugins/storage': storage.api,
     '@/config/constant': constants,
     './common': { throttle: fn => fn },
-    '@/config/builtinUserApi': { BUILTIN_USER_API: {}, BUILTIN_USER_API_ID: 'builtin', builtinUserApiScript: '' },
+    '@/config/builtinUserApi': {
+      BUILTIN_USER_APIS: [{ id: 'builtin' }],
+      BUILTIN_USER_API: {},
+      BUILTIN_USER_API_ID: 'builtin',
+      builtinUserApiScript: '',
+      getBuiltinUserApiScript: id => id === 'builtin' ? '' : null,
+      isBuiltinUserApiId: id => id === 'builtin',
+    },
   })
 }
 

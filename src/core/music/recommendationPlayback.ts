@@ -10,3 +10,11 @@ export const playRecommendedSongs = async(musics: LX.Music.MusicInfo[]) => {
   await playList(LIST_IDS.TEMP, 0)
   return true
 }
+
+export const playPrivateFM = async(tracks: LX.Music.MusicInfo[]) => {
+  const queue = tracks.filter((music): music is LX.Music.MusicInfoOnline => music.source != 'local').slice(0, MAX_RECOMMENDED_SONGS)
+  if (!queue.length) return false
+  await setTempList('private-fm', queue)
+  await playList(LIST_IDS.TEMP, 0)
+  return true
+}

@@ -7,6 +7,7 @@ import { addListMusics, getListMusics } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { LIST_IDS } from '@/config/constant'
 import { getTrackLanguage, getTrackStyles } from './recommendation'
+import { recordRecommendationFeedbackAction } from './recommendationFeedback'
 
 export const LIBRARY_EVENT = 'lx_musicLibraryUpdated'
 export const OPEN_LIBRARY = 'lx_openLibraryPlaylist'
@@ -306,6 +307,7 @@ export const startRecentTracking = () => {
     segmentStartedHere: boolean
     segmentSeconds: number
     lastEventFlushAt: number
+    feedbackRecorded: boolean
   }
   let session: Session | null = null
   let active = true
@@ -414,6 +416,14 @@ export const startRecentTracking = () => {
   }
   const endSession = () => {
     pauseSession()
+    if (session && !session.feedbackRecorded) {
+      session.feedbackRecorded = true
+      const duration = playerState.progress.maxPlayTime || parseDuration(session.music.interval)
+      const ratio = duration > 0 ? session.ratio : 0
+      if (session.listenedSeconds < 30 && ratio < 0.15) {
+        void recordRecommendationFeedbackAction({ type: 'skip', track: session.music as unknown as any }).catch(() => {})
+      }
+    }
     session = null
   }
   const discardSession = () => {
@@ -445,6 +455,7 @@ export const startRecentTracking = () => {
         segmentStartedHere: true,
         segmentSeconds: 0,
         lastEventFlushAt: 0,
+        feedbackRecorded: false,
       }
       void saveStats(music, { playCount: 1, measuredSessions: 1 }, now).catch(() => {})
       persistSegment(session, true)

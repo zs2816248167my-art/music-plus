@@ -8,14 +8,17 @@ import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 
 
 export const setApiSource = (apiId: string) => {
-  if (global.lx.apiInitPromise[1]) {
-    global.lx.apiInitPromise[0] = new Promise(resolve => {
-      global.lx.apiInitPromise[1] = false
-      global.lx.apiInitPromise[2] = (result: boolean) => {
-        global.lx.apiInitPromise[1] = true
-        resolve(result)
-      }
-    })
+  const previousPromise = global.lx.apiInitPromise
+  if (!previousPromise[1]) previousPromise[2](false)
+  let resolveInit: (result: boolean) => void = () => {}
+  const nextPromise = new Promise<boolean>(resolve => { resolveInit = resolve })
+  const nextApiInitPromise = global.lx.apiInitPromise
+  nextApiInitPromise[0] = nextPromise
+  nextApiInitPromise[1] = false
+  nextApiInitPromise[2] = (result: boolean) => {
+    if (nextApiInitPromise[1]) return
+    nextApiInitPromise[1] = true
+    resolveInit(result)
   }
   if (/^user_api/.test(apiId)) {
     setUserApi(apiId).catch(err => {

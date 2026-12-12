@@ -11,6 +11,11 @@ const list: LX.Player.Track[] = []
 const defaultUserAgent = 'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
 const httpRxp = /^(https?:\/\/.+|\/.+)/
 
+const addTracks = async(tracks: LX.Player.Track[]) => {
+  const result = await (TrackPlayer.add(tracks) as unknown as Promise<unknown>)
+  return typeof result == 'number' ? result : undefined
+}
+
 export const state = {
   isPlaying: false,
   prevDuration: -1,
@@ -140,9 +145,15 @@ export const updateMetaData = async(musicInfo: LX.Player.MusicInfo, isPlay: bool
 
 export const initTrackInfo = async(musicInfo: LX.Player.PlayMusic, mInfo: LX.Player.MusicInfo) => {
   const tracks = buildTracks(musicInfo)
-  await TrackPlayer.add(tracks).then(() => list.push(...tracks))
-  const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
-  await TrackPlayer.skip(queue.findIndex(t => t.id == tracks[0].id))
+  const addedIndex = await addTracks(tracks)
+  list.push(...tracks)
+  let index = typeof addedIndex == 'number' ? addedIndex : list.length - tracks.length
+  if (index < 0) {
+    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
+    list.splice(0, list.length, ...queue)
+    index = queue.findIndex(t => t.id == tracks[0].id)
+  }
+  await TrackPlayer.skip(index)
   delayUpdateMusicInfo(mInfo)
 }
 
@@ -153,9 +164,16 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
   const track = tracks[0]
   // await updateMusicInfo(track)
   const currentTrackIndex = await TrackPlayer.getCurrentTrack()
-  await TrackPlayer.add(tracks).then(() => list.push(...tracks))
-  const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
-  await TrackPlayer.skip(queue.findIndex(t => t.id == track.id))
+  const localLength = list.length
+  const addedIndex = await addTracks(tracks)
+  list.push(...tracks)
+  let targetIndex = typeof addedIndex == 'number' ? addedIndex : list.length - tracks.length
+  if (targetIndex < 0 || list[targetIndex]?.id != track.id || (typeof addedIndex != 'number' && currentTrackIndex != null && currentTrackIndex >= localLength)) {
+    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
+    list.splice(0, list.length, ...queue)
+    targetIndex = queue.findIndex(t => t.id == track.id)
+  }
+  await TrackPlayer.skip(targetIndex)
 
   if (currentTrackIndex == null) {
     if (!isTempTrack(track.id as string)) {
@@ -172,22 +190,37 @@ const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time:
       }
     }
   } else {
-    await TrackPlayer.pause()
     if (!isTempTrack(track.id as string)) {
-      await TrackPlayer.seekTo(time)
+      if (time > 0) {
+        await TrackPlayer.pause()
+        await TrackPlayer.seekTo(time)
+      }
       if (autoPlay) await TrackPlayer.play()
+      else if (time == 0) await TrackPlayer.pause()
     }
   }
 
-  if (queue.length > 2) {
-    void TrackPlayer.remove(Array(queue.length - 2).fill(null).map((_, i) => i)).then(() => list.splice(0, list.length - 2))
+  if (list.length > 2) {
+    const removeCount = list.length - 2
+    void TrackPlayer.remove(Array(removeCount).fill(null).map((_, i) => i)).then(() => list.splice(0, removeCount))
   }
 }
 let playPromise = Promise.resolve()
-let actionId = Math.random()
+let actionId = 0
+let switchPausePromise = Promise.resolve()
+export const prepareSwitch = () => {
+  const id = ++actionId
+  if (state.isPlaying) {
+    switchPausePromise = Promise.resolve(TrackPlayer.pause()).catch(() => {})
+    void switchPausePromise
+  }
+  return id
+}
 export const playMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true) => {
-  const id = actionId = Math.random()
+  const id = ++actionId
   const operation = playPromise.catch(() => {}).then(async() => {
+    if (id != actionId) return
+    await switchPausePromise
     if (id != actionId) return
     await handlePlayMusic(musicInfo, url, time, autoPlay)
   })

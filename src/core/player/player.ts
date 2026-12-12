@@ -1,4 +1,4 @@
-import { isInitialized, initial as playerInitial, isEmpty, setPause, setPlay, setResource, setStop, initTrackInfo, getPosition } from '@/plugins/player'
+import { isInitialized, initial as playerInitial, isEmpty, setPause, setPlay, setResource, setStop, initTrackInfo, getPosition, prepareSwitch as preparePlayerSwitch } from '@/plugins/player'
 import {
   setStatusText,
 } from '@/core/player/playStatus'
@@ -19,17 +19,25 @@ import {
   clearTempPlayeList,
   removeTempPlayList,
 } from '@/core/player/tempPlayList'
-import { getPicPath, getLyricInfo } from '@/core/music'
+import { getMusicUrl, getPicPath, getLyricInfo } from '@/core/music'
+import { getPlayQuality } from '@/core/music/utils'
+import { hasMusicUrlMemoryCache } from '@/utils/data'
 import { requestMsg } from '@/utils/message'
 import { getRandom } from '@/utils/common'
 import { createPlaybackUrlResolver, withPlaybackTimeout } from './urlResolver'
 import { filterList } from './utils'
 import BackgroundTimer from 'react-native-background-timer'
-import { checkIgnoringBatteryOptimization, checkNotificationPermission, debounceBackgroundTimer } from '@/utils/tools'
+import { checkIgnoringBatteryOptimization, checkNotificationPermission } from '@/utils/tools'
 import { LIST_IDS } from '@/config/constant'
 import { addListMusics, removeListMusics, updateListMusics } from '@/core/list'
 import { addDislikeInfo } from '@/core/dislikeList'
 import { setNowPlayTime } from './progress'
+import { setApiSource } from '@/core/apiSource'
+import { markPlayStart, markUrlResolved } from './ttfs'
+
+const prepareSwitch = () => {
+  if (typeof preparePlayerSwitch == 'function') preparePlayerSwitch()
+}
 
 // import { checkMusicFileAvailable } from '@renderer/utils/music'
 
@@ -82,15 +90,28 @@ export const setMusicUrl = (musicInfo: LX.Player.PlayMusic, isRefresh = false, f
   const version = urlSelectionVersion
   const isCurrent = () => playerState.playMusicInfo === selection &&
     createGettingUrlId(musicInfo) == selectionId && version == urlSelectionVersion &&
-    settingState.setting['common.apiSource'] == apiSource && !global.lx.isPlayedStop
+    settingState.setting['common.apiSource'] == urlApiSource && !global.lx.isPlayedStop
   if (changed) {
     urlSelection = selection
     urlSelectionId = selectionId
     urlApiSource = apiSource
     activeUrlRequest = null
+    const onAutoSwitchApi = (nextApiId: string) => {
+      urlApiSource = nextApiId
+    }
+    const switchBuiltinApi = async(nextApiId: string) => {
+      setStatusText(global.i18n.t('toggle_source_try'))
+      setApiSource(nextApiId)
+      onAutoSwitchApi(nextApiId)
+      try {
+        return await withPlaybackTimeout(global.lx.apiInitPromise[0], 6000)
+      } catch {
+        return false
+      }
+    }
     resolvePlaybackUrl = createPlaybackUrlResolver(musicInfo, isCurrent, () => {
       if (isCurrent()) setStatusText(global.i18n.t('toggle_source_try'))
-    }, forcePreferred)
+    }, forcePreferred, switchBuiltinApi, onAutoSwitchApi)
   }
   if (activeUrlRequest) return
   const request = {}
@@ -104,11 +125,15 @@ export const setMusicUrl = (musicInfo: LX.Player.PlayMusic, isRefresh = false, f
   global.lx.gettingUrlId = selectionId
   setStatusText(global.i18n.t(isRefresh ? 'player__refresh_url' : 'player__getting_url'))
   addLoadTimeout()
+  const originalInfo = 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
+  const preCached = !isRefresh && originalInfo.source != 'local' && !('progress' in musicInfo) &&
+    hasMusicUrlMemoryCache(originalInfo, getPlayQuality(settingState.setting['player.playQuality'], originalInfo))
   void resolvePlaybackUrl(isRefresh).then((url) => {
     if (!isCurrent() || activeUrlRequest !== request) return
     // Native load/playing events may arrive immediately when setting a track.
     release()
     setStatusText('')
+    markUrlResolved(musicInfo, { cache: preCached ? 'hit' : 'miss' })
     setResource(musicInfo, url, playerState.progress.nowPlayTime)
   }).catch((err: Error) => {
     if (!isCurrent() || activeUrlRequest !== request || err.message == requestMsg.cancelRequest) return
@@ -190,39 +215,76 @@ const handleRestorePlay = async(restorePlayInfo: LX.Player.SavedPlayInfo) => {
 }
 
 
-const debouncePlay = debounceBackgroundTimer((musicInfo: LX.Player.PlayMusic) => {
+const deferPlaybackMetadata = (musicInfo: LX.Player.PlayMusic, selection: typeof playerState.playMusicInfo) => {
+  const isCurrent = () => playerState.playMusicInfo === selection
   setMusicUrl(musicInfo)
 
-  void getPicPath({ musicInfo, listId: playerState.playMusicInfo.listId }).then((url: string) => {
-    if (
-      musicInfo.id != playerState.playMusicInfo.musicInfo?.id ||
-      playerState.musicInfo.pic == url ||
-      playerState.loadErrorPicUrl == url) return
-    setMusicInfo({ pic: url })
-    global.app_event.picUpdated()
-  })
-
-  void getLyricInfo({ musicInfo }).then((lyricInfo) => {
-    if (musicInfo.id != playerState.playMusicInfo.musicInfo?.id) return
-    setMusicInfo({
-      lrc: lyricInfo.lyric,
-      tlrc: lyricInfo.tlyric,
-      lxlrc: lyricInfo.lxlyric,
-      rlrc: lyricInfo.rlyric,
-      rawlrc: lyricInfo.rawlrcInfo.lyric,
+  const updateArtwork = () => {
+    void getPicPath({ musicInfo, listId: selection.listId }).then((url: string) => {
+      if (
+        !isCurrent() ||
+        playerState.musicInfo.pic == url ||
+        playerState.loadErrorPicUrl == url) return
+      setMusicInfo({ pic: url })
+      global.app_event.picUpdated()
     })
-    global.app_event.lyricUpdated()
-  }).catch((err) => {
-    console.log(err)
-    if (musicInfo.id != playerState.playMusicInfo.musicInfo?.id) return
-    setStatusText(global.i18n.t('lyric__load_error'))
+  }
+
+  const updateLyric = () => {
+    void getLyricInfo({ musicInfo }).then((lyricInfo) => {
+      if (!isCurrent()) return
+      setMusicInfo({
+        lrc: lyricInfo.lyric,
+        tlrc: lyricInfo.tlyric,
+        lxlrc: lyricInfo.lxlyric,
+        rlrc: lyricInfo.rlyric,
+        rawlrc: lyricInfo.rawlrcInfo.lyric,
+      })
+      global.app_event.lyricUpdated()
+    }).catch((err) => {
+      console.log(err)
+      if (!isCurrent()) return
+      setStatusText(global.i18n.t('lyric__load_error'))
+    })
+  }
+
+  if (typeof queueMicrotask == 'function') {
+    queueMicrotask(updateArtwork)
+    queueMicrotask(updateLyric)
+  } else {
+    setTimeout(updateArtwork, 0)
+    setTimeout(updateLyric, 0)
+  }
+}
+
+const prefetchActive = new Set<string>()
+const prefetchRecent = new Map<string, number>()
+export const prefetchMusicUrl = (musicInfo: LX.Music.MusicInfo) => {
+  if (musicInfo.source == 'local' || prefetchActive.size >= 2) return
+  const key = `${musicInfo.id}_${settingState.setting['player.playQuality']}`
+  const now = Date.now()
+  if ((prefetchRecent.get(key) ?? 0) > now - 30_000) return
+  prefetchRecent.set(key, now)
+  prefetchActive.add(key)
+  void getMusicUrl({ musicInfo, allowToggleSource: false }).then(async(url) => {
+    if (!url || typeof global.fetch != 'function') return
+    const controller = typeof AbortController == 'function' ? new AbortController() : null
+    const timeout = setTimeout(() => controller?.abort(), 2_000)
+    try {
+      const response = await global.fetch(url, { headers: { Range: 'bytes=0-1' }, signal: controller?.signal })
+      void response?.body?.cancel?.().catch(() => {})
+    } catch {} finally {
+      clearTimeout(timeout)
+    }
+  }).catch(() => {}).finally(() => {
+    prefetchActive.delete(key)
   })
-}, 200)
+}
 
 // 处理音乐播放
-const handlePlay = async() => {
+const handlePlay = async(trigger = 'click') => {
   if (!isInitialized()) {
-    await checkNotificationPermission()
+    void checkNotificationPermission()
     void checkIgnoringBatteryOptimization()
     await playerInitial({
       volume: settingState.setting['player.volume'],
@@ -247,7 +309,7 @@ const handlePlay = async() => {
 
   if (!musicInfo) return
 
-  await setStop()
+  prepareSwitch()
   global.app_event.pause()
 
   clearDelayNextTimeout()
@@ -256,7 +318,8 @@ const handlePlay = async() => {
 
   if (settingState.setting['player.togglePlayMethod'] == 'random' && !playMusicInfo.isTempPlay) addPlayedList(playMusicInfo as LX.Player.PlayMusicInfo)
 
-  debouncePlay(musicInfo)
+  markPlayStart(musicInfo, trigger)
+  deferPlaybackMetadata(musicInfo, playMusicInfo)
 }
 
 /**
@@ -272,7 +335,7 @@ export const playListById = async(listId: string, id: string) => {
   setPlayMusicInfo(listId, musicInfo)
   if (settingState.setting['player.isAutoCleanPlayedList'] || prevListId != listId) clearPlayedList()
   clearTempPlayeList()
-  await handlePlay()
+  await handlePlay('listById')
 }
 
 /**
@@ -286,7 +349,7 @@ export const playList = async(listId: string, index: number) => {
   setPlayMusicInfo(listId, getList(listId)[index])
   if (settingState.setting['player.isAutoCleanPlayedList'] || prevListId != listId) clearPlayedList()
   clearTempPlayeList()
-  await handlePlay()
+  await handlePlay('list')
 }
 
 const handleToggleStop = async() => {
@@ -393,9 +456,9 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   return nextPlayMusicInfo
 }
 
-const handlePlayNext = async(playMusicInfo: LX.Player.PlayMusicInfo) => {
+const handlePlayNext = async(playMusicInfo: LX.Player.PlayMusicInfo, trigger = 'next') => {
   setPlayMusicInfo(playMusicInfo.listId, playMusicInfo.musicInfo, playMusicInfo.isTempPlay)
-  await handlePlay()
+  await handlePlay(trigger)
 }
 
 /** Select a queued item without discarding the rest of “play later”. */
@@ -547,7 +610,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     }
 
     if (index > -1) {
-      await handlePlayNext(playedList[index])
+      await handlePlayNext(playedList[index], 'prev')
       return
     }
   }
@@ -597,7 +660,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     musicInfo: filteredList[nextIndex],
     listId: currentListId,
     isTempPlay: false,
-  })
+  }, 'prev')
 }
 
 /**

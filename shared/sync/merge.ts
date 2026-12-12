@@ -1,6 +1,9 @@
 import type {
   PlaylistsDomainData,
   PreferencesDomainData,
+  RecommendationFeedbackState,
+  RecommendationFeedbackRecord,
+  RecommendationImpressionRecord,
   RecentTracksDomainData,
   SettingsDomainData,
   SyncConflictStrategy,
@@ -52,10 +55,63 @@ export function mergeRecentTracks(local: RecentTracksDomainData, cloud: RecentTr
 }
 
 export function mergePreferences(local: PreferencesDomainData, cloud: PreferencesDomainData): PreferencesDomainData {
-  return {
+  const result: PreferencesDomainData = {
     dislikeList: uniqueBy([...local.dislikeList, ...cloud.dislikeList].map(value => value.trim()).filter(Boolean), value => value),
     searchHistory: uniqueBy([...local.searchHistory, ...cloud.searchHistory].filter(value => value.trim()), value => value).slice(0, 100),
     updatedAt: Math.max(local.updatedAt, cloud.updatedAt),
+  }
+  if ((local.recommendationFeedback ?? cloud.recommendationFeedback) != null) {
+    result.recommendationFeedback = mergeRecommendationFeedback(local.recommendationFeedback, cloud.recommendationFeedback)
+  }
+  return result
+}
+
+function mergeRecommendationFeedback(local?: RecommendationFeedbackState, cloud?: RecommendationFeedbackState): RecommendationFeedbackState {
+  const left = local ?? {
+    dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 0,
+  }
+  const right = cloud ?? {
+    dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 0,
+  }
+  const dislikedTrackIds = [...new Set([...left.dislikedTrackIds, ...right.dislikedTrackIds].filter(Boolean))].slice(0, 500)
+  const dislikedArtists: RecommendationFeedbackState['dislikedArtists'] = {}
+  for (const [key, item] of Object.entries({ ...left.dislikedArtists, ...right.dislikedArtists })) {
+    const previous = dislikedArtists[key]
+    if (!previous || item.weight > previous.weight || (item.weight === previous.weight && item.updatedAt >= previous.updatedAt)) {
+      dislikedArtists[key] = { name: item.name, weight: item.weight, updatedAt: item.updatedAt }
+    }
+  }
+  const limitedArtists = Object.fromEntries(Object.entries(dislikedArtists)
+    .sort((a, b) => b[1].weight - a[1].weight || b[1].updatedAt - a[1].updatedAt)
+    .slice(0, 200))
+  const skippedTracks: Record<string, RecommendationFeedbackRecord> = {}
+  for (const [key, value] of Object.entries({ ...left.skippedTracks, ...right.skippedTracks })) {
+    const previous = skippedTracks[key]
+    skippedTracks[key] = previous
+      ? { ...previous, ...value, count: Math.max(previous.count, value.count), updatedAt: Math.max(previous.updatedAt, value.updatedAt) }
+      : { ...value }
+  }
+  const limitedSkipped = Object.fromEntries(Object.entries(skippedTracks)
+    .sort((a, b) => b[1].updatedAt - a[1].updatedAt || b[1].count - a[1].count)
+    .slice(0, 300))
+  const recentImpressions: Record<string, RecommendationImpressionRecord> = {}
+  for (const [key, value] of Object.entries({ ...left.recentImpressions, ...right.recentImpressions })) {
+    const previous = recentImpressions[key]
+    recentImpressions[key] = previous
+      ? { ...previous, ...value, shownAt: Math.max(previous.shownAt, value.shownAt), count: previous.count + value.count }
+      : { ...value }
+  }
+  const limitedImpressions = Object.fromEntries(Object.entries(recentImpressions)
+    .sort((a, b) => b[1].shownAt - a[1].shownAt)
+    .slice(0, 400))
+  return {
+    dislikedTrackIds,
+    dislikedArtists: limitedArtists,
+    skippedTracks: limitedSkipped,
+    recentImpressions: limitedImpressions,
+    explorationSuccessCount: Math.max(left.explorationSuccessCount ?? 0, right.explorationSuccessCount ?? 0),
+    explorationTotalCount: Math.max(left.explorationTotalCount ?? 0, right.explorationTotalCount ?? 0),
+    updatedAt: Math.max(left.updatedAt, right.updatedAt),
   }
 }
 

@@ -3,6 +3,24 @@ import { toNewMusicInfo } from '@/utils'
 import type { RecentTrack } from './library'
 import type { ListInfoItem } from '@/store/songlist/state'
 import type { Message } from '@/lang'
+import {
+  applyFMFeedback,
+  createFMSession,
+  parsePlayCount,
+  recommendPlaylists as recommendSharedPlaylists,
+  recommendTracks as recommendSharedTracks,
+  rerankFMQueue,
+} from '../../../shared/recommendation'
+import type {
+  CanonicalPlaylist,
+  CanonicalTrack,
+  FMFeedbackInput,
+  FMSession,
+  RecommendationFeedbackState,
+  RecommendationProvider,
+  ListeningSignal,
+} from '../../../shared/recommendation'
+import { MemoryLru } from '../../utils/memoryLru'
 
 export interface Preference { id: string, weight: number }
 export interface StylePreference extends Preference { averageDuration: number }
@@ -17,7 +35,14 @@ export interface ListeningProfile {
   /** The strongest engaged tracks, used as local item-to-item seeds. */
   seedTracks: Array<{ id: string, features: TrackFeatures, weight: number }>
 }
-export interface RecommendedTrack { music: LX.Music.MusicInfo, reasons: Array<keyof Message> }
+export interface RecommendedTrack {
+  music: LX.Music.MusicInfo
+  reasons: Array<keyof Message>
+  reasonText?: string
+  primaryChannel?: string
+  isExploration?: boolean
+  isNostalgia?: boolean
+}
 interface TrackSignals { name: string, singer: string, interval?: string | null, meta: { albumName?: string } }
 interface TrackFeatures {
   artists: string[]
@@ -29,7 +54,41 @@ interface TrackFeatures {
 }
 interface CandidateContext { hits: number, bestRank: number, channels: Set<string> }
 
+export interface RecommendationOptions {
+  favorites?: LX.Music.MusicInfo[]
+  userPlaylistTracks?: LX.Music.MusicInfo[]
+  feedback?: RecommendationFeedbackState
+  dislikeRules?: string[]
+  now?: number
+  limit?: number
+}
+
+type RecommendationOptionsInput = RecommendationOptions | string[] | undefined
+let privateFMSession: FMSession | null = null
+
 export const MAX_RECOMMENDED_SONGS = 20
+
+const RECOMMENDATION_CACHE_TTL = 180_000
+const RECOMMENDATION_CACHE_STALE = 120_000
+const recommendationCache = new MemoryLru<unknown>(120, RECOMMENDATION_CACHE_TTL, RECOMMENDATION_CACHE_STALE)
+const requestIdentities = new WeakMap<object, number>()
+let nextRequestIdentity = 1
+
+const getRequestIdentity = (request: unknown) => {
+  if ((typeof request != 'function' && typeof request != 'object') || request == null) return 'none'
+  const target = request
+  let identity = requestIdentities.get(target)
+  if (identity == null) {
+    identity = nextRequestIdentity++
+    requestIdentities.set(target, identity)
+  }
+  return String(identity)
+}
+
+const cachedRecommendationRequest = async <Value>(key: string, request: unknown, loader: () => Value | PromiseLike<Value>) => {
+  const cacheKey = `${key}:${getRequestIdentity(request)}`
+  return recommendationCache.getOrLoad(cacheKey, loader, { staleWhileRevalidateMs: RECOMMENDATION_CACHE_STALE }) as Promise<Value>
+}
 
 const languageLabels: Record<string, string> = {
   zh: '华语',
@@ -343,6 +402,168 @@ const playlistScore = (playlist: ListInfoItem, profile: ListeningProfile) => {
   }, profile)
 }
 
+const toCanonicalTrack = (music: LX.Music.MusicInfo): CanonicalTrack => ({
+  id: String(music.id),
+  source: String(music.source ?? ''),
+  name: music.name,
+  singer: music.singer,
+  albumName: music.meta?.albumName ?? undefined,
+  interval: music.interval ?? undefined,
+  img: music.meta?.picUrl ?? undefined,
+  raw: music,
+})
+
+const toMusicInfo = (track: CanonicalTrack): LX.Music.MusicInfo => {
+  if (track.raw && typeof track.raw === 'object' && 'id' in track.raw) return track.raw as LX.Music.MusicInfo
+  const music = {
+    id: track.id,
+    name: track.name,
+    singer: track.singer,
+    source: track.source as LX.OnlineSource,
+    interval: typeof track.interval === 'string' ? track.interval : null,
+    meta: { songId: track.id, albumName: track.albumName ?? '', picUrl: track.img ?? null },
+  } as unknown as LX.Music.MusicInfo
+  return music
+}
+
+const toCanonicalPlaylist = (item: ListInfoItem): CanonicalPlaylist => ({
+  id: String(item.id),
+  source: String(item.source ?? ''),
+  name: item.name,
+  author: item.author,
+  desc: item.desc,
+  cover: item.img,
+  playCount: parsePlayCount(item.play_count),
+  total: Number(item.total ?? 0) || undefined,
+  raw: item,
+})
+
+const toListInfoItem = (item: CanonicalPlaylist): ListInfoItem => {
+  if (item.raw && typeof item.raw === 'object' && 'id' in item.raw) return item.raw as ListInfoItem
+  const playlist: ListInfoItem = {
+    id: item.id,
+    source: item.source as LX.OnlineSource,
+    name: item.name,
+    author: item.author ?? '',
+    desc: item.desc,
+    img: item.cover,
+    play_count: item.playCount == null ? undefined : String(item.playCount),
+    total: item.total == null ? undefined : String(item.total),
+  }
+  return playlist
+}
+
+const createRecommendationProvider = (source: LX.OnlineSource): RecommendationProvider => {
+  const api = musicSdk[source]
+  return {
+    searchSongs: async(query, page, limit) => {
+      const search = api?.musicSearch?.search
+      if (!search) return []
+      return cachedRecommendationRequest(`provider:songs:${source}:${JSON.stringify([query, page, limit])}`, search, async() => {
+        const result = await search.call(api.musicSearch, query, page, limit)
+        const list = Array.isArray(result) ? result : result?.list
+        if (!Array.isArray(list)) return []
+        return list.flatMap((item: unknown) => {
+          if (!item || typeof item !== 'object') return []
+          try {
+            const music = toNewMusicInfo(item)
+            return music.id && music.name && music.singer ? [toCanonicalTrack(music)] : []
+          } catch { return [] }
+        })
+      })
+    },
+    searchPlaylists: async(query, page, limit) => {
+      const search = api?.songList?.search
+      if (!search) return []
+      return cachedRecommendationRequest(`provider:playlists:${source}:${JSON.stringify([query, page, limit])}`, search, async() => {
+        const result = await search.call(api.songList, query, page, limit)
+        const list = Array.isArray(result) ? result : result?.list
+        if (!Array.isArray(list)) return []
+        return list.flatMap((item: unknown) => {
+          if (!item || typeof item !== 'object') return []
+          const playlist = item as ListInfoItem
+          return playlist.id && playlist.name ? [toCanonicalPlaylist({ ...playlist, source: playlist.source ?? source })] : []
+        })
+      })
+    },
+    getPlaylistTracks: async(playlist, limit = 80) => {
+      const detail = api?.songList?.getListDetail
+      if (!detail) return []
+      return cachedRecommendationRequest(`provider:playlist-tracks:${source}:${JSON.stringify([playlist.id, limit])}`, detail, async() => {
+        const result = await detail.call(api.songList, playlist.id, 1)
+        const list = Array.isArray(result) ? result : result?.list
+        if (!Array.isArray(list)) return []
+        return list.slice(0, limit).flatMap((item: unknown) => {
+          if (!item || typeof item !== 'object') return []
+          try {
+            const music = toNewMusicInfo(item)
+            return music.id && music.name && music.singer ? [toCanonicalTrack(music)] : []
+          } catch { return [] }
+        })
+      })
+    },
+    getChartTracks: async(limit = 60) => {
+      const getList = api?.leaderboard?.getList
+      if (!getList) return []
+      return cachedRecommendationRequest(`provider:chart:${source}:${limit}`, getList, async() => {
+        try {
+          const result = await getList.call(api.leaderboard, '1', 1)
+          const list = Array.isArray(result) ? result : result?.list
+          if (!Array.isArray(list)) return []
+          return list.slice(0, limit).flatMap((item: unknown) => {
+            if (!item || typeof item !== 'object') return []
+            try {
+              const music = toNewMusicInfo(item)
+              return music.id && music.name && music.singer ? [toCanonicalTrack(music)] : []
+            } catch { return [] }
+          })
+        } catch { return [] }
+      })
+    },
+    getHotPlaylists: async(limit = 30) => {
+      const search = api?.songList?.search
+      if (!search) return []
+      return cachedRecommendationRequest(`provider:hot-playlists:${source}:${limit}`, search, async() => {
+        try {
+          const result = await search.call(api.songList, '热门歌曲', 1, limit)
+          const list = Array.isArray(result) ? result : result?.list
+          return Array.isArray(list) ? list.filter(Boolean).map((item: ListInfoItem) => toCanonicalPlaylist({ ...item, source: item.source ?? source })) : []
+        } catch { return [] }
+      })
+    },
+  }
+}
+
+const buildSharedSignals = (recent: RecentTrack[], options: RecommendationOptions): ListeningSignal[] => {
+  const now = options.now ?? Date.now()
+  const signals: ListeningSignal[] = recent.map(item => ({
+    track: toCanonicalTrack(item.music),
+    playedAt: item.playedAt,
+    playCount: item.playCount,
+    listenedSeconds: item.listenedSeconds,
+    measuredSessions: item.measuredSessions,
+    measuredListenedSeconds: item.measuredListenedSeconds,
+    listenedRatioTotal: item.listenedRatioTotal,
+    completedCount: item.completedCount,
+  }))
+  for (const music of options.favorites ?? []) signals.push({ track: toCanonicalTrack(music), playedAt: now, isFavorite: true, playCount: 1, listenedSeconds: 120 })
+  for (const music of options.userPlaylistTracks ?? []) signals.push({ track: toCanonicalTrack(music), playedAt: now, inUserPlaylist: true, playCount: 1, listenedSeconds: 90 })
+  return signals
+}
+
+const parseRecommendationArgs = (excludedOrOptions: RecommendationOptionsInput, pageOrOptions: number | RecommendationOptions | string[], suppliedOptions?: RecommendationOptions) => {
+  const excludedIds = [...(Array.isArray(excludedOrOptions) ? excludedOrOptions : []), ...(Array.isArray(pageOrOptions) ? pageOrOptions : [])]
+  const page = typeof pageOrOptions === 'number' ? pageOrOptions : 1
+  const options = {
+    ...(typeof excludedOrOptions === 'object' && !Array.isArray(excludedOrOptions) ? excludedOrOptions : {}),
+    ...(typeof pageOrOptions === 'object' && !Array.isArray(pageOrOptions) ? pageOrOptions : {}),
+    ...(suppliedOptions ?? {}),
+  }
+  return { excludedIds, page, options }
+}
+
+const legacyReasonKeys = (reasons: Array<{ legacyKey?: string }>): Array<keyof Message> => reasons.map(reason => reason.legacyKey).filter(Boolean) as Array<keyof Message>
+
 const recommendationQueries = (recent: RecentTrack[], profile: ListeningProfile) => {
   const plans: Array<{ query: string, channel: string }> = []
   const add = (query: string, channel: string) => {
@@ -369,14 +590,44 @@ const recommendationQueries = (recent: RecentTrack[], profile: ListeningProfile)
   return { uniqueQueries: uniquePlans.map(plan => plan.query), explorationQueries, plans: uniquePlans }
 }
 
-export const getRecommendedSongs = async(recent: RecentTrack[], source: LX.OnlineSource, excludedIds: string[] = [], page = 1): Promise<RecommendedTrack[]> => {
+export async function getRecommendedSongs(recent: RecentTrack[], source: LX.OnlineSource, excludedIds?: string[], page?: number, options?: RecommendationOptions): Promise<RecommendedTrack[]>
+export async function getRecommendedSongs(recent: RecentTrack[], source: LX.OnlineSource, options?: RecommendationOptions, page?: number): Promise<RecommendedTrack[]>
+export async function getRecommendedSongs(recent: RecentTrack[], source: LX.OnlineSource, excludedOrOptions: RecommendationOptionsInput = [], pageOrOptions: number | RecommendationOptions = 1, suppliedOptions?: RecommendationOptions): Promise<RecommendedTrack[]> {
+  const { excludedIds, page, options } = parseRecommendationArgs(excludedOrOptions, pageOrOptions, suppliedOptions)
+  if (Object.keys(options).length) {
+    const provider = createRecommendationProvider(source)
+    const shared = await recommendSharedTracks(provider, buildSharedSignals(recent, options), {
+      feedback: options.feedback,
+      dislikeRules: options.dislikeRules,
+      now: options.now,
+      page,
+      limit: options.limit ?? MAX_RECOMMENDED_SONGS,
+      maxResults: Math.max(MAX_RECOMMENDED_SONGS * 4, 60),
+    })
+    const excluded = new Set([...recent.map(item => item.music.id), ...excludedIds])
+    return shared
+      .filter(item => !excluded.has(item.track.id))
+      .slice(0, options.limit ?? MAX_RECOMMENDED_SONGS)
+      .map(item => ({
+        music: toMusicInfo(item.track),
+        reasons: legacyReasonKeys(item.reasons),
+        reasonText: item.reasons.map(reason => reason.text).join(' · ') || undefined,
+        primaryChannel: item.primaryChannel,
+        isExploration: item.isExploration,
+        isNostalgia: item.isNostalgia,
+      }))
+  }
   const profile = buildListeningProfile(recent)
   const musicSearch = musicSdk[source]?.musicSearch
   if (!musicSearch?.search) return []
   const { plans } = recommendationQueries(recent, profile)
   const pages = page > 1 ? [page, 1] : [1]
   const requests = plans.flatMap(plan => pages.map(searchPage => ({ ...plan, searchPage })))
-  const results = await Promise.allSettled(requests.map(({ query, searchPage }) => musicSearch.search(query, searchPage, 15)))
+  const results = await Promise.allSettled(requests.map(async({ query, searchPage }) => cachedRecommendationRequest(
+    `legacy:songs:${source}:${JSON.stringify([query, searchPage, 15])}`,
+    musicSearch.search,
+    () => musicSearch.search(query, searchPage, 15),
+  )))
   if (results.every(result => result.status == 'rejected')) throw new Error('Song recommendations unavailable')
   const excluded = new Set([...recent.map(item => item.music.id), ...excludedIds])
   const candidates = new Map<string, LX.Music.MusicInfo>()
@@ -412,7 +663,23 @@ export const getRecommendedSongs = async(recent: RecentTrack[], source: LX.Onlin
   return rankRecommendedTracks([...candidates.values()], profile, explorationIds, candidateContexts)
 }
 
-export const getRecommendedPlaylists = async(recent: RecentTrack[], excludedIds: string[] = [], page = 1): Promise<ListInfoItem[]> => {
+export async function getRecommendedPlaylists(recent: RecentTrack[], excludedIds?: string[], page?: number, options?: RecommendationOptions): Promise<ListInfoItem[]>
+export async function getRecommendedPlaylists(recent: RecentTrack[], options?: RecommendationOptions, page?: number): Promise<ListInfoItem[]>
+export async function getRecommendedPlaylists(recent: RecentTrack[], excludedOrOptions: RecommendationOptionsInput = [], pageOrOptions: number | RecommendationOptions | string[] = 1, suppliedOptions?: RecommendationOptions): Promise<ListInfoItem[]> {
+  const { excludedIds, page, options } = parseRecommendationArgs(excludedOrOptions, pageOrOptions, suppliedOptions)
+  if (Object.keys(options).length) {
+    const source = getRecommendationSource(recent)
+    const shared = await recommendSharedPlaylists(createRecommendationProvider(source), buildSharedSignals(recent, options), {
+      feedback: options.feedback,
+      dislikeRules: options.dislikeRules,
+      now: options.now,
+      page,
+      limit: options.limit ?? 8,
+      maxResults: 40,
+    })
+    const excluded = new Set(excludedIds)
+    return shared.map(toListInfoItem).filter(item => !excluded.has(`${item.source}_${item.id}`)).slice(0, options.limit ?? 8)
+  }
   const profile = buildListeningProfile(recent)
   const { plans, explorationQueries } = recommendationQueries(recent, profile)
   const personalizedQueries = [
@@ -425,7 +692,14 @@ export const getRecommendedPlaylists = async(recent: RecentTrack[], excludedIds:
   const pages = page > 1 ? [page, 1] : [1]
   const sources = [getRecommendationSource(recent), getRecommendationSource(recent) == 'wy' ? 'tx' : 'wy'] as const
   const requests = sources.flatMap(source => queries.flatMap(query => pages.map(searchPage => ({ source, query, searchPage }))))
-  const results = await Promise.allSettled(requests.map(async({ source, query, searchPage }) => musicSdk[source].songList.search(query, searchPage, 15)))
+  const results = await Promise.allSettled(requests.map(async({ source, query, searchPage }) => {
+    const search = musicSdk[source].songList.search
+    return cachedRecommendationRequest(
+      `legacy:playlists:${source}:${JSON.stringify([query, searchPage, 15])}`,
+      search,
+      () => search.call(musicSdk[source].songList, query, searchPage, 15),
+    )
+  }))
   if (results.every(result => result.status == 'rejected')) throw new Error('Playlist recommendations unavailable')
   const excluded = new Set(excludedIds)
   const candidates = new Map<string, ListInfoItem>()
@@ -455,3 +729,36 @@ export const getRecommendedPlaylists = async(recent: RecentTrack[], excludedIds:
 }
 
 export const getTopLanguage = (profile: ListeningProfile) => profile.languages[0]?.id ?? ''
+
+export const getPrivateFMRecommendations = async(recent: RecentTrack[], source: LX.OnlineSource, options: RecommendationOptions = {}): Promise<RecommendedTrack[]> => {
+  const provider = createRecommendationProvider(source)
+  const shared = await recommendSharedTracks(provider, buildSharedSignals(recent, options), {
+    feedback: options.feedback,
+    dislikeRules: options.dislikeRules,
+    now: options.now,
+    page: 1,
+    limit: Math.max(options.limit ?? 30, 20),
+    maxResults: 80,
+  })
+  const queue = shared.map(item => item.track)
+  privateFMSession = createFMSession(queue, { state: privateFMSession?.state, history: privateFMSession?.history })
+  const reranked = rerankFMQueue(privateFMSession, { limit: options.limit ?? 30 })
+  return reranked.map(track => {
+    const item = shared.find(candidate => candidate.track.id === track.id)
+    return {
+      music: toMusicInfo(track),
+      reasons: item ? legacyReasonKeys(item.reasons) : [],
+      reasonText: item?.reasons.map(reason => reason.text).join(' · ') ?? '私人漫游为你挑选',
+      primaryChannel: item?.primaryChannel,
+      isExploration: item?.isExploration,
+      isNostalgia: item?.isNostalgia,
+    }
+  })
+}
+
+export const applyPrivateFMFeedback = (event: FMFeedbackInput, track?: LX.Music.MusicInfo): RecommendedTrack[] => {
+  if (!privateFMSession) return []
+  const canonical = track ? toCanonicalTrack(track) : undefined
+  applyFMFeedback(privateFMSession, event, canonical)
+  return rerankFMQueue(privateFMSession).map(item => ({ music: toMusicInfo(item), reasons: [], reasonText: '私人漫游为你挑选' }))
+}

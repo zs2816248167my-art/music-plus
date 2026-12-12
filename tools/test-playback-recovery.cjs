@@ -8,7 +8,7 @@ const deferred = () => Promise.withResolvers()
 
 // Load the real URL resolver, playback coordinator and error listeners. Only
 // native audio/network/timers/storage are replaced; no live provider is needed.
-function fixture() {
+function fixture({ api = 'test-api' } = {}) {
   const timers = new Map(); const listeners = new Map(); const cache = new Map()
   const calls = []; const resources = []; const statuses = []; const positions = []; const updates = []
   let timerId = 0; let nextCount = 0; let searches = 0
@@ -32,16 +32,21 @@ function fixture() {
     url: async info => `https://audio.test/${info.source}.mp3`,
     position: async() => 42,
     resource: () => {},
+    switches: [],
   }
   const emit = name => { for (const callback of listeners.get(name) || []) callback() }
   const global = {
-    lx: { gettingUrlId: '', isPlayedStop: false },
+    lx: { gettingUrlId: '', isPlayedStop: false, apiInitPromise: [Promise.resolve(true), true, () => {}] },
     i18n: { t: key => key },
     app_event: { on: (name, callback) => listeners.set(name, [...listeners.get(name) || [], callback]), error: () => { state.isPlay = false } },
   }
   const stubs = {
     '@/core/music': { getMusicUrl: async options => { calls.push(options); return f.url(options.musicInfo, options) } },
-    '@/core/music/utils': { getOtherSource: async() => { searches++; return f.alternatives } },
+    '@/utils/data': { hasMusicUrlMemoryCache: () => false },
+    '@/core/music/utils': {
+      getPlayQuality: () => '128k',
+      getOtherSource: async() => { searches++; return f.alternatives },
+    },
     '@/utils/message': { requestMsg: { timeout: 'timeout', fail: 'failed', cancelRequest: 'cancel', tooManyRequests: 'busy' } },
     'react-native-background-timer': {
       default: {
@@ -50,7 +55,18 @@ function fixture() {
       },
     },
     '@/store/player/state': { default: state },
-    '@/store/setting/state': { default: { setting: { 'common.apiSource': 'test-api', 'player.playbackRate': 1 } } },
+    '@/store/setting/state': { default: { setting: { 'common.apiSource': api, 'player.playbackRate': 1 } } },
+    '@/config/builtinUserApi': {
+      BUILTIN_USER_API_IDS: ['user_api_builtin_fish', 'user_api_builtin_dialen', 'user_api_builtin_sixinone', 'user_api_builtin_molan', 'user_api_builtin_helloworld', 'user_api_builtin_stellarwave'],
+      isBuiltinUserApiId: value => typeof value === 'string' && value.startsWith('user_api_builtin_'),
+    },
+    '@/core/apiSource': {
+      setApiSource: nextApi => {
+        stubs['@/store/setting/state'].default.setting['common.apiSource'] = nextApi
+        f.switches.push(nextApi)
+        global.lx.apiInitPromise = [Promise.resolve(true), true, () => {}]
+      },
+    },
     '@/plugins/storage': { getData: async() => null, saveData: async() => {} },
     '@/core/player/playStatus': { setStatusText: value => { statuses.push(value) } },
     '@/core/player/progress': { setNowPlayTime: value => { positions.push(value); state.progress.nowPlayTime = value } },
@@ -85,6 +101,8 @@ function fixture() {
       if (id === '@/utils/musicVersionMatch') return load('src/utils/musicVersionMatch.ts')
       if (id === './progress') return stubs['@/core/player/progress']
       if (id === './utils') return {}
+      if (id === './ttfs') return { markPlayStart() {}, markUrlResolved() {} }
+      if (id === '@/core/player/ttfs') return { markFirstSound() {} }
       if (id === '@/core/player/player') return { ...load('src/core/player/player.ts'), playNext: async() => { nextCount++ } }
       assert.ok(stubs[id], `Unexpected import: ${id}`)
       return stubs[id]
@@ -125,6 +143,19 @@ test('a cached/dead URL automatically switches source without a manual action', 
   f.emit('playerPlaying')
   assert.equal(f.statuses.at(-1), '')
   assert.equal(f.state.playMusicInfo.musicInfo.source, 'tx')
+})
+
+test('a built-in API failure automatically hands off to the next built-in API', async() => {
+  const f = fixture({ api: 'user_api_builtin_fish' })
+  f.url = async info => {
+    if (f.setting['common.apiSource'] === 'user_api_builtin_fish') throw Error('fish unavailable')
+    if (f.setting['common.apiSource'] === 'user_api_builtin_dialen') return `https://audio.test/dialen-${info.source}.mp3`
+    throw Error('unexpected built-in API')
+  }
+  await f.start()
+  assert.deepEqual(f.switches, ['user_api_builtin_dialen'])
+  assert.equal(f.resources.at(-1).url, 'https://audio.test/dialen-tx.mp3')
+  assert.equal(f.setting['common.apiSource'], 'user_api_builtin_dialen')
 })
 
 test('a new URL is tried once, then an actual playback failure moves to another platform', async() => {

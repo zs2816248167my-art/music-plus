@@ -1,7 +1,7 @@
 import { getData, saveData, getAllKeys, removeDataMultiple, saveDataMultiple, removeData, getDataMultiple } from '@/plugins/storage'
 import { DEFAULT_SETTING, LIST_IDS, storageDataPrefix, type NAV_ID_Type } from '@/config/constant'
 import { throttle } from './common'
-import { BUILTIN_USER_API, BUILTIN_USER_API_ID, builtinUserApiScript } from '@/config/builtinUserApi'
+import { BUILTIN_USER_APIS, getBuiltinUserApiScript, isBuiltinUserApiId } from '@/config/builtinUserApi'
 // import { gzip, ungzip } from '@/utils/nativeModules/gzip'
 // import { readFile, writeFile, temporaryDirectoryPath, unlink } from '@/utils/fs'
 // import { isNotificationsEnabled, openNotificationPermissionActivity, shareText } from '@/utils/nativeModules/utils'
@@ -30,6 +30,34 @@ const dislikeListPrefix = storageDataPrefix.dislikeList
 const userApiPrefix = storageDataPrefix.userApi
 const openStoragePathPrefix = storageDataPrefix.openStoragePath
 const selectedManagedFolderPrefix = storageDataPrefix.selectedManagedFolder
+
+export const createMusicUrlMemoryCache = (maxEntries = 200, ttlMs = 15 * 60 * 1000, now = Date.now) => {
+  const entries = new Map<string, { value: string, expiresAt: number }>()
+  const get = (key: string) => {
+    const entry = entries.get(key)
+    if (!entry) return undefined
+    if (entry.expiresAt <= now()) {
+      entries.delete(key)
+      return undefined
+    }
+    entries.delete(key)
+    entries.set(key, entry)
+    return entry.value
+  }
+  const set = (key: string, value: string) => {
+    entries.delete(key)
+    entries.set(key, { value, expiresAt: now() + ttlMs })
+    while (entries.size > maxEntries) entries.delete(entries.keys().next().value!)
+  }
+  const remove = (key: string) => { entries.delete(key) }
+  const removeByPrefix = (prefix: string) => {
+    for (const key of entries.keys()) if (key.startsWith(prefix)) entries.delete(key)
+  }
+  const clear = () => { entries.clear() }
+  return { get, set, remove, removeByPrefix, clear, get size() { return entries.size } }
+}
+
+const musicUrlMemoryCache = createMusicUrlMemoryCache()
 
 // const defaultListKey = listPrefix + 'default'
 // const loveListKey = listPrefix + 'love'
@@ -342,17 +370,36 @@ export const removeListMusics = async(ids: string[]): Promise<void> => {
 
 export const qualitys = ['128k', '320k', 'flac', 'flac24bit']
 export const hasMusicUrlByMusic = async(musicInfo: LX.Music.MusicInfo) => {
-  return getDataMultiple(qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`)).then((urls) => {
-    return urls.some(([, url]) => !!url)
-  })
+  return qualitys.some(q => !!musicUrlMemoryCache.get(`${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`)) ||
+    getDataMultiple(qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`)).then((urls) => {
+      for (const [key, url] of urls) if (url) musicUrlMemoryCache.set(key, url as string)
+      return urls.some(([, url]) => !!url)
+    })
 }
 export const clearMusicUrlByMusic = async(musicInfo: LX.Music.MusicInfo) => {
-  await removeDataMultiple(qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`))
+  const keys = qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`)
+  for (const key of keys) musicUrlMemoryCache.remove(key)
+  await removeDataMultiple(keys)
 }
-export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality) => getData<string>(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`).then((url) => url ?? '')
-export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string) => saveData(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`, url)
+export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality) => {
+  const key = `${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`
+  const memoryUrl = musicUrlMemoryCache.get(key)
+  if (memoryUrl) return memoryUrl
+  const url = await getData<string>(key)
+  if (url) musicUrlMemoryCache.set(key, url)
+  return url ?? ''
+}
+export const hasMusicUrlMemoryCache = (musicInfo: LX.Music.MusicInfo, type: LX.Quality) => {
+  return !!musicUrlMemoryCache.get(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`)
+}
+export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string) => {
+  const key = `${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`
+  musicUrlMemoryCache.set(key, url)
+  await saveData(key, url)
+}
 export const clearMusicUrl = async(keys?: string[]) => {
   if (!keys) keys = (await getAllKeys()).filter(key => key.startsWith(storageDataPrefix.musicUrl))
+  for (const key of keys) musicUrlMemoryCache.remove(key)
   await removeDataMultiple(keys)
 }
 
@@ -518,10 +565,11 @@ export const getUserApiList = async(): Promise<LX.UserApi.UserApiInfo[]> => {
   }
   if (updated) void saveData(userApiPrefix, userApis)
 
-  return [{ ...BUILTIN_USER_API }, ...userApis.filter(api => api.id != BUILTIN_USER_API_ID)]
+  return [...BUILTIN_USER_APIS.map(item => ({ ...item })), ...userApis.filter(api => !isBuiltinUserApiId(api.id))]
 }
 export const getUserApiScript = async(id: string): Promise<string> => {
-  if (id == BUILTIN_USER_API_ID) return builtinUserApiScript
+  const builtinScript = getBuiltinUserApiScript(id)
+  if (builtinScript) return builtinScript
   const script = await getData<string>(`${userApiPrefix}${id}`) ?? ''
   return script
 }
@@ -574,18 +622,17 @@ export const addUserApi = async(script: string): Promise<LX.UserApi.UserApiInfo>
   return apiInfo
 }
 export const removeUserApi = async(ids: string[]) => {
-  if (!userApis) return []
-  const _ids: string[] = []
-  for (let index = userApis.length - 1; index > -1; index--) {
-    if (ids.includes(userApis[index].id)) {
-      _ids.push(`${userApiPrefix}${userApis[index].id}`)
-      userApis.splice(index, 1)
-      ids.splice(index, 1)
-    }
-  }
+  await getUserApiList()
+  const removableIds = new Set(ids.filter(id => !isBuiltinUserApiId(id)))
+  const removedIds: string[] = []
+  userApis = userApis.filter(api => {
+    if (!removableIds.has(api.id)) return true
+    removedIds.push(`${userApiPrefix}${api.id}`)
+    return false
+  })
   await saveData(userApiPrefix, userApis)
-  if (_ids.length) await removeDataMultiple(_ids)
-  return [{ ...BUILTIN_USER_API }, ...userApis.filter(api => api.id != BUILTIN_USER_API_ID)]
+  if (removedIds.length) await removeDataMultiple(removedIds)
+  return [...BUILTIN_USER_APIS.map(item => ({ ...item })), ...userApis.filter(api => !isBuiltinUserApiId(api.id))]
 }
 export const setUserApiAllowShowUpdateAlert = async(id: string, enable: boolean) => {
   const targetApi = userApis?.find(api => api.id == id)

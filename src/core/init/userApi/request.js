@@ -20,7 +20,8 @@ const handleRequestData = async({
   headers = Object.assign({
     Accept: 'application/json',
   }, headers)
-  if (method.toLocaleLowerCase() === 'post' && !headers['Content-Type']) {
+  const contentTypeKey = Object.keys(headers).find(key => key.toLowerCase() === 'content-type')
+  if (method.toLocaleLowerCase() === 'post' && contentTypeKey == null) {
     if (options.form) {
       headers['Content-Type'] = 'application/x-www-form-urlencoded'
       const formBody = []
@@ -33,19 +34,14 @@ const handleRequestData = async({
       delete options.form
     } else if (options.formData) {
       headers['Content-Type'] = 'multipart/form-data'
-      const formBody = []
-      for (let [key, value] of Object.entries(options.form)) {
-        let encodedKey = encodeURIComponent(key)
-        let encodedValue = encodeURIComponent(value)
-        formBody.push(`${encodedKey}=${encodedValue}`)
-      }
       options.body = options.formData
       delete options.formData
     } else {
       headers['Content-Type'] = 'application/json'
     }
   }
-  if (headers['Content-Type'] === 'application/json' && options.body) {
+  const normalizedContentType = String(contentTypeKey == null ? headers['Content-Type'] ?? '' : headers[contentTypeKey]).toLowerCase()
+  if (normalizedContentType.split(';', 1)[0].trim() === 'application/json' && options.body != null && typeof options.body !== 'string') {
     options.body = JSON.stringify(options.body)
   }
 
@@ -82,13 +78,27 @@ export const fetchData = (url, { timeout = 13_000, ...options }) => {
 
   return {
     request: handleRequestData(options).then(options => {
-      return global.fetch(url, {
+      const fetchOptions = {
         ...options,
+        ...(options.follow_max === 0 ? { redirect: 'manual' } : {}),
         signal: controller.signal,
+      }
+      delete fetchOptions.follow_max
+      return global.fetch(url, {
+        ...fetchOptions,
       }).then(resp => (options.binary ? resp.blob() : resp.text()).then(text => {
+        /** @type {Record<string, string>} */
+        let responseHeaders = {}
+        if (resp.headers?.map && typeof resp.headers.map === 'object') {
+          responseHeaders = resp.headers.map
+        } else if (resp.headers && typeof resp.headers.forEach === 'function') {
+          resp.headers.forEach((value, key) => { responseHeaders[key] = value })
+        } else if (resp.headers) {
+          try { responseHeaders = Object.fromEntries(resp.headers) } catch {}
+        }
         // console.log(options, headers, text)
         return {
-          headers: resp.headers.map,
+          headers: responseHeaders,
           body: text,
           statusCode: resp.status,
           statusMessage: resp.statusText,

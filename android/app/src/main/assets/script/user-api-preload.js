@@ -2,6 +2,35 @@
 
 globalThis.lx_setup = (key, id, name, description, version, author, homepage, rawScript) => {
   delete globalThis.lx_setup
+  const consoleMethods = ['info', 'debug', 'group', 'groupCollapsed', 'groupEnd']
+  const consoleTarget = globalThis.console
+  if (consoleTarget == null) {
+    const fallbackConsole = {
+      log() {},
+      warn() {},
+      error() {},
+      info() {},
+      debug() {},
+      group() {},
+      groupCollapsed() {},
+      groupEnd() {},
+    }
+    try { globalThis.console = fallbackConsole } catch {
+      try { Object.defineProperty(globalThis, 'console', { configurable: true, writable: true, value: fallbackConsole }) } catch {}
+    }
+  } else {
+    const fallback = typeof consoleTarget.log == 'function' ? consoleTarget.log.bind(consoleTarget) : () => {}
+    const noop = () => {}
+    for (const method of consoleMethods) {
+      if (typeof consoleTarget[method] == 'function') continue
+      const fn = method === 'groupEnd' ? noop : fallback
+      try {
+        consoleTarget[method] = fn
+      } catch {
+        try { Object.defineProperty(consoleTarget, method, { configurable: true, writable: true, value: fn }) } catch {}
+      }
+    }
+  }
   const _nativeCall = globalThis.__lx_native_call__
   delete globalThis.__lx_native_call__
   const checkLength = (str, length = 1048576) => {
@@ -221,17 +250,19 @@ globalThis.lx_setup = (key, id, name, description, version, author, homepage, ra
       events.request.call(globalThis.lx, { source: data.source, action: data.action, info: data.info }).then(response => {
         let result
         switch (data.action) {
-          case 'musicUrl':
-            if (typeof response != 'string' || response.length > 2048 || !/^https?:/.test(response)) throw new Error('failed')
+          case 'musicUrl': {
+            const responseUrl = typeof response == 'string' ? response : response && typeof response.url == 'string' ? response.url : ''
+            if (responseUrl.length > 2048 || !/^https?:/.test(responseUrl)) throw new Error('failed')
             result = {
               source: data.source,
               action: data.action,
               data: {
                 type: data.info.type,
-                url: response,
+                url: responseUrl,
               },
             }
             break
+          }
           case 'lyric':
             result = {
               source: data.source,

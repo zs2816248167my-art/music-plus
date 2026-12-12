@@ -11,8 +11,10 @@ import { state as userApiState } from '@/store/userApi/state'
 import { setUserApiList } from '@/store/userApi/action'
 import { updateSetting, setFontSize } from '@/core/common'
 import { getDislikeListRules, getUserApiList } from '@/utils/data'
-import { BUILTIN_USER_API_ID } from '@/config/builtinUserApi'
+import { BUILTIN_USER_API_ID, isBuiltinUserApiId } from '@/config/builtinUserApi'
 import { setApiSource } from '@/core/apiSource'
+import apiSourceInfo from '@/utils/musicSdk/api-source-info'
+import { getRecommendationFeedback, saveRecommendationFeedback } from '@/core/music/recommendationFeedback'
 
 let session: AccountSession | null = null
 let initialized = false
@@ -54,11 +56,16 @@ export const collectLocalSnapshot = async(domains: SyncDomain[] = config.enabled
     result.recentTracks = data
   }
   if (domains.includes('preferences')) {
-    const preferences: PreferencesDomainData = { dislikeList: (await getDislikeListRules()).split('\n').filter(Boolean), searchHistory: await read(key.searchHistoryList, []), updatedAt: now }
+    const preferences: PreferencesDomainData = {
+      dislikeList: (await getDislikeListRules()).split('\n').filter(Boolean),
+      searchHistory: await read(key.searchHistoryList, []),
+      recommendationFeedback: await getRecommendationFeedback(),
+      updatedAt: now,
+    }
     result.preferences = preferences
   }
   if (domains.includes('userApis')) {
-    const apis = await Promise.all(userApiState.list.filter(api => api.id !== BUILTIN_USER_API_ID).map(async api => ({ ...api, script: await read(`${key.userApi}${api.id}`, '') })))
+    const apis = await Promise.all(userApiState.list.filter(api => !isBuiltinUserApiId(api.id)).map(async api => ({ ...api, script: await read(`${key.userApi}${api.id}`, '') })))
     const syncApis = apis as unknown as UserApisDomainData['apis']
     const userApis: UserApisDomainData = { apis: syncApis, selectedApiId: settingState.setting['common.apiSource'] || null, updatedAt: now }
     result.userApis = userApis
@@ -106,14 +113,21 @@ export const applyMergedSnapshot = async(snapshot: SyncSnapshot, domains: SyncDo
     if (domains.includes('preferences') && preferences) {
       await global.dislike_event.dislike_data_overwrite(preferences.dislikeList.join('\n'))
       await saveData(key.searchHistoryList, preferences.searchHistory)
+      if (preferences.recommendationFeedback) await saveRecommendationFeedback(preferences.recommendationFeedback)
     }
     if (domains.includes('userApis') && userApis) {
-      const apis = userApis.apis
+      const apis = userApis.apis.filter(api => !isBuiltinUserApiId(api.id))
       const infos = apis.map(({ script: _script, ...info }) => info) as unknown as LX.UserApi.UserApiInfo[]
       for (const api of apis) if (typeof api.script === 'string') await saveData(`${key.userApi}${api.id}`, api.script)
       await saveData(key.userApi, infos)
       setUserApiList(await getUserApiList())
-      if (userApis.selectedApiId) setApiSource(userApis.selectedApiId)
+      const selectedApiId = userApis.selectedApiId
+      const availableApis = await getUserApiList()
+      const isAvailable = Boolean(selectedApiId) && (
+        availableApis.some(api => api.id === selectedApiId) ||
+        apiSourceInfo.some(api => api.id === selectedApiId && !api.disabled)
+      )
+      setApiSource(isAvailable ? selectedApiId! : BUILTIN_USER_API_ID)
     }
     if (domains.includes('settings') && settings) {
       updateSetting(settings.setting as Partial<LX.AppSetting>)

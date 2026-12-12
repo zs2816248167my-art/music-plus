@@ -1,7 +1,12 @@
-import searchState from '@/store/search/state'
+import searchState, { type InitState as SearchState } from '@/store/search/state'
 import searchActions from '@/store/search/action'
 import { getSearchHistory as getSearchHistoryFromStore, saveSearchHistory } from '@/utils/data'
 import settingState from '@/store/setting/state'
+import musicSdk from '@/utils/musicSdk'
+import { MemoryLru } from '@/utils/memoryLru'
+
+const TIP_CACHE_TTL = 180_000
+const tipSearchCache = new MemoryLru<string[]>(80, TIP_CACHE_TTL)
 
 
 export const setSearchType: typeof searchActions['setSearchType'] = (type) => {
@@ -15,6 +20,16 @@ export const setTipListInfo: typeof searchActions['setTipListInfo'] = (text, sou
 }
 export const setTipList: typeof searchActions['setTipList'] = (list) => {
   searchActions.setTipList(list)
+}
+
+export const searchTip = async(keyword: string, source: SearchState['temp_source']) => {
+  const cacheKey = `tip:${source}:${keyword}`
+  return tipSearchCache.getOrLoad(cacheKey, async() => {
+    const tipSearch = musicSdk[source]?.tipSearch
+    if (!tipSearch?.search) return []
+    const list = await tipSearch.search(keyword)
+    return Array.isArray(list) ? list : []
+  })
 }
 
 let historyLoaded = false

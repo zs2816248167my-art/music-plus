@@ -26,6 +26,7 @@ test('first launch enters the home flow without agreement or startup dialogs, an
     '@/core/version': { startAutoUpdateCheck: () => { calls.push('updates') } },
     '@/core/autoListSync': { startAutoListSync: () => { calls.push('autoLists') } },
     '@/core/accountSync': { initAccountSync: async() => { calls.push('accountSync') } },
+    '@/plugins/player': { preinitPlayer: async() => {} },
     '@/core/apiSource': { setApiSource: source => { assert.equal(source, 'user-source') } },
     '@/store/common/action': { default: { setFontSize() {} } },
     '@/utils/bootLog': { bootLog() {} },

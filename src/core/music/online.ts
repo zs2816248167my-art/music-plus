@@ -15,6 +15,8 @@ import {
   getCachedLyricInfo,
 } from './utils'
 
+const musicUrlRequests = new Map<string, Promise<string>>()
+
 /* export const setMusicUrl = ({ musicInfo, type, url }: {
   musicInfo: LX.Music.MusicInfo
   type: LX.Quality
@@ -56,11 +58,20 @@ export const getMusicUrl = async({ musicInfo, quality, isRefresh, allowToggleSou
   const cachedUrl = await getStoreMusicUrl(musicInfo, targetQuality)
   if (cachedUrl && !isRefresh) return cachedUrl
 
-  return handleGetOnlineMusicUrl({ musicInfo, quality, onToggleSource, isRefresh, allowToggleSource }).then(({ url, quality: targetQuality, musicInfo: targetMusicInfo, isFromCache }) => {
-    if (targetMusicInfo.id != musicInfo.id && !isFromCache) void saveMusicUrl(targetMusicInfo, targetQuality, url)
-    void saveMusicUrl(musicInfo, targetQuality, url)
+  const requestKey = `${musicInfo.id}_${targetQuality}`
+  const load = async() => handleGetOnlineMusicUrl({ musicInfo, quality: targetQuality, onToggleSource, isRefresh, allowToggleSource }).then(({ url, quality: resolvedQuality, musicInfo: targetMusicInfo, isFromCache }) => {
+    if (targetMusicInfo.id != musicInfo.id && !isFromCache) void saveMusicUrl(targetMusicInfo, resolvedQuality, url)
+    void saveMusicUrl(musicInfo, resolvedQuality, url)
     return url
   })
+  if (isRefresh) return load()
+  const pending = musicUrlRequests.get(requestKey)
+  if (pending) return pending
+  const request = load().finally(() => {
+    if (musicUrlRequests.get(requestKey) === request) musicUrlRequests.delete(requestKey)
+  })
+  musicUrlRequests.set(requestKey, request)
+  return request
 }
 
 export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
