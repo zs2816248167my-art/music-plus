@@ -12,8 +12,7 @@ export interface BuiltinUserApiEntry {
   sha256: string
 }
 
-// The user_api_builtin_* prefix deliberately uses the existing isolated script runtime
-// and lets both platforms & cloud sync reliably distinguish built-in sources from user imports.
+// user_api_builtin_* 前缀复用既有隔离脚本运行时，便于双端与云同步区分内置音源和用户导入音源。
 export const BUILTIN_USER_API_ENTRIES: readonly BuiltinUserApiEntry[] = [
   {
     info: {
@@ -101,22 +100,22 @@ export const BUILTIN_USER_API_ENTRIES: readonly BuiltinUserApiEntry[] = [
   },
 ]
 
-const builtinById = new Map<string, BuiltinUserApiEntry>(
-  BUILTIN_USER_API_ENTRIES.map(entry => [entry.info.id, entry]),
+const nei_zhi_yin_yuan_ying_she = new Map<string, BuiltinUserApiEntry>(
+  BUILTIN_USER_API_ENTRIES.map(tiao_mu => [tiao_mu.info.id, tiao_mu]),
 )
 
-export const BUILTIN_USER_APIS: LX.UserApi.UserApiInfo[] = BUILTIN_USER_API_ENTRIES.map(entry => entry.info)
-export const BUILTIN_USER_API_IDS: readonly string[] = BUILTIN_USER_API_ENTRIES.map(entry => entry.info.id)
+export const BUILTIN_USER_APIS: LX.UserApi.UserApiInfo[] = BUILTIN_USER_API_ENTRIES.map(tiao_mu => tiao_mu.info)
+export const BUILTIN_USER_API_IDS: readonly string[] = BUILTIN_USER_API_ENTRIES.map(tiao_mu => tiao_mu.info.id)
 
 export const BUILTIN_USER_API_ID = BUILTIN_USER_API_ENTRIES[0].info.id
 export const BUILTIN_USER_API: LX.UserApi.UserApiInfo = BUILTIN_USER_API_ENTRIES[0].info
 export const builtinUserApiScript = BUILTIN_USER_API_ENTRIES[0].script
 
-export const isBuiltinUserApiId = (id?: string | null): boolean =>
-  typeof id === 'string' && (builtinById.has(id) || id.startsWith('user_api_builtin_'))
+export const isBuiltinUserApiId = (yin_yuan_biao_shi?: string | null): boolean =>
+  typeof yin_yuan_biao_shi === 'string' && (nei_zhi_yin_yuan_ying_she.has(yin_yuan_biao_shi) || yin_yuan_biao_shi.startsWith('user_api_builtin_'))
 
-export const getBuiltinUserApiScript = (id: string): string | null =>
-  builtinById.get(id)?.script ?? null
+export const getBuiltinUserApiScript = (yin_yuan_biao_shi: string): string | null =>
+  nei_zhi_yin_yuan_ying_she.get(yin_yuan_biao_shi)?.script ?? null
 
-export const getBuiltinUserApiInfo = (id: string): LX.UserApi.UserApiInfo | null =>
-  builtinById.get(id)?.info ?? null
+export const getBuiltinUserApiInfo = (yin_yuan_biao_shi: string): LX.UserApi.UserApiInfo | null =>
+  nei_zhi_yin_yuan_ying_she.get(yin_yuan_biao_shi)?.info ?? null

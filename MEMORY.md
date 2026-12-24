@@ -4,9 +4,9 @@
 
 ## 当前项目概览
 
-- **项目名称**：MUSIC++（`package.json` 中 `name` 为 `music-plus`，当前版本 `2.0.0`，`versionCode` 为 `14`，Android `applicationId` 为 `io.github.musicplus.player`，Windows `appId` 为 `io.github.musicplus.desktop`）。
+- **项目名称**：MUSIC++（`package.json` 中 `name` 为 `music-plus`，当前版本 `2.0.2`，`versionCode` 为 `16`，Android `applicationId` 为 `io.github.musicplus.player`，Windows `appId` 为 `io.github.musicplus.desktop`）。
 - **代码基线**：基于 `lyswhut/lx-music-mobile` v1.9.1 修改（`dev` 分支为上游 `fb848072`）。
-- **本地工作区**：`D:\MUSIC++`，当前所在分支 `codex/immersive-lyrics`（指向 `917da5a4`，与 `origin/main` 及 `main` 完全一致）。
+- **本地工作区**：`D:\MUSIC++`，当前分支 `main`，基线提交 `8d862d4f`（`v2.0.2`，开始本轮工作时与 `origin/main` 一致）。当前有一组 Codex 双端性能与统计修复尚未提交，详情见 2026-12-17 记录。
 
 ---
 
@@ -300,3 +300,41 @@
   - 根目录（Android）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **323/323 全通过**；
   - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm test` **46/46 全通过**、`npm run dist:win` 成功产出 `desktop/release/MUSIC++-2.0.2-x64.exe` 与 `desktop/release/MUSIC++-2.0.2-portable.exe`。
 - **发布流程**：提交工作区全部修复并推送 `main` 与 `v2.0.2` 标签至 GitHub，由 `.github/workflows/release.yml` 构建 5 架构正式签名 Android APK 与 `SHA256SUMS.txt` 发布 Release，并上传 Windows `v2.0.2` 安装版与便携版至同一 Release。
+
+### 17. 双端播放统计准确性与 Android 歌词桥接性能优化（Codex，2026-12-17）
+- **需求**：用户授权在一小时内自主优化，并明确覆盖 Windows 桌面端和 Android 端。
+- **Windows 桌面端**：新增 `desktop/src/renderer/ui/listeningClock.ts`，根据音频播放位置的连续推进累计实际听歌秒数，并以曲目位置区间并集合计已听覆盖范围。暂停、缓冲、拖动进度和变速会重新设定采样基线；seek 跳过区间不会虚增听歌时长或完整播放反馈。接入 `desktop/src/renderer/ui/App.tsx`，保留实际播放开始时间作为听歌事件时间戳。
+- **Android 端**：将原生播放器歌词数据从高频变化的 `playerState` 中拆出，作为带曲目 ID 的独立 `lyrics` 属性传递。只有歌词更新时才解码逐句与逐字时间数据，普通进度刷新复用已有歌词对象。原生视图按曲目 ID 清除旧歌词，并缓存先于播放状态到达的新歌词，兼容原生属性更新顺序。
+- **新增回归覆盖**：`desktop/test/desktop-listening-clock.test.mjs` 验证正常播放、倍速、暂停/缓冲、seek 跳跃及重复播放片段；`android/app/src/test/java/cn/toside/music/mobile/vinyl/VinylPlayerStateUpdateTest.kt` 验证高频播放状态复用歌词、切歌清旧歌词及歌词/播放状态两种到达顺序。
+- **已实测通过**：
+  - 桌面 `npm run typecheck`、`npm run build`、`npm test`，**50/50** 通过。
+  - 根目录 `npm run typecheck`、`npm run lint`、`npm test`，**323/323** 通过；新增播放器文件 ESLint 检查通过。
+  - Android `:app:testDebugUnitTest`，**69 项全部通过**；`npm run pack:android:debug` 构建 Debug 通用 APK 成功，SHA-256 为 `7710a3fbcdc9ca6ebd53baec6b3121d7c80ed4ad3b4d6705f5240105bfddaaf4`。
+  - Android Studio `MusicPlus_API37` 模拟器安装并冷启动成功。从榜单启动歌曲后，唱片页和歌词页正常显示；切换到《我不难过》后显示新歌资料与歌词，logcat 未见应用崩溃或脚本异常。
+- **工作区状态**：本轮修改尚未提交或发布。APK 仅为本地 Debug 构建，未作为正式升级包分发。用户单曲切换后的截图位于 `build/codex-track-switch.png`，构建 APK 位于 `build/apk/music-plus-v2.0.2-debug-universal.apk`。
+
+### 18. 桌面端自主优化（Codex，2026-12-20）
+- **播放性能**：`desktop/src/renderer/ui/App.tsx` 缓存双 `<audio>` 槽位事件处理器，避免播放进度或普通界面状态更新时反复替换监听器。已有 `playbackClock` 外部 store 继续负责进度局部刷新，未改变播放逻辑。
+- **窗口体验与安全**：`desktop/src/main/index.ts` 拦截页面新窗口并将 HTTP(S) 链接交给系统浏览器，避免桌面端生成无控制权的空白窗口。退出时主动销毁托盘图标，降低托盘资源残留风险。
+- **已实测通过**：桌面 `npm run typecheck`、`npm test`（50/50）和 `npm run build` 均通过。未重新打包 Windows 安装版，未进行真实账号或平台音频回归。
+
+### 19. 双端 5 项问题排查修复与全项目内部标识符全拼下划线重构（Antigravity，2026-12-25）
+- **协同方式**：初期短暂委派任务因本机 Codex 额度达上限中断（仅 `src/core/accountSync.ts`、`src/plugins/player/playList.ts` 与 `tools/test-account-sync-cleanup.cjs` 完成）；随后按用户要求**完全由 Antigravity 独立完成**剩余全部修复、全拼下划线重构（`quan_pin_xia_hua_xian`）与全量构建测试验收，并严格保留所有外部导出契约、持久化 JSON 字段、IPC/桥接协议、React JSX Props 与 Kotlin 非 `private` 命名参数兼容。
+- **核心修复与优化（5 项）**：
+  1. **桌面端听歌统计闭环、单曲循环漏记、清空队列停播与预热淘汰（`desktop/src/renderer/ui/{App,utils}.tsx/ts`）**：修复单曲循环第 2 遍起原地重播未重建 `ListeningClock` 导致漏记听歌时长与完播反馈；补齐 `beforeunload` / 组件卸载、睡眠定时到点暂停及“播完当前停止”、移除当前歌曲停止播放时的补采样结算与暂停恢复重建计时；修复清空播放队列未实际停播与未结算的问题；新增 `createPrefetchCache`（默认上限 300 条 / TTL 12 分钟）替换无限增长的 `Set`。
+  2. **桌面端异步竞态保护（`desktop/src/renderer/ui/{App,utils}.tsx/ts`）**：新增 `createRequestGuard` 并接入 `loadRecommend`、`loadDiscover`、`loadCharts` + `selectChart`（共用榜单守卫）、`runSearch`、`loadComments`、`openArtist`，拦截慢响应晚归覆盖最新状态。
+  3. **桌面端下载服务加固（`desktop/src/main/downloadService.ts`）**：校验 `http/https` 并拦截私网 SSRF；接入平台防盗链请求头 `platformHeaders` 与 20 秒建连/响应头超时（拿到流后立即清除定时器）；同名/并发下载自动递增文件名避让；取消或失败自动销毁流并清理半截残损文件；修复 120ms 节流闭包发送旧进度覆盖完成态的问题。
+  4. **桌面端音频/图片代理安全加固与本地 Token 复用（`desktop/src/main/audioProxy.ts`）**：导出增强版 `isPrivateHost`（补齐 `0.0.0.0/8`、`::`、`0:0:0:0:0:0:0:0`、`0:0:0:0:0:0:0:1`、`fe80::/10`、`fc00::/7` 与点分/十六进制 IPv4-mapped IPv6）；图片代理同步校验协议与私网拦截；本地音频注册按绝对路径复用 `token` 并增加 512 条 LRU 容量淘汰。
+  5. **双端账号云同步一致性与性能（`desktop/src/main/accountSync.ts`、`src/core/accountSync.ts`）**：桌面端未知主题回退改为 `'light'`、清理云端已删自建歌单的孤儿 `lists` 曲目、首次 `PUT` 直接采用远端最新 `baseVersions`；Android 端改为每批 8 并发批量读写歌单与每日听歌数据、清理已删歌单孤儿存储与内存缓存、并在回写 `finally` 中通过微任务防止自身事件触发重入同步。
+  6. **顺带微优化**：`shared/recommendation/{profile,recall}.ts` 复用有效听歌记录与去重键；`desktop/src/main/ipc.ts` 补齐 `dialog:script` 空路径守卫并将 `listeningEvents` 写入限长 `3000`；`desktop/src/main/sdkShims/request.ts` 修复已有类型报错。
+- **全拼下划线重构范围（工作区共 163 项变更/新增，保留全部外部契约）**：
+  - 共享层与服务端：`shared/sync/*`、`shared/recommendation/*`、`server/src/*`；
+  - Windows 桌面端：`desktop/src/main/*`（含 `musicService.ts`、`ipc.ts`、`audioProxy.ts`、`downloadService.ts`、`accountSync.ts`、`storage.ts`、`cache.ts`、`listeningStats.ts`、`userApiSandbox.ts`、`sdkShims/*`）、`desktop/src/preload/index.ts`、`desktop/src/shared/*`、`desktop/src/renderer/ui/{App,utils,listeningClock,playbackClock,playbackSlotGuard}`、全部 10 个页面、全部 19 个组件与全部 7 个沉浸式星空歌词模块；
+  - Android 端：`src/core/{accountSync,autoListSync,backup,hotSearch,lockScreen,lyricEditor,songlistDiscovery,songlistImport,songlistImportInput}`、`src/core/music/*`（9 个）、`src/core/player/*`（6 个）、`src/core/search/*`（5 个）、`src/plugins/player/playList.ts`、`src/store/account/*`、`src/utils/{accountClient,memoryLru}`、`src/config/builtinUserApi.ts`、`AccountSync/index.tsx`、`VinylPlayer.tsx`，以及 `android/app/src/main/java/cn/toside/music/mobile/vinyl/` 下 40 个已完成重构的 `.kt` 文件与测试文件。
+- **已实测通过（2026-12-25）**：
+  - `server/`：`npm run build` 通过、`npm test` **6/6 全通过**；
+  - 共享推荐引擎：`node tools/test-recommendation-engine.cjs` **10/10 全通过**；
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build` 通过（Vite 1.48s）、`npm test` **57/57 全通过**（含新增 `desktop-main-hardening.test.mjs` 与 `desktop-app-logic.test.mjs`）；
+  - 根目录（Android TS）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **328/328 全通过**（含新增 `tools/test-account-sync-cleanup.cjs`）；
+  - Android 原生（`android/`）：`.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（退出码 `0`）。
+- **尚未执行**：本轮修改尚未提交 Git、未重新打包 Windows 安装版/便携版或 Android Release/Debug APK（按需随时构建发布）。

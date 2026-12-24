@@ -7,110 +7,118 @@ import { defaultHeaders } from '@/components/common/Image'
 import { matchLyricWords } from '@/utils/lyricWords'
 import { parseReactiveVisuals } from '@/utils/reactiveVisuals'
 
-const native = NativeModules.LockScreenLyrics as {
+const suo_ping_yuan_sheng_mo_kuai = NativeModules.LockScreenLyrics as {
   setEnabled: (enabled: boolean) => void
   updatePlayer: (state: object) => void
 }
-const homeWidget = NativeModules.MusicHomeWidget as { updatePlayer: (state: object) => void } | undefined
+const zhuo_mian_xiao_zu_jian_mo_kuai = NativeModules.MusicHomeWidget as { updatePlayer: (state: object) => void } | undefined
 
-/** Process-level subscription: works from Home and while the player screen is unmounted. */
+/** 进程级订阅：在主页或播放详情页未挂载时持续同步锁屏与桌面小组件状态。 */
 export default () => {
-  let enabled = settingState.setting['player.lockScreenLyrics']
-  let lines: Line[] = []
-  let lyrics: Array<{ time: number, text: string, translation: string, words: ReturnType<typeof matchLyricWords>[number] }> = []
-  let activeLyric = -1
-  let seekRevision = 0
-  let playback = State.None
-  let playbackRevision = 0
+  let shi_fou_qi_yong = settingState.setting['player.lockScreenLyrics']
+  let ge_ci_hang_lie_biao: Line[] = []
+  let ge_ci_shu_ju: Array<{ time: number, text: string, translation: string, words: ReturnType<typeof matchLyricWords>[number] }> = []
+  let dang_qian_ge_ci_suo_yin = -1
+  let tiao_zhuan_ban_ben = 0
+  let bo_fang_zhuang_tai = State.None
+  let bo_fang_zhuang_tai_ban_ben = 0
 
-  const update = () => {
-    const s = settingState.setting
-    const music = playerState.musicInfo
-    const hasTrack = !!playerState.playMusicInfo.musicInfo
-    const widgetState = {
-      trackId: music.id ?? '',
-      title: music.name,
-      artist: music.singer,
-      artwork: hasTrack && music.pic ? music.pic.startsWith('/') ? `file://${music.pic}` : music.pic : null,
+  const shua_xin_zhuang_tai = () => {
+    const dang_qian_she_zhi = settingState.setting
+    const bo_fang_qi_ge_qu = playerState.musicInfo
+    const shi_fou_you_ge_qu = !!playerState.playMusicInfo.musicInfo
+    const xiao_zu_jian_zhuang_tai = {
+      trackId: bo_fang_qi_ge_qu.id ?? '',
+      title: bo_fang_qi_ge_qu.name,
+      artist: bo_fang_qi_ge_qu.singer,
+      artwork: shi_fou_you_ge_qu && bo_fang_qi_ge_qu.pic ? bo_fang_qi_ge_qu.pic.startsWith('/') ? `file://${bo_fang_qi_ge_qu.pic}` : bo_fang_qi_ge_qu.pic : null,
       artworkUserAgent: defaultHeaders['User-Agent'],
-      hasTrack,
-      isPlaying: hasTrack && playback == State.Playing,
+      hasTrack: shi_fou_you_ge_qu,
+      isPlaying: shi_fou_you_ge_qu && bo_fang_zhuang_tai == State.Playing,
       position: playerState.progress.nowPlayTime,
       duration: playerState.progress.maxPlayTime,
-      seekRevision,
+      seekRevision: tiao_zhuan_ban_ben,
     }
-    homeWidget?.updatePlayer(widgetState)
-    if (!enabled) return
-    native.updatePlayer({
-      ...widgetState,
-      isStopped: !hasTrack || playback == State.Stopped || playback == State.None,
-      playbackRate: s['player.playbackRate'],
+    zhuo_mian_xiao_zu_jian_mo_kuai?.updatePlayer(xiao_zu_jian_zhuang_tai)
+    if (!shi_fou_qi_yong) return
+    suo_ping_yuan_sheng_mo_kuai.updatePlayer({
+      ...xiao_zu_jian_zhuang_tai,
+      isStopped: !shi_fou_you_ge_qu || bo_fang_zhuang_tai == State.Stopped || bo_fang_zhuang_tai == State.None,
+      playbackRate: dang_qian_she_zhi['player.playbackRate'],
       status: playerState.statusText,
-      lyrics,
-      activeLyric,
-      seekRevision,
-      immersiveVisualsEnabled: s['player.immersiveVisualsEnabled'],
-      reactiveVisuals: parseReactiveVisuals(s['player.reactiveVisuals']),
-      particleQuality: s['player.particleQuality'],
-      lyricMotionEnabled: s['player.lyricMotionEnabled'],
-      lyricPulseEnabled: s['player.lyricPulseEnabled'],
-      starPulseEnabled: s['player.starPulseEnabled'],
-      lyricColor: s['player.lyricColor'],
-      lyricFontSize: s['player.lyricFontSize'],
-      lyricFontFamily: s['player.lyricFontFamily'],
-      pageFontFamily: s['theme.pageFontFamily'],
-      pageFontColor: s['theme.pageFontColor'],
-      backgroundMotion: s['player.backgroundMotion'],
-      respectReducedMotion: s['player.respectReducedMotion'],
-      wallpaperPath: s['player.lockScreenWallpaper.path'],
-      wallpaperKind: s['player.lockScreenWallpaper.kind'],
+      lyrics: ge_ci_shu_ju,
+      activeLyric: dang_qian_ge_ci_suo_yin,
+      seekRevision: tiao_zhuan_ban_ben,
+      immersiveVisualsEnabled: dang_qian_she_zhi['player.immersiveVisualsEnabled'],
+      reactiveVisuals: parseReactiveVisuals(dang_qian_she_zhi['player.reactiveVisuals']),
+      particleQuality: dang_qian_she_zhi['player.particleQuality'],
+      lyricMotionEnabled: dang_qian_she_zhi['player.lyricMotionEnabled'],
+      lyricPulseEnabled: dang_qian_she_zhi['player.lyricPulseEnabled'],
+      starPulseEnabled: dang_qian_she_zhi['player.starPulseEnabled'],
+      lyricColor: dang_qian_she_zhi['player.lyricColor'],
+      lyricFontSize: dang_qian_she_zhi['player.lyricFontSize'],
+      lyricFontFamily: dang_qian_she_zhi['player.lyricFontFamily'],
+      pageFontFamily: dang_qian_she_zhi['theme.pageFontFamily'],
+      pageFontColor: dang_qian_she_zhi['theme.pageFontColor'],
+      backgroundMotion: dang_qian_she_zhi['player.backgroundMotion'],
+      respectReducedMotion: dang_qian_she_zhi['player.respectReducedMotion'],
+      wallpaperPath: dang_qian_she_zhi['player.lockScreenWallpaper.path'],
+      wallpaperKind: dang_qian_she_zhi['player.lockScreenWallpaper.kind'],
       wallpaperScope: 'player',
     })
   }
-  const buildLyrics = () => {
-    const words = matchLyricWords(lines, playerState.musicInfo.lxlrc ?? '')
-    lyrics = lines.map((line, index) => ({ time: line.time, text: line.text, translation: line.extendedLyrics.join('\n'), words: words[index] }))
+  const gou_jian_ge_ci = () => {
+    const zhu_zi_shi_jian_biao = matchLyricWords(ge_ci_hang_lie_biao, playerState.musicInfo.lxlrc ?? '')
+    ge_ci_shu_ju = ge_ci_hang_lie_biao.map((ge_ci_hang, hang_suo_yin) => ({
+      time: ge_ci_hang.time,
+      text: ge_ci_hang.text,
+      translation: ge_ci_hang.extendedLyrics.join('\n'),
+      words: zhu_zi_shi_jian_biao[hang_suo_yin],
+    }))
   }
-  native.setEnabled(enabled)
-  const unsubscribeLyrics = subscribeLyrics(value => { lines = value; buildLyrics(); update() }, line => { activeLyric = line; update() })
-  const onMusic = () => { buildLyrics(); update() }
-  const onTrack = () => { lines = []; lyrics = []; activeLyric = -1; update() }
-  const onSeek = () => { seekRevision++; update() }
-  const onSettings: typeof global.state_event.configUpdated = (keys) => {
-    const next = settingState.setting['player.lockScreenLyrics']
-    if (next != enabled) {
-      enabled = next
-      native.setEnabled(enabled)
-      if (enabled) buildLyrics()
+  suo_ping_yuan_sheng_mo_kuai.setEnabled(shi_fou_qi_yong)
+  const qu_xiao_ge_ci_ding_yue = subscribeLyrics(
+    xin_ge_ci_hang => { ge_ci_hang_lie_biao = xin_ge_ci_hang; gou_jian_ge_ci(); shua_xin_zhuang_tai() },
+    hang_hao => { dang_qian_ge_ci_suo_yin = hang_hao; shua_xin_zhuang_tai() },
+  )
+  const chu_li_ge_qu_xin_xi_bian_geng = () => { gou_jian_ge_ci(); shua_xin_zhuang_tai() }
+  const chu_li_qu_mu_qie_huan = () => { ge_ci_hang_lie_biao = []; ge_ci_shu_ju = []; dang_qian_ge_ci_suo_yin = -1; shua_xin_zhuang_tai() }
+  const chu_li_tiao_zhuan_wan_cheng = () => { tiao_zhuan_ban_ben++; shua_xin_zhuang_tai() }
+  const chu_li_she_zhi_geng_xin: typeof global.state_event.configUpdated = (bian_geng_jian_lie_biao) => {
+    const xin_qi_yong_zhuang_tai = settingState.setting['player.lockScreenLyrics']
+    if (xin_qi_yong_zhuang_tai != shi_fou_qi_yong) {
+      shi_fou_qi_yong = xin_qi_yong_zhuang_tai
+      suo_ping_yuan_sheng_mo_kuai.setEnabled(shi_fou_qi_yong)
+      if (shi_fou_qi_yong) gou_jian_ge_ci()
     }
-    if (keys.some(key => key.startsWith('player.') || key.startsWith('theme.'))) update()
+    if (bian_geng_jian_lie_biao.some(she_zhi_jian => she_zhi_jian.startsWith('player.') || she_zhi_jian.startsWith('theme.'))) shua_xin_zhuang_tai()
   }
-  const playbackSubscription = TrackPlayer.addEventListener(Event.PlaybackState, data => {
-    playbackRevision++
-    playback = data.state as State
-    update()
+  const bo_fang_zhuang_tai_ding_yue = TrackPlayer.addEventListener(Event.PlaybackState, shi_jian_shu_ju => {
+    bo_fang_zhuang_tai_ban_ben++
+    bo_fang_zhuang_tai = shi_jian_shu_ju.state as State
+    shua_xin_zhuang_tai()
   })
-  const revision = playbackRevision
-  void TrackPlayer.getState().then(value => {
-    if (revision != playbackRevision) return
-    playback = value
-    update()
-  }).catch(error => { console.warn('Lock screen playback state unavailable', error) })
-  global.state_event.on('playerMusicInfoChanged', onMusic)
-  global.state_event.on('playMusicInfoChanged', onTrack)
-  global.state_event.on('playProgressChanged', update)
-  global.state_event.on('configUpdated', onSettings)
-  global.app_event.on('seekCompleted', onSeek)
+  const chu_shi_ban_ben = bo_fang_zhuang_tai_ban_ben
+  void TrackPlayer.getState().then(yuan_sheng_zhuang_tai => {
+    if (chu_shi_ban_ben != bo_fang_zhuang_tai_ban_ben) return
+    bo_fang_zhuang_tai = yuan_sheng_zhuang_tai
+    shua_xin_zhuang_tai()
+  }).catch(cuo_wu => { console.warn('Lock screen playback state unavailable', cuo_wu) })
+  global.state_event.on('playerMusicInfoChanged', chu_li_ge_qu_xin_xi_bian_geng)
+  global.state_event.on('playMusicInfoChanged', chu_li_qu_mu_qie_huan)
+  global.state_event.on('playProgressChanged', shua_xin_zhuang_tai)
+  global.state_event.on('configUpdated', chu_li_she_zhi_geng_xin)
+  global.app_event.on('seekCompleted', chu_li_tiao_zhuan_wan_cheng)
   return () => {
-    enabled = false
-    playbackRevision++
-    unsubscribeLyrics()
-    playbackSubscription.remove()
-    global.state_event.off('playerMusicInfoChanged', onMusic)
-    global.state_event.off('playMusicInfoChanged', onTrack)
-    global.state_event.off('playProgressChanged', update)
-    global.state_event.off('configUpdated', onSettings)
-    global.app_event.off('seekCompleted', onSeek)
-    native.setEnabled(false)
+    shi_fou_qi_yong = false
+    bo_fang_zhuang_tai_ban_ben++
+    qu_xiao_ge_ci_ding_yue()
+    bo_fang_zhuang_tai_ding_yue.remove()
+    global.state_event.off('playerMusicInfoChanged', chu_li_ge_qu_xin_xi_bian_geng)
+    global.state_event.off('playMusicInfoChanged', chu_li_qu_mu_qie_huan)
+    global.state_event.off('playProgressChanged', shua_xin_zhuang_tai)
+    global.state_event.off('configUpdated', chu_li_she_zhi_geng_xin)
+    global.app_event.off('seekCompleted', chu_li_tiao_zhuan_wan_cheng)
+    suo_ping_yuan_sheng_mo_kuai.setEnabled(false)
   }
 }

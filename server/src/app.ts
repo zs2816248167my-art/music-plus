@@ -4,8 +4,18 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { ALL_SYNC_DOMAINS } from '../../shared/sync/protocol.js'
-import type { AuthResponse, AuthUser, SyncDomain, SyncDomainData } from '../../shared/sync/types.js'
-import { ACCESS_TTL_MS, getJwtSecret, hashPassword, hashRefreshToken, newRefreshToken, REFRESH_TTL_MS, signAccessToken, verifyAccessToken, verifyPassword } from './auth.js'
+import type { AuthResponse, AuthUser, SyncDomain } from '../../shared/sync/types.js'
+import {
+  ACCESS_TTL_MS,
+  getJwtSecret,
+  hashPassword,
+  hashRefreshToken,
+  newRefreshToken,
+  REFRESH_TTL_MS,
+  signAccessToken,
+  verifyAccessToken,
+  verifyPassword,
+} from './auth.js'
 import { openDatabase, type DomainRow, type UserRow } from './db.js'
 
 export interface AppOptions {
@@ -17,200 +27,287 @@ export interface AppOptions {
   bodyLimitBytes?: number
 }
 
-class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message) }
-}
-
-const asRecord = (value: unknown): Record<string, unknown> => {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, 'INVALID_BODY', '请求体必须是 JSON 对象')
-  return value as Record<string, unknown>
-}
-
-function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(body))
-}
-
-async function readJson(req: IncomingMessage, limit: number): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = []
-  let length = 0
-  for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-    length += buffer.length
-    if (length > limit) throw new HttpError(413, 'BODY_TOO_LARGE', '请求体超过大小限制')
-    chunks.push(buffer)
-  }
-  try { return asRecord(JSON.parse(Buffer.concat(chunks).toString('utf8'))) } catch (error) {
-    if (error instanceof HttpError) throw error
-    throw new HttpError(400, 'INVALID_JSON', '请求体不是有效 JSON')
+// 内部 HTTP 业务异常
+class HttpYiChang extends Error {
+  constructor(
+    public zhuang_tai_ma: number,
+    public cuo_wu_dai_ma: string,
+    cuo_wu_xiao_xi: string,
+  ) {
+    super(cuo_wu_xiao_xi)
   }
 }
 
-function userDto(row: UserRow): AuthUser {
-  return { id: row.id, username: row.username, email: row.email, displayName: row.display_name, createdAt: row.created_at, updatedAt: row.updated_at }
+// 校验并返回普通 JSON 对象
+const zhuan_wei_dui_xiang_ji_lu = (shu_ru_zhi: unknown): Record<string, unknown> => {
+  if (shu_ru_zhi == null || typeof shu_ru_zhi !== 'object' || Array.isArray(shu_ru_zhi)) {
+    throw new HttpYiChang(400, 'INVALID_BODY', '请求体必须是 JSON 对象')
+  }
+  return shu_ru_zhi as Record<string, unknown>
 }
 
-export function createApp(options: AppOptions = {}): Server {
-  const dataDir = options.dataDir ?? process.env.DATA_DIR ?? join(process.cwd(), 'data')
-  mkdirSync(dataDir, { recursive: true })
-  const db = options.db ?? openDatabase(options.databasePath ?? join(dataDir, 'sync.db'))
-  const secret = getJwtSecret(dataDir, options.jwtSecret ?? process.env.JWT_SECRET)
-  const bodyLimit = options.bodyLimitBytes ?? 20 * 1024 * 1024
-  const origin = options.corsOrigin ?? process.env.CORS_ORIGIN ?? '*'
+// 输出 JSON 响应
+function fa_song_json(xiang_ying: ServerResponse, zhuang_tai_ma: number, xiang_ying_ti: unknown): void {
+  xiang_ying.writeHead(zhuang_tai_ma, { 'content-type': 'application/json; charset=utf-8' })
+  xiang_ying.end(JSON.stringify(xiang_ying_ti))
+}
 
-  const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    res.setHeader('access-control-allow-origin', origin)
-    res.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS')
-    res.setHeader('access-control-allow-headers', 'authorization,content-type')
-    res.setHeader('access-control-max-age', '86400')
-    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
-    const url = new URL(req.url ?? '/', 'http://localhost')
-    const path = url.pathname
-    const method = req.method ?? 'GET'
+// 读取并限制大小的请求体 JSON
+async function du_qu_json_qing_qiu_ti(qing_qiu: IncomingMessage, zi_jie_shang_xian: number): Promise<Record<string, unknown>> {
+  const shu_ju_kuai_lie_biao: Buffer[] = []
+  let zong_zi_jie_shu = 0
+  for await (const shu_ju_kuai of qing_qiu) {
+    const huan_chong_qu = Buffer.isBuffer(shu_ju_kuai) ? shu_ju_kuai : Buffer.from(shu_ju_kuai)
+    zong_zi_jie_shu += huan_chong_qu.length
+    if (zong_zi_jie_shu > zi_jie_shang_xian) throw new HttpYiChang(413, 'BODY_TOO_LARGE', '请求体超过大小限制')
+    shu_ju_kuai_lie_biao.push(huan_chong_qu)
+  }
+  try {
+    return zhuan_wei_dui_xiang_ji_lu(JSON.parse(Buffer.concat(shu_ju_kuai_lie_biao).toString('utf8')))
+  } catch (yi_chang) {
+    if (yi_chang instanceof HttpYiChang) throw yi_chang
+    throw new HttpYiChang(400, 'INVALID_JSON', '请求体不是有效 JSON')
+  }
+}
 
-    const currentUser = (): UserRow => {
-      const authorization = req.headers.authorization ?? ''
-      const match = /^Bearer\s+(.+)$/i.exec(authorization)
-      const claims = match ? verifyAccessToken(match[1], secret) : null
-      if (!claims) throw new HttpError(401, 'UNAUTHORIZED', '需要有效的访问令牌')
-      const row = db.prepare('SELECT * FROM users WHERE id = ?').get(claims.sub) as UserRow | undefined
-      if (!row) throw new HttpError(401, 'UNAUTHORIZED', '账号不存在')
-      return row
+// 将数据库用户行映射为对外响应对象
+function gou_jian_yong_hu_xiang_ying(yong_hu_hang: UserRow): AuthUser {
+  return {
+    id: yong_hu_hang.id,
+    username: yong_hu_hang.username,
+    email: yong_hu_hang.email,
+    displayName: yong_hu_hang.display_name,
+    createdAt: yong_hu_hang.created_at,
+    updatedAt: yong_hu_hang.updated_at,
+  }
+}
+
+// 创建云同步 HTTP 服务实例
+export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
+  const shu_ju_mu_lu = pei_zhi_xuan_xiang.dataDir ?? process.env.DATA_DIR ?? join(process.cwd(), 'data')
+  mkdirSync(shu_ju_mu_lu, { recursive: true })
+  const shu_ju_ku = pei_zhi_xuan_xiang.db ?? openDatabase(pei_zhi_xuan_xiang.databasePath ?? join(shu_ju_mu_lu, 'sync.db'))
+  const jwt_mi_yao = getJwtSecret(shu_ju_mu_lu, pei_zhi_xuan_xiang.jwtSecret ?? process.env.JWT_SECRET)
+  const qing_qiu_ti_shang_xian = pei_zhi_xuan_xiang.bodyLimitBytes ?? 20 * 1024 * 1024
+  const yun_xu_kua_yu_yuan = pei_zhi_xuan_xiang.corsOrigin ?? process.env.CORS_ORIGIN ?? '*'
+
+  const chu_li_qing_qiu = async (qing_qiu: IncomingMessage, xiang_ying: ServerResponse): Promise<void> => {
+    xiang_ying.setHeader('access-control-allow-origin', yun_xu_kua_yu_yuan)
+    xiang_ying.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS')
+    xiang_ying.setHeader('access-control-allow-headers', 'authorization,content-type')
+    xiang_ying.setHeader('access-control-max-age', '86400')
+    if (qing_qiu.method === 'OPTIONS') { xiang_ying.writeHead(204); xiang_ying.end(); return }
+
+    const qing_qiu_url = new URL(qing_qiu.url ?? '/', 'http://localhost')
+    const qing_qiu_lu_jing = qing_qiu_url.pathname
+    const qing_qiu_fang_fa = qing_qiu.method ?? 'GET'
+
+    const huo_qu_dang_qian_yong_hu = (): UserRow => {
+      const shou_quan_tou = qing_qiu.headers.authorization ?? ''
+      const pi_pei_jie_guo = /^Bearer\s+(.+)$/i.exec(shou_quan_tou)
+      const ling_pai_sheng_ming = pi_pei_jie_guo ? verifyAccessToken(pi_pei_jie_guo[1], jwt_mi_yao) : null
+      if (!ling_pai_sheng_ming) throw new HttpYiChang(401, 'UNAUTHORIZED', '需要有效的访问令牌')
+      const yong_hu_hang = shu_ju_ku.prepare('SELECT * FROM users WHERE id = ?').get(ling_pai_sheng_ming.sub) as UserRow | undefined
+      if (!yong_hu_hang) throw new HttpYiChang(401, 'UNAUTHORIZED', '账号不存在')
+      return yong_hu_hang
     }
 
-    const issueTokens = (row: UserRow, deviceName?: unknown, platform?: unknown): AuthResponse => {
-      const refreshToken = newRefreshToken()
-      const now = Date.now()
-      db.prepare('INSERT INTO refresh_tokens (id,user_id,token_hash,device_name,platform,expires_at,created_at) VALUES (?,?,?,?,?,?,?)')
-        .run(randomUUID(), row.id, hashRefreshToken(refreshToken), typeof deviceName === 'string' ? deviceName : null, typeof platform === 'string' ? platform : null, now + REFRESH_TTL_MS, now)
-      return { user: userDto(row), accessToken: signAccessToken(row.id, secret, now), refreshToken, tokenType: 'Bearer', expiresIn: Math.floor(ACCESS_TTL_MS / 1000) }
+    const qian_fa_renzheng_ling_pai = (yong_hu_hang: UserRow, she_bei_ming_cheng?: unknown, ping_tai_ming_cheng?: unknown): AuthResponse => {
+      const shua_xin_ling_pai = newRefreshToken()
+      const dang_qian_shi_jian = Date.now()
+      shu_ju_ku.prepare('INSERT INTO refresh_tokens (id,user_id,token_hash,device_name,platform,expires_at,created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(
+          randomUUID(),
+          yong_hu_hang.id,
+          hashRefreshToken(shua_xin_ling_pai),
+          typeof she_bei_ming_cheng === 'string' ? she_bei_ming_cheng : null,
+          typeof ping_tai_ming_cheng === 'string' ? ping_tai_ming_cheng : null,
+          dang_qian_shi_jian + REFRESH_TTL_MS,
+          dang_qian_shi_jian,
+        )
+      return {
+        user: gou_jian_yong_hu_xiang_ying(yong_hu_hang),
+        accessToken: signAccessToken(yong_hu_hang.id, jwt_mi_yao, dang_qian_shi_jian),
+        refreshToken: shua_xin_ling_pai,
+        tokenType: 'Bearer',
+        expiresIn: Math.floor(ACCESS_TTL_MS / 1000),
+      }
     }
 
-    if (method === 'GET' && path === '/api/health') { json(res, 200, { status: 'ok' }); return }
+    if (qing_qiu_fang_fa === 'GET' && qing_qiu_lu_jing === '/api/health') {
+      fa_song_json(xiang_ying, 200, { status: 'ok' })
+      return
+    }
 
-    if (method === 'POST' && path === '/api/auth/register') {
-      const body = await readJson(req, bodyLimit)
-      const username = typeof body.username === 'string' ? body.username.trim() : ''
-      const password = typeof body.password === 'string' ? body.password : ''
-      const email = typeof body.email === 'string' && body.email.trim() ? body.email.trim().toLowerCase() : null
-      if (username.length < 3 || username.length > 32) throw new HttpError(400, 'INVALID_USERNAME', '用户名长度必须为 3 到 32 个字符')
-      if (password.length < 6) throw new HttpError(400, 'INVALID_PASSWORD', '密码至少需要 6 个字符')
-      const now = Date.now()
-      const id = randomUUID()
-      const displayName = typeof body.displayName === 'string' && body.displayName.trim() ? body.displayName.trim() : username
+    if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/register') {
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      const yong_hu_ming = typeof qing_qiu_ti.username === 'string' ? qing_qiu_ti.username.trim() : ''
+      const mi_ma = typeof qing_qiu_ti.password === 'string' ? qing_qiu_ti.password : ''
+      const you_xiang = typeof qing_qiu_ti.email === 'string' && qing_qiu_ti.email.trim() ? qing_qiu_ti.email.trim().toLowerCase() : null
+      if (yong_hu_ming.length < 3 || yong_hu_ming.length > 32) throw new HttpYiChang(400, 'INVALID_USERNAME', '用户名长度必须为 3 到 32 个字符')
+      if (mi_ma.length < 6) throw new HttpYiChang(400, 'INVALID_PASSWORD', '密码至少需要 6 个字符')
+      const dang_qian_shi_jian = Date.now()
+      const xin_yong_hu_id = randomUUID()
+      const xian_shi_ming_cheng = typeof qing_qiu_ti.displayName === 'string' && qing_qiu_ti.displayName.trim() ? qing_qiu_ti.displayName.trim() : yong_hu_ming
       try {
-        db.prepare('INSERT INTO users (id,username,email,password_hash,display_name,created_at,updated_at) VALUES (?,?,?,?,?,?,?)')
-          .run(id, username, email, hashPassword(password), displayName, now, now)
-      } catch (error) {
-        if (String(error).includes('UNIQUE')) throw new HttpError(409, 'ACCOUNT_EXISTS', '用户名或邮箱已被使用')
-        throw error
+        shu_ju_ku.prepare('INSERT INTO users (id,username,email,password_hash,display_name,created_at,updated_at) VALUES (?,?,?,?,?,?,?)')
+          .run(xin_yong_hu_id, yong_hu_ming, you_xiang, hashPassword(mi_ma), xian_shi_ming_cheng, dang_qian_shi_jian, dang_qian_shi_jian)
+      } catch (yi_chang) {
+        if (String(yi_chang).includes('UNIQUE')) throw new HttpYiChang(409, 'ACCOUNT_EXISTS', '用户名或邮箱已被使用')
+        throw yi_chang
       }
-      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow
-      json(res, 201, issueTokens(user, body.deviceName, body.platform)); return
+      const xin_yong_hu_hang = shu_ju_ku.prepare('SELECT * FROM users WHERE id = ?').get(xin_yong_hu_id) as unknown as UserRow
+      fa_song_json(xiang_ying, 201, qian_fa_renzheng_ling_pai(xin_yong_hu_hang, qing_qiu_ti.deviceName, qing_qiu_ti.platform))
+      return
     }
 
-    if (method === 'POST' && path === '/api/auth/login') {
-      const body = await readJson(req, bodyLimit)
-      const identity = typeof body.username === 'string' ? body.username.trim() : typeof body.email === 'string' ? body.email.trim() : ''
-      const password = typeof body.password === 'string' ? body.password : ''
-      const user = db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE').get(identity, identity) as UserRow | undefined
-      if (!user || !verifyPassword(password, user.password_hash)) throw new HttpError(401, 'INVALID_CREDENTIALS', '用户名、邮箱或密码错误')
-      json(res, 200, issueTokens(user, body.deviceName, body.platform)); return
-    }
-
-    if (method === 'POST' && path === '/api/auth/refresh') {
-      const body = await readJson(req, bodyLimit)
-      const token = typeof body.refreshToken === 'string' ? body.refreshToken : ''
-      const tokenHash = hashRefreshToken(token)
-      const row = db.prepare('SELECT r.*, u.* FROM refresh_tokens r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ? AND r.revoked_at IS NULL AND r.expires_at > ?').get(tokenHash, Date.now()) as (UserRow & { token_hash: string, device_name: string, platform: string }) | undefined
-      if (!row) throw new HttpError(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
-      db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ?').run(Date.now(), tokenHash)
-      json(res, 200, issueTokens(row, row.device_name, row.platform)); return
-    }
-
-    if (method === 'POST' && path === '/api/auth/logout') {
-      const body = await readJson(req, bodyLimit)
-      if (typeof body.refreshToken === 'string') db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL').run(Date.now(), hashRefreshToken(body.refreshToken))
-      json(res, 200, { success: true }); return
-    }
-
-    if (method === 'GET' && path === '/api/auth/me') { json(res, 200, { user: userDto(currentUser()) }); return }
-
-    if (method === 'POST' && path === '/api/auth/change-password') {
-      const user = currentUser()
-      const body = await readJson(req, bodyLimit)
-      const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : ''
-      const newPassword = typeof body.newPassword === 'string' ? body.newPassword : ''
-      if (!verifyPassword(currentPassword, user.password_hash)) throw new HttpError(401, 'INVALID_PASSWORD', '当前密码错误')
-      if (newPassword.length < 6) throw new HttpError(400, 'INVALID_PASSWORD', '新密码至少需要 6 个字符')
-      db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(hashPassword(newPassword), Date.now(), user.id)
-      db.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(Date.now(), user.id)
-      json(res, 200, { success: true }); return
-    }
-
-    if (method === 'GET' && (path === '/api/sync/meta' || path === '/api/sync/snapshot')) {
-      const user = currentUser()
-      const requested = url.searchParams.get('domains')?.split(',').filter(Boolean)
-      if (requested?.some(domain => !ALL_SYNC_DOMAINS.includes(domain as SyncDomain))) throw new HttpError(400, 'INVALID_DOMAIN', '包含不支持的同步域')
-      const rows = db.prepare('SELECT * FROM sync_domains WHERE user_id = ?').all(user.id) as unknown as DomainRow[]
-      const selected = requested ? rows.filter(row => requested.includes(row.domain)) : rows
-      const domains = Object.fromEntries(selected.map(row => [row.domain, { domain: row.domain, version: row.version, hash: row.hash, updatedAt: row.updated_at }]))
-      if (path.endsWith('/meta')) { json(res, 200, { domains }); return }
-      const snapshot = Object.fromEntries(selected.map(row => [row.domain, JSON.parse(row.data_json)]))
-      json(res, 200, { snapshot, domains }); return
-    }
-
-    if (method === 'PUT' && path === '/api/sync/snapshot') {
-      const user = currentUser()
-      const body = await readJson(req, bodyLimit)
-      const submitted = asRecord(body.domains)
-      const baseVersions = asRecord(body.baseVersions ?? {})
-      const entries = Object.entries(submitted)
-      if (entries.length === 0 || entries.some(([domain, data]) => !ALL_SYNC_DOMAINS.includes(domain as SyncDomain) || data == null || typeof data !== 'object' || Array.isArray(data))) {
-        throw new HttpError(400, 'INVALID_DOMAINS', 'domains 必须包含有效的同步域对象')
+    if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/login') {
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      const deng_lu_biao_shi = typeof qing_qiu_ti.username === 'string'
+        ? qing_qiu_ti.username.trim()
+        : typeof qing_qiu_ti.email === 'string'
+          ? qing_qiu_ti.email.trim()
+          : ''
+      const mi_ma = typeof qing_qiu_ti.password === 'string' ? qing_qiu_ti.password : ''
+      const yong_hu_hang = shu_ju_ku
+        .prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE')
+        .get(deng_lu_biao_shi, deng_lu_biao_shi) as UserRow | undefined
+      if (!yong_hu_hang || !verifyPassword(mi_ma, yong_hu_hang.password_hash)) {
+        throw new HttpYiChang(401, 'INVALID_CREDENTIALS', '用户名、邮箱或密码错误')
       }
-      const conflicts: Record<string, { data: unknown, meta: unknown }> = {}
-      for (const [domain] of entries) {
-        const current = db.prepare('SELECT * FROM sync_domains WHERE user_id = ? AND domain = ?').get(user.id, domain) as DomainRow | undefined
-        const expected = Number(baseVersions[domain] ?? 0)
-        if (!body.force && (current?.version ?? 0) !== expected) {
-          if (current) conflicts[domain] = { data: JSON.parse(current.data_json), meta: { domain, version: current.version, hash: current.hash, updatedAt: current.updated_at } }
-          else conflicts[domain] = { data: {}, meta: { domain, version: 0, hash: '', updatedAt: 0 } }
+      fa_song_json(xiang_ying, 200, qian_fa_renzheng_ling_pai(yong_hu_hang, qing_qiu_ti.deviceName, qing_qiu_ti.platform))
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/refresh') {
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      const shua_xin_ling_pai = typeof qing_qiu_ti.refreshToken === 'string' ? qing_qiu_ti.refreshToken : ''
+      const ling_pai_ha_xi = hashRefreshToken(shua_xin_ling_pai)
+      const lian_biao_hang = shu_ju_ku
+        .prepare('SELECT r.*, u.* FROM refresh_tokens r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ? AND r.revoked_at IS NULL AND r.expires_at > ?')
+        .get(ling_pai_ha_xi, Date.now()) as (UserRow & { token_hash: string, device_name: string, platform: string }) | undefined
+      if (!lian_biao_hang) throw new HttpYiChang(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
+      shu_ju_ku.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ?').run(Date.now(), ling_pai_ha_xi)
+      fa_song_json(xiang_ying, 200, qian_fa_renzheng_ling_pai(lian_biao_hang, lian_biao_hang.device_name, lian_biao_hang.platform))
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/logout') {
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      if (typeof qing_qiu_ti.refreshToken === 'string') {
+        shu_ju_ku
+          .prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL')
+          .run(Date.now(), hashRefreshToken(qing_qiu_ti.refreshToken))
+      }
+      fa_song_json(xiang_ying, 200, { success: true })
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'GET' && qing_qiu_lu_jing === '/api/auth/me') {
+      fa_song_json(xiang_ying, 200, { user: gou_jian_yong_hu_xiang_ying(huo_qu_dang_qian_yong_hu()) })
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/change-password') {
+      const dang_qian_yong_hu = huo_qu_dang_qian_yong_hu()
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      const jiu_mi_ma = typeof qing_qiu_ti.currentPassword === 'string' ? qing_qiu_ti.currentPassword : ''
+      const xin_mi_ma = typeof qing_qiu_ti.newPassword === 'string' ? qing_qiu_ti.newPassword : ''
+      if (!verifyPassword(jiu_mi_ma, dang_qian_yong_hu.password_hash)) throw new HttpYiChang(401, 'INVALID_PASSWORD', '当前密码错误')
+      if (xin_mi_ma.length < 6) throw new HttpYiChang(400, 'INVALID_PASSWORD', '新密码至少需要 6 个字符')
+      shu_ju_ku.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(hashPassword(xin_mi_ma), Date.now(), dang_qian_yong_hu.id)
+      shu_ju_ku.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(Date.now(), dang_qian_yong_hu.id)
+      fa_song_json(xiang_ying, 200, { success: true })
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'GET' && (qing_qiu_lu_jing === '/api/sync/meta' || qing_qiu_lu_jing === '/api/sync/snapshot')) {
+      const dang_qian_yong_hu = huo_qu_dang_qian_yong_hu()
+      const zhi_ding_yu_lie_biao = qing_qiu_url.searchParams.get('domains')?.split(',').filter(Boolean)
+      if (zhi_ding_yu_lie_biao?.some(tong_bu_yu => !ALL_SYNC_DOMAINS.includes(tong_bu_yu as SyncDomain))) {
+        throw new HttpYiChang(400, 'INVALID_DOMAIN', '包含不支持的同步域')
+      }
+      const suo_you_yu_hang = shu_ju_ku.prepare('SELECT * FROM sync_domains WHERE user_id = ?').all(dang_qian_yong_hu.id) as unknown as DomainRow[]
+      const shai_xuan_yu_hang = zhi_ding_yu_lie_biao ? suo_you_yu_hang.filter(yu_hang => zhi_ding_yu_lie_biao.includes(yu_hang.domain)) : suo_you_yu_hang
+      const yu_yuan_shu_ju_ying_she = Object.fromEntries(
+        shai_xuan_yu_hang.map(yu_hang => [yu_hang.domain, { domain: yu_hang.domain, version: yu_hang.version, hash: yu_hang.hash, updatedAt: yu_hang.updated_at }]),
+      )
+      if (qing_qiu_lu_jing.endsWith('/meta')) {
+        fa_song_json(xiang_ying, 200, { domains: yu_yuan_shu_ju_ying_she })
+        return
+      }
+      const kuai_zhao_ying_she = Object.fromEntries(shai_xuan_yu_hang.map(yu_hang => [yu_hang.domain, JSON.parse(yu_hang.data_json)]))
+      fa_song_json(xiang_ying, 200, { snapshot: kuai_zhao_ying_she, domains: yu_yuan_shu_ju_ying_she })
+      return
+    }
+
+    if (qing_qiu_fang_fa === 'PUT' && qing_qiu_lu_jing === '/api/sync/snapshot') {
+      const dang_qian_yong_hu = huo_qu_dang_qian_yong_hu()
+      const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
+      const ti_jiao_yu_dui_xiang = zhuan_wei_dui_xiang_ji_lu(qing_qiu_ti.domains)
+      const ji_zhun_ban_ben_ying_she = zhuan_wei_dui_xiang_ji_lu(qing_qiu_ti.baseVersions ?? {})
+      const ti_jiao_yu_tiao_mu = Object.entries(ti_jiao_yu_dui_xiang)
+      if (
+        ti_jiao_yu_tiao_mu.length === 0 ||
+        ti_jiao_yu_tiao_mu.some(([tong_bu_yu, yu_shu_ju]) => !ALL_SYNC_DOMAINS.includes(tong_bu_yu as SyncDomain) || yu_shu_ju == null || typeof yu_shu_ju !== 'object' || Array.isArray(yu_shu_ju))
+      ) {
+        throw new HttpYiChang(400, 'INVALID_DOMAINS', 'domains 必须包含有效的同步域对象')
+      }
+      const chong_tu_ying_she: Record<string, { data: unknown, meta: unknown }> = {}
+      for (const [tong_bu_yu] of ti_jiao_yu_tiao_mu) {
+        const xian_you_yu_hang = shu_ju_ku.prepare('SELECT * FROM sync_domains WHERE user_id = ? AND domain = ?').get(dang_qian_yong_hu.id, tong_bu_yu) as DomainRow | undefined
+        const yu_qi_ban_ben = Number(ji_zhun_ban_ben_ying_she[tong_bu_yu] ?? 0)
+        if (!qing_qiu_ti.force && (xian_you_yu_hang?.version ?? 0) !== yu_qi_ban_ben) {
+          if (xian_you_yu_hang) {
+            chong_tu_ying_she[tong_bu_yu] = {
+              data: JSON.parse(xian_you_yu_hang.data_json),
+              meta: { domain: tong_bu_yu, version: xian_you_yu_hang.version, hash: xian_you_yu_hang.hash, updatedAt: xian_you_yu_hang.updated_at },
+            }
+          } else {
+            chong_tu_ying_she[tong_bu_yu] = {
+              data: {},
+              meta: { domain: tong_bu_yu, version: 0, hash: '', updatedAt: 0 },
+            }
+          }
         }
       }
-      if (Object.keys(conflicts).length) {
-        json(res, 409, { error: { code: 'SYNC_CONFLICT', message: '同步版本冲突' }, conflicts }); return
+      if (Object.keys(chong_tu_ying_she).length) {
+        fa_song_json(xiang_ying, 409, { error: { code: 'SYNC_CONFLICT', message: '同步版本冲突' }, conflicts: chong_tu_ying_she })
+        return
       }
-      const now = Date.now()
-      db.exec('BEGIN IMMEDIATE')
+      const dang_qian_shi_jian = Date.now()
+      shu_ju_ku.exec('BEGIN IMMEDIATE')
       try {
-        const meta: Record<string, unknown> = {}
-        for (const [domain, data] of entries) {
-          const current = db.prepare('SELECT version FROM sync_domains WHERE user_id = ? AND domain = ?').get(user.id, domain) as { version: number } | undefined
-          const version = (current?.version ?? 0) + 1
-          const dataJson = JSON.stringify(data)
-          const hash = createHash('sha256').update(dataJson).digest('hex')
-          db.prepare(`INSERT INTO sync_domains (user_id,domain,version,data_json,hash,updated_at) VALUES (?,?,?,?,?,?)
+        const geng_xin_yuan_shu_ju: Record<string, unknown> = {}
+        for (const [tong_bu_yu, yu_shu_ju] of ti_jiao_yu_tiao_mu) {
+          const xian_you_ban_ben_hang = shu_ju_ku
+            .prepare('SELECT version FROM sync_domains WHERE user_id = ? AND domain = ?')
+            .get(dang_qian_yong_hu.id, tong_bu_yu) as { version: number } | undefined
+          const xin_ban_ben_hao = (xian_you_ban_ben_hang?.version ?? 0) + 1
+          const shu_ju_json = JSON.stringify(yu_shu_ju)
+          const shu_ju_ha_xi = createHash('sha256').update(shu_ju_json).digest('hex')
+          shu_ju_ku.prepare(`INSERT INTO sync_domains (user_id,domain,version,data_json,hash,updated_at) VALUES (?,?,?,?,?,?)
             ON CONFLICT(user_id,domain) DO UPDATE SET version=excluded.version,data_json=excluded.data_json,hash=excluded.hash,updated_at=excluded.updated_at`)
-            .run(user.id, domain, version, dataJson, hash, now)
-          meta[domain] = { domain, version, hash, updatedAt: now }
+            .run(dang_qian_yong_hu.id, tong_bu_yu, xin_ban_ben_hao, shu_ju_json, shu_ju_ha_xi, dang_qian_shi_jian)
+          geng_xin_yuan_shu_ju[tong_bu_yu] = { domain: tong_bu_yu, version: xin_ban_ben_hao, hash: shu_ju_ha_xi, updatedAt: dang_qian_shi_jian }
         }
-        db.exec('COMMIT')
-        json(res, 200, { domains: meta }); return
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
+        shu_ju_ku.exec('COMMIT')
+        fa_song_json(xiang_ying, 200, { domains: geng_xin_yuan_shu_ju })
+        return
+      } catch (yi_chang) {
+        shu_ju_ku.exec('ROLLBACK')
+        throw yi_chang
       }
     }
 
-    throw new HttpError(404, 'NOT_FOUND', '找不到请求的接口')
+    throw new HttpYiChang(404, 'NOT_FOUND', '找不到请求的接口')
   }
 
-  return createServer((req, res) => {
-    void handler(req, res).catch(error => {
-      if (res.headersSent) { res.destroy(); return }
-      const httpError = error instanceof HttpError ? error : new HttpError(500, 'INTERNAL_ERROR', '服务器内部错误')
-      json(res, httpError.status, { error: { code: httpError.code, message: httpError.message } })
+  return createServer((qing_qiu, xiang_ying) => {
+    void chu_li_qing_qiu(qing_qiu, xiang_ying).catch(yi_chang => {
+      if (xiang_ying.headersSent) { xiang_ying.destroy(); return }
+      const http_yi_chang = yi_chang instanceof HttpYiChang ? yi_chang : new HttpYiChang(500, 'INTERNAL_ERROR', '服务器内部错误')
+      fa_song_json(xiang_ying, http_yi_chang.zhuang_tai_ma, { error: { code: http_yi_chang.cuo_wu_dai_ma, message: http_yi_chang.message } })
     })
   })
 }

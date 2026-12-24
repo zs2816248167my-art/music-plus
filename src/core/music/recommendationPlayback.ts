@@ -3,18 +3,18 @@ import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { MAX_RECOMMENDED_SONGS } from './recommendation'
 
-export const playRecommendedSongs = async(musics: LX.Music.MusicInfo[]) => {
-  const queue = musics.filter((music): music is LX.Music.MusicInfoOnline => music.source != 'local').slice(0, MAX_RECOMMENDED_SONGS)
-  if (!queue.length) return false
-  await setTempList('recommendations', queue)
+export const playRecommendedSongs = async(ge_qu_lie_biao: LX.Music.MusicInfo[]) => {
+  const dui_lie = ge_qu_lie_biao.filter((ge_qu): ge_qu is LX.Music.MusicInfoOnline => ge_qu.source != 'local').slice(0, MAX_RECOMMENDED_SONGS)
+  if (!dui_lie.length) return false
+  await setTempList('recommendations', dui_lie)
   await playList(LIST_IDS.TEMP, 0)
   return true
 }
 
-export const playPrivateFM = async(tracks: LX.Music.MusicInfo[]) => {
-  const queue = tracks.filter((music): music is LX.Music.MusicInfoOnline => music.source != 'local').slice(0, MAX_RECOMMENDED_SONGS)
-  if (!queue.length) return false
-  await setTempList('private-fm', queue)
+export const playPrivateFM = async(qu_mu_lie_biao: LX.Music.MusicInfo[]) => {
+  const dui_lie = qu_mu_lie_biao.filter((ge_qu): ge_qu is LX.Music.MusicInfoOnline => ge_qu.source != 'local').slice(0, MAX_RECOMMENDED_SONGS)
+  if (!dui_lie.length) return false
+  await setTempList('private-fm', dui_lie)
   await playList(LIST_IDS.TEMP, 0)
   return true
 }

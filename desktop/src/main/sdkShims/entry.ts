@@ -1,15 +1,15 @@
-import kw from '../../../../src/utils/musicSdk/kw'
-import kg from '../../../../src/utils/musicSdk/kg'
-import tx from '../../../../src/utils/musicSdk/tx'
-import wy from '../../../../src/utils/musicSdk/wy'
-import mg from '../../../../src/utils/musicSdk/mg'
+import ku_wo_sdk from '../../../../src/utils/musicSdk/kw'
+import ku_gou_sdk from '../../../../src/utils/musicSdk/kg'
+import teng_xun_sdk from '../../../../src/utils/musicSdk/tx'
+import wang_yi_sdk from '../../../../src/utils/musicSdk/wy'
+import mi_gu_sdk from '../../../../src/utils/musicSdk/mg'
 import { rankMusicVersions, getMusicIdentity, musicVersionScore } from '../../../../src/utils/musicVersionMatch'
-import fishSource from '../../../../src/resources/user-api/fish-music-v1.9.0.json'
-import dialenSource from '../../../../src/resources/user-api/dialen-v1.0.10.json'
-import sixInOneSource from '../../../../src/resources/user-api/six-in-one-v1.7.0.json'
-import molanSource from '../../../../src/resources/user-api/molan-v2.4.0.json'
-import helloWorldSource from '../../../../src/resources/user-api/helloworld-v260925.json'
-import stellarWaveSource from '../../../../src/resources/user-api/stellarwave-v4.0.2.json'
+import yu_yin_yuan_zi_yuan from '../../../../src/resources/user-api/fish-music-v1.9.0.json'
+import dialen_yin_yuan_zi_yuan from '../../../../src/resources/user-api/dialen-v1.0.10.json'
+import liu_he_yi_yin_yuan_zi_yuan from '../../../../src/resources/user-api/six-in-one-v1.7.0.json'
+import mo_lan_yin_yuan_zi_yuan from '../../../../src/resources/user-api/molan-v2.4.0.json'
+import hello_world_yin_yuan_zi_yuan from '../../../../src/resources/user-api/helloworld-v260925.json'
+import xing_lan_yin_yuan_zi_yuan from '../../../../src/resources/user-api/stellarwave-v4.0.2.json'
 
 export interface BuiltinUserApiRecord {
   id: string
@@ -31,7 +31,7 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '1.9.0',
     author: '大鱼吃小鱼',
     homepage: 'https://github.com/moxi5445/lx-music-cloud',
-    script: fishSource.script,
+    script: yu_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
@@ -42,7 +42,7 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '1.0.10',
     author: 'Dialen',
     homepage: 'https://github.com/dialen2/lx-music-source',
-    script: dialenSource.script,
+    script: dialen_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
@@ -53,7 +53,7 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '1.7.0',
     author: '研发1号',
     homepage: 'https://github.com/hebijunge/musicfree-plugins',
-    script: sixInOneSource.script,
+    script: liu_he_yi_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
@@ -64,7 +64,7 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '2.4.0',
     author: '白姬9527(2449067834)',
     homepage: 'https://github.com/baiji6/molanyinyueyuan',
-    script: molanSource.script,
+    script: mo_lan_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
@@ -75,7 +75,7 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '260925',
     author: 'hello world',
     homepage: 'https://github.com/moxi5445/lx-music-cloud',
-    script: helloWorldSource.script,
+    script: hello_world_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
@@ -86,19 +86,25 @@ export const BUILTIN_USER_APIS: BuiltinUserApiRecord[] = [
     version: '4.0.2',
     author: '星澜团队',
     homepage: 'https://github.com/xzh767/lxmusic-source-all',
-    script: stellarWaveSource.script,
+    script: xing_lan_yin_yuan_zi_yuan.script,
     enabled: true,
     builtin: true,
   },
 ]
 
-export const BUILTIN_USER_API_IDS: readonly string[] = BUILTIN_USER_APIS.map(api => api.id)
+export const BUILTIN_USER_API_IDS: readonly string[] = BUILTIN_USER_APIS.map(yin_yuan_xiang => yin_yuan_xiang.id)
 export const BUILTIN_USER_API_ID = 'user_api_builtin_fish'
 export const BUILTIN_USER_API = BUILTIN_USER_APIS[0]
 
-const builtinIds = new Set(BUILTIN_USER_API_IDS)
-export const isBuiltinUserApiId = (id?: string | null): boolean =>
-  typeof id === 'string' && (builtinIds.has(id) || id.startsWith('user_api_builtin_'))
+const nei_zhi_yin_yuan_id_ji_he = new Set(BUILTIN_USER_API_IDS)
+export const isBuiltinUserApiId = (yin_yuan_id?: string | null): boolean =>
+  typeof yin_yuan_id === 'string' && (nei_zhi_yin_yuan_id_ji_he.has(yin_yuan_id) || yin_yuan_id.startsWith('user_api_builtin_'))
 
-export const sdkSources = { kw, kg, tx, wy, mg }
+export const sdkSources = {
+  kw: ku_wo_sdk,
+  kg: ku_gou_sdk,
+  tx: teng_xun_sdk,
+  wy: wang_yi_sdk,
+  mg: mi_gu_sdk,
+}
 export { rankMusicVersions, getMusicIdentity, musicVersionScore }

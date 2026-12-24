@@ -19,64 +19,64 @@ import java.util.Locale
 
 internal fun formatPlayerTime(seconds: Double): String {
     if (!seconds.isFinite() || seconds < 0) return "--:--"
-    val value = seconds.toLong()
-    return String.format(Locale.ROOT, "%02d:%02d", value / 60, value % 60)
+    val zhi = seconds.toLong()
+    return String.format(Locale.ROOT, "%02d:%02d", zhi / 60, zhi % 60)
 }
 
 @Composable
 internal fun PlaybackProgress(state: VinylPlayerState, onAction: PlayerAction, compact: Boolean = false) {
     val duration = state.duration.takeIf { it.isFinite() && it > 0 } ?: 0.0
-    val actual = if (duration > 0) (state.position / duration).toFloat().coerceIn(0f, 1f) else 0f
+    val ben_di_actual = if (duration > 0) (state.position / duration).toFloat().coerceIn(0f, 1f) else 0f
     var dragging by remember { mutableStateOf(false) }
     var preview by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableFloatStateOf(1f) }
-    val progress = if (dragging) preview else actual
+    val jin_du = if (dragging) preview else ben_di_actual
     val currentAction by rememberUpdatedState(onAction)
-    val enabled = state.hasTrack && duration > 0
+    val qi_yong = state.hasTrack && duration > 0
     // A new track cancels an in-progress scrub; regular position updates do not.
     LaunchedEffect(state.trackId) { dragging = false }
-    val insetPx = with(LocalDensity.current) { 4.dp.toPx() }
-    fun ratio(x: Float) = ((x - insetPx) / (width - insetPx * 2).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    val inset_xiang_su = with(LocalDensity.current) { 4.dp.toPx() }
+    fun ratio(x: Float) = ((x - inset_xiang_su) / (width - inset_xiang_su * 2).coerceAtLeast(1f)).coerceIn(0f, 1f)
     Column(Modifier.fillMaxWidth().padding(horizontal = if (compact) 16.dp else 27.dp)) {
         Canvas(Modifier.fillMaxWidth().height(if (compact) 24.dp else 44.dp).onSizeChanged { width = it.width.toFloat() }
             .semantics {
                 contentDescription = "播放进度"
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                if (enabled) setProgress { value -> currentAction("seek", value.coerceIn(0f, 1f) * duration); true }
+                progressBarRangeInfo = ProgressBarRangeInfo(jin_du, 0f..1f)
+                if (qi_yong) setProgress { zhi -> currentAction("seek", zhi.coerceIn(0f, 1f) * duration); true }
             }
-            .pointerInput(enabled, state.trackId, duration, insetPx) {
+            .pointerInput(qi_yong, state.trackId, duration, inset_xiang_su) {
                 // One recognizer owns both tap and scrub. Consume the down event
                 // before the dock's empty-space click handler can claim the gesture.
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    down.consume()
-                    var target = ratio(down.position.x)
+                    val ben_di_down = awaitFirstDown(requireUnconsumed = false)
+                    ben_di_down.consume()
+                    var mu_biao = ratio(ben_di_down.position.x)
                     try {
                         while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (event.changes.count { it.pressed } > 1) break
-                            if (!change.pressed) {
-                                change.consume()
-                                if (enabled) currentAction("seek", target * duration)
+                            val shi_jian = awaitPointerEvent()
+                            val ben_di_change = shi_jian.changes.firstOrNull { it.id == ben_di_down.id } ?: break
+                            if (shi_jian.changes.count { it.pressed } > 1) break
+                            if (!ben_di_change.pressed) {
+                                ben_di_change.consume()
+                                if (qi_yong) currentAction("seek", mu_biao * duration)
                                 break
                             }
-                            if (enabled && (dragging || (change.position - down.position).getDistance() > viewConfiguration.touchSlop)) {
+                            if (qi_yong && (dragging || (ben_di_change.position - ben_di_down.position).getDistance() > viewConfiguration.touchSlop)) {
                                 dragging = true
-                                target = ratio(change.position.x)
-                                preview = target
+                                mu_biao = ratio(ben_di_change.position.x)
+                                preview = mu_biao
                             }
-                            change.consume()
+                            ben_di_change.consume()
                         }
                     } finally { dragging = false }
                 }
             }) {
-            val inset = 4.dp.toPx()
+            val ben_di_inset = 4.dp.toPx()
             val y = size.height / 2
-            val end = size.width - inset
-            drawLine(VinylPalette.Muted.copy(alpha = .38f), Offset(inset, y), Offset(end, y), 1.8.dp.toPx())
-            drawLine(VinylPalette.White, Offset(inset, y), Offset(inset + (end - inset) * progress, y), 1.8.dp.toPx())
-            if (!compact || dragging) drawCircle(VinylPalette.White, if (dragging) 4.5.dp.toPx() else 3.dp.toPx(), Offset(inset + (end - inset) * progress, y))
+            val jie_shu = size.width - ben_di_inset
+            drawLine(VinylPalette.Muted.copy(alpha = .38f), Offset(ben_di_inset, y), Offset(jie_shu, y), 1.8.dp.toPx())
+            drawLine(VinylPalette.White, Offset(ben_di_inset, y), Offset(ben_di_inset + (jie_shu - ben_di_inset) * jin_du, y), 1.8.dp.toPx())
+            if (!compact || dragging) drawCircle(VinylPalette.White, if (dragging) 4.5.dp.toPx() else 3.dp.toPx(), Offset(ben_di_inset + (jie_shu - ben_di_inset) * jin_du, y))
         }
         if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(if (state.hasTrack) formatPlayerTime(if (dragging) preview * duration else state.position) else "--:--",

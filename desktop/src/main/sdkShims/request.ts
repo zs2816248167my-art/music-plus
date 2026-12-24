@@ -1,13 +1,13 @@
 import { deflateRawSync } from 'node:zlib'
 
-const defaultHeaders: Record<string, string> = {
+const mo_ren_qing_qiu_tou: Record<string, string> = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36',
 }
 
-const bHh = '624868746c'
-const regx = /(?:\d\w)+/g
+const qian_ming_biao_ji_jian = '624868746c'
+const qian_ming_pi_pei_zheng_ze = /(?:\d\w)+/g
 
-interface HttpOptions {
+interface http_qing_qiu_xuan_xiang {
   method?: string
   headers?: Record<string, string>
   body?: any
@@ -19,127 +19,176 @@ interface HttpOptions {
   cache?: string
 }
 
-const buildFetchOptions = async (url: string, options: HttpOptions = {}) => {
-  const method = (options.method || 'GET').toUpperCase()
-  const headers: Record<string, string> = {
+interface http_xiang_ying_jie_guo {
+  headers: Record<string, string>
+  body: any
+  statusCode: number
+  statusMessage: string
+  url: string
+  ok: boolean
+}
+
+type http_hui_diao_han_shu = (
+  cuo_wu: Error | null,
+  xiang_ying: http_xiang_ying_jie_guo | null,
+  xiang_ying_ti: any,
+) => void
+
+// 构建底层 fetch 所需的请求方法、请求头与请求体
+const gou_jian_qing_qiu_can_shu = async (
+  qing_qiu_di_zhi: string,
+  qing_qiu_xuan_xiang: http_qing_qiu_xuan_xiang = {},
+): Promise<{ method: string; headers: Record<string, string>; body: any }> => {
+  const qing_qiu_fang_fa = (qing_qiu_xuan_xiang.method || 'GET').toUpperCase()
+  const qing_qiu_tou: Record<string, string> = {
     Accept: 'application/json',
-    ...defaultHeaders,
-    ...(options.headers || {}),
+    ...mo_ren_qing_qiu_tou,
+    ...(qing_qiu_xuan_xiang.headers || {}),
   }
 
-  let body: any = options.body
-  const hasContentType = Object.keys(headers).some(k => k.toLowerCase() === 'content-type')
+  let qing_qiu_ti: any = qing_qiu_xuan_xiang.body
+  const yi_you_nei_rong_lei_xing = Object.keys(qing_qiu_tou).some(
+    tou_jian => tou_jian.toLowerCase() === 'content-type',
+  )
 
-  if (method === 'POST' && !hasContentType) {
-    if (options.form) {
-      headers['Content-Type'] = 'application/x-www-form-urlencoded'
-      const params = new URLSearchParams()
-      for (const [k, v] of Object.entries(options.form)) {
-        params.append(k, String(v ?? ''))
+  if (qing_qiu_fang_fa === 'POST' && !yi_you_nei_rong_lei_xing) {
+    if (qing_qiu_xuan_xiang.form) {
+      qing_qiu_tou['Content-Type'] = 'application/x-www-form-urlencoded'
+      const biao_dan_can_shu = new URLSearchParams()
+      for (const [biao_dan_jian, biao_dan_zhi] of Object.entries(qing_qiu_xuan_xiang.form)) {
+        biao_dan_can_shu.append(biao_dan_jian, String(biao_dan_zhi ?? ''))
       }
-      body = params.toString()
-    } else if (options.formData) {
-      body = options.formData
-    } else if (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body) && !(body instanceof Uint8Array)) {
-      headers['Content-Type'] = 'application/json'
+      qing_qiu_ti = biao_dan_can_shu.toString()
+    } else if (qing_qiu_xuan_xiang.formData) {
+      qing_qiu_ti = qing_qiu_xuan_xiang.formData
+    } else if (
+      qing_qiu_ti !== undefined &&
+      typeof qing_qiu_ti !== 'string' &&
+      !Buffer.isBuffer(qing_qiu_ti) &&
+      !(qing_qiu_ti instanceof Uint8Array)
+    ) {
+      qing_qiu_tou['Content-Type'] = 'application/json'
     }
   }
 
-  const contentTypeKey = Object.keys(headers).find(k => k.toLowerCase() === 'content-type')
-  if (contentTypeKey && headers[contentTypeKey].toLowerCase().includes('application/json') && body !== undefined && typeof body !== 'string') {
-    body = JSON.stringify(body)
+  const nei_rong_lei_xing_jian = Object.keys(qing_qiu_tou).find(
+    tou_jian => tou_jian.toLowerCase() === 'content-type',
+  )
+  if (
+    nei_rong_lei_xing_jian &&
+    qing_qiu_tou[nei_rong_lei_xing_jian].toLowerCase().includes('application/json') &&
+    qing_qiu_ti !== undefined &&
+    typeof qing_qiu_ti !== 'string'
+  ) {
+    qing_qiu_ti = JSON.stringify(qing_qiu_ti)
   }
 
-  if (headers[bHh]) {
-    let s = Buffer.from(bHh, 'hex').toString()
-    s = s.replace(s.slice(-1), '')
-    s = Buffer.from(s, 'base64').toString()
-    const v = '200000'
-    headers[s] = !s || `${deflateRawSync(Buffer.from(JSON.stringify(`${url}${v}`.match(regx), null, 1).concat(v)).toString('base64')).toString('hex')}&${parseInt(v, 10)}`
-    delete headers[bHh]
+  if (qing_qiu_tou[qian_ming_biao_ji_jian]) {
+    let jie_ma_tou_ming = Buffer.from(qian_ming_biao_ji_jian, 'hex').toString()
+    jie_ma_tou_ming = jie_ma_tou_ming.replace(jie_ma_tou_ming.slice(-1), '')
+    jie_ma_tou_ming = Buffer.from(jie_ma_tou_ming, 'base64').toString()
+    const qian_ming_ban_ben = '200000'
+    if (jie_ma_tou_ming) {
+      const pi_pei_pian_duan = `${qing_qiu_di_zhi}${qian_ming_ban_ben}`.match(qian_ming_pi_pei_zheng_ze)
+      const ya_suo_shu_ju = deflateRawSync(
+        Buffer.from(JSON.stringify(pi_pei_pian_duan, null, 1).concat(qian_ming_ban_ben)).toString('base64'),
+      ).toString('hex')
+      qing_qiu_tou[jie_ma_tou_ming] = `${ya_suo_shu_ju}&${parseInt(qian_ming_ban_ben, 10)}`
+    }
+    delete qing_qiu_tou[qian_ming_biao_ji_jian]
   }
 
-  return { method, headers, body }
+  return { method: qing_qiu_fang_fa, headers: qing_qiu_tou, body: qing_qiu_ti }
 }
 
-const fetchData = (url: string, options: HttpOptions = {}) => {
-  const timeout = options.timeout ?? 15000
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeout)
+// 发起带超时控制与自动解码的 HTTP 请求
+const zhi_xing_qing_qiu = (qing_qiu_di_zhi: string, qing_qiu_xuan_xiang: http_qing_qiu_xuan_xiang = {}) => {
+  const chao_shi_hao_miao = qing_qiu_xuan_xiang.timeout ?? 15000
+  const zhong_duan_kong_zhi_qi = new AbortController()
+  const chao_shi_ding_shi_qi = setTimeout(() => zhong_duan_kong_zhi_qi.abort(), chao_shi_hao_miao)
 
-  const request = buildFetchOptions(url, options)
-    .then(async fetchOpts => {
-      const resp = await fetch(url, {
-        method: fetchOpts.method,
-        headers: fetchOpts.headers,
-        body: fetchOpts.method === 'GET' || fetchOpts.method === 'HEAD' ? undefined : fetchOpts.body,
-        signal: controller.signal,
+  const qing_qiu_cheng_nuo = gou_jian_qing_qiu_can_shu(qing_qiu_di_zhi, qing_qiu_xuan_xiang)
+    .then(async (gou_jian_jie_guo): Promise<http_xiang_ying_jie_guo> => {
+      const yuan_shi_xiang_ying = await fetch(qing_qiu_di_zhi, {
+        method: gou_jian_jie_guo.method,
+        headers: gou_jian_jie_guo.headers,
+        body: gou_jian_jie_guo.method === 'GET' || gou_jian_jie_guo.method === 'HEAD' ? undefined : gou_jian_jie_guo.body,
+        signal: zhong_duan_kong_zhi_qi.signal,
         redirect: 'follow',
       })
 
-      const headersMap: Record<string, string> = {}
-      resp.headers.forEach((value, key) => {
-        headersMap[key.toLowerCase()] = value
+      const xiang_ying_tou_ying_she: Record<string, string> = {}
+      yuan_shi_xiang_ying.headers.forEach((tou_zhi: string, tou_jian: string) => {
+        xiang_ying_tou_ying_she[tou_jian.toLowerCase()] = tou_zhi
       })
 
-      let parsedBody: any
-      if (options.binary) {
-        parsedBody = Buffer.from(await resp.arrayBuffer())
+      let jie_xi_hou_xiang_ying_ti: any
+      if (qing_qiu_xuan_xiang.binary) {
+        jie_xi_hou_xiang_ying_ti = Buffer.from(await yuan_shi_xiang_ying.arrayBuffer())
       } else {
-        const text = await resp.text()
+        const xiang_ying_wen_ben = await yuan_shi_xiang_ying.text()
         try {
-          parsedBody = JSON.parse(text)
+          jie_xi_hou_xiang_ying_ti = JSON.parse(xiang_ying_wen_ben)
         } catch {
-          parsedBody = text
+          jie_xi_hou_xiang_ying_ti = xiang_ying_wen_ben
         }
       }
 
       return {
-        headers: headersMap,
-        body: parsedBody,
-        statusCode: resp.status,
-        statusMessage: resp.statusText,
-        url: resp.url,
-        ok: resp.ok,
+        headers: xiang_ying_tou_ying_she,
+        body: jie_xi_hou_xiang_ying_ti,
+        statusCode: yuan_shi_xiang_ying.status,
+        statusMessage: yuan_shi_xiang_ying.statusText,
+        url: yuan_shi_xiang_ying.url,
+        ok: yuan_shi_xiang_ying.ok,
       }
     })
-    .finally(() => clearTimeout(timer))
+    .finally(() => clearTimeout(chao_shi_ding_shi_qi))
 
   return {
-    request,
-    abort() {
-      clearTimeout(timer)
-      controller.abort()
+    qing_qiu_cheng_nuo,
+    zhong_duan_qing_qiu() {
+      clearTimeout(chao_shi_ding_shi_qi)
+      zhong_duan_kong_zhi_qi.abort()
     },
   }
 }
 
-export const httpFetch = (url: string, options: HttpOptions = { method: 'get' }) => {
-  const requestObj = fetchData(url, options)
+export const httpFetch = (qing_qiu_di_zhi: string, qing_qiu_xuan_xiang: http_qing_qiu_xuan_xiang = { method: 'get' }) => {
+  const qing_qiu_ju_bing = zhi_xing_qing_qiu(qing_qiu_di_zhi, qing_qiu_xuan_xiang)
   return {
-    promise: requestObj.request.catch((err: any) => {
-      if (err?.name === 'AbortError') return Promise.reject(new Error('请求超时'))
-      return Promise.reject(err)
+    promise: qing_qiu_ju_bing.qing_qiu_cheng_nuo.catch((cuo_wu: unknown) => {
+      if ((cuo_wu as { name?: string } | null)?.name === 'AbortError') {
+        return Promise.reject(new Error('请求超时'))
+      }
+      return Promise.reject(cuo_wu)
     }),
     cancelHttp() {
-      requestObj.abort()
+      qing_qiu_ju_bing.zhong_duan_qing_qiu()
     },
   }
 }
 
-export const httpGet = (url: string, options: any, callback?: any) => {
-  if (typeof options === 'function') {
-    callback = options
-    options = {}
-  }
-  const requestObj = fetchData(url, { ...options, method: 'get' })
-  requestObj.request
-    .then(resp => callback(null, resp, resp.body))
-    .catch(err => callback(err, null, null))
-  return () => requestObj.abort()
+export const httpGet = (
+  qing_qiu_di_zhi: string,
+  qing_qiu_xuan_xiang_huo_hui_diao: http_qing_qiu_xuan_xiang | http_hui_diao_han_shu,
+  hui_diao_han_shu?: http_hui_diao_han_shu,
+) => {
+  const zui_zhong_hui_diao =
+    typeof qing_qiu_xuan_xiang_huo_hui_diao === 'function' ? qing_qiu_xuan_xiang_huo_hui_diao : hui_diao_han_shu
+  const zui_zhong_xuan_xiang: http_qing_qiu_xuan_xiang =
+    typeof qing_qiu_xuan_xiang_huo_hui_diao === 'function' ? {} : (qing_qiu_xuan_xiang_huo_hui_diao ?? {})
+  const qing_qiu_ju_bing = zhi_xing_qing_qiu(qing_qiu_di_zhi, { ...zui_zhong_xuan_xiang, method: 'get' })
+  qing_qiu_ju_bing.qing_qiu_cheng_nuo
+    .then(xiang_ying_jie_guo => zui_zhong_hui_diao?.(null, xiang_ying_jie_guo, xiang_ying_jie_guo.body))
+    .catch((cuo_wu: unknown) =>
+      zui_zhong_hui_diao?.(cuo_wu instanceof Error ? cuo_wu : new Error(String(cuo_wu)), null, null),
+    )
+  return () => qing_qiu_ju_bing.zhong_duan_qing_qiu()
 }
 
-export const checkUrl = async (url: string, options: HttpOptions = {}) => {
-  const resp = await fetchData(url, { method: 'head', ...options }).request
-  if (resp.statusCode !== 200) throw new Error(String(resp.statusCode))
+export const checkUrl = async (qing_qiu_di_zhi: string, qing_qiu_xuan_xiang: http_qing_qiu_xuan_xiang = {}) => {
+  const xiang_ying_jie_guo = await zhi_xing_qing_qiu(qing_qiu_di_zhi, { method: 'head', ...qing_qiu_xuan_xiang })
+    .qing_qiu_cheng_nuo
+  if (xiang_ying_jie_guo.statusCode !== 200) throw new Error(String(xiang_ying_jie_guo.statusCode))
 }

@@ -14,20 +14,20 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Lets the Debug visual harness open real, existing application destinations. */
 object VinylNavigation {
-    private val pendingRoute = AtomicReference<String?>(null)
-    fun takeRoute(): String? = pendingRoute.getAndSet(null)
+    private val dai_chu_li_route = AtomicReference<String?>(null)
+    fun takeRoute(): String? = dai_chu_li_route.getAndSet(null)
 
     fun open(context: Context, route: String) {
         if (route !in setOf("home", "nav_search", "nav_songlist", "nav_report", "nav_love", "nav_love_recent", "nav_setting")) return
-        pendingRoute.set(route)
-        val host = (context.applicationContext as MainApplication).reactNativeHost
-        if (host.hasInstance()) host.reactInstanceManager.currentReactContext
+        dai_chu_li_route.set(route)
+        val ben_di_host = (context.applicationContext as MainApplication).reactNativeHost
+        if (ben_di_host.hasInstance()) ben_di_host.reactInstanceManager.currentReactContext
             ?.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
             ?.emit("LXVinylNavigate", null)
-        val intent = Intent(context, MainActivity::class.java).addFlags(
+        val yi_tu = Intent(context, MainActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        if (context !is Activity) yi_tu.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(yi_tu)
     }
 }
 

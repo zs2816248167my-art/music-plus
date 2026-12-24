@@ -24,13 +24,13 @@ internal fun PageTypographyScope(state: VinylPlayerState, content: @Composable (
 @Composable
 internal fun PageText(text: String, modifier: Modifier = Modifier, style: TextStyle = TextStyle.Default,
     maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip) {
-    val appearance = LocalPageAppearance.current
-    val color = appearance.color?.let {
+    val wai_guan = LocalPageAppearance.current
+    val color = wai_guan.color?.let {
         when (style.color) {
             VinylPalette.White -> it
             VinylPalette.Muted -> it.copy(alpha = .64f)
             else -> style.color
         }
     } ?: style.color
-    BasicText(text, modifier = modifier, style = style.copy(fontFamily = appearance.font, color = color), maxLines = maxLines, overflow = overflow)
+    BasicText(text, modifier = modifier, style = style.copy(fontFamily = wai_guan.font, color = color), maxLines = maxLines, overflow = overflow)
 }

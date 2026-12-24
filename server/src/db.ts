@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
+// 用户表行结构
 export interface UserRow {
   id: string
   username: string
@@ -12,6 +13,7 @@ export interface UserRow {
   updated_at: number
 }
 
+// 同步数据域表行结构
 export interface DomainRow {
   user_id: string
   domain: string
@@ -21,10 +23,11 @@ export interface DomainRow {
   updated_at: number
 }
 
-export function openDatabase(filename: string): DatabaseSync {
-  mkdirSync(dirname(filename), { recursive: true })
-  const db = new DatabaseSync(filename)
-  db.exec(`
+// 打开并初始化云同步 SQLite 数据库
+export function openDatabase(shu_ju_ku_wen_jian_ming: string): DatabaseSync {
+  mkdirSync(dirname(shu_ju_ku_wen_jian_ming), { recursive: true })
+  const shu_ju_ku = new DatabaseSync(shu_ju_ku_wen_jian_ming)
+  shu_ju_ku.exec(`
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE,
@@ -43,5 +46,5 @@ export function openDatabase(filename: string): DatabaseSync {
       PRIMARY KEY (user_id, domain)
     );
   `)
-  return db
+  return shu_ju_ku
 }

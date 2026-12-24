@@ -18,8 +18,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.floor
 
 internal fun stageColor(color: Color, tension: Float): Color {
-    val gray = color.red * .2126f + color.green * .7152f + color.blue * .0722f
-    fun channel(value: Float) = (gray + (value - gray) * tension).coerceIn(0f, 1f)
+    val hui_se = color.red * .2126f + color.green * .7152f + color.blue * .0722f
+    fun channel(value: Float) = (hui_se + (value - hui_se) * tension).coerceIn(0f, 1f)
     return Color(channel(color.red), channel(color.green), channel(color.blue), color.alpha)
 }
 
@@ -33,7 +33,7 @@ internal fun ReactiveLyricText(text: String, modifier: Modifier, style: TextStyl
     maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip,
     highlightProgress: (() -> Float)? = null, onTextLayout: ((TextLayoutResult) -> Unit)? = null) {
     var layout by remember(text, maxLines) { mutableStateOf<TextLayoutResult?>(null) }
-    val textStyle = if (highlightProgress == null) style else style.copy(brush = SolidColor(tint))
+    val wen_ben_yang_shi = if (highlightProgress == null) style else style.copy(brush = SolidColor(tint))
     Box(modifier) {
         if (fx.outlineHighlight) BasicText(text, maxLines = maxLines, overflow = overflow,
             modifier = Modifier.fillMaxWidth().graphicsLayer {
@@ -43,18 +43,18 @@ internal fun ReactiveLyricText(text: String, modifier: Modifier, style: TextStyl
                 shadow = if (fx.bloom > 0f) Shadow(tint.copy(alpha = .65f), Offset.Zero, 16f * fx.bloom) else null))
         BasicText(text, maxLines = maxLines, overflow = overflow, modifier = Modifier.fillMaxWidth(),
             onTextLayout = { onTextLayout?.invoke(it) },
-            style = textStyle.copy(shadow = if (fx.bloom > 0f) Shadow(tint.copy(alpha = .45f), Offset.Zero, 20f * fx.bloom) else null))
+            style = wen_ben_yang_shi.copy(shadow = if (fx.bloom > 0f) Shadow(tint.copy(alpha = .45f), Offset.Zero, 20f * fx.bloom) else null))
         if (highlightProgress != null) BasicText(text, maxLines = maxLines, overflow = overflow,
             onTextLayout = { layout = it },
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.drawWithCache {
-                val path = Path()
+                val lu_jing = Path()
                 onDrawWithContent {
-                    val measured = layout
-                    val progress = highlightProgress().takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-                    if (measured != null && progress > 0f) {
-                        path.reset()
-                        appendLyricHighlight(path, measured, progress)
-                        clipPath(path) { this@onDrawWithContent.drawContent() }
+                    val ben_di_measured = layout
+                    val jin_du = highlightProgress().takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+                    if (ben_di_measured != null && jin_du > 0f) {
+                        lu_jing.reset()
+                        appendLyricHighlight(lu_jing, ben_di_measured, jin_du)
+                        clipPath(lu_jing) { this@onDrawWithContent.drawContent() }
                     }
                 }
             },
@@ -64,25 +64,25 @@ internal fun ReactiveLyricText(text: String, modifier: Modifier, style: TextStyl
 
 // TextLayoutResult supplies actual wrapped-row/glyph bounds, so a completed
 // first row stays white while only the current character in the next row fills.
-internal fun appendLyricHighlight(path: Path, layout: TextLayoutResult, progress: Float) {
-    val characters = layout.layoutInput.text.length * progress
+internal fun appendLyricHighlight(lu_jing: Path, layout: TextLayoutResult, jin_du: Float) {
+    val ben_di_characters = layout.layoutInput.text.length * jin_du
     for (row in 0 until layout.lineCount) {
-        val start = layout.getLineStart(row)
-        val end = layout.getLineEnd(row, visibleEnd = true)
-        if (characters <= start || end <= start) continue
-        val top = layout.getLineTop(row)
-        val bottom = layout.getLineBottom(row)
-        if (characters >= end) {
-            path.addRect(Rect(layout.getLineLeft(row), top, layout.getLineRight(row), bottom))
+        val qi_shi = layout.getLineStart(row)
+        val jie_shu = layout.getLineEnd(row, visibleEnd = true)
+        if (ben_di_characters <= qi_shi || jie_shu <= qi_shi) continue
+        val ding_bu = layout.getLineTop(row)
+        val di_bu = layout.getLineBottom(row)
+        if (ben_di_characters >= jie_shu) {
+            lu_jing.addRect(Rect(layout.getLineLeft(row), ding_bu, layout.getLineRight(row), di_bu))
         } else {
-            val offset = floor(characters).toInt().coerceIn(start, end - 1)
-            val fraction = characters - offset
+            val pian_yi = floor(ben_di_characters).toInt().coerceIn(qi_shi, jie_shu - 1)
+            val bi_li = ben_di_characters - pian_yi
             // Completed glyphs use Compose's bidi-aware selection geometry.
-            if (offset > start) path.addPath(layout.getPathForRange(start, offset))
-            val glyph = layout.getBoundingBox(offset)
-            val rtl = layout.getBidiRunDirection(offset) == ResolvedTextDirection.Rtl
-            val edge = if (rtl) glyph.right - glyph.width * fraction else glyph.left + glyph.width * fraction
-            path.addRect(Rect(if (rtl) edge else glyph.left, top, if (rtl) glyph.right else edge, bottom))
+            if (pian_yi > qi_shi) lu_jing.addPath(layout.getPathForRange(qi_shi, pian_yi))
+            val ben_di_glyph = layout.getBoundingBox(pian_yi)
+            val ben_di_rtl = layout.getBidiRunDirection(pian_yi) == ResolvedTextDirection.Rtl
+            val bian_yuan = if (ben_di_rtl) ben_di_glyph.right - ben_di_glyph.width * bi_li else ben_di_glyph.left + ben_di_glyph.width * bi_li
+            lu_jing.addRect(Rect(if (ben_di_rtl) bian_yuan else ben_di_glyph.left, ding_bu, if (ben_di_rtl) ben_di_glyph.right else bian_yuan, di_bu))
         }
     }
 }

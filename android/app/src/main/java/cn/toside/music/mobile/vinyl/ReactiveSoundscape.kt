@@ -16,41 +16,41 @@ import kotlin.math.*
 internal fun ReactiveSoundscape(audio: State<AudioMotion>, phase: State<Double>, fx: ReactiveVisuals, tint: Color) {
     if (!fx.spectrumEnabled && !fx.terrainEnabled) return
     Box(Modifier.fillMaxSize().clearAndSetSemantics { }.drawWithCache {
-        val path = Path()
-        val color = stageColor(tint, fx.colorTension)
+        val lu_jing = Path()
+        val yan_se = stageColor(tint, fx.colorTension)
         onDrawBehind {
-            val frame = audio.value
+            val zhen = audio.value
             fun band(index: Int): Float {
-                val weight = when { index < 11 -> fx.bassWeight; index < 25 -> fx.midWeight; else -> fx.trebleWeight }
-                return (frame.spectrum.getOrElse(index) { 0f } * weight).coerceIn(0f, 1.5f)
+                val quan_zhong = when { index < 11 -> fx.bassWeight; index < 25 -> fx.midWeight; else -> fx.trebleWeight }
+                return (zhen.spectrum.getOrElse(index) { 0f } * quan_zhong).coerceIn(0f, 1.5f)
             }
             val alpha = (1f - fx.backgroundDim * .85f)
             if (fx.terrainEnabled) {
-                val baseY = size.height * fx.terrainOffset
-                val depth = size.height * (.08f + fx.terrainDepth * .26f)
-                val travel = (phase.value * .25 % 1.0).toFloat()
+                val ji_chu_zong_zuo_biao = size.height * fx.terrainOffset
+                val shen_du = size.height * (.08f + fx.terrainDepth * .26f)
+                val ben_di_travel = (phase.value * .25 % 1.0).toFloat()
                 for (row in 0..12) {
-                    val perspective = ((row + travel) / 13f).coerceIn(0f, 1f)
-                    val width = size.width * (.25f + perspective * 1.1f)
-                    val y = baseY - depth + depth * perspective * perspective
-                    path.reset()
+                    val tou_shi = ((row + ben_di_travel) / 13f).coerceIn(0f, 1f)
+                    val width = size.width * (.25f + tou_shi * 1.1f)
+                    val y = ji_chu_zong_zuo_biao - shen_du + shen_du * tou_shi * tou_shi
+                    lu_jing.reset()
                     for (i in 0..31) {
                         val x = size.width * .5f + (i / 31f - .5f) * width
-                        val height = band(i) * size.height * .10f * fx.terrainHeight * (.25f + perspective * .75f)
-                        if (i == 0) path.moveTo(x, y - height) else path.lineTo(x, y - height)
+                        val height = band(i) * size.height * .10f * fx.terrainHeight * (.25f + tou_shi * .75f)
+                        if (i == 0) lu_jing.moveTo(x, y - height) else lu_jing.lineTo(x, y - height)
                     }
-                    if (fx.particleGlow && fx.bloom > 0f) drawPath(path, color.copy(alpha = .07f * alpha * fx.bloom), style = Stroke(5.dp.toPx()))
-                    drawPath(path, color.copy(alpha = (.08f + perspective * .32f) * alpha), style = Stroke((.5f + perspective * .7f).dp.toPx()))
+                    if (fx.particleGlow && fx.bloom > 0f) drawPath(lu_jing, yan_se.copy(alpha = .07f * alpha * fx.bloom), style = Stroke(5.dp.toPx()))
+                    drawPath(lu_jing, yan_se.copy(alpha = (.08f + tou_shi * .32f) * alpha), style = Stroke((.5f + tou_shi * .7f).dp.toPx()))
                 }
             }
             if (fx.spectrumEnabled) {
                 val width = size.width * .68f
-                val bottom = size.height * .78f
-                val gap = width / 32f
+                val di_bu = size.height * .78f
+                val jian_ju = width / 32f
                 for (i in 0..31) {
-                    val x = (size.width - width) * .5f + gap * (i + .5f)
+                    val x = (size.width - width) * .5f + jian_ju * (i + .5f)
                     val height = band(i) * size.height * .047f
-                    if (height > .1f) drawLine(color.copy(alpha = .48f * alpha), Offset(x, bottom), Offset(x, bottom - height), gap * .36f, StrokeCap.Round)
+                    if (height > .1f) drawLine(yan_se.copy(alpha = .48f * alpha), Offset(x, di_bu), Offset(x, di_bu - height), jian_ju * .36f, StrokeCap.Round)
                 }
             }
         }

@@ -28,26 +28,26 @@ export interface DiscoverPageProps {
 }
 
 export default function DiscoverPage({
-  source,
-  list,
-  sortList,
-  selectedSort,
-  selectedTag,
-  hotTags = [],
-  tags = [],
-  loading = false,
-  error,
-  hasMore = false,
-  onSourceChange,
-  onSortChange,
-  onTagChange,
-  onOpen,
-  onPrefetchDetail,
-  onRetry,
-  onLoadMore,
-  proxyImage,
+  source: dang_qian_ping_tai,
+  list: ge_dan_lie_biao,
+  sortList: pai_xu_xuan_xiang_lie_biao,
+  selectedSort: xuan_zhong_pai_xu,
+  selectedTag: xuan_zhong_biao_qian,
+  hotTags: re_men_biao_qian_lie_biao = [],
+  tags: biao_qian_fen_zu_lie_biao = [],
+  loading: jia_zai_zhong = false,
+  error: cuo_wu_xin_xi,
+  hasMore: hai_you_geng_duo = false,
+  onSourceChange: qie_huan_ping_tai,
+  onSortChange: qie_huan_pai_xu,
+  onTagChange: qie_huan_biao_qian,
+  onOpen: da_kai_ge_dan,
+  onPrefetchDetail: yu_qu_ge_dan_xiang_qing,
+  onRetry: chong_shi_jia_zai,
+  onLoadMore: jia_zai_geng_duo,
+  proxyImage: dai_li_tu_pian,
 }: DiscoverPageProps) {
-  const [showAllTags, setShowAllTags] = useState(false)
+  const [zhan_shi_quan_bu_biao_qian, she_zhi_zhan_shi_quan_bu_biao_qian] = useState(false)
 
   return (
     <div>
@@ -56,61 +56,82 @@ export default function DiscoverPage({
           <h1>发现歌单</h1>
           <p>五个平台真实官方歌单，支持分类标签与排序筛选</p>
         </div>
-        <button className="btn" onClick={onRetry}>
+        <button className="btn" onClick={chong_shi_jia_zai}>
           <RefreshCw size={14} /> 刷新
         </button>
       </div>
 
       <div className="toolbar">
         <div className="segmented">
-          {sources.map((item) => (
-            <button className={item.id === source ? 'active' : ''} key={item.id} onClick={() => onSourceChange(item.id)}>
-              {item.name}
+          {sources.map((ping_tai_xiang) => (
+            <button
+              className={ping_tai_xiang.id === dang_qian_ping_tai ? 'active' : ''}
+              key={ping_tai_xiang.id}
+              onClick={() => qie_huan_ping_tai(ping_tai_xiang.id)}
+            >
+              {ping_tai_xiang.name}
             </button>
           ))}
         </div>
-        <select className="input" value={selectedSort ?? ''} onChange={(event) => onSortChange(event.target.value)}>
+        <select
+          className="input"
+          value={xuan_zhong_pai_xu ?? ''}
+          onChange={(shi_jian) => qie_huan_pai_xu(shi_jian.target.value)}
+        >
           <option value="">默认排序</option>
-          {sortList.map((item) => (
-            <option value={item.id} key={item.id}>{item.name}</option>
+          {pai_xu_xuan_xiang_lie_biao.map((pai_xu_xiang) => (
+            <option value={pai_xu_xiang.id} key={pai_xu_xiang.id}>
+              {pai_xu_xiang.name}
+            </option>
           ))}
         </select>
       </div>
 
       <div className="search-chip-list" style={{ margin: '14px 0 18px' }}>
-        <button className={`search-chip ${!selectedTag ? 'active' : ''}`} onClick={() => onTagChange?.('')}>
+        <button className={`search-chip ${!xuan_zhong_biao_qian ? 'active' : ''}`} onClick={() => qie_huan_biao_qian?.('')}>
           全部
         </button>
-        {hotTags.map((tag) => (
+        {re_men_biao_qian_lie_biao.map((biao_qian_xiang) => (
           <button
-            className={`search-chip ${selectedTag === tag.id ? 'active' : ''}`}
-            key={tag.id}
-            onClick={() => onTagChange?.(tag.id)}
+            className={`search-chip ${xuan_zhong_biao_qian === biao_qian_xiang.id ? 'active' : ''}`}
+            key={biao_qian_xiang.id}
+            onClick={() => qie_huan_biao_qian?.(biao_qian_xiang.id)}
           >
-            {tag.name}
+            {biao_qian_xiang.name}
           </button>
         ))}
-        {tags.length > 0 && (
-          <button className={`search-chip ${showAllTags ? 'active' : ''}`} onClick={() => setShowAllTags((v) => !v)}>
-            <ChevronDown size={13} style={{ transform: showAllTags ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+        {biao_qian_fen_zu_lie_biao.length > 0 && (
+          <button
+            className={`search-chip ${zhan_shi_quan_bu_biao_qian ? 'active' : ''}`}
+            onClick={() => she_zhi_zhan_shi_quan_bu_biao_qian((yuan_zhuang_tai) => !yuan_zhuang_tai)}
+          >
+            <ChevronDown
+              size={13}
+              style={{ transform: zhan_shi_quan_bu_biao_qian ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }}
+            />
             全部分类
           </button>
         )}
       </div>
 
-      {showAllTags && tags.length > 0 && (
+      {zhan_shi_quan_bu_biao_qian && biao_qian_fen_zu_lie_biao.length > 0 && (
         <div className="setting-row" style={{ marginBottom: 18, display: 'grid', gap: 12 }}>
-          {tags.map((group) => (
-            <div key={group.name}>
-              <strong style={{ display: 'block', marginBottom: 8, fontSize: 12, color: 'var(--text-secondary)' }}>{group.name}</strong>
+          {biao_qian_fen_zu_lie_biao.map((biao_qian_zu) => (
+            <div key={biao_qian_zu.name}>
+              <strong style={{ display: 'block', marginBottom: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
+                {biao_qian_zu.name}
+              </strong>
               <div className="search-chip-list">
-                {group.list.map((tag) => (
+                {biao_qian_zu.list.map((biao_qian_xiang) => (
                   <button
-                    className={`search-chip ${selectedTag === tag.id ? 'active' : ''}`}
-                    key={`${group.name}-${tag.id}`}
-                    onClick={() => { onTagChange?.(tag.id); setShowAllTags(false) }}
+                    className={`search-chip ${xuan_zhong_biao_qian === biao_qian_xiang.id ? 'active' : ''}`}
+                    key={`${biao_qian_zu.name}-${biao_qian_xiang.id}`}
+                    onClick={() => {
+                      qie_huan_biao_qian?.(biao_qian_xiang.id)
+                      she_zhi_zhan_shi_quan_bu_biao_qian(false)
+                    }}
                   >
-                    {tag.name}
+                    {biao_qian_xiang.name}
                   </button>
                 ))}
               </div>
@@ -119,32 +140,37 @@ export default function DiscoverPage({
         </div>
       )}
 
-      {error ? (
-        <StateView kind="error" description={error} onRetry={onRetry} />
-      ) : loading && list.length === 0 ? (
+      {cuo_wu_xin_xi ? (
+        <StateView kind="error" description={cuo_wu_xin_xi} onRetry={chong_shi_jia_zai} />
+      ) : jia_zai_zhong && ge_dan_lie_biao.length === 0 ? (
         <CardGridSkeleton columns={6} rows={2} />
-      ) : list.length === 0 ? (
-        <StateView title="暂无匹配歌单" description="可以切换其他分类或音乐平台试试。" onRetry={onRetry} />
+      ) : ge_dan_lie_biao.length === 0 ? (
+        <StateView title="暂无匹配歌单" description="可以切换其他分类或音乐平台试试。" onRetry={chong_shi_jia_zai} />
       ) : (
         <>
           <div className="card-grid">
-            {list.map((playlist) => (
-              <button className="playlist-card" key={`${playlist.source}:${playlist.id}`} onClick={() => onOpen(playlist)} onMouseEnter={() => onPrefetchDetail?.(playlist)}>
+            {ge_dan_lie_biao.map((ge_dan_xiang) => (
+              <button
+                className="playlist-card"
+                key={`${ge_dan_xiang.source}:${ge_dan_xiang.id}`}
+                onClick={() => da_kai_ge_dan(ge_dan_xiang)}
+                onMouseEnter={() => yu_qu_ge_dan_xiang_qing?.(ge_dan_xiang)}
+              >
                 <div className="cover-wrap">
-                  <CoverImage src={playlist.cover} alt={playlist.name} proxyImage={proxyImage} />
+                  <CoverImage src={ge_dan_xiang.cover} alt={ge_dan_xiang.name} proxyImage={dai_li_tu_pian} />
                   <span className="icon-btn">
                     <Play size={15} fill="currentColor" />
                   </span>
                 </div>
-                <h3>{playlist.name}</h3>
-                <p>{playlist.playCount ? `播放 ${playlist.playCount}` : playlist.author ?? '平台歌单'}</p>
+                <h3>{ge_dan_xiang.name}</h3>
+                <p>{ge_dan_xiang.playCount ? `播放 ${ge_dan_xiang.playCount}` : ge_dan_xiang.author ?? '平台歌单'}</p>
               </button>
             ))}
           </div>
-          {hasMore && (
+          {hai_you_geng_duo && (
             <div style={{ display: 'grid', placeItems: 'center', marginTop: 24 }}>
-              <button className="btn" onClick={onLoadMore} disabled={loading}>
-                {loading ? '加载中…' : '加载更多歌单'}
+              <button className="btn" onClick={jia_zai_geng_duo} disabled={jia_zai_zhong}>
+                {jia_zai_zhong ? '加载中…' : '加载更多歌单'}
               </button>
             </div>
           )}

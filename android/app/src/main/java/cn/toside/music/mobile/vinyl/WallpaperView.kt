@@ -20,110 +20,110 @@ import java.io.File
 import java.util.LinkedHashSet
 
 private object WallpaperPlaybackRegistry {
-    private val views = LinkedHashSet<WallpaperView>()
+    private val ben_di_views = LinkedHashSet<WallpaperView>()
 
     fun attach(view: WallpaperView) {
-        views.remove(view)
-        views.add(view)
+        ben_di_views.remove(view)
+        ben_di_views.add(view)
         refresh()
     }
 
     fun detach(view: WallpaperView) {
-        views.remove(view)
+        ben_di_views.remove(view)
         refresh()
     }
 
     fun refresh() {
-        val active = views.filter { it.canPlayVideo }.maxByOrNull { it.playbackPriority }
-        views.forEach { it.setPlaybackEnabled(it === active) }
+        val huo_yue = ben_di_views.filter { it.canPlayVideo }.maxByOrNull { it.playbackPriority }
+        ben_di_views.forEach { it.setPlaybackEnabled(it === huo_yue) }
     }
 }
 
 /** Media3-backed view used for imported video wallpapers. */
 class WallpaperView(context: Context) : FrameLayout(context) {
     private val player = ExoPlayer.Builder(context.applicationContext).build()
-    private val playerView = PlayerView(context).apply {
+    private val bo_fang_qi_shi_tu = PlayerView(context).apply {
         useController = false
         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
         player = this@WallpaperView.player
         layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
-    private var currentPath = ""
-    private var currentKind = "none"
-    private var loadedPath = ""
-    private var attached = false
-    private var hostResumed = true
-    private var released = false
+    private var dang_qian_lu_jing = ""
+    private var dang_qian_lei_xing = "none"
+    private var yi_jia_zai_lu_jing = ""
+    private var ben_di_attached = false
+    private var host_resumed = true
+    private var ben_di_released = false
     internal var playbackPriority = 0
         set(value) { field = value; WallpaperPlaybackRegistry.refresh() }
-    internal val canPlayVideo: Boolean get() = attached && hostResumed && currentKind == "video" && currentPath.isNotBlank()
-    private val lifecycleOwner = findLifecycleOwner(context)
-    private val lifecycleObserver = LifecycleEventObserver { _, _ ->
-        hostResumed = lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) ?: true
+    internal val canPlayVideo: Boolean get() = ben_di_attached && host_resumed && dang_qian_lei_xing == "video" && dang_qian_lu_jing.isNotBlank()
+    private val lifecycle_owner = findLifecycleOwner(context)
+    private val lifecycle_observer = LifecycleEventObserver { _, _ ->
+        host_resumed = lifecycle_owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) ?: true
         WallpaperPlaybackRegistry.refresh()
     }
 
     init {
-        addView(playerView)
+        addView(bo_fang_qi_shi_tu)
         player.repeatMode = Player.REPEAT_MODE_ALL
         player.volume = 0f
     }
 
     private fun refreshWallpaper() {
-        if (currentKind != "video" || currentPath.isBlank()) {
+        if (dang_qian_lei_xing != "video" || dang_qian_lu_jing.isBlank()) {
             player.pause()
             WallpaperPlaybackRegistry.refresh()
             return
         }
-        if (loadedPath == currentPath) {
+        if (yi_jia_zai_lu_jing == dang_qian_lu_jing) {
             WallpaperPlaybackRegistry.refresh()
             return
         }
-        loadedPath = currentPath
-        val uri = if (currentPath.startsWith("/")) Uri.fromFile(File(currentPath)) else Uri.parse(currentPath)
-        player.setMediaItem(MediaItem.fromUri(uri))
+        yi_jia_zai_lu_jing = dang_qian_lu_jing
+        val di_zhi = if (dang_qian_lu_jing.startsWith("/")) Uri.fromFile(File(dang_qian_lu_jing)) else Uri.parse(dang_qian_lu_jing)
+        player.setMediaItem(MediaItem.fromUri(di_zhi))
         player.prepare()
         WallpaperPlaybackRegistry.refresh()
     }
 
     fun setPath(path: String) {
-        if (path == currentPath) return
-        currentPath = path
+        if (path == dang_qian_lu_jing) return
+        dang_qian_lu_jing = path
         refreshWallpaper()
     }
 
     fun setKind(kind: String) {
-        if (kind == currentKind) return
-        currentKind = kind
+        if (kind == dang_qian_lei_xing) return
+        dang_qian_lei_xing = kind
         refreshWallpaper()
     }
 
     internal fun setPlaybackEnabled(enabled: Boolean) {
-        if (released) return
+        if (ben_di_released) return
         player.playWhenReady = enabled
     }
 
     fun release() {
-        if (released) return
-        released = true
+        if (ben_di_released) return
+        ben_di_released = true
         WallpaperPlaybackRegistry.detach(this)
-        lifecycleOwner?.lifecycle?.removeObserver(lifecycleObserver)
-        playerView.player = null
+        lifecycle_owner?.lifecycle?.removeObserver(lifecycle_observer)
+        bo_fang_qi_shi_tu.player = null
         player.release()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        attached = true
-        hostResumed = lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) ?: true
-        lifecycleOwner?.lifecycle?.addObserver(lifecycleObserver)
+        ben_di_attached = true
+        host_resumed = lifecycle_owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) ?: true
+        lifecycle_owner?.lifecycle?.addObserver(lifecycle_observer)
         WallpaperPlaybackRegistry.attach(this)
     }
 
     override fun onDetachedFromWindow() {
-        attached = false
-        lifecycleOwner?.lifecycle?.removeObserver(lifecycleObserver)
+        ben_di_attached = false
+        lifecycle_owner?.lifecycle?.removeObserver(lifecycle_observer)
         WallpaperPlaybackRegistry.detach(this)
         player.pause()
         super.onDetachedFromWindow()
@@ -131,10 +131,10 @@ class WallpaperView(context: Context) : FrameLayout(context) {
 }
 
 private fun findLifecycleOwner(context: Context): LifecycleOwner? {
-    var current: Context? = context
-    while (current != null) {
-        if (current is LifecycleOwner) return current
-        current = (current as? ContextWrapper)?.baseContext
+    var dang_qian: Context? = context
+    while (dang_qian != null) {
+        if (dang_qian is LifecycleOwner) return dang_qian
+        dang_qian = (dang_qian as? ContextWrapper)?.baseContext
     }
     return null
 }

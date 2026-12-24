@@ -4,63 +4,63 @@ import { getMusicIdentity, musicVersionPatterns } from '@/utils/musicVersionMatc
 interface Song { id: string, source: string, name: string, singer: string, meta?: { albumName?: string } }
 export interface RankedSong { music: Song, sourceRank?: number }
 interface ArtistMatch { artist: { name: string }, aliases?: string[] }
-export const normalizeSearchText = (value: string) => tranditionalize(typeof value.normalize == 'function' ? value.normalize('NFKC') : value).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
-const performers = (music: Song) => music.singer.split(/、|,|，|;|；|\||\s+\/\s+|\s+(?:feat\.?|ft\.?|featuring|with)\s+/i).map(normalizeSearchText).filter(Boolean)
-const hasArtist = (music: Song, names: string[]) => names.includes(normalizeSearchText(music.singer)) || performers(music).some(name => names.includes(name))
+export const normalizeSearchText = (zhi: string) => tranditionalize(typeof zhi.normalize == 'function' ? zhi.normalize('NFKC') : zhi).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
+const yan_chang_zhe = (ge_qu: Song) => ge_qu.singer.split(/、|,|，|;|；|\||\s+\/\s+|\s+(?:feat\.?|ft\.?|featuring|with)\s+/i).map(normalizeSearchText).filter(Boolean)
+const shi_fou_you_ge_shou = (ge_qu: Song, ming_cheng_lie_biao: string[]) => ming_cheng_lie_biao.includes(normalizeSearchText(ge_qu.singer)) || yan_chang_zhe(ge_qu).some(ming_cheng => ming_cheng_lie_biao.includes(ming_cheng))
 
 /** Metadata evidence, not a guarantee that an unlabelled recording is a studio master. */
-export const recordingQuality = (music: Song, artistName: string) => {
-  if (!hasArtist(music, [normalizeSearchText(artistName)])) return 0
-  const types = getMusicIdentity(music).types
-  if (types) return 0
-  return normalizeSearchText(music.singer) == normalizeSearchText(artistName) ? 1 : 0.65
+export const recordingQuality = (ge_qu: Song, ge_shou_ming_cheng: string) => {
+  if (!shi_fou_you_ge_shou(ge_qu, [normalizeSearchText(ge_shou_ming_cheng)])) return 0
+  const lei_xing_lie_biao = getMusicIdentity(ge_qu).types
+  if (lei_xing_lie_biao) return 0
+  return normalizeSearchText(ge_qu.singer) == normalizeSearchText(ge_shou_ming_cheng) ? 1 : 0.65
 }
 
 /** Relevance first, recording intent second, source-local retrieval rank last.
  * Retain separate platform IDs/versions so every result remains playable/selectable.
  */
-export const rankSearchSongs = <T extends RankedSong>(items: T[], keyword: string, artists: ArtistMatch[] = []): T[] => {
-  const fullQuery = normalizeSearchText(keyword)
-  const literal = artists.some(item => [item.artist.name, ...item.aliases ?? []].some(name => normalizeSearchText(name) == fullQuery)) || items.some(({ music }) => normalizeSearchText(music.singer) == fullQuery || (normalizeSearchText(music.name) == fullQuery && !getMusicIdentity(music).types))
-  const requested = literal ? [] : musicVersionPatterns.filter(([, pattern]) => pattern.test(keyword)).map(([type]) => type)
-  let core = keyword
-  for (const [type, pattern] of musicVersionPatterns) if (requested.includes(type)) core = core.replace(pattern, ' ')
+export const rankSearchSongs = <T extends RankedSong>(lie_biao: T[], guan_jian_ci: string, ge_shou_lie_biao: ArtistMatch[] = []): T[] => {
+  const wan_zheng_cha_xun = normalizeSearchText(guan_jian_ci)
+  const zi_mian_liang = ge_shou_lie_biao.some(xiang => [xiang.artist.name, ...xiang.aliases ?? []].some(ming_cheng => normalizeSearchText(ming_cheng) == wan_zheng_cha_xun)) || lie_biao.some(({ music: ge_qu }) => normalizeSearchText(ge_qu.singer) == wan_zheng_cha_xun || (normalizeSearchText(ge_qu.name) == wan_zheng_cha_xun && !getMusicIdentity(ge_qu).types))
+  const yi_qing_qiu = zi_mian_liang ? [] : musicVersionPatterns.filter(([, mo_shi]) => mo_shi.test(guan_jian_ci)).map(([lei_xing]) => lei_xing)
+  let he_xin = guan_jian_ci
+  for (const [lei_xing, mo_shi] of musicVersionPatterns) if (yi_qing_qiu.includes(lei_xing)) he_xin = he_xin.replace(mo_shi, ' ')
   // Collaboration is a preference only for a bare artist query.
-  const wantsCollaboration = /合唱|合作|对唱|對唱|duet|feat\.?|featuring/i.test(core)
-  if (wantsCollaboration) core = core.replace(/合唱|合作|对唱|對唱|duet|feat\.?|featuring/gi, ' ')
-  const query = normalizeSearchText(core)
-  const names = artists.filter(item => [item.artist.name, ...item.aliases ?? []].some(name => normalizeSearchText(name) == query)).map(item => normalizeSearchText(item.artist.name))
-  if (!names.length) names.push(query)
-  const artistQuery = !!query && (artists.some(item => [item.artist.name, ...item.aliases ?? []].some(name => normalizeSearchText(name) == query)) || items.some(item => hasArtist(item.music, names)))
-  const tokens = core.trim().split(/\s+/).map(normalizeSearchText).filter(Boolean)
-  const ranks = new Map<string, number>()
-  const entries = items.map(item => {
-    const { music } = item
-    const rank = ranks.get(music.source) ?? 0
-    ranks.set(music.source, rank + 1)
-    const title = normalizeSearchText(music.name)
-    const singer = normalizeSearchText(music.singer)
-    const identity = getMusicIdentity(music)
-    const base = normalizeSearchText(identity.title)
-    const full = title + singer
-    let relevance = 0
-    if (query) {
-      if (artistQuery) relevance = hasArtist(music, names) ? 6 : singer.includes(query) ? 2 : title.includes(query) ? 1 : 0
-      else if (full == query || singer + title == query) relevance = 8
-      else if (title == query || base == query) relevance = 7
-      else if (tokens.length > 1 && tokens.every(token => full.includes(token))) relevance = 6
-      else if (title.startsWith(query)) relevance = 4
-      else if (title.includes(query)) relevance = 3
-      else if (full.includes(query)) relevance = 2
+  const xi_wang_he_zuo = /合唱|合作|对唱|對唱|duet|feat\.?|featuring/i.test(he_xin)
+  if (xi_wang_he_zuo) he_xin = he_xin.replace(/合唱|合作|对唱|對唱|duet|feat\.?|featuring/gi, ' ')
+  const cha_xun = normalizeSearchText(he_xin)
+  const ming_cheng_lie_biao = ge_shou_lie_biao.filter(xiang => [xiang.artist.name, ...xiang.aliases ?? []].some(ming_cheng => normalizeSearchText(ming_cheng) == cha_xun)).map(xiang => normalizeSearchText(xiang.artist.name))
+  if (!ming_cheng_lie_biao.length) ming_cheng_lie_biao.push(cha_xun)
+  const ge_shou_cha_xun = !!cha_xun && (ge_shou_lie_biao.some(xiang => [xiang.artist.name, ...xiang.aliases ?? []].some(ming_cheng => normalizeSearchText(ming_cheng) == cha_xun)) || lie_biao.some(xiang => shi_fou_you_ge_shou(xiang.music, ming_cheng_lie_biao)))
+  const fen_ci_lie_biao = he_xin.trim().split(/\s+/).map(normalizeSearchText).filter(Boolean)
+  const pai_ming_biao = new Map<string, number>()
+  const tiao_mu_lie_biao = lie_biao.map(xiang => {
+    const { music: ge_qu } = xiang
+    const pai_xu = pai_ming_biao.get(ge_qu.source) ?? 0
+    pai_ming_biao.set(ge_qu.source, pai_xu + 1)
+    const biao_ti = normalizeSearchText(ge_qu.name)
+    const ge_shou = normalizeSearchText(ge_qu.singer)
+    const shen_fen = getMusicIdentity(ge_qu)
+    const ji_chu = normalizeSearchText(shen_fen.title)
+    const wan_zheng = biao_ti + ge_shou
+    let xiang_guan_du = 0
+    if (cha_xun) {
+      if (ge_shou_cha_xun) xiang_guan_du = shi_fou_you_ge_shou(ge_qu, ming_cheng_lie_biao) ? 6 : ge_shou.includes(cha_xun) ? 2 : biao_ti.includes(cha_xun) ? 1 : 0
+      else if (wan_zheng == cha_xun || ge_shou + biao_ti == cha_xun) xiang_guan_du = 8
+      else if (biao_ti == cha_xun || ji_chu == cha_xun) xiang_guan_du = 7
+      else if (fen_ci_lie_biao.length > 1 && fen_ci_lie_biao.every(fen_ci => wan_zheng.includes(fen_ci))) xiang_guan_du = 6
+      else if (biao_ti.startsWith(cha_xun)) xiang_guan_du = 4
+      else if (biao_ti.includes(cha_xun)) xiang_guan_du = 3
+      else if (wan_zheng.includes(cha_xun)) xiang_guan_du = 2
     }
-    const types = identity.types ? identity.types.split(',') : []
-    const version = requested.length
-      ? requested.filter(type => types.includes(type)).length * 4 - types.filter(type => !requested.includes(type as typeof requested[number])).length
-      : -types.reduce((sum, type) => sum + (type == 'cover' || type == 'remix' ? 3 : type == 'live' ? 2 : 1), 0)
-    const collaboration = artistQuery ? Number(wantsCollaboration ? performers(music).length > 1 : names.includes(singer)) : 0
+    const lei_xing_lie_biao = shen_fen.types ? shen_fen.types.split(',') : []
+    const ban_ben = yi_qing_qiu.length
+      ? yi_qing_qiu.filter(lei_xing => lei_xing_lie_biao.includes(lei_xing)).length * 4 - lei_xing_lie_biao.filter(lei_xing => !yi_qing_qiu.includes(lei_xing as typeof yi_qing_qiu[number])).length
+      : -lei_xing_lie_biao.reduce((zong_he, lei_xing) => zong_he + (lei_xing == 'cover' || lei_xing == 'remix' ? 3 : lei_xing == 'live' ? 2 : 1), 0)
+    const he_zuo = ge_shou_cha_xun ? Number(xi_wang_he_zuo ? yan_chang_zhe(ge_qu).length > 1 : ming_cheng_lie_biao.includes(ge_shou)) : 0
     // Rank is not heat. A small reciprocal contribution preserves provider order
     // without letting one response's arrival time dominate equal matches.
-    return { item, relevance, version, collaboration, retrieval: 1 / (60 + (item.sourceRank ?? rank) + 1) }
+    return { item: xiang, relevance: xiang_guan_du, version: ban_ben, collaboration: he_zuo, retrieval: 1 / (60 + (xiang.sourceRank ?? pai_xu) + 1) }
   })
-  return entries.sort((a, b) => b.relevance - a.relevance || b.version - a.version || b.collaboration - a.collaboration || b.retrieval - a.retrieval || a.item.music.source.localeCompare(b.item.music.source) || a.item.music.id.localeCompare(b.item.music.id)).map(entry => entry.item)
+  return tiao_mu_lie_biao.sort((qian_xiang, hou_xiang) => hou_xiang.relevance - qian_xiang.relevance || hou_xiang.version - qian_xiang.version || hou_xiang.collaboration - qian_xiang.collaboration || hou_xiang.retrieval - qian_xiang.retrieval || qian_xiang.item.music.source.localeCompare(hou_xiang.item.music.source) || qian_xiang.item.music.id.localeCompare(hou_xiang.item.music.id)).map(tiao_mu => tiao_mu.item)
 }

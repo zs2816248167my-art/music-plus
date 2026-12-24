@@ -4,50 +4,50 @@ import type { AuthResponse, AuthTokens, AuthUser, SyncDomain, SyncMetaResponse, 
 export { normalizeServerUrl }
 export interface AccountSession extends AuthTokens { user: AuthUser }
 
-const timeoutMs = 15_000
+const qing_qiu_chao_shi_hao_miao = 15_000
 interface ApiError { error?: { message?: string, code?: string } }
 
-const request = async<T>(serverUrl: string, path: string, init: RequestInit = {}, retry = true, session?: AccountSession): Promise<T> => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => { controller.abort() }, timeoutMs)
+const fa_song_qing_qiu = async<T>(fu_wu_qi_di_zhi: string, lu_jing: string, qing_qiu_pei_zhi: RequestInit = {}, yun_xu_zhong_shi = true, hui_hua?: AccountSession): Promise<T> => {
+  const kong_zhi_qi = new AbortController()
+  const chao_shi_ding_shi_qi = setTimeout(() => { kong_zhi_qi.abort() }, qing_qiu_chao_shi_hao_miao)
   try {
-    const response = await fetch(`${normalizeServerUrl(serverUrl)}${path}`, {
-      ...init,
-      signal: controller.signal,
-      headers: { 'content-type': 'application/json', ...(session ? { authorization: `Bearer ${session.accessToken}` } : {}), ...init.headers },
+    const xiang_ying = await fetch(`${normalizeServerUrl(fu_wu_qi_di_zhi)}${lu_jing}`, {
+      ...qing_qiu_pei_zhi,
+      signal: kong_zhi_qi.signal,
+      headers: { 'content-type': 'application/json', ...(hui_hua ? { authorization: `Bearer ${hui_hua.accessToken}` } : {}), ...qing_qiu_pei_zhi.headers },
     })
-    if (response.status === 401 && retry && session?.refreshToken && path !== '/api/auth/refresh') {
-      const tokens = await request<AuthResponse>(serverUrl, '/api/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: session.refreshToken }) }, false)
-      session.accessToken = tokens.accessToken
-      session.refreshToken = tokens.refreshToken
-      session.expiresIn = tokens.expiresIn
-      session.tokenType = tokens.tokenType
-      return request<T>(serverUrl, path, init, false, session)
+    if (xiang_ying.status === 401 && yun_xu_zhong_shi && hui_hua?.refreshToken && lu_jing !== '/api/auth/refresh') {
+      const xin_ling_pai = await fa_song_qing_qiu<AuthResponse>(fu_wu_qi_di_zhi, '/api/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: hui_hua.refreshToken }) }, false)
+      hui_hua.accessToken = xin_ling_pai.accessToken
+      hui_hua.refreshToken = xin_ling_pai.refreshToken
+      hui_hua.expiresIn = xin_ling_pai.expiresIn
+      hui_hua.tokenType = xin_ling_pai.tokenType
+      return fa_song_qing_qiu<T>(fu_wu_qi_di_zhi, lu_jing, qing_qiu_pei_zhi, false, hui_hua)
     }
-    const data = await response.json() as T & ApiError
-    if (!response.ok) {
-      const error = new Error(data.error?.message ?? `请求失败（HTTP ${response.status}）`) as Error & { conflicts?: unknown }
-      if (response.status === 409) error.conflicts = (data as unknown as { conflicts?: unknown }).conflicts
-      throw error
+    const xiang_ying_shu_ju = await xiang_ying.json() as T & ApiError
+    if (!xiang_ying.ok) {
+      const cuo_wu_dui_xiang = new Error(xiang_ying_shu_ju.error?.message ?? `请求失败（HTTP ${xiang_ying.status}）`) as Error & { conflicts?: unknown }
+      if (xiang_ying.status === 409) cuo_wu_dui_xiang.conflicts = (xiang_ying_shu_ju as unknown as { conflicts?: unknown }).conflicts
+      throw cuo_wu_dui_xiang
     }
-    return data
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') throw new Error('服务器请求超时，请检查网络后重试')
-    if (error instanceof TypeError) throw new Error('无法连接服务器，请检查服务器地址和网络')
-    throw error
-  } finally { clearTimeout(timeout) }
+    return xiang_ying_shu_ju
+  } catch (bu_huo_cuo_wu) {
+    if (bu_huo_cuo_wu instanceof Error && bu_huo_cuo_wu.name === 'AbortError') throw new Error('服务器请求超时，请检查网络后重试')
+    if (bu_huo_cuo_wu instanceof TypeError) throw new Error('无法连接服务器，请检查服务器地址和网络')
+    throw bu_huo_cuo_wu
+  } finally { clearTimeout(chao_shi_ding_shi_qi) }
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, ...(body == null ? {} : { body: JSON.stringify(body) }) })
+const gou_zao_json_qing_qiu = (fang_fa: string, qing_qiu_ti?: unknown): RequestInit => ({ method: fang_fa, ...(qing_qiu_ti == null ? {} : { body: JSON.stringify(qing_qiu_ti) }) })
 export const accountClient = {
-  checkHealth: async(url: string) => request<{ status: string }>(url, '/api/health'),
-  register: async(url: string, body: { username: string, password: string, email?: string, displayName?: string }) => request<AuthResponse>(url, '/api/auth/register', json('POST', body)),
-  login: async(url: string, body: { username: string, password: string }) => request<AuthResponse>(url, '/api/auth/login', json('POST', body)),
-  refresh: async(url: string, refreshToken: string) => request<AuthResponse>(url, '/api/auth/refresh', json('POST', { refreshToken })),
-  logout: async(url: string, session: AccountSession) => request<{ success: boolean }>(url, '/api/auth/logout', json('POST', { refreshToken: session.refreshToken }), true, session),
-  getMe: async(url: string, session: AccountSession) => request<{ user: AuthUser }>(url, '/api/auth/me', {}, true, session),
-  changePassword: async(url: string, session: AccountSession, currentPassword: string, newPassword: string) => request<{ success: boolean }>(url, '/api/auth/change-password', json('POST', { currentPassword, newPassword }), true, session),
-  getSyncMeta: async(url: string, session: AccountSession, domains?: SyncDomain[]) => request<SyncMetaResponse>(url, `/api/sync/meta${domains?.length ? `?domains=${domains.join(',')}` : ''}`, {}, true, session),
-  pullSnapshot: async(url: string, session: AccountSession, domains?: SyncDomain[]) => request<SyncPullResponse>(url, `/api/sync/snapshot${domains?.length ? `?domains=${domains.join(',')}` : ''}`, {}, true, session),
-  pushSnapshot: async(url: string, session: AccountSession, body: SyncPushRequest) => request<SyncPushResponse>(url, '/api/sync/snapshot', json('PUT', body), true, session),
+  checkHealth: async(fu_wu_qi_di_zhi: string) => fa_song_qing_qiu<{ status: string }>(fu_wu_qi_di_zhi, '/api/health'),
+  register: async(fu_wu_qi_di_zhi: string, qing_qiu_ti: { username: string, password: string, email?: string, displayName?: string }) => fa_song_qing_qiu<AuthResponse>(fu_wu_qi_di_zhi, '/api/auth/register', gou_zao_json_qing_qiu('POST', qing_qiu_ti)),
+  login: async(fu_wu_qi_di_zhi: string, qing_qiu_ti: { username: string, password: string }) => fa_song_qing_qiu<AuthResponse>(fu_wu_qi_di_zhi, '/api/auth/login', gou_zao_json_qing_qiu('POST', qing_qiu_ti)),
+  refresh: async(fu_wu_qi_di_zhi: string, shua_xin_ling_pai: string) => fa_song_qing_qiu<AuthResponse>(fu_wu_qi_di_zhi, '/api/auth/refresh', gou_zao_json_qing_qiu('POST', { refreshToken: shua_xin_ling_pai })),
+  logout: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession) => fa_song_qing_qiu<{ success: boolean }>(fu_wu_qi_di_zhi, '/api/auth/logout', gou_zao_json_qing_qiu('POST', { refreshToken: hui_hua.refreshToken }), true, hui_hua),
+  getMe: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession) => fa_song_qing_qiu<{ user: AuthUser }>(fu_wu_qi_di_zhi, '/api/auth/me', {}, true, hui_hua),
+  changePassword: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession, dang_qian_mi_ma: string, xin_mi_ma: string) => fa_song_qing_qiu<{ success: boolean }>(fu_wu_qi_di_zhi, '/api/auth/change-password', gou_zao_json_qing_qiu('POST', { currentPassword: dang_qian_mi_ma, newPassword: xin_mi_ma }), true, hui_hua),
+  getSyncMeta: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession, tong_bu_yu_lie_biao?: SyncDomain[]) => fa_song_qing_qiu<SyncMetaResponse>(fu_wu_qi_di_zhi, `/api/sync/meta${tong_bu_yu_lie_biao?.length ? `?domains=${tong_bu_yu_lie_biao.join(',')}` : ''}`, {}, true, hui_hua),
+  pullSnapshot: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession, tong_bu_yu_lie_biao?: SyncDomain[]) => fa_song_qing_qiu<SyncPullResponse>(fu_wu_qi_di_zhi, `/api/sync/snapshot${tong_bu_yu_lie_biao?.length ? `?domains=${tong_bu_yu_lie_biao.join(',')}` : ''}`, {}, true, hui_hua),
+  pushSnapshot: async(fu_wu_qi_di_zhi: string, hui_hua: AccountSession, qing_qiu_ti: SyncPushRequest) => fa_song_qing_qiu<SyncPushResponse>(fu_wu_qi_di_zhi, '/api/sync/snapshot', gou_zao_json_qing_qiu('PUT', qing_qiu_ti), true, hui_hua),
 }

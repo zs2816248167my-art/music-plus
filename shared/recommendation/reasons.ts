@@ -3,55 +3,149 @@ import type { CanonicalTrack, RecommendationProfile, RecommendationReason, Score
 
 export interface ReasonOptions { now?: number, timeBucket?: TimeBucket }
 
-const styleLabels: Record<string, string> = {
-  rnb: 'R&B', rap: '说唱', rock: '摇滚', electronic: '电子', folk: '民谣', jazz: '爵士', classical: '古典', anime: 'ACG', instrumental: '纯音乐', pop: '流行', metal: '金属', country: '乡村', guofeng: '国风', ost: '影视原声', chill: '氛围',
+// 风格、语种与时段展示名称映射表
+const feng_ge_xian_shi_biao_qian: Record<string, string> = {
+  rnb: 'R&B',
+  rap: '说唱',
+  rock: '摇滚',
+  electronic: '电子',
+  folk: '民谣',
+  jazz: '爵士',
+  classical: '古典',
+  anime: 'ACG',
+  instrumental: '纯音乐',
+  pop: '流行',
+  metal: '金属',
+  country: '乡村',
+  guofeng: '国风',
+  ost: '影视原声',
+  chill: '氛围',
 }
 
-const languageLabels: Record<string, string> = { zh: '华语', yue: '粤语', en: '欧美', ja: '日语', ko: '韩语', ru: '俄语' }
-const bucketLabels: Record<TimeBucket, string> = { morning: '早晨', daytime: '白天', evening: '傍晚', late_night: '深夜' }
+const yu_zhong_xian_shi_biao_qian: Record<string, string> = { zh: '华语', yue: '粤语', en: '欧美', ja: '日语', ko: '韩语', ru: '俄语' }
+const shi_jian_duan_xian_shi_biao_qian: Record<TimeBucket, string> = { morning: '早晨', daytime: '白天', evening: '傍晚', late_night: '深夜' }
 
-function asCandidate(input: CanonicalTrack | ScoredCandidate): ScoredCandidate | undefined {
-  return 'track' in input && 'breakdown' in input ? input : undefined
+// 判断输入是否为已打分候选对象
+function zhuan_wei_da_fen_hou_xuan(shu_ru_xiang: CanonicalTrack | ScoredCandidate): ScoredCandidate | undefined {
+  return 'track' in shu_ru_xiang && 'breakdown' in shu_ru_xiang ? shu_ru_xiang : undefined
 }
 
-function pushReason(list: RecommendationReason[], reason: RecommendationReason): void {
-  if (!list.some(item => item.code === reason.code)) list.push(reason)
+// 按推荐理由编码去重追加
+function zhui_jia_tui_jian_li_you(li_you_lie_biao: RecommendationReason[], xin_li_you: RecommendationReason): void {
+  if (!li_you_lie_biao.some(li_you => li_you.code === xin_li_you.code)) li_you_lie_biao.push(xin_li_you)
 }
 
-export function getRecommendationReasons(input: CanonicalTrack | ScoredCandidate, profile: RecommendationProfile, options: ReasonOptions = {}): RecommendationReason[] {
-  const candidate = asCandidate(input)
-  const track = candidate?.track ?? input as CanonicalTrack
-  const features = extractTrackFeatures(track)
-  const bucket = options.timeBucket ?? getTimeBucket(options.now ?? Date.now())
-  const currentScene = profile.timeBuckets[bucket]
-  const dimensions: Array<{ key: string, weight: number, make: () => RecommendationReason | undefined }> = []
-  const artist = profile.artists.find(item => features.artists.includes(normalizeText(item.name)))
-  if (artist) dimensions.push({ key: 'artist', weight: candidate?.breakdown.longTerm ?? artist.weight, make: () => ({ code: 'artist_match', text: `因为你常听${artist.name}`, legacyKey: 'ui_recommend_reason_artist' }) })
-  const language = profile.languages.find(item => item.id === features.language)
-  if (language) dimensions.push({ key: 'language', weight: candidate?.breakdown.longTerm ?? language.weight, make: () => ({ code: 'language_match', text: `符合你的${languageLabels[language.id] ?? language.id}口味`, legacyKey: 'ui_recommend_reason_language' }) })
-  const style = profile.styles.find(item => features.styles.includes(item.id))
-  if (style) dimensions.push({ key: 'style', weight: candidate?.breakdown.longTerm ?? style.weight, make: () => ({ code: 'style_match', text: `符合你的${styleLabels[style.id] ?? style.id}口味`, legacyKey: 'ui_recommend_reason_style' }) })
-  const sceneStyle = currentScene.topStyles.find(item => features.styles.includes(item))
-  if (sceneStyle) dimensions.push({ key: 'scene', weight: candidate?.breakdown.timeScene ?? 0.5, make: () => ({ code: 'time_scene', text: `${bucketLabels[bucket]}常听${styleLabels[sceneStyle] ?? sceneStyle} · 为此刻挑选`, legacyKey: 'ui_recommend_reason_style' }) })
-  if (candidate && (candidate.context.cooccurrenceCount > 0 || candidate.context.cooccurrenceScore > 0)) {
-    const seed = candidate.context.cooccurrenceSeedNames[0] ?? '你的红心歌曲'
-    const count = candidate.context.cooccurrencePlaylistCount || candidate.context.cooccurrenceCount
-    dimensions.push({ key: 'cooccurrence', weight: candidate.breakdown.cooccurrence + 1, make: () => ({ code: 'playlist_cooccurrence', text: `与你常听的《${seed}》同现 ${count} 个精选歌单` }) })
+// 为候选歌曲生成最多两条高权重可解释推荐理由
+export function getRecommendationReasons(
+  shu_ru_xiang: CanonicalTrack | ScoredCandidate,
+  yong_hu_hua_xiang: RecommendationProfile,
+  li_you_xuan_xiang: ReasonOptions = {},
+): RecommendationReason[] {
+  const da_fen_hou_xuan = zhuan_wei_da_fen_hou_xuan(shu_ru_xiang)
+  const mu_biao_ge_qu = da_fen_hou_xuan?.track ?? (shu_ru_xiang as CanonicalTrack)
+  const ge_qu_te_zheng = extractTrackFeatures(mu_biao_ge_qu)
+  const dang_qian_shi_jian_duan = li_you_xuan_xiang.timeBucket ?? getTimeBucket(li_you_xuan_xiang.now ?? Date.now())
+  const dang_qian_chang_jing = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan]
+  const li_you_wei_du_lie_biao: Array<{ key: string, weight: number, make: () => RecommendationReason | undefined }> = []
+
+  const ming_zhong_ge_shou = yong_hu_hua_xiang.artists.find(ge_shou_xiang => ge_qu_te_zheng.artists.includes(normalizeText(ge_shou_xiang.name)))
+  if (ming_zhong_ge_shou) {
+    li_you_wei_du_lie_biao.push({
+      key: 'artist',
+      weight: da_fen_hou_xuan?.breakdown.longTerm ?? ming_zhong_ge_shou.weight,
+      make: () => ({ code: 'artist_match', text: `因为你常听${ming_zhong_ge_shou.name}`, legacyKey: 'ui_recommend_reason_artist' }),
+    })
   }
-  if (candidate?.isNostalgia) dimensions.push({ key: 'nostalgia', weight: 2, make: () => ({ code: 'nostalgia', text: '好久没听，重温这首红心老歌' }) })
-  if (candidate?.isExploration) {
-    const label = style ? styleLabels[style.id] ?? style.id : language ? languageLabels[language.id] ?? language.id : '音乐'
-    dimensions.push({ key: 'exploration', weight: candidate.breakdown.explorationBoost + 0.2, make: () => ({ code: 'exploration', text: `发现新声 · 符合你的${label}口味`, legacyKey: style ? 'ui_recommend_reason_style' : language ? 'ui_recommend_reason_language' : undefined }) })
+
+  const ming_zhong_yu_zhong = yong_hu_hua_xiang.languages.find(yu_zhong_xiang => yu_zhong_xiang.id === ge_qu_te_zheng.language)
+  if (ming_zhong_yu_zhong) {
+    li_you_wei_du_lie_biao.push({
+      key: 'language',
+      weight: da_fen_hou_xuan?.breakdown.longTerm ?? ming_zhong_yu_zhong.weight,
+      make: () => ({
+        code: 'language_match',
+        text: `符合你的${yu_zhong_xian_shi_biao_qian[ming_zhong_yu_zhong.id] ?? ming_zhong_yu_zhong.id}口味`,
+        legacyKey: 'ui_recommend_reason_language',
+      }),
+    })
   }
-  dimensions.sort((a, b) => b.weight - a.weight)
-  const result: RecommendationReason[] = []
-  for (const dimension of dimensions) {
-    const reason = dimension.make()
-    if (reason) pushReason(result, reason)
-    if (result.length >= 2) break
+
+  const ming_zhong_feng_ge = yong_hu_hua_xiang.styles.find(feng_ge_xiang => ge_qu_te_zheng.styles.includes(feng_ge_xiang.id))
+  if (ming_zhong_feng_ge) {
+    li_you_wei_du_lie_biao.push({
+      key: 'style',
+      weight: da_fen_hou_xuan?.breakdown.longTerm ?? ming_zhong_feng_ge.weight,
+      make: () => ({
+        code: 'style_match',
+        text: `符合你的${feng_ge_xian_shi_biao_qian[ming_zhong_feng_ge.id] ?? ming_zhong_feng_ge.id}口味`,
+        legacyKey: 'ui_recommend_reason_style',
+      }),
+    })
   }
-  if (!result.length && features.language) result.push({ code: 'language_match', text: `符合你的${languageLabels[features.language] ?? features.language}口味`, legacyKey: 'ui_recommend_reason_language' })
-  return result.slice(0, 2)
+
+  const chang_jing_feng_ge = dang_qian_chang_jing.topStyles.find(feng_ge_id => ge_qu_te_zheng.styles.includes(feng_ge_id))
+  if (chang_jing_feng_ge) {
+    li_you_wei_du_lie_biao.push({
+      key: 'scene',
+      weight: da_fen_hou_xuan?.breakdown.timeScene ?? 0.5,
+      make: () => ({
+        code: 'time_scene',
+        text: `${shi_jian_duan_xian_shi_biao_qian[dang_qian_shi_jian_duan]}常听${feng_ge_xian_shi_biao_qian[chang_jing_feng_ge] ?? chang_jing_feng_ge} · 为此刻挑选`,
+        legacyKey: 'ui_recommend_reason_style',
+      }),
+    })
+  }
+
+  if (da_fen_hou_xuan && (da_fen_hou_xuan.context.cooccurrenceCount > 0 || da_fen_hou_xuan.context.cooccurrenceScore > 0)) {
+    const zhong_zi_ge_ming = da_fen_hou_xuan.context.cooccurrenceSeedNames[0] ?? '你的红心歌曲'
+    const gong_xian_ge_dan_shu = da_fen_hou_xuan.context.cooccurrencePlaylistCount || da_fen_hou_xuan.context.cooccurrenceCount
+    li_you_wei_du_lie_biao.push({
+      key: 'cooccurrence',
+      weight: da_fen_hou_xuan.breakdown.cooccurrence + 1,
+      make: () => ({ code: 'playlist_cooccurrence', text: `与你常听的《${zhong_zi_ge_ming}》同现 ${gong_xian_ge_dan_shu} 个精选歌单` }),
+    })
+  }
+
+  if (da_fen_hou_xuan?.isNostalgia) {
+    li_you_wei_du_lie_biao.push({
+      key: 'nostalgia',
+      weight: 2,
+      make: () => ({ code: 'nostalgia', text: '好久没听，重温这首红心老歌' }),
+    })
+  }
+
+  if (da_fen_hou_xuan?.isExploration) {
+    const kou_wei_biao_qian = ming_zhong_feng_ge
+      ? feng_ge_xian_shi_biao_qian[ming_zhong_feng_ge.id] ?? ming_zhong_feng_ge.id
+      : ming_zhong_yu_zhong
+        ? yu_zhong_xian_shi_biao_qian[ming_zhong_yu_zhong.id] ?? ming_zhong_yu_zhong.id
+        : '音乐'
+    li_you_wei_du_lie_biao.push({
+      key: 'exploration',
+      weight: da_fen_hou_xuan.breakdown.explorationBoost + 0.2,
+      make: () => ({
+        code: 'exploration',
+        text: `发现新声 · 符合你的${kou_wei_biao_qian}口味`,
+        legacyKey: ming_zhong_feng_ge ? 'ui_recommend_reason_style' : ming_zhong_yu_zhong ? 'ui_recommend_reason_language' : undefined,
+      }),
+    })
+  }
+
+  li_you_wei_du_lie_biao.sort((qian_xiang, hou_xiang) => hou_xiang.weight - qian_xiang.weight)
+  const zui_zhong_li_you_lie_biao: RecommendationReason[] = []
+  for (const wei_du_xiang of li_you_wei_du_lie_biao) {
+    const sheng_cheng_li_you = wei_du_xiang.make()
+    if (sheng_cheng_li_you) zhui_jia_tui_jian_li_you(zui_zhong_li_you_lie_biao, sheng_cheng_li_you)
+    if (zui_zhong_li_you_lie_biao.length >= 2) break
+  }
+  if (!zui_zhong_li_you_lie_biao.length && ge_qu_te_zheng.language) {
+    zui_zhong_li_you_lie_biao.push({
+      code: 'language_match',
+      text: `符合你的${yu_zhong_xian_shi_biao_qian[ge_qu_te_zheng.language] ?? ge_qu_te_zheng.language}口味`,
+      legacyKey: 'ui_recommend_reason_language',
+    })
+  }
+  return zui_zhong_li_you_lie_biao.slice(0, 2)
 }
 
 export const buildRecommendationReasons = getRecommendationReasons

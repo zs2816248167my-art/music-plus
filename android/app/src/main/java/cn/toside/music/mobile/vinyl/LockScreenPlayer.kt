@@ -21,37 +21,37 @@ import androidx.compose.ui.unit.sp
 /** Portrait record + multiple lyric lines, independent of the in-app page/chrome preference. */
 @Composable
 internal fun LockScreenPlayer(state: VinylPlayerState, clock: VinylRotationClock, onDismiss: () -> Unit) {
-    val display = state.copy(lyricsVisible = false, lyricDisplayMode = "multiple", lyricAlign = "center",
+    val ben_di_display = state.copy(lyricsVisible = false, lyricDisplayMode = "multiple", lyricAlign = "center",
         lyricFontSize = state.lyricFontSize.coerceAtMost(28f), positionDrivenLyrics = true)
-    val customWallpaper = hasPlayerWallpaper(display)
-    val environment = rememberImmersiveEnvironment()
-    val policy = resolveAmbientPolicy(visualConfigForState(display), environment, display.hasTrack)
-    val drag = remember(display.trackId) { LyricStageDrag() }
-    val phase = rememberAmbientPhase(display.trackId, policy.animate && display.isPlaying && !customWallpaper, display.reactiveVisuals.speed)
-    val audio = rememberAudioMotion(display.trackId, policy.colorMotion, display.isPlaying, display.reactiveVisuals, display.seekRevision)
-    val artwork = rememberPlayerArtwork(display)
+    val zi_ding_yi_bi_zhi = hasPlayerWallpaper(ben_di_display)
+    val ben_di_environment = rememberImmersiveEnvironment()
+    val ben_di_policy = resolveAmbientPolicy(visualConfigForState(ben_di_display), ben_di_environment, ben_di_display.hasTrack)
+    val tuo_zhuai = remember(ben_di_display.trackId) { LyricStageDrag() }
+    val xiang_wei = rememberAmbientPhase(ben_di_display.trackId, ben_di_policy.animate && ben_di_display.isPlaying && !zi_ding_yi_bi_zhi, ben_di_display.reactiveVisuals.speed)
+    val yin_pin = rememberAudioMotion(ben_di_display.trackId, ben_di_policy.colorMotion, ben_di_display.isPlaying, ben_di_display.reactiveVisuals, ben_di_display.seekRevision)
+    val feng_mian = rememberPlayerArtwork(ben_di_display)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (customWallpaper) {
-            PlayerWallpaper(display)
+        if (zi_ding_yi_bi_zhi) {
+            PlayerWallpaper(ben_di_display)
             // Keep metadata and the quiet lyric rows readable over busy or bright media.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = .12f), Color.Black.copy(alpha = .18f), Color.Black.copy(alpha = .60f)))))
         }
-        else AmbientParticles(display.trackId, policy.particleCount, phase, drag, audio, display.reactiveVisuals, policy.starPulse && display.isPlaying)
-        if (display.immersiveVisualsEnabled && display.reactiveVisuals.backgroundDim > 0f)
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = display.reactiveVisuals.backgroundDim * .5f)))
-        if (policy.colorMotion) ReactiveSoundscape(audio, phase, display.reactiveVisuals, Color(lyricColorArgb(display.lyricColor)))
-        Column(Modifier.fillMaxSize().padding(start = display.startInset.dp, end = display.endInset.dp,
-            top = display.topInset.dp, bottom = display.bottomInset.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (display.demo) PageText("界面测试 · 无音频", style = TextStyle(color = Color.Gray, fontSize = 12.sp))
+        else AmbientParticles(ben_di_display.trackId, ben_di_policy.particleCount, xiang_wei, tuo_zhuai, yin_pin, ben_di_display.reactiveVisuals, ben_di_policy.starPulse && ben_di_display.isPlaying)
+        if (ben_di_display.immersiveVisualsEnabled && ben_di_display.reactiveVisuals.backgroundDim > 0f)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ben_di_display.reactiveVisuals.backgroundDim * .5f)))
+        if (ben_di_policy.colorMotion) ReactiveSoundscape(yin_pin, xiang_wei, ben_di_display.reactiveVisuals, Color(lyricColorArgb(ben_di_display.lyricColor)))
+        Column(Modifier.fillMaxSize().padding(start = ben_di_display.startInset.dp, end = ben_di_display.endInset.dp,
+            top = ben_di_display.topInset.dp, bottom = ben_di_display.bottomInset.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (ben_di_display.demo) PageText("界面测试 · 无音频", style = TextStyle(color = Color.Gray, fontSize = 12.sp))
             Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 56.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    PageText(display.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    PageText(ben_di_display.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = TextStyle(color = Color.White, fontSize = 20.sp, lineHeight = 27.sp,
                             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
-                    if (display.artist.isNotBlank()) PageText(display.artist,
+                    if (ben_di_display.artist.isNotBlank()) PageText(ben_di_display.artist,
                         modifier = Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = TextStyle(color = Color.White.copy(alpha = .62f), fontSize = 14.sp,
                             textAlign = TextAlign.Center))
@@ -63,12 +63,12 @@ internal fun LockScreenPlayer(state: VinylPlayerState, clock: VinylRotationClock
                 }
             }
             BoxWithConstraints(Modifier.weight(.85f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val diameter = minOf(maxWidth * .88f, maxHeight - 8.dp).coerceAtLeast(48.dp)
-                VinylRecord(display, diameter, clock, artwork)
+                val ben_di_diameter = minOf(maxWidth * .88f, maxHeight - 8.dp).coerceAtLeast(48.dp)
+                VinylRecord(ben_di_display, ben_di_diameter, clock, feng_mian)
             }
             Spacer(Modifier.height(8.dp))
-            ImmersiveLyricStage(display, drag, policy.lyricMotion, Modifier.weight(1.15f).fillMaxWidth(),
-                audio, phase, pulseEnabled = policy.lyricPulse)
+            ImmersiveLyricStage(ben_di_display, tuo_zhuai, ben_di_policy.lyricMotion, Modifier.weight(1.15f).fillMaxWidth(),
+                yin_pin, xiang_wei, pulseEnabled = ben_di_policy.lyricPulse)
             Spacer(Modifier.height(4.dp))
         }
     }

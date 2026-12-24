@@ -1,19 +1,17 @@
 import TrackPlayer, { State } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
 import { defaultUrl } from '@/config'
-// import { action as playerAction } from '@/store/modules/player'
 import settingState from '@/store/setting/state'
 import playerState from '@/store/player/state'
 
+const bo_fang_dui_lie: LX.Player.Track[] = []
 
-const list: LX.Player.Track[] = []
+const mo_ren_yong_hu_dai_li = 'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
+const di_zhi_zheng_ze = /^(https?:\/\/.+|\/.+)/
 
-const defaultUserAgent = 'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
-const httpRxp = /^(https?:\/\/.+|\/.+)/
-
-const addTracks = async(tracks: LX.Player.Track[]) => {
-  const result = await (TrackPlayer.add(tracks) as unknown as Promise<unknown>)
-  return typeof result == 'number' ? result : undefined
+const tian_jia_yin_gui = async(yin_gui_zu: LX.Player.Track[]) => {
+  const jie_guo = await (TrackPlayer.add(yin_gui_zu) as unknown as Promise<unknown>)
+  return typeof jie_guo == 'number' ? jie_guo : undefined
 }
 
 export const state = {
@@ -21,368 +19,272 @@ export const state = {
   prevDuration: -1,
 }
 
-const formatMusicInfo = (musicInfo: LX.Player.PlayMusic) => {
-  return 'progress' in musicInfo ? {
-    id: musicInfo.id,
-    pic: musicInfo.metadata.musicInfo.meta.picUrl,
-    name: musicInfo.metadata.musicInfo.name,
-    singer: musicInfo.metadata.musicInfo.singer,
-    album: musicInfo.metadata.musicInfo.meta.albumName,
+const zheng_li_ge_qu_xin_xi = (ge_qu_xin_xi: LX.Player.PlayMusic) => {
+  return 'progress' in ge_qu_xin_xi ? {
+    id: ge_qu_xin_xi.id,
+    pic: ge_qu_xin_xi.metadata.musicInfo.meta.picUrl,
+    name: ge_qu_xin_xi.metadata.musicInfo.name,
+    singer: ge_qu_xin_xi.metadata.musicInfo.singer,
+    album: ge_qu_xin_xi.metadata.musicInfo.meta.albumName,
   } : {
-    id: musicInfo.id,
-    pic: musicInfo.meta.picUrl,
-    name: musicInfo.name,
-    singer: musicInfo.singer,
-    album: musicInfo.meta.albumName,
+    id: ge_qu_xin_xi.id,
+    pic: ge_qu_xin_xi.meta.picUrl,
+    name: ge_qu_xin_xi.name,
+    singer: ge_qu_xin_xi.singer,
+    album: ge_qu_xin_xi.meta.albumName,
   }
 }
 
-const getCurrentFullLyric = (targetId: string | null) => {
-  return (settingState.setting['player.isShowBluetoothFullLyric'] && targetId &&
-      playerState.musicInfo.id == targetId && playerState.musicInfo.lrc)
+const huo_qu_dang_qian_wan_zheng_ge_ci = (mu_biao_biao_shi: string | null) => {
+  return (settingState.setting['player.isShowBluetoothFullLyric'] && mu_biao_biao_shi &&
+      playerState.musicInfo.id == mu_biao_biao_shi && playerState.musicInfo.lrc)
     ? playerState.musicInfo.lrc
     : undefined
 }
 
-const buildTracks = (musicInfo: LX.Player.PlayMusic, url?: LX.Player.Track['url'], duration?: LX.Player.Track['duration']): LX.Player.Track[] => {
-  const mInfo = formatMusicInfo(musicInfo)
-  const track = [] as LX.Player.Track[]
-  const isShowNotificationImage = settingState.setting['player.isShowNotificationImage']
-  const album = mInfo.album || undefined
-  const artwork = isShowNotificationImage && mInfo.pic && httpRxp.test(mInfo.pic) ? mInfo.pic : undefined
-  const lyric = getCurrentFullLyric(mInfo.id)
-  if (url) {
-    track.push({
-      id: `${mInfo.id}__//${Math.random()}__//${url}`,
-      url,
-      title: mInfo.name || 'Unknow',
-      artist: mInfo.singer || 'Unknow',
-      album,
-      artwork,
-      userAgent: defaultUserAgent,
-      musicId: mInfo.id,
-      lyric,
-      // original: { ...musicInfo },
-      duration,
+const gou_jian_yin_gui = (ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi?: LX.Player.Track['url'], shi_chang?: LX.Player.Track['duration']): LX.Player.Track[] => {
+  const ge_qu_zi_liao = zheng_li_ge_qu_xin_xi(ge_qu_xin_xi)
+  const yin_gui = [] as LX.Player.Track[]
+  const xian_shi_tong_zhi_feng_mian = settingState.setting['player.isShowNotificationImage']
+  const zhuan_ji = ge_qu_zi_liao.album || undefined
+  const feng_mian = xian_shi_tong_zhi_feng_mian && ge_qu_zi_liao.pic && di_zhi_zheng_ze.test(ge_qu_zi_liao.pic) ? ge_qu_zi_liao.pic : undefined
+  const ge_ci = huo_qu_dang_qian_wan_zheng_ge_ci(ge_qu_zi_liao.id)
+  if (bo_fang_di_zhi) {
+    yin_gui.push({
+      id: `${ge_qu_zi_liao.id}__//${Math.random()}__//${bo_fang_di_zhi}`,
+      url: bo_fang_di_zhi,
+      title: ge_qu_zi_liao.name || 'Unknow',
+      artist: ge_qu_zi_liao.singer || 'Unknow',
+      album: zhuan_ji,
+      artwork: feng_mian,
+      userAgent: mo_ren_yong_hu_dai_li,
+      musicId: ge_qu_zi_liao.id,
+      lyric: ge_ci,
+      duration: shi_chang,
     })
   }
-  track.push({
-    id: `${mInfo.id}__//${Math.random()}__//default`,
+  yin_gui.push({
+    id: `${ge_qu_zi_liao.id}__//${Math.random()}__//default`,
     url: defaultUrl,
-    title: mInfo.name || 'Unknow',
-    artist: mInfo.singer || 'Unknow',
-    album,
-    artwork,
-    musicId: mInfo.id,
-    lyric,
-    // original: { ...musicInfo },
+    title: ge_qu_zi_liao.name || 'Unknow',
+    artist: ge_qu_zi_liao.singer || 'Unknow',
+    album: zhuan_ji,
+    artwork: feng_mian,
+    musicId: ge_qu_zi_liao.id,
+    lyric: ge_ci,
     duration: 0,
   })
-  return track
-  // console.log('buildTrack', musicInfo.name, url)
+  return yin_gui
 }
-// const buildTrack = (musicInfo: LX.Player.PlayMusic, url: LX.Player.Track['url'], duration?: LX.Player.Track['duration']): LX.Player.Track => {
-//   const mInfo = formatMusicInfo(musicInfo)
-//   const isShowNotificationImage = settingState.setting['player.isShowNotificationImage']
-//   const album = mInfo.album || undefined
-//   const artwork = isShowNotificationImage && mInfo.pic && httpRxp.test(mInfo.pic) ? mInfo.pic : undefined
-//   return url
-//     ? {
-//         id: `${mInfo.id}__//${Math.random()}__//${url}`,
-//         url,
-//         title: mInfo.name || 'Unknow',
-//         artist: mInfo.singer || 'Unknow',
-//         album,
-//         artwork,
-//         userAgent: defaultUserAgent,
-//         musicId: `${mInfo.id}`,
-//         original: { ...musicInfo },
-//         duration,
-//       }
-//     : {
-//         id: `${mInfo.id}__//${Math.random()}__//default`,
-//         url: defaultUrl,
-//         title: mInfo.name || 'Unknow',
-//         artist: mInfo.singer || 'Unknow',
-//         album,
-//         artwork,
-//         musicId: `${mInfo.id}`,
-//         original: { ...musicInfo },
-//         duration: 0,
-//       }
-// }
 
-export const isTempTrack = (trackId: string) => /\/\/default$/.test(trackId)
-
+export const isTempTrack = (yin_gui_biao_shi: string) => /\/\/default$/.test(yin_gui_biao_shi)
 
 export const getCurrentTrackId = async() => {
-  const currentTrackIndex = await TrackPlayer.getCurrentTrack()
-  return list[currentTrackIndex]?.id
+  const dang_qian_yin_gui_suo_yin = await TrackPlayer.getCurrentTrack()
+  return bo_fang_dui_lie[dang_qian_yin_gui_suo_yin]?.id
 }
 export const getCurrentTrack = async() => {
-  const currentTrackIndex = await TrackPlayer.getCurrentTrack()
-  return list[currentTrackIndex]
+  const dang_qian_yin_gui_suo_yin = await TrackPlayer.getCurrentTrack()
+  return bo_fang_dui_lie[dang_qian_yin_gui_suo_yin]
 }
 
-export const updateMetaData = async(musicInfo: LX.Player.MusicInfo, isPlay: boolean, force = false) => {
-  if (!force && isPlay == state.isPlaying) {
-    const duration = await TrackPlayer.getDuration()
-    if (state.prevDuration != duration) {
-      state.prevDuration = duration
-      const trackInfo = await getCurrentTrack()
-      if (trackInfo && musicInfo) {
-        delayUpdateMusicInfo(musicInfo)
+export const updateMetaData = async(ge_qu_xin_xi: LX.Player.MusicInfo, shi_fou_bo_fang: boolean, qiang_zhi_geng_xin = false) => {
+  if (!qiang_zhi_geng_xin && shi_fou_bo_fang == state.isPlaying) {
+    const shi_chang = await TrackPlayer.getDuration()
+    if (state.prevDuration != shi_chang) {
+      state.prevDuration = shi_chang
+      const yin_gui_xin_xi = await getCurrentTrack()
+      if (yin_gui_xin_xi && ge_qu_xin_xi) {
+        delayUpdateMusicInfo(ge_qu_xin_xi)
       }
     }
   } else {
-    const [duration, trackInfo] = await Promise.all([TrackPlayer.getDuration(), getCurrentTrack()])
-    state.prevDuration = duration
-    if (trackInfo && musicInfo) {
-      delayUpdateMusicInfo(musicInfo)
+    const [shi_chang, yin_gui_xin_xi] = await Promise.all([TrackPlayer.getDuration(), getCurrentTrack()])
+    state.prevDuration = shi_chang
+    if (yin_gui_xin_xi && ge_qu_xin_xi) {
+      delayUpdateMusicInfo(ge_qu_xin_xi)
     }
   }
 }
 
-export const initTrackInfo = async(musicInfo: LX.Player.PlayMusic, mInfo: LX.Player.MusicInfo) => {
-  const tracks = buildTracks(musicInfo)
-  const addedIndex = await addTracks(tracks)
-  list.push(...tracks)
-  let index = typeof addedIndex == 'number' ? addedIndex : list.length - tracks.length
-  if (index < 0) {
-    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
-    list.splice(0, list.length, ...queue)
-    index = queue.findIndex(t => t.id == tracks[0].id)
+export const initTrackInfo = async(ge_qu_xin_xi: LX.Player.PlayMusic, ge_qu_zi_liao: LX.Player.MusicInfo) => {
+  const yin_gui_zu = gou_jian_yin_gui(ge_qu_xin_xi)
+  const xin_zeng_suo_yin = await tian_jia_yin_gui(yin_gui_zu)
+  bo_fang_dui_lie.push(...yin_gui_zu)
+  let suo_yin = typeof xin_zeng_suo_yin == 'number' ? xin_zeng_suo_yin : bo_fang_dui_lie.length - yin_gui_zu.length
+  if (suo_yin < 0) {
+    const yuan_sheng_dui_lie = await TrackPlayer.getQueue() as LX.Player.Track[]
+    bo_fang_dui_lie.splice(0, bo_fang_dui_lie.length, ...yuan_sheng_dui_lie)
+    suo_yin = yuan_sheng_dui_lie.findIndex(tiao_mu => tiao_mu.id == yin_gui_zu[0].id)
   }
-  await TrackPlayer.skip(index)
-  delayUpdateMusicInfo(mInfo)
+  await TrackPlayer.skip(suo_yin)
+  delayUpdateMusicInfo(ge_qu_zi_liao)
 }
 
+let qing_li_cheng_nuo = Promise.resolve()
 
-let cleanupPromise = Promise.resolve()
-
-const scheduleQueueCleanup = (tracks: LX.Player.Track[]) => {
-  const keepIds = new Set(tracks.map(item => item.id))
-  const nextCleanup = (async() => {
-    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
-    const currentIndex = await TrackPlayer.getCurrentTrack()
-    const removeIndexes = queue
-      .map((item, index) => keepIds.has(item.id) || index == currentIndex ? -1 : index)
-      .filter(index => index >= 0)
+const an_pai_dui_lie_qing_li = (yin_gui_zu: LX.Player.Track[]) => {
+  const bao_liu_biao_shi = new Set(yin_gui_zu.map(tiao_mu => tiao_mu.id))
+  const ben_ci_qing_li = (async() => {
+    const yuan_sheng_dui_lie = await TrackPlayer.getQueue() as LX.Player.Track[]
+    const dang_qian_suo_yin = await TrackPlayer.getCurrentTrack()
+    const dai_shan_suo_yin = yuan_sheng_dui_lie
+      .map((tiao_mu, suo_yin) => bao_liu_biao_shi.has(tiao_mu.id) || suo_yin == dang_qian_suo_yin ? -1 : suo_yin)
+      .filter(suo_yin => suo_yin >= 0)
     try {
-      if (removeIndexes.length) await TrackPlayer.remove(removeIndexes)
+      if (dai_shan_suo_yin.length) await TrackPlayer.remove(dai_shan_suo_yin)
     } finally {
-      const syncedQueue = await TrackPlayer.getQueue() as LX.Player.Track[]
-      list.splice(0, list.length, ...syncedQueue)
+      const tong_bu_hou_dui_lie = await TrackPlayer.getQueue() as LX.Player.Track[]
+      bo_fang_dui_lie.splice(0, bo_fang_dui_lie.length, ...tong_bu_hou_dui_lie)
     }
   })().catch(() => {})
-  cleanupPromise = nextCleanup
+  qing_li_cheng_nuo = ben_ci_qing_li
 }
 
-const handlePlayMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true, isStale = () => false) => {
-// console.log(tracks, time)
-  const tracks = buildTracks(musicInfo, url)
-  const track = tracks[0]
-  // await updateMusicInfo(track)
-  await cleanupPromise.catch(() => {})
-  if (isStale()) return
-  const currentTrackIndex = await TrackPlayer.getCurrentTrack()
-  if (isStale()) return
-  const localLength = list.length
-  const addedIndex = await addTracks(tracks)
-  list.push(...tracks)
-  if (isStale()) return
-  let targetIndex = typeof addedIndex == 'number' ? addedIndex : list.length - tracks.length
-  if (targetIndex < 0 || list[targetIndex]?.id != track.id || (typeof addedIndex != 'number' && currentTrackIndex != null && currentTrackIndex >= localLength)) {
-    const queue = await TrackPlayer.getQueue() as LX.Player.Track[]
-    if (isStale()) return
-    list.splice(0, list.length, ...queue)
-    targetIndex = queue.findIndex(t => t.id == track.id)
+const zhi_xing_bo_fang = async(ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi: string, qi_bo_shi_jian: number, zi_dong_bo_fang = true, shi_fou_guo_qi = () => false) => {
+  const yin_gui_zu = gou_jian_yin_gui(ge_qu_xin_xi, bo_fang_di_zhi)
+  const yin_gui = yin_gui_zu[0]
+
+  await qing_li_cheng_nuo.catch(() => {})
+  if (shi_fou_guo_qi()) return
+  const dang_qian_yin_gui_suo_yin = await TrackPlayer.getCurrentTrack()
+  if (shi_fou_guo_qi()) return
+  const ben_di_chang_du = bo_fang_dui_lie.length
+  const xin_zeng_suo_yin = await tian_jia_yin_gui(yin_gui_zu)
+  bo_fang_dui_lie.push(...yin_gui_zu)
+  if (shi_fou_guo_qi()) return
+  let mu_biao_suo_yin = typeof xin_zeng_suo_yin == 'number' ? xin_zeng_suo_yin : bo_fang_dui_lie.length - yin_gui_zu.length
+  if (mu_biao_suo_yin < 0 || bo_fang_dui_lie[mu_biao_suo_yin]?.id != yin_gui.id || (typeof xin_zeng_suo_yin != 'number' && dang_qian_yin_gui_suo_yin != null && dang_qian_yin_gui_suo_yin >= ben_di_chang_du)) {
+    const yuan_sheng_dui_lie = await TrackPlayer.getQueue() as LX.Player.Track[]
+    if (shi_fou_guo_qi()) return
+    bo_fang_dui_lie.splice(0, bo_fang_dui_lie.length, ...yuan_sheng_dui_lie)
+    mu_biao_suo_yin = yuan_sheng_dui_lie.findIndex(tiao_mu => tiao_mu.id == yin_gui.id)
   }
-  if (targetIndex < 0) throw new Error(`Track not found in native queue: ${track.id}`)
-  await TrackPlayer.skip(targetIndex)
-  if (isStale()) return
+  if (mu_biao_suo_yin < 0) throw new Error(`Track not found in native queue: ${yin_gui.id}`)
+  await TrackPlayer.skip(mu_biao_suo_yin)
+  if (shi_fou_guo_qi()) return
 
-  if (currentTrackIndex == null) {
-    if (!isTempTrack(track.id as string)) {
-      if (time) {
-        await TrackPlayer.seekTo(time)
-        if (isStale()) return
+  if (dang_qian_yin_gui_suo_yin == null) {
+    if (!isTempTrack(yin_gui.id as string)) {
+      if (qi_bo_shi_jian) {
+        await TrackPlayer.seekTo(qi_bo_shi_jian)
+        if (shi_fou_guo_qi()) return
       }
-      if (global.lx.restorePlayInfo != null || !autoPlay) {
+      if (global.lx.restorePlayInfo != null || !zi_dong_bo_fang) {
         await TrackPlayer.pause()
-        // let startupAutoPlay = settingState.setting['player.startupAutoPlay']
-        global.lx.restorePlayInfo = null
 
-      // TODO startupAutoPlay
-      // if (startupAutoPlay) store.dispatch(playerAction.playMusic())
+        global.lx.restorePlayInfo = null
       } else {
         await TrackPlayer.play()
       }
     }
   } else {
-    if (!isTempTrack(track.id as string)) {
-      if (time > 0) {
+    if (!isTempTrack(yin_gui.id as string)) {
+      if (qi_bo_shi_jian > 0) {
         await TrackPlayer.pause()
-        await TrackPlayer.seekTo(time)
-        if (isStale()) return
+        await TrackPlayer.seekTo(qi_bo_shi_jian)
+        if (shi_fou_guo_qi()) return
       }
-      if (autoPlay) await TrackPlayer.play()
-      else if (time == 0) await TrackPlayer.pause()
+      if (zi_dong_bo_fang) await TrackPlayer.play()
+      else if (qi_bo_shi_jian == 0) await TrackPlayer.pause()
     }
   }
 
-  if (list.length > 2) {
-    scheduleQueueCleanup(tracks)
+  if (bo_fang_dui_lie.length > 2) {
+    an_pai_dui_lie_qing_li(yin_gui_zu)
   }
 }
-let playPromise = Promise.resolve()
-let actionId = 0
-let switchPausePromise = Promise.resolve()
+let bo_fang_cheng_nuo = Promise.resolve()
+let cao_zuo_xu_hao = 0
+let qie_ge_zan_ting_cheng_nuo = Promise.resolve()
 export const prepareSwitch = () => {
-  const id = ++actionId
-  switchPausePromise = Promise.resolve(TrackPlayer.pause()).catch(() => {})
-  void switchPausePromise
-  return id
+  const ben_ci_xu_hao = ++cao_zuo_xu_hao
+  qie_ge_zan_ting_cheng_nuo = Promise.resolve(TrackPlayer.pause()).catch(() => {})
+  void qie_ge_zan_ting_cheng_nuo
+  return ben_ci_xu_hao
 }
-export const playMusic = async(musicInfo: LX.Player.PlayMusic, url: string, time: number, autoPlay = true) => {
-  const id = ++actionId
-  const operation = playPromise.catch(() => {}).then(async() => {
-    if (id != actionId) return
-    await switchPausePromise
-    if (id != actionId) return
-    await handlePlayMusic(musicInfo, url, time, autoPlay, () => id != actionId)
+export const playMusic = async(ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi: string, qi_bo_shi_jian: number, zi_dong_bo_fang = true) => {
+  const ben_ci_xu_hao = ++cao_zuo_xu_hao
+  const bo_fang_ren_wu = bo_fang_cheng_nuo.catch(() => {}).then(async() => {
+    if (ben_ci_xu_hao != cao_zuo_xu_hao) return
+    await qie_ge_zan_ting_cheng_nuo
+    if (ben_ci_xu_hao != cao_zuo_xu_hao) return
+    await zhi_xing_bo_fang(ge_qu_xin_xi, bo_fang_di_zhi, qi_bo_shi_jian, zi_dong_bo_fang, () => ben_ci_xu_hao != cao_zuo_xu_hao)
   })
-  playPromise = operation
-  return operation
+  bo_fang_cheng_nuo = bo_fang_ren_wu
+  return bo_fang_ren_wu
 }
 
-// let musicId = null
-// let duration = 0
-let prevArtwork: string | undefined
-const updateMetaInfo = async(mInfo: LX.Player.MusicInfo) => {
-  const isShowNotificationImage = settingState.setting['player.isShowNotificationImage']
-  // const mInfo = formatMusicInfo(musicInfo)
-  // console.log('+++++updateMusicPic+++++', track.artwork, track.duration)
+let shang_ci_feng_mian: string | undefined
+const geng_xin_yuan_shu_ju = async(ge_qu_zi_liao: LX.Player.MusicInfo) => {
+  const xian_shi_tong_zhi_feng_mian = settingState.setting['player.isShowNotificationImage']
 
-  // if (track.musicId == musicId) {
-  //   if (global.playInfo.musicInfo.img != null) artwork = global.playInfo.musicInfo.img
-  //   if (track.duration != null) duration = global.playInfo.duration
-  // } else {
-  //   musicId = track.musicId
-  //   artwork = global.playInfo.musicInfo.img
-  //   duration = global.playInfo.duration || 0
-  // }
-  // console.log('+++++updateMetaInfo+++++', mInfo.name)
-  state.isPlaying = await TrackPlayer.getState() == State.Playing
-  let artwork = isShowNotificationImage ? mInfo.pic ?? prevArtwork : undefined
-  if (mInfo.pic) prevArtwork = mInfo.pic
-  let title: string
-  let artist: string
+  const bo_fang_zhuang_tai = await TrackPlayer.getState()
+  state.isPlaying = bo_fang_zhuang_tai == State.Playing
+  let feng_mian = xian_shi_tong_zhi_feng_mian ? ge_qu_zi_liao.pic ?? shang_ci_feng_mian : undefined
+  if (ge_qu_zi_liao.pic) shang_ci_feng_mian = ge_qu_zi_liao.pic
+  let biao_ti: string
+  let yi_shu_jia: string
   if (playerState.lastLyric == null) {
-    title = mInfo.name ?? 'Unknow'
-    artist = mInfo.singer ?? 'Unknow'
+    biao_ti = ge_qu_zi_liao.name ?? 'Unknow'
+    yi_shu_jia = ge_qu_zi_liao.singer ?? 'Unknow'
   } else {
-    title = playerState.lastLyric
-    artist = `${mInfo.name}${mInfo.singer ? ` - ${mInfo.singer}` : ''}`
+    biao_ti = playerState.lastLyric
+    yi_shu_jia = `${ge_qu_zi_liao.name}${ge_qu_zi_liao.singer ? ` - ${ge_qu_zi_liao.singer}` : ''}`
   }
   await TrackPlayer.updateNowPlayingMetadata({
-    title,
-    artist,
-    album: mInfo.album ?? undefined,
-    artwork,
+    title: biao_ti,
+    artist: yi_shu_jia,
+    album: ge_qu_zi_liao.album ?? undefined,
+    artwork: feng_mian,
     duration: state.prevDuration || 0,
-    lyric: getCurrentFullLyric(mInfo.id),
+    lyric: huo_qu_dang_qian_wan_zheng_ge_ci(ge_qu_zi_liao.id),
   }, state.isPlaying)
 }
 
-
 // 解决快速切歌导致的通知栏歌曲信息与当前播放歌曲对不上的问题
-const debounceUpdateMetaInfoTools = {
+const yuan_shu_ju_fang_dou_gong_ju = {
   updateMetaPromise: Promise.resolve(),
   musicInfo: null as LX.Player.MusicInfo | null,
-  debounce(fn: (musicInfo: LX.Player.MusicInfo) => void | Promise<void>) {
-    // let delayTimer = null
-    let isDelayRun = false
-    let timer: number | null = null
-    let _musicInfo: LX.Player.MusicInfo | null = null
-    return (musicInfo: LX.Player.MusicInfo) => {
-      // console.log('debounceUpdateMetaInfoTools', musicInfo)
-      if (timer) {
-        BackgroundTimer.clearTimeout(timer)
-        timer = null
+  debounce(hui_diao: (ge_qu_xin_xi: LX.Player.MusicInfo) => void | Promise<void>) {
+    let yan_chi_zhi_xing = false
+    let ding_shi_qi: number | null = null
+    let dai_geng_xin_ge_qu: LX.Player.MusicInfo | null = null
+    return (ge_qu_xin_xi: LX.Player.MusicInfo) => {
+      if (ding_shi_qi) {
+        BackgroundTimer.clearTimeout(ding_shi_qi)
+        ding_shi_qi = null
       }
-      // if (delayTimer) {
-      //   BackgroundTimer.clearTimeout(delayTimer)
-      //   delayTimer = null
-      // }
-      if (isDelayRun) {
-        _musicInfo = musicInfo
-        timer = BackgroundTimer.setTimeout(() => {
-          timer = null
-          let musicInfo = _musicInfo
-          _musicInfo = null
-          if (!musicInfo) return
-          // isDelayRun = false
-          void fn(musicInfo)
+
+      if (yan_chi_zhi_xing) {
+        dai_geng_xin_ge_qu = ge_qu_xin_xi
+        ding_shi_qi = BackgroundTimer.setTimeout(() => {
+          ding_shi_qi = null
+          let ge_qu_xin_xi = dai_geng_xin_ge_qu
+          dai_geng_xin_ge_qu = null
+          if (!ge_qu_xin_xi) return
+
+          void hui_diao(ge_qu_xin_xi)
         }, 500)
       } else {
-        isDelayRun = true
-        void fn(musicInfo)
+        yan_chi_zhi_xing = true
+        void hui_diao(ge_qu_xin_xi)
         BackgroundTimer.setTimeout(() => {
-          // delayTimer = null
-          isDelayRun = false
+          yan_chi_zhi_xing = false
         }, 500)
       }
     }
   },
   init() {
-    return this.debounce(async(musicInfo: LX.Player.MusicInfo) => {
-      this.musicInfo = musicInfo
+    return this.debounce(async(ge_qu_xin_xi: LX.Player.MusicInfo) => {
+      this.musicInfo = ge_qu_xin_xi
       return this.updateMetaPromise.then(() => {
-        // console.log('run')
-        if (this.musicInfo?.id === musicInfo.id) {
-          this.updateMetaPromise = updateMetaInfo(musicInfo)
+        if (this.musicInfo?.id === ge_qu_xin_xi.id) {
+          this.updateMetaPromise = geng_xin_yuan_shu_ju(ge_qu_xin_xi)
         }
       })
     })
   },
 }
 
-export const delayUpdateMusicInfo = debounceUpdateMetaInfoTools.init()
-
-// export const delayUpdateMusicInfo = ((fn, delay = 800) => {
-//   let delayTimer = null
-//   let isDelayRun = false
-//   let timer = null
-//   let _track = null
-//   return track => {
-//     _track = track
-//     if (timer) {
-//       BackgroundTimer.clearTimeout(timer)
-//       timer = null
-//     }
-//     if (isDelayRun) {
-//       if (delayTimer) {
-//         BackgroundTimer.clearTimeout(delayTimer)
-//         delayTimer = null
-//       }
-//       timer = BackgroundTimer.setTimeout(() => {
-//         timer = null
-//         let track = _track
-//         _track = null
-//         isDelayRun = false
-//         fn(track)
-//       }, delay)
-//     } else {
-//       isDelayRun = true
-//       fn(track)
-//       delayTimer = BackgroundTimer.setTimeout(() => {
-//         delayTimer = null
-//         isDelayRun = false
-//       }, 500)
-//     }
-//   }
-// })(track => {
-//   console.log('+++++delayUpdateMusicPic+++++', track.artwork)
-//   updateMetaInfo(track)
-// })
+export const delayUpdateMusicInfo = yuan_shu_ju_fang_dou_gong_ju.init()

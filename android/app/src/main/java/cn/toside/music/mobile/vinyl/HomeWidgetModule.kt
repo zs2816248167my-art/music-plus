@@ -6,7 +6,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
 
-class HomeWidgetModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+class HomeWidgetModule(private val shang_xia_wen: ReactApplicationContext) : ReactContextBaseJavaModule(shang_xia_wen) {
     override fun getName() = "MusicHomeWidget"
 
     @ReactMethod
@@ -15,7 +15,7 @@ class HomeWidgetModule(private val context: ReactApplicationContext) : ReactCont
         fun number(key: String) = if (map.hasKey(key) && map.getType(key) == ReadableType.Number) map.getDouble(key).takeIf(Double::isFinite) ?: 0.0 else 0.0
         fun bool(key: String) = map.hasKey(key) && map.getType(key) == ReadableType.Boolean && map.getBoolean(key)
 
-        HomeWidgetController.updatePlayer(context, MusicWidgetState(
+        HomeWidgetController.updatePlayer(shang_xia_wen, MusicWidgetState(
             trackId = string("trackId"),
             title = string("title"),
             artist = string("artist"),
@@ -31,15 +31,15 @@ class HomeWidgetModule(private val context: ReactApplicationContext) : ReactCont
 
     @ReactMethod
     fun updateShortcutArtworks(map: ReadableMap) {
-        val artworks = mutableMapOf<String, String>()
+        val ben_di_artworks = mutableMapOf<String, String>()
         for (key in listOf("favorites", "recent", "recommendation", "report")) {
             if (map.hasKey(key) && map.getType(key) == ReadableType.String) {
-                artworks[key] = map.getString(key).orEmpty()
+                ben_di_artworks[key] = map.getString(key).orEmpty()
             }
         }
-        val userAgent = if (map.hasKey("artworkUserAgent") && map.getType("artworkUserAgent") == ReadableType.String) {
+        val yong_hu_agent = if (map.hasKey("artworkUserAgent") && map.getType("artworkUserAgent") == ReadableType.String) {
             map.getString("artworkUserAgent").orEmpty()
         } else null
-        HomeWidgetController.updateShortcutArtworks(context, artworks, userAgent)
+        HomeWidgetController.updateShortcutArtworks(shang_xia_wen, ben_di_artworks, yong_hu_agent)
     }
 }

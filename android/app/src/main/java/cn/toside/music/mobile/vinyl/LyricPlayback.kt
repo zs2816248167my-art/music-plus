@@ -3,8 +3,8 @@ package cn.toside.music.mobile.vinyl
 /** Millisecond LRC timestamps become seconds only at the existing seek action boundary. */
 internal fun lyricSeekSeconds(timeMs: Double, durationSeconds: Double, hasTrack: Boolean): Double? {
     if (!hasTrack || !timeMs.isFinite() || timeMs < 0 || !durationSeconds.isFinite() || durationSeconds <= 0) return null
-    val seconds = timeMs / 1000.0
-    return seconds.takeIf { it <= durationSeconds }
+    val miao_shu = timeMs / 1000.0
+    return miao_shu.takeIf { it <= durationSeconds }
 }
 
 internal fun lyricSeekAtIndex(lines: List<VinylLyricLine>, index: Int, duration: Double, hasTrack: Boolean): Double? =
@@ -13,13 +13,13 @@ internal fun lyricSeekAtIndex(lines: List<VinylLyricLine>, index: Int, duration:
 /** Resolves the displayed line from player time, matching the lyric parser's 100 ms offset. */
 internal fun lyricIndexAtPosition(lines: List<VinylLyricLine>, positionSeconds: Double): Int {
     if (lines.isEmpty() || !positionSeconds.isFinite() || positionSeconds < 0) return -1
-    val positionMs = positionSeconds * 1000.0 + 100.0
-    var active = -1
+    val wei_zhi_hao_miao = positionSeconds * 1000.0 + 100.0
+    var huo_yue = -1
     for (index in lines.indices) {
         val time = lines[index].time
-        if (time.isFinite() && time <= positionMs) active = index
+        if (time.isFinite() && time <= wei_zhi_hao_miao) huo_yue = index
     }
-    return active
+    return huo_yue
 }
 
 /**
@@ -35,19 +35,19 @@ internal fun lyricHighlightProgress(
 ): Float {
     if (index !in lines.indices || !positionSeconds.isFinite() || positionSeconds < 0 ||
         activeIndex !in lines.indices) return 0f
-    val line = lines[index]
-    if (line.words.isNotEmpty() && line.text.isNotEmpty()) {
-        val now = positionSeconds * 1000.0
-        var characters = 0.0
-        for (word in line.words) {
-            if (now < word.startTime) break
-            if (now >= word.endTime) characters = word.end.toDouble()
+    val hang = lines[index]
+    if (hang.words.isNotEmpty() && hang.text.isNotEmpty()) {
+        val dang_qian_shi_jian = positionSeconds * 1000.0
+        var ben_di_characters = 0.0
+        for (word in hang.words) {
+            if (dang_qian_shi_jian < word.startTime) break
+            if (dang_qian_shi_jian >= word.endTime) ben_di_characters = word.end.toDouble()
             else {
-                characters = word.start + (word.end - word.start) * ((now - word.startTime) / (word.endTime - word.startTime))
+                ben_di_characters = word.start + (word.end - word.start) * ((dang_qian_shi_jian - word.startTime) / (word.endTime - word.startTime))
                 break
             }
         }
-        return (characters / line.text.length).toFloat().coerceIn(0f, 1f)
+        return (ben_di_characters / hang.text.length).toFloat().coerceIn(0f, 1f)
     }
     if (index < activeIndex) return 1f
     if (index > activeIndex) return 0f

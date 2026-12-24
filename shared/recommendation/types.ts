@@ -1,3 +1,4 @@
+// 推荐引擎核心类型与数据结构契约定义
 export interface CanonicalTrack {
   id: string
   source: string
@@ -164,4 +165,3 @@ export interface RecallPlan {
   page?: number
   limit?: number
 }
-

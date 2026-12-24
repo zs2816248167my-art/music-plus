@@ -37,52 +37,52 @@ internal data class AmbientPolicy(val animate: Boolean, val particleCount: Int, 
     val lyricPulse: Boolean = false, val starPulse: Boolean = false)
 
 internal fun resolveAmbientPolicy(config: ImmersiveVisualConfig, environment: ImmersiveEnvironment, stageVisible: Boolean): AmbientPolicy {
-    val allowed = config.visualEffectsEnabled && environment.foreground &&
+    val ben_di_allowed = config.visualEffectsEnabled && environment.foreground &&
         (!config.respectReducedMotion || environment.systemMotion) && !environment.powerSave
-    val count = if (!allowed || !stageVisible) 0 else when {
+    val shu_liang = if (!ben_di_allowed || !stageVisible) 0 else when {
         config.particleQuality == ParticleQuality.Off -> 0
         config.particleQuality == ParticleQuality.Low -> 1200
         config.particleQuality == ParticleQuality.High -> MAX_AMBIENT_STARS
         environment.lowRam -> 1200
         else -> 3600
     }
-    return AmbientPolicy(allowed && stageVisible && config.backgroundMotion,
-        count, allowed && config.lyricMotionEnabled, allowed,
-        allowed && config.lyricPulseEnabled, allowed && config.starPulseEnabled)
+    return AmbientPolicy(ben_di_allowed && stageVisible && config.backgroundMotion,
+        shu_liang, ben_di_allowed && config.lyricMotionEnabled, ben_di_allowed,
+        ben_di_allowed && config.lyricPulseEnabled, ben_di_allowed && config.starPulseEnabled)
 }
 
 @Composable
 internal fun rememberImmersiveEnvironment(): ImmersiveEnvironment {
-    val context = LocalContext.current.applicationContext
-    val resolver = context.contentResolver
+    val shang_xia_wen = LocalContext.current.applicationContext
+    val ben_di_resolver = shang_xia_wen.contentResolver
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var environment by remember { mutableStateOf(ImmersiveEnvironment()) }
-    DisposableEffect(lifecycle, resolver) {
+    DisposableEffect(lifecycle, ben_di_resolver) {
         fun refresh() {
             environment = ImmersiveEnvironment(
                 foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
-                systemMotion = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f,
-                lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true,
-                powerSave = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true,
+                systemMotion = Settings.Global.getFloat(ben_di_resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f,
+                lowRam = (shang_xia_wen.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true,
+                powerSave = (shang_xia_wen.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true,
             )
         }
-        val lifecycleObserver = LifecycleEventObserver { _, _ -> refresh() }
-        val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        val lifecycle_observer = LifecycleEventObserver { _, _ -> refresh() }
+        val settings_observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) = refresh()
         }
-        val powerReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) = refresh()
+        val mi_zhi_receiver = object : BroadcastReceiver() {
+            override fun onReceive(shang_xia_wen: Context?, intent: Intent?) = refresh()
         }
         refresh()
-        lifecycle.addObserver(lifecycleObserver)
-        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, settingsObserver)
-        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(powerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else context.registerReceiver(powerReceiver, filter)
+        lifecycle.addObserver(lifecycle_observer)
+        ben_di_resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, settings_observer)
+        val guo_lv = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) shang_xia_wen.registerReceiver(mi_zhi_receiver, guo_lv, Context.RECEIVER_NOT_EXPORTED)
+        else shang_xia_wen.registerReceiver(mi_zhi_receiver, guo_lv)
         onDispose {
-            lifecycle.removeObserver(lifecycleObserver)
-            resolver.unregisterContentObserver(settingsObserver)
-            context.unregisterReceiver(powerReceiver)
+            lifecycle.removeObserver(lifecycle_observer)
+            ben_di_resolver.unregisterContentObserver(settings_observer)
+            shang_xia_wen.unregisterReceiver(mi_zhi_receiver)
         }
     }
     return environment

@@ -58,9 +58,9 @@ export const DEFAULT_IMMERSIVE_CONFIG: ImmersiveConfig = {
   reactiveVisuals: { ...DEFAULT_REACTIVE_VISUALS },
 }
 
-const RESERVED_LIST_IDS = new Set(['default', 'love', 'temp'])
+const bao_liu_ge_dan_id_ji_he = new Set(['default', 'love', 'temp'])
 
-const defaults = (): Store => ({
+const sheng_cheng_mo_ren_zhuang_tai = (): Store => ({
   userList: [],
   lists: { default: [], love: [], temp: [] },
   localTracks: [],
@@ -106,16 +106,25 @@ const defaults = (): Store => ({
   immersive: structuredClone(DEFAULT_IMMERSIVE_CONFIG),
 })
 
-const domainForKey = (key: keyof Store): SyncDomain | null => {
-  if (key === 'userList' || key === 'lists' || key === 'playlistCovers') return 'playlists'
-  if (key === 'recentTracks' || key === 'listeningDays' || key === 'playProgress' || key === 'listeningEvents') return 'recentTracks'
-  if (key === 'dislikeList' || key === 'searchHistory' || key === 'recommendationFeedback') return 'preferences'
-  if (key === 'userApis' || key === 'selectedApiId') return 'userApis'
-  if (key === 'setting' || key === 'theme' || key === 'fontSize') return 'settings'
+const ying_she_tong_bu_yu = (zi_duan_jian: keyof Store): SyncDomain | null => {
+  if (zi_duan_jian === 'userList' || zi_duan_jian === 'lists' || zi_duan_jian === 'playlistCovers') return 'playlists'
+  if (
+    zi_duan_jian === 'recentTracks' ||
+    zi_duan_jian === 'listeningDays' ||
+    zi_duan_jian === 'playProgress' ||
+    zi_duan_jian === 'listeningEvents'
+  ) {
+    return 'recentTracks'
+  }
+  if (zi_duan_jian === 'dislikeList' || zi_duan_jian === 'searchHistory' || zi_duan_jian === 'recommendationFeedback') {
+    return 'preferences'
+  }
+  if (zi_duan_jian === 'userApis' || zi_duan_jian === 'selectedApiId') return 'userApis'
+  if (zi_duan_jian === 'setting' || zi_duan_jian === 'theme' || zi_duan_jian === 'fontSize') return 'settings'
   return null
 }
 
-const canUseSafeStorage = (): boolean => {
+const shi_fou_ke_yong_an_quan_cun_chu = (): boolean => {
   try {
     return Boolean(safeStorage?.isEncryptionAvailable?.())
   } catch {
@@ -123,7 +132,7 @@ const canUseSafeStorage = (): boolean => {
   }
 }
 
-const getDefaultDirectory = (): string => {
+const huo_qu_mo_ren_cun_chu_mu_lu = (): string => {
   try {
     return app.getPath('userData')
   } catch {
@@ -133,216 +142,278 @@ const getDefaultDirectory = (): string => {
 
 export class JsonStorage {
   readonly filePath: string
-  private data: Store
-  private persistTimer: ReturnType<typeof setTimeout> | null = null
-  private persistQueue: Promise<void> = Promise.resolve()
-  private pendingVersion = 0
-  private persistedVersion = 0
-  private syncEpoch = 0
+  private dang_qian_shu_ju: Store
+  private chi_jiu_hua_ding_shi_qi: ReturnType<typeof setTimeout> | null = null
+  private chi_jiu_hua_dui_lie: Promise<void> = Promise.resolve()
+  private dai_xie_ban_ben_hao = 0
+  private yi_xie_ban_ben_hao = 0
+  private tong_bu_xie_ru_ji_yuan = 0
 
-  constructor(directory = getDefaultDirectory()) {
-    mkdirSync(directory, { recursive: true })
-    this.filePath = join(directory, 'music-plus.json')
-    this.data = this.normalize({ ...defaults(), ...this.read() })
+  constructor(cun_chu_mu_lu = huo_qu_mo_ren_cun_chu_mu_lu()) {
+    mkdirSync(cun_chu_mu_lu, { recursive: true })
+    this.filePath = join(cun_chu_mu_lu, 'music-plus.json')
+    this.dang_qian_shu_ju = this.gui_fan_hua_zhuang_tai({ ...sheng_cheng_mo_ren_zhuang_tai(), ...this.du_qu_ci_pan_shu_ju() })
     this.flushSync()
   }
 
   get(): Store {
-    return structuredClone(this.data)
+    return structuredClone(this.dang_qian_shu_ju)
   }
 
   getSnapshot(): Readonly<Store> {
-    return this.data
+    return this.dang_qian_shu_ju
   }
 
-  set(key: keyof Store, value: unknown): Store {
-    const current = this.data[key]
-    const next = key === 'setting' && value && typeof value === 'object'
-      ? { ...(current as Record<string, unknown>), ...(value as Record<string, unknown>) }
-      : key === 'immersive' && value && typeof value === 'object'
-        ? {
-            ...(current as Record<string, unknown>),
-            ...(value as Record<string, unknown>),
-            reactiveVisuals: {
-              ...((current as Partial<ImmersiveConfig>)?.reactiveVisuals ?? {}),
-              ...((value as Partial<ImmersiveConfig>).reactiveVisuals ?? {}),
-            },
-          }
-        : value
-    ;(this.data as unknown as Record<string, unknown>)[key] = next
-    this.data = this.normalize(this.data)
-    this.touchDomain(domainForKey(key))
-    this.schedulePersist()
+  set(zi_duan_jian: keyof Store, zi_duan_zhi: unknown): Store {
+    const jiu_zi_duan_zhi = this.dang_qian_shu_ju[zi_duan_jian]
+    const xin_zi_duan_zhi =
+      zi_duan_jian === 'setting' && zi_duan_zhi && typeof zi_duan_zhi === 'object'
+        ? { ...(jiu_zi_duan_zhi as Record<string, unknown>), ...(zi_duan_zhi as Record<string, unknown>) }
+        : zi_duan_jian === 'immersive' && zi_duan_zhi && typeof zi_duan_zhi === 'object'
+          ? {
+              ...(jiu_zi_duan_zhi as Record<string, unknown>),
+              ...(zi_duan_zhi as Record<string, unknown>),
+              reactiveVisuals: {
+                ...((jiu_zi_duan_zhi as Partial<ImmersiveConfig>)?.reactiveVisuals ?? {}),
+                ...((zi_duan_zhi as Partial<ImmersiveConfig>).reactiveVisuals ?? {}),
+              },
+            }
+          : zi_duan_zhi
+    ;(this.dang_qian_shu_ju as unknown as Record<string, unknown>)[zi_duan_jian] = xin_zi_duan_zhi
+    this.dang_qian_shu_ju = this.gui_fan_hua_zhuang_tai(this.dang_qian_shu_ju)
+    this.biao_ji_tong_bu_yu_geng_xin(ying_she_tong_bu_yu(zi_duan_jian))
+    this.diao_du_chi_jiu_hua()
     return this.get()
   }
 
-  patch(values: Partial<Store>): Store {
-    const changedDomains = new Set<SyncDomain>()
-    for (const [key, value] of Object.entries(values) as Array<[keyof Store, unknown]>) {
-      const domain = domainForKey(key)
-      if (domain) changedDomains.add(domain)
-      if (key === 'setting' && value && typeof value === 'object') {
-        this.data.setting = { ...this.data.setting, ...(value as Record<string, unknown>) }
-      } else if (key === 'immersive' && value && typeof value === 'object') {
-        this.data.immersive = {
-          ...this.data.immersive,
-          ...(value as Record<string, unknown>),
+  patch(bu_ding_dui_xiang: Partial<Store>): Store {
+    const bian_geng_tong_bu_yu_ji_he = new Set<SyncDomain>()
+    for (const [zi_duan_jian, zi_duan_zhi] of Object.entries(bu_ding_dui_xiang) as Array<[keyof Store, unknown]>) {
+      const suo_shu_tong_bu_yu = ying_she_tong_bu_yu(zi_duan_jian)
+      if (suo_shu_tong_bu_yu) bian_geng_tong_bu_yu_ji_he.add(suo_shu_tong_bu_yu)
+      if (zi_duan_jian === 'setting' && zi_duan_zhi && typeof zi_duan_zhi === 'object') {
+        this.dang_qian_shu_ju.setting = { ...this.dang_qian_shu_ju.setting, ...(zi_duan_zhi as Record<string, unknown>) }
+      } else if (zi_duan_jian === 'immersive' && zi_duan_zhi && typeof zi_duan_zhi === 'object') {
+        this.dang_qian_shu_ju.immersive = {
+          ...this.dang_qian_shu_ju.immersive,
+          ...(zi_duan_zhi as Record<string, unknown>),
           reactiveVisuals: {
-            ...(this.data.immersive?.reactiveVisuals ?? {}),
-            ...((value as Partial<ImmersiveConfig>).reactiveVisuals ?? {}),
+            ...(this.dang_qian_shu_ju.immersive?.reactiveVisuals ?? {}),
+            ...((zi_duan_zhi as Partial<ImmersiveConfig>).reactiveVisuals ?? {}),
           },
         } as ImmersiveConfig
       } else {
-        ;(this.data as unknown as Record<string, unknown>)[key] = value
+        ;(this.dang_qian_shu_ju as unknown as Record<string, unknown>)[zi_duan_jian] = zi_duan_zhi
       }
     }
-    for (const domain of changedDomains) this.touchDomain(domain)
-    this.data = this.normalize(this.data)
-    this.schedulePersist()
+    for (const suo_shu_tong_bu_yu of bian_geng_tong_bu_yu_ji_he) {
+      this.biao_ji_tong_bu_yu_geng_xin(suo_shu_tong_bu_yu)
+    }
+    this.dang_qian_shu_ju = this.gui_fan_hua_zhuang_tai(this.dang_qian_shu_ju)
+    this.diao_du_chi_jiu_hua()
     return this.get()
   }
 
-  private normalize(value: Partial<Store>): Store {
-    const base = defaults()
-    const lists = { ...base.lists, ...(value.lists ?? {}) }
-    const userList = (value.userList ?? base.userList).filter(item => item && !RESERVED_LIST_IDS.has(String(item.id)))
-    const selectedApiId = typeof value.selectedApiId === 'string' && (
-      isBuiltinUserApiId(value.selectedApiId) || (value.userApis ?? []).some(api => api.id === value.selectedApiId)
-    ) ? value.selectedApiId : BUILTIN_USER_API_ID
-    const allowedThemes = new Set(['midnight', 'aurora', 'vinyl', 'light'])
-    const theme = typeof value.theme === 'string' && allowedThemes.has(value.theme) ? value.theme : base.theme
-    const immersiveInput = value.immersive && typeof value.immersive === 'object' ? value.immersive as Partial<ImmersiveConfig> : {}
-    const reactiveInput = immersiveInput.reactiveVisuals && typeof immersiveInput.reactiveVisuals === 'object' ? immersiveInput.reactiveVisuals as Partial<ReactiveVisualsConfig> : {}
-    const baseImmersive = base.immersive ?? DEFAULT_IMMERSIVE_CONFIG
-    const baseFeedback: RecommendationFeedbackState = base.recommendationFeedback ?? { dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, explorationSuccessCount: 0, explorationTotalCount: 0, updatedAt: 0 }
-    const feedbackInput = value.recommendationFeedback && typeof value.recommendationFeedback === 'object' ? value.recommendationFeedback : null
+  private gui_fan_hua_zhuang_tai(shu_ru_zhuang_tai: Partial<Store>): Store {
+    const ji_chu_zhuang_tai = sheng_cheng_mo_ren_zhuang_tai()
+    const ge_dan_ying_she = { ...ji_chu_zhuang_tai.lists, ...(shu_ru_zhuang_tai.lists ?? {}) }
+    const yong_hu_ge_dan_lie_biao = (shu_ru_zhuang_tai.userList ?? ji_chu_zhuang_tai.userList).filter(
+      ge_dan_xiang => ge_dan_xiang && !bao_liu_ge_dan_id_ji_he.has(String(ge_dan_xiang.id)),
+    )
+    const dang_qian_xuan_zhong_yin_yuan_id =
+      typeof shu_ru_zhuang_tai.selectedApiId === 'string' &&
+      (isBuiltinUserApiId(shu_ru_zhuang_tai.selectedApiId) ||
+        (shu_ru_zhuang_tai.userApis ?? []).some(yin_yuan_xiang => yin_yuan_xiang.id === shu_ru_zhuang_tai.selectedApiId))
+        ? shu_ru_zhuang_tai.selectedApiId
+        : BUILTIN_USER_API_ID
+    const yun_xu_zhu_ti_ji_he = new Set(['midnight', 'aurora', 'vinyl', 'light'])
+    const you_xiao_zhu_ti =
+      typeof shu_ru_zhuang_tai.theme === 'string' && yun_xu_zhu_ti_ji_he.has(shu_ru_zhuang_tai.theme)
+        ? shu_ru_zhuang_tai.theme
+        : ji_chu_zhuang_tai.theme
+    const chen_jin_shi_shu_ru =
+      shu_ru_zhuang_tai.immersive && typeof shu_ru_zhuang_tai.immersive === 'object'
+        ? (shu_ru_zhuang_tai.immersive as Partial<ImmersiveConfig>)
+        : {}
+    const yin_xiao_dong_xiao_shu_ru =
+      chen_jin_shi_shu_ru.reactiveVisuals && typeof chen_jin_shi_shu_ru.reactiveVisuals === 'object'
+        ? (chen_jin_shi_shu_ru.reactiveVisuals as Partial<ReactiveVisualsConfig>)
+        : {}
+    const mo_ren_chen_jin_shi = ji_chu_zhuang_tai.immersive ?? DEFAULT_IMMERSIVE_CONFIG
+    const mo_ren_tui_jian_fan_kui: RecommendationFeedbackState = ji_chu_zhuang_tai.recommendationFeedback ?? {
+      dislikedTrackIds: [],
+      dislikedArtists: {},
+      skippedTracks: {},
+      recentImpressions: {},
+      explorationSuccessCount: 0,
+      explorationTotalCount: 0,
+      updatedAt: 0,
+    }
+    const tui_jian_fan_kui_shu_ru =
+      shu_ru_zhuang_tai.recommendationFeedback && typeof shu_ru_zhuang_tai.recommendationFeedback === 'object'
+        ? shu_ru_zhuang_tai.recommendationFeedback
+        : null
     return {
-      ...base,
-      ...value,
-      theme,
-      selectedApiId,
-      userList,
-      lists,
-      localTracks: value.localTracks ?? base.localTracks,
-      playlistCovers: value.playlistCovers ?? base.playlistCovers,
-      recommendationFeedback: feedbackInput
+      ...ji_chu_zhuang_tai,
+      ...shu_ru_zhuang_tai,
+      theme: you_xiao_zhu_ti,
+      selectedApiId: dang_qian_xuan_zhong_yin_yuan_id,
+      userList: yong_hu_ge_dan_lie_biao,
+      lists: ge_dan_ying_she,
+      localTracks: shu_ru_zhuang_tai.localTracks ?? ji_chu_zhuang_tai.localTracks,
+      playlistCovers: shu_ru_zhuang_tai.playlistCovers ?? ji_chu_zhuang_tai.playlistCovers,
+      recommendationFeedback: tui_jian_fan_kui_shu_ru
         ? {
-            ...baseFeedback,
-            ...feedbackInput,
-            dislikedTrackIds: Array.isArray(feedbackInput.dislikedTrackIds) ? feedbackInput.dislikedTrackIds.slice(-500) : baseFeedback.dislikedTrackIds,
-            dislikedArtists: feedbackInput.dislikedArtists && typeof feedbackInput.dislikedArtists === 'object' ? { ...feedbackInput.dislikedArtists } : baseFeedback.dislikedArtists,
-            skippedTracks: feedbackInput.skippedTracks && typeof feedbackInput.skippedTracks === 'object' ? { ...feedbackInput.skippedTracks } : baseFeedback.skippedTracks,
-            recentImpressions: feedbackInput.recentImpressions && typeof feedbackInput.recentImpressions === 'object' ? { ...feedbackInput.recentImpressions } : baseFeedback.recentImpressions,
+            ...mo_ren_tui_jian_fan_kui,
+            ...tui_jian_fan_kui_shu_ru,
+            dislikedTrackIds: Array.isArray(tui_jian_fan_kui_shu_ru.dislikedTrackIds)
+              ? tui_jian_fan_kui_shu_ru.dislikedTrackIds.slice(-500)
+              : mo_ren_tui_jian_fan_kui.dislikedTrackIds,
+            dislikedArtists:
+              tui_jian_fan_kui_shu_ru.dislikedArtists && typeof tui_jian_fan_kui_shu_ru.dislikedArtists === 'object'
+                ? { ...tui_jian_fan_kui_shu_ru.dislikedArtists }
+                : mo_ren_tui_jian_fan_kui.dislikedArtists,
+            skippedTracks:
+              tui_jian_fan_kui_shu_ru.skippedTracks && typeof tui_jian_fan_kui_shu_ru.skippedTracks === 'object'
+                ? { ...tui_jian_fan_kui_shu_ru.skippedTracks }
+                : mo_ren_tui_jian_fan_kui.skippedTracks,
+            recentImpressions:
+              tui_jian_fan_kui_shu_ru.recentImpressions && typeof tui_jian_fan_kui_shu_ru.recentImpressions === 'object'
+                ? { ...tui_jian_fan_kui_shu_ru.recentImpressions }
+                : mo_ren_tui_jian_fan_kui.recentImpressions,
           }
-        : baseFeedback,
-      dailyRecommendationCache: value.dailyRecommendationCache && typeof value.dailyRecommendationCache === 'object' ? value.dailyRecommendationCache : base.dailyRecommendationCache,
-      setting: { ...base.setting, ...(value.setting ?? {}) },
-      listeningEvents: Array.isArray(value.listeningEvents) ? value.listeningEvents.filter(Boolean).slice(-3000) : base.listeningEvents,
-      downloads: Array.isArray(value.downloads) ? value.downloads : base.downloads,
-      customLyrics: value.customLyrics && typeof value.customLyrics === 'object' ? { ...value.customLyrics } : base.customLyrics,
+        : mo_ren_tui_jian_fan_kui,
+      dailyRecommendationCache:
+        shu_ru_zhuang_tai.dailyRecommendationCache && typeof shu_ru_zhuang_tai.dailyRecommendationCache === 'object'
+          ? shu_ru_zhuang_tai.dailyRecommendationCache
+          : ji_chu_zhuang_tai.dailyRecommendationCache,
+      setting: { ...ji_chu_zhuang_tai.setting, ...(shu_ru_zhuang_tai.setting ?? {}) },
+      listeningEvents: Array.isArray(shu_ru_zhuang_tai.listeningEvents)
+        ? shu_ru_zhuang_tai.listeningEvents.filter(Boolean).slice(-3000)
+        : ji_chu_zhuang_tai.listeningEvents,
+      downloads: Array.isArray(shu_ru_zhuang_tai.downloads) ? shu_ru_zhuang_tai.downloads : ji_chu_zhuang_tai.downloads,
+      customLyrics:
+        shu_ru_zhuang_tai.customLyrics && typeof shu_ru_zhuang_tai.customLyrics === 'object'
+          ? { ...shu_ru_zhuang_tai.customLyrics }
+          : ji_chu_zhuang_tai.customLyrics,
       immersive: {
-        ...baseImmersive,
-        ...immersiveInput,
-        reactiveVisuals: { ...baseImmersive.reactiveVisuals, ...reactiveInput },
+        ...mo_ren_chen_jin_shi,
+        ...chen_jin_shi_shu_ru,
+        reactiveVisuals: { ...mo_ren_chen_jin_shi.reactiveVisuals, ...yin_xiao_dong_xiao_shu_ru },
       },
-      accountSyncState: { ...base.accountSyncState, ...(value.accountSyncState ?? {}) },
-      domainUpdatedAt: { ...base.domainUpdatedAt, ...(value.domainUpdatedAt ?? {}) },
+      accountSyncState: { ...ji_chu_zhuang_tai.accountSyncState, ...(shu_ru_zhuang_tai.accountSyncState ?? {}) },
+      domainUpdatedAt: { ...ji_chu_zhuang_tai.domainUpdatedAt, ...(shu_ru_zhuang_tai.domainUpdatedAt ?? {}) },
     }
   }
 
-  private touchDomain(domain: SyncDomain | null): void {
-    if (!domain) return
-    this.data.domainUpdatedAt = { ...(this.data.domainUpdatedAt ?? {}), [domain]: Date.now() }
+  private biao_ji_tong_bu_yu_geng_xin(tong_bu_yu: SyncDomain | null): void {
+    if (!tong_bu_yu) return
+    this.dang_qian_shu_ju.domainUpdatedAt = {
+      ...(this.dang_qian_shu_ju.domainUpdatedAt ?? {}),
+      [tong_bu_yu]: Date.now(),
+    }
   }
 
-  private read(): Partial<Store> {
+  private du_qu_ci_pan_shu_ju(): Partial<Store> {
     if (!existsSync(this.filePath)) return {}
     try {
-      const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as Record<string, unknown>
-      if (typeof parsed.encryptedAccountSession === 'string' && canUseSafeStorage()) {
+      const jie_xi_dui_xiang = JSON.parse(readFileSync(this.filePath, 'utf8')) as Record<string, unknown>
+      if (typeof jie_xi_dui_xiang.encryptedAccountSession === 'string' && shi_fou_ke_yong_an_quan_cun_chu()) {
         try {
-          parsed.accountSession = JSON.parse(safeStorage.decryptString(Buffer.from(parsed.encryptedAccountSession, 'base64')))
+          jie_xi_dui_xiang.accountSession = JSON.parse(
+            safeStorage.decryptString(Buffer.from(jie_xi_dui_xiang.encryptedAccountSession, 'base64')),
+          )
         } catch {
-          parsed.accountSession = null
+          jie_xi_dui_xiang.accountSession = null
         }
       }
-      delete parsed.encryptedAccountSession
-      return parsed as Partial<Store>
+      delete jie_xi_dui_xiang.encryptedAccountSession
+      return jie_xi_dui_xiang as Partial<Store>
     } catch {
       return {}
     }
   }
 
   flushSync(): void {
-    if (this.persistTimer) clearTimeout(this.persistTimer)
-    this.persistTimer = null
-    const version = ++this.pendingVersion
-    this.syncEpoch += 1
-    const persisted = this.serialize()
-    this.writeSync(persisted)
-    this.persistedVersion = Math.max(this.persistedVersion, version)
+    if (this.chi_jiu_hua_ding_shi_qi) clearTimeout(this.chi_jiu_hua_ding_shi_qi)
+    this.chi_jiu_hua_ding_shi_qi = null
+    const mu_biao_ban_ben_hao = ++this.dai_xie_ban_ben_hao
+    this.tong_bu_xie_ru_ji_yuan += 1
+    const xu_lie_hua_nei_rong = this.xu_lie_hua_zhuang_tai()
+    this.tong_bu_xie_ru_ci_pan(xu_lie_hua_nei_rong)
+    this.yi_xie_ban_ben_hao = Math.max(this.yi_xie_ban_ben_hao, mu_biao_ban_ben_hao)
   }
 
   async flush(): Promise<void> {
-    if (this.persistTimer) clearTimeout(this.persistTimer)
-    this.persistTimer = null
-    const version = this.pendingVersion
-    const epoch = this.syncEpoch
-    const persisted = this.serialize()
-    const task = this.persistQueue.then(async () => {
+    if (this.chi_jiu_hua_ding_shi_qi) clearTimeout(this.chi_jiu_hua_ding_shi_qi)
+    this.chi_jiu_hua_ding_shi_qi = null
+    const mu_biao_ban_ben_hao = this.dai_xie_ban_ben_hao
+    const dang_qian_ji_yuan = this.tong_bu_xie_ru_ji_yuan
+    const xu_lie_hua_nei_rong = this.xu_lie_hua_zhuang_tai()
+    const xie_ru_ren_wu = this.chi_jiu_hua_dui_lie.then(async () => {
       await mkdir(dirname(this.filePath), { recursive: true })
-      const temporary = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+      const lin_shi_wen_jian = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
       try {
-        await writeFile(temporary, persisted, 'utf8')
-        if (epoch !== this.syncEpoch || version < this.persistedVersion) {
-          await unlink(temporary).catch(() => undefined)
+        await writeFile(lin_shi_wen_jian, xu_lie_hua_nei_rong, 'utf8')
+        if (dang_qian_ji_yuan !== this.tong_bu_xie_ru_ji_yuan || mu_biao_ban_ben_hao < this.yi_xie_ban_ben_hao) {
+          await unlink(lin_shi_wen_jian).catch(() => undefined)
           return
         }
-        await rename(temporary, this.filePath)
-        this.persistedVersion = Math.max(this.persistedVersion, version)
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EPERM' && (error as NodeJS.ErrnoException).code !== 'EBUSY') throw error
-        if (epoch !== this.syncEpoch || version < this.persistedVersion) {
-          await unlink(temporary).catch(() => undefined)
+        await rename(lin_shi_wen_jian, this.filePath)
+        this.yi_xie_ban_ben_hao = Math.max(this.yi_xie_ban_ben_hao, mu_biao_ban_ben_hao)
+      } catch (cuo_wu) {
+        const xi_tong_cuo_wu_ma = (cuo_wu as NodeJS.ErrnoException).code
+        if (xi_tong_cuo_wu_ma !== 'EPERM' && xi_tong_cuo_wu_ma !== 'EBUSY') throw cuo_wu
+        if (dang_qian_ji_yuan !== this.tong_bu_xie_ru_ji_yuan || mu_biao_ban_ben_hao < this.yi_xie_ban_ben_hao) {
+          await unlink(lin_shi_wen_jian).catch(() => undefined)
           return
         }
-        await writeFile(this.filePath, persisted, 'utf8')
-        await unlink(temporary).catch(() => undefined)
-        this.persistedVersion = Math.max(this.persistedVersion, version)
+        await writeFile(this.filePath, xu_lie_hua_nei_rong, 'utf8')
+        await unlink(lin_shi_wen_jian).catch(() => undefined)
+        this.yi_xie_ban_ben_hao = Math.max(this.yi_xie_ban_ben_hao, mu_biao_ban_ben_hao)
       }
     })
-    this.persistQueue = task.catch(() => undefined)
-    await task
-    if (this.pendingVersion > version) await this.flush()
+    this.chi_jiu_hua_dui_lie = xie_ru_ren_wu.catch(() => undefined)
+    await xie_ru_ren_wu
+    if (this.dai_xie_ban_ben_hao > mu_biao_ban_ben_hao) await this.flush()
   }
 
-  private schedulePersist(): void {
-    this.pendingVersion += 1
-    if (this.persistTimer) clearTimeout(this.persistTimer)
-    this.persistTimer = setTimeout(() => {
-      this.persistTimer = null
-      void this.flush().catch(error => console.warn('[storage] async flush failed:', error instanceof Error ? error.message : String(error)))
+  private diao_du_chi_jiu_hua(): void {
+    this.dai_xie_ban_ben_hao += 1
+    if (this.chi_jiu_hua_ding_shi_qi) clearTimeout(this.chi_jiu_hua_ding_shi_qi)
+    this.chi_jiu_hua_ding_shi_qi = setTimeout(() => {
+      this.chi_jiu_hua_ding_shi_qi = null
+      void this.flush().catch(cuo_wu =>
+        console.warn('[storage] 异步持久化失败:', cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu)),
+      )
     }, 300)
   }
 
-  private serialize(): string {
-    const persisted = { ...this.data } as Record<string, unknown>
-    if (persisted.accountSession && canUseSafeStorage()) {
-      persisted.encryptedAccountSession = safeStorage.encryptString(JSON.stringify(persisted.accountSession)).toString('base64')
-      delete persisted.accountSession
+  private xu_lie_hua_zhuang_tai(): string {
+    const dai_luo_pan_dui_xiang = { ...this.dang_qian_shu_ju } as Record<string, unknown>
+    if (dai_luo_pan_dui_xiang.accountSession && shi_fou_ke_yong_an_quan_cun_chu()) {
+      dai_luo_pan_dui_xiang.encryptedAccountSession = safeStorage
+        .encryptString(JSON.stringify(dai_luo_pan_dui_xiang.accountSession))
+        .toString('base64')
+      delete dai_luo_pan_dui_xiang.accountSession
     }
-    return JSON.stringify(persisted, null, 2)
+    return JSON.stringify(dai_luo_pan_dui_xiang, null, 2)
   }
 
-  private writeSync(payload: string): void {
-    const temporary = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
-    writeFileSync(temporary, payload, 'utf8')
+  private tong_bu_xie_ru_ci_pan(xu_lie_hua_nei_rong: string): void {
+    const lin_shi_wen_jian = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+    writeFileSync(lin_shi_wen_jian, xu_lie_hua_nei_rong, 'utf8')
     try {
-      renameSync(temporary, this.filePath)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EPERM' && (error as NodeJS.ErrnoException).code !== 'EBUSY') throw error
-      writeFileSync(this.filePath, payload, 'utf8')
-      try { unlinkSync(temporary) } catch {}
+      renameSync(lin_shi_wen_jian, this.filePath)
+    } catch (cuo_wu) {
+      const xi_tong_cuo_wu_ma = (cuo_wu as NodeJS.ErrnoException).code
+      if (xi_tong_cuo_wu_ma !== 'EPERM' && xi_tong_cuo_wu_ma !== 'EBUSY') throw cuo_wu
+      writeFileSync(this.filePath, xu_lie_hua_nei_rong, 'utf8')
+      try {
+        unlinkSync(lin_shi_wen_jian)
+      } catch {
+        // 忽略临时文件清理异常
+      }
     }
   }
 }

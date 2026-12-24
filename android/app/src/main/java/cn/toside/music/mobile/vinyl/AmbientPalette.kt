@@ -20,30 +20,30 @@ private fun shade(color: Int, factor: Double) = argb(((color shr 16) and 255) / 
 
 /** Pure representative-color extraction from a small sample, not from animation frames. */
 internal fun extractAmbientPalette(pixels: IntArray): AmbientPalette {
-    val buckets = IntArray(4096)
+    val ben_di_buckets = IntArray(4096)
     for (pixel in pixels) {
         if ((pixel ushr 24) < 128) continue
         val r = (pixel shr 16) and 255; val g = (pixel shr 8) and 255; val b = pixel and 255
-        val light = (.2126 * r + .7152 * g + .0722 * b) / 255
-        if (light < .025 || light > .97) continue
-        buckets[((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)]++
+        val liang_se = (.2126 * r + .7152 * g + .0722 * b) / 255
+        if (liang_se < .025 || liang_se > .97) continue
+        ben_di_buckets[((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)]++
     }
-    var best = -1
-    var score = 0.0
-    for (index in buckets.indices) {
-        if (buckets[index] == 0) continue
+    var ben_di_best = -1
+    var ben_di_score = 0.0
+    for (index in ben_di_buckets.indices) {
+        if (ben_di_buckets[index] == 0) continue
         val r = ((index shr 8) and 15) / 15.0
         val g = ((index shr 4) and 15) / 15.0
         val b = (index and 15) / 15.0
-        val chroma = maxOf(r, g, b) - minOf(r, g, b)
-        val candidate = buckets[index] * (.3 + chroma)
-        if (candidate > score) { score = candidate; best = index }
+        val ben_di_chroma = maxOf(r, g, b) - minOf(r, g, b)
+        val ben_di_candidate = ben_di_buckets[index] * (.3 + ben_di_chroma)
+        if (ben_di_candidate > ben_di_score) { ben_di_score = ben_di_candidate; ben_di_best = index }
     }
-    if (best < 0) return AmbientPalette.Fallback
-    val r = ((best shr 8) and 15) / 15.0; val g = ((best shr 4) and 15) / 15.0; val b = (best and 15) / 15.0
-    val gray = (r + g + b) / 3
-    fun tone(base: Double, range: Double) = argb(base + range * (r * .6 + gray * .4),
-        base + range * (g * .6 + gray * .4), base + range * (b * .6 + gray * .4))
+    if (ben_di_best < 0) return AmbientPalette.Fallback
+    val r = ((ben_di_best shr 8) and 15) / 15.0; val g = ((ben_di_best shr 4) and 15) / 15.0; val b = (ben_di_best and 15) / 15.0
+    val hui_se = (r + g + b) / 3
+    fun tone(base: Double, range: Double) = argb(base + range * (r * .6 + hui_se * .4),
+        base + range * (g * .6 + hui_se * .4), base + range * (b * .6 + hui_se * .4))
     return AmbientPalette(tone(.035, .11), tone(.025, .07), tone(.022, .035), tone(.50, .24))
 }
 

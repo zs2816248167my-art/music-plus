@@ -1,3 +1,4 @@
+// 云同步共享数据结构与接口契约定义
 export type SyncDomain = 'playlists' | 'recentTracks' | 'preferences' | 'userApis' | 'settings'
 
 export type SyncConflictStrategy = 'merge' | 'cloud' | 'local'

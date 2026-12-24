@@ -3,40 +3,39 @@ import hotSearchActions, { type Lists } from '@/store/hotSearch/action'
 import musicSdk from '@/utils/musicSdk'
 import { MemoryLru } from '@/utils/memoryLru'
 
-const HOT_SEARCH_CACHE_TTL = 180_000
-const sourceHotSearchCache = new MemoryLru<Lists[number]>(80, HOT_SEARCH_CACHE_TTL)
-const allHotSearchCache = new MemoryLru<Lists>(80, HOT_SEARCH_CACHE_TTL)
+const re_sou_huan_cun_hao_miao = 180_000
+const dan_yuan_re_sou_huan_cun = new MemoryLru<Lists[number]>(80, re_sou_huan_cun_hao_miao)
+const quan_bu_re_sou_huan_cun = new MemoryLru<Lists>(80, re_sou_huan_cun_hao_miao)
 
-const loadSource = async(source: LX.OnlineSource): Promise<Lists[number]> => {
-  const cached = hotSearchState.sourceList[source]
-  if (cached?.length) return Promise.resolve({ source, list: cached })
-  const cacheKey = `hot:${source}`
-  return sourceHotSearchCache.getOrLoad(cacheKey, async() => {
-    const getList = musicSdk[source]?.hotSearch?.getList
-    if (!getList) return { source, list: [] }
+const jia_zai_yin_yuan_re_sou = async(yin_yuan: LX.OnlineSource): Promise<Lists[number]> => {
+  const yi_huan_cun_lie_biao = hotSearchState.sourceList[yin_yuan]
+  if (yi_huan_cun_lie_biao?.length) return Promise.resolve({ source: yin_yuan, list: yi_huan_cun_lie_biao })
+  const huan_cun_jian = `hot:${yin_yuan}`
+  return dan_yuan_re_sou_huan_cun.getOrLoad(huan_cun_jian, async() => {
+    const huo_qu_lie_biao_fang_fa = musicSdk[yin_yuan]?.hotSearch?.getList
+    if (!huo_qu_lie_biao_fang_fa) return { source: yin_yuan, list: [] }
     try {
-      const res = await getList.call(musicSdk[source].hotSearch)
-      return { source, list: Array.isArray(res?.list) ? res.list : [] }
-    } catch (error) {
-      console.log(error)
-      return { source, list: [] }
+      const xiang_ying_jie_guo = await huo_qu_lie_biao_fang_fa.call(musicSdk[yin_yuan].hotSearch)
+      return { source: yin_yuan, list: Array.isArray(xiang_ying_jie_guo?.list) ? xiang_ying_jie_guo.list : [] }
+    } catch (cuo_wu) {
+      console.log(cuo_wu)
+      return { source: yin_yuan, list: [] }
     }
   })
 }
 
-export const getList = async(source: Source): Promise<string[]> => {
-  if (source == 'all') {
-    const cacheKey = `hot:all:${hotSearchState.sources.filter(item => item != 'all').join(',')}`
-    const results = await allHotSearchCache.getOrLoad(cacheKey, async() => Promise.all(
+export const getList = async(yin_yuan: Source): Promise<string[]> => {
+  if (yin_yuan == 'all') {
+    const huan_cun_jian = `hot:all:${hotSearchState.sources.filter(yuan_xiang => yuan_xiang != 'all').join(',')}`
+    const quan_bu_jie_guo = await quan_bu_re_sou_huan_cun.getOrLoad(huan_cun_jian, async() => Promise.all(
       hotSearchState.sources
-        .filter((item): item is LX.OnlineSource => item != 'all')
-        .map(loadSource),
+        .filter((yuan_xiang): yuan_xiang is LX.OnlineSource => yuan_xiang != 'all')
+        .map(jia_zai_yin_yuan_re_sou),
     ))
-    return hotSearchActions.setList(source, results)
+    return hotSearchActions.setList(yin_yuan, quan_bu_jie_guo)
   }
-  const cached = hotSearchState.sourceList[source]
-  if (cached?.length) return cached
-  const result = await loadSource(source)
-  return hotSearchActions.setList(source, result.list)
+  const yi_huan_cun_lie_biao = hotSearchState.sourceList[yin_yuan]
+  if (yi_huan_cun_lie_biao?.length) return yi_huan_cun_lie_biao
+  const dan_yuan_jie_guo = await jia_zai_yin_yuan_re_sou(yin_yuan)
+  return hotSearchActions.setList(yin_yuan, dan_yuan_jie_guo.list)
 }
-

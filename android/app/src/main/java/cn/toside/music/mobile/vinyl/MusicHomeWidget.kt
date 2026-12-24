@@ -64,77 +64,77 @@ private data class WidgetShortcutView(
 internal object HomeWidgetController {
     private const val PREFS = "music_home_widget_state"
     private const val PROGRESS_REFRESH_SECONDS = 15.0
-    @Volatile private var latestState: MusicWidgetState? = null
-    @Volatile private var renderedState: MusicWidgetState? = null
+    @Volatile private var latest_zhuang_tai: MusicWidgetState? = null
+    @Volatile private var rendered_zhuang_tai: MusicWidgetState? = null
 
     @Synchronized
     fun update(context: Context, state: MusicWidgetState) {
-        val appContext = context.applicationContext
-        val previous = renderedState ?: readState(appContext)
-        latestState = state
-        if (previous != null && !requiresRender(previous, state)) return
-        renderedState = state
-        writeState(appContext, state)
-        updateAll(appContext)
+        val ying_yong_shang_xia_wen = context.applicationContext
+        val shang_yi_ge = rendered_zhuang_tai ?: readState(ying_yong_shang_xia_wen)
+        latest_zhuang_tai = state
+        if (shang_yi_ge != null && !requiresRender(shang_yi_ge, state)) return
+        rendered_zhuang_tai = state
+        writeState(ying_yong_shang_xia_wen, state)
+        updateAll(ying_yong_shang_xia_wen)
     }
 
     @Synchronized
     fun updatePlayer(context: Context, state: MusicWidgetState) {
-        val appContext = context.applicationContext
-        val previous = latestState ?: readState(appContext) ?: MusicWidgetState()
-        update(appContext, state.copy(
-            favoritesArtwork = previous.favoritesArtwork,
-            recentArtwork = previous.recentArtwork,
-            recommendationArtwork = previous.recommendationArtwork,
-            reportArtwork = previous.reportArtwork,
+        val ying_yong_shang_xia_wen = context.applicationContext
+        val shang_yi_ge = latest_zhuang_tai ?: readState(ying_yong_shang_xia_wen) ?: MusicWidgetState()
+        update(ying_yong_shang_xia_wen, state.copy(
+            favoritesArtwork = shang_yi_ge.favoritesArtwork,
+            recentArtwork = shang_yi_ge.recentArtwork,
+            recommendationArtwork = shang_yi_ge.recommendationArtwork,
+            reportArtwork = shang_yi_ge.reportArtwork,
         ))
     }
 
     @Synchronized
     fun updateShortcutArtworks(context: Context, artworks: Map<String, String>, userAgent: String?) {
-        val appContext = context.applicationContext
-        val previous = latestState ?: readState(appContext) ?: MusicWidgetState()
-        val state = previous.copy(
-            artworkUserAgent = userAgent ?: previous.artworkUserAgent,
-            favoritesArtwork = artworks["favorites"] ?: previous.favoritesArtwork,
-            recentArtwork = artworks["recent"] ?: previous.recentArtwork,
-            recommendationArtwork = artworks["recommendation"] ?: previous.recommendationArtwork,
-            reportArtwork = artworks["report"] ?: previous.reportArtwork,
+        val ying_yong_shang_xia_wen = context.applicationContext
+        val shang_yi_ge = latest_zhuang_tai ?: readState(ying_yong_shang_xia_wen) ?: MusicWidgetState()
+        val state = shang_yi_ge.copy(
+            artworkUserAgent = userAgent ?: shang_yi_ge.artworkUserAgent,
+            favoritesArtwork = artworks["favorites"] ?: shang_yi_ge.favoritesArtwork,
+            recentArtwork = artworks["recent"] ?: shang_yi_ge.recentArtwork,
+            recommendationArtwork = artworks["recommendation"] ?: shang_yi_ge.recommendationArtwork,
+            reportArtwork = artworks["report"] ?: shang_yi_ge.reportArtwork,
         )
-        if (state == previous) return
-        latestState = state
-        renderedState = state
-        writeState(appContext, state)
-        updateAll(appContext)
+        if (state == shang_yi_ge) return
+        latest_zhuang_tai = state
+        rendered_zhuang_tai = state
+        writeState(ying_yong_shang_xia_wen, state)
+        updateAll(ying_yong_shang_xia_wen)
     }
 
     fun updateAll(context: Context) {
-        val appContext = context.applicationContext
-        val state = latestState ?: readState(appContext) ?: MusicWidgetState()
-        latestState = state
-        val manager = AppWidgetManager.getInstance(appContext)
-        updateProvider(appContext, manager, CompactMusicWidgetProvider::class.java, R.layout.widget_music_compact, state)
-        updateProvider(appContext, manager, FeatureMusicWidgetProvider::class.java, R.layout.widget_music_feature, state)
+        val ying_yong_shang_xia_wen = context.applicationContext
+        val state = latest_zhuang_tai ?: readState(ying_yong_shang_xia_wen) ?: MusicWidgetState()
+        latest_zhuang_tai = state
+        val guan_li_qi = AppWidgetManager.getInstance(ying_yong_shang_xia_wen)
+        updateProvider(ying_yong_shang_xia_wen, guan_li_qi, CompactMusicWidgetProvider::class.java, R.layout.widget_music_compact, state)
+        updateProvider(ying_yong_shang_xia_wen, guan_li_qi, FeatureMusicWidgetProvider::class.java, R.layout.widget_music_feature, state)
     }
 
-    fun updateProvider(context: Context, manager: AppWidgetManager, layout: Int, ids: IntArray) {
-        val state = latestState ?: readState(context.applicationContext) ?: MusicWidgetState()
-        ids.forEach { id -> manager.updateAppWidget(id, createRemoteViews(context, id, layout, state)) }
+    fun updateProvider(context: Context, guan_li_qi: AppWidgetManager, layout: Int, ben_di_ids: IntArray) {
+        val state = latest_zhuang_tai ?: readState(context.applicationContext) ?: MusicWidgetState()
+        ben_di_ids.forEach { id -> guan_li_qi.updateAppWidget(id, createRemoteViews(context, id, layout, state)) }
     }
 
-    private fun updateProvider(context: Context, manager: AppWidgetManager, provider: Class<out AppWidgetProvider>, layout: Int, state: MusicWidgetState) {
-        val ids = manager.getAppWidgetIds(ComponentName(context, provider))
-        ids.forEach { id -> manager.updateAppWidget(id, createRemoteViews(context, id, layout, state)) }
+    private fun updateProvider(context: Context, guan_li_qi: AppWidgetManager, provider: Class<out AppWidgetProvider>, layout: Int, state: MusicWidgetState) {
+        val ben_di_ids = guan_li_qi.getAppWidgetIds(ComponentName(context, provider))
+        ben_di_ids.forEach { id -> guan_li_qi.updateAppWidget(id, createRemoteViews(context, id, layout, state)) }
     }
 
-    private fun requiresRender(previous: MusicWidgetState, next: MusicWidgetState): Boolean =
-        previous.trackId != next.trackId || previous.title != next.title || previous.artist != next.artist ||
-            previous.artwork != next.artwork || previous.hasTrack != next.hasTrack || previous.isPlaying != next.isPlaying ||
-            previous.favoritesArtwork != next.favoritesArtwork || previous.recentArtwork != next.recentArtwork ||
-            previous.recommendationArtwork != next.recommendationArtwork || previous.reportArtwork != next.reportArtwork ||
-            previous.artworkUserAgent != next.artworkUserAgent ||
-            previous.seekRevision != next.seekRevision || abs(previous.position - next.position) >= PROGRESS_REFRESH_SECONDS ||
-            previous.duration != next.duration
+    private fun requiresRender(shang_yi_ge: MusicWidgetState, next: MusicWidgetState): Boolean =
+        shang_yi_ge.trackId != next.trackId || shang_yi_ge.title != next.title || shang_yi_ge.artist != next.artist ||
+            shang_yi_ge.artwork != next.artwork || shang_yi_ge.hasTrack != next.hasTrack || shang_yi_ge.isPlaying != next.isPlaying ||
+            shang_yi_ge.favoritesArtwork != next.favoritesArtwork || shang_yi_ge.recentArtwork != next.recentArtwork ||
+            shang_yi_ge.recommendationArtwork != next.recommendationArtwork || shang_yi_ge.reportArtwork != next.reportArtwork ||
+            shang_yi_ge.artworkUserAgent != next.artworkUserAgent ||
+            shang_yi_ge.seekRevision != next.seekRevision || abs(shang_yi_ge.position - next.position) >= PROGRESS_REFRESH_SECONDS ||
+            shang_yi_ge.duration != next.duration
 
     private fun writeState(context: Context, state: MusicWidgetState) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -156,48 +156,48 @@ internal object HomeWidgetController {
     }
 
     private fun readState(context: Context): MusicWidgetState? {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.contains("hasTrack")) return null
+        val pian_hao_she_zhi = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!pian_hao_she_zhi.contains("hasTrack")) return null
         return MusicWidgetState(
-            trackId = prefs.getString("trackId", "").orEmpty(),
-            title = prefs.getString("title", "").orEmpty(),
-            artist = prefs.getString("artist", "").orEmpty(),
-            artwork = prefs.getString("artwork", "").orEmpty(),
-            artworkUserAgent = prefs.getString("artworkUserAgent", "").orEmpty(),
-            favoritesArtwork = prefs.getString("favoritesArtwork", "").orEmpty(),
-            recentArtwork = prefs.getString("recentArtwork", "").orEmpty(),
-            recommendationArtwork = prefs.getString("recommendationArtwork", "").orEmpty(),
-            reportArtwork = prefs.getString("reportArtwork", "").orEmpty(),
-            hasTrack = prefs.getBoolean("hasTrack", false),
-            isPlaying = prefs.getBoolean("isPlaying", false),
-            position = prefs.getFloat("position", 0f).toDouble(),
-            duration = prefs.getFloat("duration", 0f).toDouble(),
-            seekRevision = prefs.getInt("seekRevision", 0),
+            trackId = pian_hao_she_zhi.getString("trackId", "").orEmpty(),
+            title = pian_hao_she_zhi.getString("title", "").orEmpty(),
+            artist = pian_hao_she_zhi.getString("artist", "").orEmpty(),
+            artwork = pian_hao_she_zhi.getString("artwork", "").orEmpty(),
+            artworkUserAgent = pian_hao_she_zhi.getString("artworkUserAgent", "").orEmpty(),
+            favoritesArtwork = pian_hao_she_zhi.getString("favoritesArtwork", "").orEmpty(),
+            recentArtwork = pian_hao_she_zhi.getString("recentArtwork", "").orEmpty(),
+            recommendationArtwork = pian_hao_she_zhi.getString("recommendationArtwork", "").orEmpty(),
+            reportArtwork = pian_hao_she_zhi.getString("reportArtwork", "").orEmpty(),
+            hasTrack = pian_hao_she_zhi.getBoolean("hasTrack", false),
+            isPlaying = pian_hao_she_zhi.getBoolean("isPlaying", false),
+            position = pian_hao_she_zhi.getFloat("position", 0f).toDouble(),
+            duration = pian_hao_she_zhi.getFloat("duration", 0f).toDouble(),
+            seekRevision = pian_hao_she_zhi.getInt("seekRevision", 0),
         )
     }
 }
 
 private fun createRemoteViews(context: Context, widgetId: Int, layout: Int, state: MusicWidgetState): RemoteViews {
-    val views = RemoteViews(context.packageName, layout)
+    val ben_di_views = RemoteViews(context.packageName, layout)
     val hasTrack = state.hasTrack
-    views.setTextViewText(R.id.widget_title, if (hasTrack) state.title.ifBlank { "未知歌曲" } else "MUSIC++")
-    views.setTextViewText(R.id.widget_artist, if (hasTrack) state.artist.ifBlank { "未知歌手" } else "选择歌曲开始播放")
-    views.setContentDescription(R.id.widget_artwork, if (hasTrack) "专辑封面：${state.title}" else "MUSIC++")
-    views.setContentDescription(R.id.widget_root, "MUSIC++ 音乐播放器")
-    views.setContentDescription(R.id.widget_previous, "上一首")
-    views.setContentDescription(R.id.widget_play, if (state.isPlaying) "暂停" else "播放")
-    views.setContentDescription(R.id.widget_next, "下一首")
-    views.setViewVisibility(R.id.widget_progress, if (hasTrack && state.duration > 0.0) View.VISIBLE else View.INVISIBLE)
-    views.setProgressBar(R.id.widget_progress, 1000, (state.progress() * 1000).roundToInt(), false)
-    views.setImageViewResource(R.id.widget_play, if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
+    ben_di_views.setTextViewText(R.id.widget_title, if (hasTrack) state.title.ifBlank { "未知歌曲" } else "MUSIC++")
+    ben_di_views.setTextViewText(R.id.widget_artist, if (hasTrack) state.artist.ifBlank { "未知歌手" } else "选择歌曲开始播放")
+    ben_di_views.setContentDescription(R.id.widget_artwork, if (hasTrack) "专辑封面：${state.title}" else "MUSIC++")
+    ben_di_views.setContentDescription(R.id.widget_root, "MUSIC++ 音乐播放器")
+    ben_di_views.setContentDescription(R.id.widget_previous, "上一首")
+    ben_di_views.setContentDescription(R.id.widget_play, if (state.isPlaying) "暂停" else "播放")
+    ben_di_views.setContentDescription(R.id.widget_next, "下一首")
+    ben_di_views.setViewVisibility(R.id.widget_progress, if (hasTrack && state.duration > 0.0) View.VISIBLE else View.INVISIBLE)
+    ben_di_views.setProgressBar(R.id.widget_progress, 1000, (state.progress() * 1000).roundToInt(), false)
+    ben_di_views.setImageViewResource(R.id.widget_play, if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
     listOf(R.id.widget_previous, R.id.widget_play, R.id.widget_next).forEach {
-        views.setBoolean(it, "setEnabled", hasTrack)
-        views.setFloat(it, "setAlpha", if (hasTrack) 1f else .45f)
+        ben_di_views.setBoolean(it, "setEnabled", hasTrack)
+        ben_di_views.setFloat(it, "setAlpha", if (hasTrack) 1f else .45f)
     }
-    views.setOnClickPendingIntent(R.id.widget_previous, mediaButton(context, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS))
-    views.setOnClickPendingIntent(R.id.widget_play, mediaButton(context, PlaybackStateCompat.ACTION_PLAY_PAUSE))
-    views.setOnClickPendingIntent(R.id.widget_next, mediaButton(context, PlaybackStateCompat.ACTION_SKIP_TO_NEXT))
-    views.setOnClickPendingIntent(R.id.widget_root, shortcut(context, widgetId, "home"))
+    ben_di_views.setOnClickPendingIntent(R.id.widget_previous, mediaButton(context, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS))
+    ben_di_views.setOnClickPendingIntent(R.id.widget_play, mediaButton(context, PlaybackStateCompat.ACTION_PLAY_PAUSE))
+    ben_di_views.setOnClickPendingIntent(R.id.widget_next, mediaButton(context, PlaybackStateCompat.ACTION_SKIP_TO_NEXT))
+    ben_di_views.setOnClickPendingIntent(R.id.widget_root, shortcut(context, widgetId, "home"))
 
     if (layout == R.layout.widget_music_feature) {
         listOf(
@@ -206,63 +206,63 @@ private fun createRemoteViews(context: Context, widgetId: Int, layout: Int, stat
             WidgetShortcutView(R.id.shortcut_recommend, R.id.shortcut_recommend_artwork, R.id.shortcut_recommend_scrim, R.id.shortcut_recommend_icon, R.id.shortcut_recommend_label, state.recommendationArtwork, "nav_search", "今日推荐", Color.parseColor("#FF584727")),
             WidgetShortcutView(R.id.shortcut_report, R.id.shortcut_report_artwork, R.id.shortcut_report_scrim, R.id.shortcut_report_icon, R.id.shortcut_report_label, state.reportArtwork, "nav_report", "听歌报告", Color.parseColor("#FF344B35")),
         ).forEach { tile ->
-            views.setOnClickPendingIntent(tile.viewId, shortcut(context, widgetId, tile.route))
-            views.setContentDescription(tile.viewId, tile.label)
-            val tileCover = WidgetArtworkCache.get(context, tile.artwork, state.artworkUserAgent) { HomeWidgetController.updateAll(context) }
-            val hasArtwork = tileCover != null
-            views.setViewVisibility(tile.artworkViewId, if (hasArtwork) View.VISIBLE else View.GONE)
-            views.setViewVisibility(tile.scrimViewId, if (hasArtwork) View.VISIBLE else View.GONE)
-            if (tileCover != null) views.setImageViewBitmap(tile.artworkViewId, tileCover)
-            val foreground = if (hasArtwork) Color.WHITE else tile.fallbackColor
-            views.setTextColor(tile.labelViewId, foreground)
-            views.setInt(tile.iconViewId, "setColorFilter", foreground)
+            ben_di_views.setOnClickPendingIntent(tile.viewId, shortcut(context, widgetId, tile.route))
+            ben_di_views.setContentDescription(tile.viewId, tile.label)
+            val tile_feng_mian = WidgetArtworkCache.get(context, tile.artwork, state.artworkUserAgent) { HomeWidgetController.updateAll(context) }
+            val has_feng_mian = tile_feng_mian != null
+            ben_di_views.setViewVisibility(tile.artworkViewId, if (has_feng_mian) View.VISIBLE else View.GONE)
+            ben_di_views.setViewVisibility(tile.scrimViewId, if (has_feng_mian) View.VISIBLE else View.GONE)
+            if (tile_feng_mian != null) ben_di_views.setImageViewBitmap(tile.artworkViewId, tile_feng_mian)
+            val ben_di_foreground = if (has_feng_mian) Color.WHITE else tile.fallbackColor
+            ben_di_views.setTextColor(tile.labelViewId, ben_di_foreground)
+            ben_di_views.setInt(tile.iconViewId, "setColorFilter", ben_di_foreground)
         }
     }
 
-    val cover = WidgetArtworkCache.get(context, state.artwork, state.artworkUserAgent) { HomeWidgetController.updateAll(context) }
-    if (cover != null) views.setImageViewBitmap(R.id.widget_artwork, cover)
-    else views.setImageViewResource(R.id.widget_artwork, R.drawable.ic_widget_music)
-    return views
+    val feng_mian = WidgetArtworkCache.get(context, state.artwork, state.artworkUserAgent) { HomeWidgetController.updateAll(context) }
+    if (feng_mian != null) ben_di_views.setImageViewBitmap(R.id.widget_artwork, feng_mian)
+    else ben_di_views.setImageViewResource(R.id.widget_artwork, R.drawable.ic_widget_music)
+    return ben_di_views
 }
 
 private fun mediaButton(context: Context, action: Long): PendingIntent? =
     MediaButtonReceiver.buildMediaButtonPendingIntent(context, action)
 
 private fun shortcut(context: Context, widgetId: Int, route: String): PendingIntent {
-    val intent = Intent(context, WidgetNavigationReceiver::class.java)
+    val yi_tu = Intent(context, WidgetNavigationReceiver::class.java)
         .setAction("cn.toside.music.mobile.WIDGET_ROUTE.$route")
         .putExtra(WidgetNavigationReceiver.EXTRA_ROUTE, route)
-    val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
-    return PendingIntent.getBroadcast(context, widgetId * 31 + route.hashCode(), intent, flags)
+    val ben_di_flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+    return PendingIntent.getBroadcast(context, widgetId * 31 + route.hashCode(), yi_tu, ben_di_flags)
 }
 
 private object WidgetArtworkCache {
     private const val MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
     private const val MAX_DIMENSION = 256
-    private val executor = Executors.newSingleThreadExecutor()
-    private val cache = ConcurrentHashMap<String, Bitmap>()
-    private val pending = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val ben_di_executor = Executors.newSingleThreadExecutor()
+    private val huan_cun = ConcurrentHashMap<String, Bitmap>()
+    private val dai_chu_li = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     fun get(context: Context, source: String, userAgent: String, onReady: () -> Unit): Bitmap? {
         if (source.isBlank()) return null
-        cache[source]?.let { return it }
-        if (pending.add(source)) {
-            executor.execute {
+        huan_cun[source]?.let { return it }
+        if (dai_chu_li.add(source)) {
+            ben_di_executor.execute {
                 try {
-                    val bytes = readArtwork(context.applicationContext, source, userAgent) ?: return@execute
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    var sample = 1
-                    while (max(bounds.outWidth, bounds.outHeight) / sample > MAX_DIMENSION) sample *= 2
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                    if (bitmap != null) {
-                        cache[source] = bitmap
+                    val zi_jie_shu = readArtwork(context.applicationContext, source, userAgent) ?: return@execute
+                    val bian_jie = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(zi_jie_shu, 0, zi_jie_shu.size, bian_jie)
+                    var cai_yang = 1
+                    while (max(bian_jie.outWidth, bian_jie.outHeight) / cai_yang > MAX_DIMENSION) cai_yang *= 2
+                    val wei_tu = BitmapFactory.decodeByteArray(zi_jie_shu, 0, zi_jie_shu.size, BitmapFactory.Options().apply { inSampleSize = cai_yang })
+                    if (wei_tu != null) {
+                        huan_cun[source] = wei_tu
                         onReady()
                     }
                 } catch (error: Exception) {
                     Log.w("MusicHomeWidget", "Unable to load widget artwork", error)
                 } finally {
-                    pending.remove(source)
+                    dai_chu_li.remove(source)
                 }
             }
         }
@@ -270,51 +270,51 @@ private object WidgetArtworkCache {
     }
 
     private fun readArtwork(context: Context, source: String, userAgent: String): ByteArray? {
-        val uri = Uri.parse(source)
-        val input = when (uri.scheme?.lowercase()) {
-            "file" -> uri.path?.let { FileInputStream(File(it)) }
-            "content", "android.resource" -> context.contentResolver.openInputStream(uri)
+        val di_zhi = Uri.parse(source)
+        val shu_ru = when (di_zhi.scheme?.lowercase()) {
+            "file" -> di_zhi.path?.let { FileInputStream(File(it)) }
+            "content", "android.resource" -> context.contentResolver.openInputStream(di_zhi)
             "http", "https" -> {
-                val connection = URL(source).openConnection() as HttpURLConnection
-                connection.connectTimeout = 5000
-                connection.readTimeout = 7000
-                connection.setRequestProperty("User-Agent", userAgent.ifBlank { "MUSIC++ Android Widget" })
-                connection.connect()
-                connection.inputStream
+                val lian_jie = URL(source).openConnection() as HttpURLConnection
+                lian_jie.connectTimeout = 5000
+                lian_jie.readTimeout = 7000
+                lian_jie.setRequestProperty("User-Agent", userAgent.ifBlank { "MUSIC++ Android Widget" })
+                lian_jie.connect()
+                lian_jie.inputStream
             }
             else -> null
         } ?: return null
-        return input.use { stream ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(16 * 1024)
-            var total = 0
+        return shu_ru.use { stream ->
+            val shu_chu = ByteArrayOutputStream()
+            val huan_chong = ByteArray(16 * 1024)
+            var zong_shu = 0
             while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > MAX_DOWNLOAD_BYTES) return@use null
-                output.write(buffer, 0, count)
+                val shu_liang = stream.read(huan_chong)
+                if (shu_liang < 0) break
+                zong_shu += shu_liang
+                if (zong_shu > MAX_DOWNLOAD_BYTES) return@use null
+                shu_chu.write(huan_chong, 0, shu_liang)
             }
-            output.toByteArray()
+            shu_chu.toByteArray()
         }
     }
 }
 
 class CompactMusicWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        HomeWidgetController.updateProvider(context, manager, R.layout.widget_music_compact, ids)
+    override fun onUpdate(context: Context, guan_li_qi: AppWidgetManager, ben_di_ids: IntArray) {
+        HomeWidgetController.updateProvider(context, guan_li_qi, R.layout.widget_music_compact, ben_di_ids)
     }
 }
 
 class FeatureMusicWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        HomeWidgetController.updateProvider(context, manager, R.layout.widget_music_feature, ids)
+    override fun onUpdate(context: Context, guan_li_qi: AppWidgetManager, ben_di_ids: IntArray) {
+        HomeWidgetController.updateProvider(context, guan_li_qi, R.layout.widget_music_feature, ben_di_ids)
     }
 }
 
 class WidgetNavigationReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        VinylNavigation.open(context, intent.getStringExtra(EXTRA_ROUTE).orEmpty())
+    override fun onReceive(context: Context, yi_tu: Intent) {
+        VinylNavigation.open(context, yi_tu.getStringExtra(EXTRA_ROUTE).orEmpty())
     }
 
     companion object { const val EXTRA_ROUTE = "widget_route" }

@@ -6,65 +6,65 @@ import musicSdk from '@/utils/musicSdk'
 import { MemoryLru } from '@/utils/memoryLru'
 
 const TIP_CACHE_TTL = 180_000
-const tipSearchCache = new MemoryLru<string[]>(80, TIP_CACHE_TTL)
+const lian_xiang_sou_suo_huan_cun = new MemoryLru<string[]>(80, TIP_CACHE_TTL)
 
 
-export const setSearchType: typeof searchActions['setSearchType'] = (type) => {
-  searchActions.setSearchType(type)
+export const setSearchType: typeof searchActions['setSearchType'] = (lei_xing) => {
+  searchActions.setSearchType(lei_xing)
 }
-export const setSearchText: typeof searchActions['setSearchText'] = (text) => {
-  searchActions.setSearchText(text)
+export const setSearchText: typeof searchActions['setSearchText'] = (wen_ben) => {
+  searchActions.setSearchText(wen_ben)
 }
-export const setTipListInfo: typeof searchActions['setTipListInfo'] = (text, source) => {
-  searchActions.setTipListInfo(text, source)
+export const setTipListInfo: typeof searchActions['setTipListInfo'] = (wen_ben, lai_yuan) => {
+  searchActions.setTipListInfo(wen_ben, lai_yuan)
 }
-export const setTipList: typeof searchActions['setTipList'] = (list) => {
-  searchActions.setTipList(list)
+export const setTipList: typeof searchActions['setTipList'] = (lie_biao) => {
+  searchActions.setTipList(lie_biao)
 }
 
-export const searchTip = async(keyword: string, source: SearchState['temp_source']) => {
-  const cacheKey = `tip:${source}:${keyword}`
-  return tipSearchCache.getOrLoad(cacheKey, async() => {
-    const tipSearch = musicSdk[source]?.tipSearch
-    if (!tipSearch?.search) return []
-    const list = await tipSearch.search(keyword)
-    return Array.isArray(list) ? list : []
+export const searchTip = async(guan_jian_ci: string, lai_yuan: SearchState['temp_source']) => {
+  const huan_cun_jian = `tip:${lai_yuan}:${guan_jian_ci}`
+  return lian_xiang_sou_suo_huan_cun.getOrLoad(huan_cun_jian, async() => {
+    const lian_xiang_sou_suo = musicSdk[lai_yuan]?.tipSearch
+    if (!lian_xiang_sou_suo?.search) return []
+    const lie_biao = await lian_xiang_sou_suo.search(guan_jian_ci)
+    return Array.isArray(lie_biao) ? lie_biao : []
   })
 }
 
-let historyLoaded = false
-let historyLoad: Promise<void> | null = null
+let li_shi_yi_jia_zai = false
+let li_shi_jia_zai: Promise<void> | null = null
 
 export const getSearchHistory = async() => {
-  if (!historyLoaded) {
-    historyLoad ??= getSearchHistoryFromStore().then(list => {
+  if (!li_shi_yi_jia_zai) {
+    li_shi_jia_zai ??= getSearchHistoryFromStore().then(lie_biao => {
       // A clear or removal during the disk read must take precedence.
-      if (historyLoaded) return
-      searchActions.setHistoryWord(list)
-      historyLoaded = true
-    }).finally(() => { historyLoad = null })
-    await historyLoad
+      if (li_shi_yi_jia_zai) return
+      searchActions.setHistoryWord(lie_biao)
+      li_shi_yi_jia_zai = true
+    }).finally(() => { li_shi_jia_zai = null })
+    await li_shi_jia_zai
   }
   return [...searchState.historyList]
 }
-export const addHistoryWord = async(word: string) => {
-  word = word.trim()
-  if (!settingState.setting['search.isShowHistorySearch'] || !word) return
+export const addHistoryWord = async(ci_tiao: string) => {
+  ci_tiao = ci_tiao.trim()
+  if (!settingState.setting['search.isShowHistorySearch'] || !ci_tiao) return
   await getSearchHistory()
   if (!settingState.setting['search.isShowHistorySearch']) return
-  const list = searchActions.addHistoryWord(word)
-  if (!list) return
-  void saveSearchHistory(list)
+  const lie_biao = searchActions.addHistoryWord(ci_tiao)
+  if (!lie_biao) return
+  void saveSearchHistory(lie_biao)
 }
-export const removeHistoryWord = (index: number) => {
-  if (index < 0 || index >= searchState.historyList.length) return
-  historyLoaded = true
-  const list = searchActions.removeHistoryWord(index)
-  void saveSearchHistory(list)
+export const removeHistoryWord = (suo_yin: number) => {
+  if (suo_yin < 0 || suo_yin >= searchState.historyList.length) return
+  li_shi_yi_jia_zai = true
+  const lie_biao = searchActions.removeHistoryWord(suo_yin)
+  void saveSearchHistory(lie_biao)
 }
 export const clearHistoryList = () => {
-  historyLoaded = true
-  const list = searchActions.clearHistoryList()
-  void saveSearchHistory(list)
+  li_shi_yi_jia_zai = true
+  const lie_biao = searchActions.clearHistoryList()
+  void saveSearchHistory(lie_biao)
 }
 

@@ -36,99 +36,181 @@ export interface RecommendationFeedbackAction {
   now?: number
 }
 
-export function createEmptyFeedbackState(now = 0): RecommendationFeedbackState {
-  return { dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, explorationSuccessCount: 0, explorationTotalCount: 0, updatedAt: now }
+// 创建初始空白推荐反馈状态
+export function createEmptyFeedbackState(dang_qian_shi_jian = 0): RecommendationFeedbackState {
+  return {
+    dislikedTrackIds: [],
+    dislikedArtists: {},
+    skippedTracks: {},
+    recentImpressions: {},
+    explorationSuccessCount: 0,
+    explorationTotalCount: 0,
+    updatedAt: dang_qian_shi_jian,
+  }
 }
 
-export function recordFeedbackAction(state: RecommendationFeedbackState, action: RecommendationFeedbackAction): RecommendationFeedbackState
-export function recordFeedbackAction(state: RecommendationFeedbackState, type: RecommendationFeedbackAction['type'], track?: CanonicalTrack, now?: number): RecommendationFeedbackState
-export function recordFeedbackAction(state: RecommendationFeedbackState, actionOrType: RecommendationFeedbackAction | RecommendationFeedbackAction['type'], trackArg?: CanonicalTrack, nowArg?: number): RecommendationFeedbackState {
-  const action: RecommendationFeedbackAction = typeof actionOrType === 'string' ? { type: actionOrType, track: trackArg, now: nowArg } : actionOrType
-  const now = action.now ?? Date.now()
-  const next: RecommendationFeedbackState = {
-    dislikedTrackIds: [...state.dislikedTrackIds],
-    dislikedArtists: Object.fromEntries(Object.entries(state.dislikedArtists).map(([key, value]) => [key, { ...value }])),
-    skippedTracks: Object.fromEntries(Object.entries(state.skippedTracks).map(([key, value]) => [key, { ...value }])),
-    recentImpressions: Object.fromEntries(Object.entries(state.recentImpressions).map(([key, value]) => [key, { ...value }])),
-    explorationSuccessCount: state.explorationSuccessCount ?? 0,
-    explorationTotalCount: state.explorationTotalCount ?? 0,
-    updatedAt: Math.max(state.updatedAt, now),
+// 记录用户对推荐结果的单次反馈动作并返回新状态
+export function recordFeedbackAction(fan_kui_zhuang_tai: RecommendationFeedbackState, fan_kui_dong_zuo: RecommendationFeedbackAction): RecommendationFeedbackState
+export function recordFeedbackAction(fan_kui_zhuang_tai: RecommendationFeedbackState, dong_zuo_lei_xing: RecommendationFeedbackAction['type'], mu_biao_ge_qu?: CanonicalTrack, dang_qian_shi_jian?: number): RecommendationFeedbackState
+export function recordFeedbackAction(
+  fan_kui_zhuang_tai: RecommendationFeedbackState,
+  dong_zuo_huo_lei_xing: RecommendationFeedbackAction | RecommendationFeedbackAction['type'],
+  ge_qu_can_shu?: CanonicalTrack,
+  shi_jian_can_shu?: number,
+): RecommendationFeedbackState {
+  const fan_kui_dong_zuo: RecommendationFeedbackAction = typeof dong_zuo_huo_lei_xing === 'string'
+    ? { type: dong_zuo_huo_lei_xing, track: ge_qu_can_shu, now: shi_jian_can_shu }
+    : dong_zuo_huo_lei_xing
+  const dang_qian_shi_jian = fan_kui_dong_zuo.now ?? Date.now()
+  const xia_yi_zhuang_tai: RecommendationFeedbackState = {
+    dislikedTrackIds: [...fan_kui_zhuang_tai.dislikedTrackIds],
+    dislikedArtists: Object.fromEntries(Object.entries(fan_kui_zhuang_tai.dislikedArtists).map(([jian, zhi]) => [jian, { ...zhi }])),
+    skippedTracks: Object.fromEntries(Object.entries(fan_kui_zhuang_tai.skippedTracks).map(([jian, zhi]) => [jian, { ...zhi }])),
+    recentImpressions: Object.fromEntries(Object.entries(fan_kui_zhuang_tai.recentImpressions).map(([jian, zhi]) => [jian, { ...zhi }])),
+    explorationSuccessCount: fan_kui_zhuang_tai.explorationSuccessCount ?? 0,
+    explorationTotalCount: fan_kui_zhuang_tai.explorationTotalCount ?? 0,
+    updatedAt: Math.max(fan_kui_zhuang_tai.updatedAt, dang_qian_shi_jian),
   }
-  const track = action.track
-  if (action.type === 'dislike_track' && track?.id && !next.dislikedTrackIds.includes(track.id)) next.dislikedTrackIds = [...next.dislikedTrackIds, track.id].slice(-500)
-  if (action.type === 'dislike_artist') {
-    const artist = action.artist ?? track?.singer?.split(/[、&,，,]/)[0] ?? ''
-    const key = normalizeText(artist)
-    if (key) {
-      const previous = next.dislikedArtists[key]
-      next.dislikedArtists[key] = { name: previous?.name ?? artist, weight: (previous?.weight ?? 0) + 1, updatedAt: now }
+  const mu_biao_ge_qu = fan_kui_dong_zuo.track
+  if (fan_kui_dong_zuo.type === 'dislike_track' && mu_biao_ge_qu?.id && !xia_yi_zhuang_tai.dislikedTrackIds.includes(mu_biao_ge_qu.id)) {
+    xia_yi_zhuang_tai.dislikedTrackIds = [...xia_yi_zhuang_tai.dislikedTrackIds, mu_biao_ge_qu.id].slice(-500)
+  }
+  if (fan_kui_dong_zuo.type === 'dislike_artist') {
+    const yuan_shi_ge_shou = fan_kui_dong_zuo.artist ?? mu_biao_ge_qu?.singer?.split(/[、&,，,]/)[0] ?? ''
+    const ge_shou_jian = normalizeText(yuan_shi_ge_shou)
+    if (ge_shou_jian) {
+      const yi_you_ge_shou = xia_yi_zhuang_tai.dislikedArtists[ge_shou_jian]
+      xia_yi_zhuang_tai.dislikedArtists[ge_shou_jian] = {
+        name: yi_you_ge_shou?.name ?? yuan_shi_ge_shou,
+        weight: (yi_you_ge_shou?.weight ?? 0) + 1,
+        updatedAt: dang_qian_shi_jian,
+      }
     }
   }
-  if (action.type === 'skip' && track?.id) {
-    const features = extractTrackFeatures(track)
-    const previous = next.skippedTracks[track.id]
-    next.skippedTracks[track.id] = {
-      id: track.id,
-      source: track.source,
-      name: track.name,
-      singer: track.singer,
-      styles: features.styles,
-      language: features.language,
-      count: (previous?.count ?? 0) + 1,
-      updatedAt: now,
+  if (fan_kui_dong_zuo.type === 'skip' && mu_biao_ge_qu?.id) {
+    const ge_qu_te_zheng = extractTrackFeatures(mu_biao_ge_qu)
+    const yi_you_ji_lu = xia_yi_zhuang_tai.skippedTracks[mu_biao_ge_qu.id]
+    xia_yi_zhuang_tai.skippedTracks[mu_biao_ge_qu.id] = {
+      id: mu_biao_ge_qu.id,
+      source: mu_biao_ge_qu.source,
+      name: mu_biao_ge_qu.name,
+      singer: mu_biao_ge_qu.singer,
+      styles: ge_qu_te_zheng.styles,
+      language: ge_qu_te_zheng.language,
+      count: (yi_you_ji_lu?.count ?? 0) + 1,
+      updatedAt: dang_qian_shi_jian,
     }
   }
-  if (action.type === 'impression' && track?.id) {
-    const previous = next.recentImpressions[track.id]
-    next.recentImpressions[track.id] = { id: track.id, source: track.source, shownAt: now, count: (previous?.count ?? 0) + 1 }
+  if (fan_kui_dong_zuo.type === 'impression' && mu_biao_ge_qu?.id) {
+    const yi_you_pu_guang = xia_yi_zhuang_tai.recentImpressions[mu_biao_ge_qu.id]
+    xia_yi_zhuang_tai.recentImpressions[mu_biao_ge_qu.id] = {
+      id: mu_biao_ge_qu.id,
+      source: mu_biao_ge_qu.source,
+      shownAt: dang_qian_shi_jian,
+      count: (yi_you_pu_guang?.count ?? 0) + 1,
+    }
   }
-  if (action.type === 'exploration_success') {
-    next.explorationSuccessCount = (next.explorationSuccessCount ?? 0) + 1
-    next.explorationTotalCount = (next.explorationTotalCount ?? 0) + 1
+  if (fan_kui_dong_zuo.type === 'exploration_success') {
+    xia_yi_zhuang_tai.explorationSuccessCount = (xia_yi_zhuang_tai.explorationSuccessCount ?? 0) + 1
+    xia_yi_zhuang_tai.explorationTotalCount = (xia_yi_zhuang_tai.explorationTotalCount ?? 0) + 1
   }
-  if (action.type === 'exploration_failure') next.explorationTotalCount = (next.explorationTotalCount ?? 0) + 1
-  return next
+  if (fan_kui_dong_zuo.type === 'exploration_failure') {
+    xia_yi_zhuang_tai.explorationTotalCount = (xia_yi_zhuang_tai.explorationTotalCount ?? 0) + 1
+  }
+  return xia_yi_zhuang_tai
 }
 
-function resolveRequest(first: RecommendationProvider | ListeningSignal[], second: RecommendationProvider | ListeningSignal[]): { provider: RecommendationProvider, signals: ListeningSignal[] } {
-  if (Array.isArray(first)) return { signals: first, provider: second as RecommendationProvider }
-  return { provider: first, signals: second as ListeningSignal[] }
+// 兼容(provider, signals)与(signals, provider)两种入参顺序
+function jie_xi_tui_jian_ru_can(
+  di_yi_can_shu: RecommendationProvider | ListeningSignal[],
+  di_er_can_shu: RecommendationProvider | ListeningSignal[],
+): { shu_ju_ti_gong_fang: RecommendationProvider, ting_ge_xin_hao_lie_biao: ListeningSignal[] } {
+  if (Array.isArray(di_yi_can_shu)) {
+    return { ting_ge_xin_hao_lie_biao: di_yi_can_shu, shu_ju_ti_gong_fang: di_er_can_shu as RecommendationProvider }
+  }
+  return { shu_ju_ti_gong_fang: di_yi_can_shu, ting_ge_xin_hao_lie_biao: di_er_can_shu as ListeningSignal[] }
 }
 
-export async function recommendTracks(first: RecommendationProvider | ListeningSignal[], second: RecommendationProvider | ListeningSignal[], options: RecommendationRequestOptions = {}): Promise<Array<RecommendedTrackResult<CanonicalTrack>>> {
-  const { provider, signals } = resolveRequest(first, second)
-  const profile = buildUserProfile(signals, { feedback: options.feedback, dislikeRules: options.dislikeRules, now: options.now, timeBucket: options.timeBucket })
-  const recalled = await runMultiChannelRecall(provider, profile, { now: options.now, timeBucket: options.timeBucket, page: options.page, maxResults: options.maxResults })
-  const ranked = rankCandidates(recalled.tracks, profile, { now: options.now, timeBucket: options.timeBucket, dislikeRules: options.dislikeRules, contexts: recalled.contexts })
-  const reranked = rerankCandidates(ranked, { limit: options.limit ?? DEFAULT_DAILY_LIMIT, explorationRate: profile.explorationRate })
-  return reranked.map(item => ({
-    track: item.track,
-    score: item.score,
-    primaryChannel: item.primaryChannel,
-    reasons: getRecommendationReasons(item, profile, { now: options.now, timeBucket: options.timeBucket }),
-    isExploration: item.isExploration,
-    isNostalgia: item.isNostalgia,
+// 端到端执行歌曲推荐流水线（画像 -> 召回 -> 精排 -> 重排 -> 理由生成）
+export async function recommendTracks(
+  di_yi_can_shu: RecommendationProvider | ListeningSignal[],
+  di_er_can_shu: RecommendationProvider | ListeningSignal[],
+  qing_qiu_xuan_xiang: RecommendationRequestOptions = {},
+): Promise<Array<RecommendedTrackResult<CanonicalTrack>>> {
+  const { shu_ju_ti_gong_fang, ting_ge_xin_hao_lie_biao } = jie_xi_tui_jian_ru_can(di_yi_can_shu, di_er_can_shu)
+  const yong_hu_hua_xiang = buildUserProfile(ting_ge_xin_hao_lie_biao, {
+    feedback: qing_qiu_xuan_xiang.feedback,
+    dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
+    now: qing_qiu_xuan_xiang.now,
+    timeBucket: qing_qiu_xuan_xiang.timeBucket,
+  })
+  const zhao_hui_jie_guo = await runMultiChannelRecall(shu_ju_ti_gong_fang, yong_hu_hua_xiang, {
+    now: qing_qiu_xuan_xiang.now,
+    timeBucket: qing_qiu_xuan_xiang.timeBucket,
+    page: qing_qiu_xuan_xiang.page,
+    maxResults: qing_qiu_xuan_xiang.maxResults,
+  })
+  const jing_pai_jie_guo = rankCandidates(zhao_hui_jie_guo.tracks, yong_hu_hua_xiang, {
+    now: qing_qiu_xuan_xiang.now,
+    timeBucket: qing_qiu_xuan_xiang.timeBucket,
+    dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
+    contexts: zhao_hui_jie_guo.contexts,
+  })
+  const chong_pai_jie_guo = rerankCandidates(jing_pai_jie_guo, {
+    limit: qing_qiu_xuan_xiang.limit ?? DEFAULT_DAILY_LIMIT,
+    explorationRate: yong_hu_hua_xiang.explorationRate,
+  })
+  return chong_pai_jie_guo.map(hou_xuan_xiang => ({
+    track: hou_xuan_xiang.track,
+    score: hou_xuan_xiang.score,
+    primaryChannel: hou_xuan_xiang.primaryChannel,
+    reasons: getRecommendationReasons(hou_xuan_xiang, yong_hu_hua_xiang, { now: qing_qiu_xuan_xiang.now, timeBucket: qing_qiu_xuan_xiang.timeBucket }),
+    isExploration: hou_xuan_xiang.isExploration,
+    isNostalgia: hou_xuan_xiang.isNostalgia,
   }))
 }
 
-export async function recommendPlaylists(first: RecommendationProvider | ListeningSignal[], second: RecommendationProvider | ListeningSignal[], options: RecommendationRequestOptions = {}): Promise<CanonicalPlaylist[]> {
-  const { provider, signals } = resolveRequest(first, second)
-  const profile = buildUserProfile(signals, { feedback: options.feedback, dislikeRules: options.dislikeRules, now: options.now, timeBucket: options.timeBucket })
-  const playlists = new Map<string, CanonicalPlaylist>()
-  if (provider.searchPlaylists) {
-    const plans = buildRecallPlan(profile, { now: options.now, timeBucket: options.timeBucket, page: options.page })
-    const selected = plans.filter(plan => plan.channel === 'playlist_cooccurrence' || plan.channel === 'scene_style' || plan.channel === 'artist_deep' || plan.channel === 'album').slice(0, 8)
-    const results = await Promise.allSettled(selected.map(async plan => provider.searchPlaylists!(plan.query, plan.page ?? 1, plan.limit ?? 15)))
-    results.forEach(result => {
-      if (result.status !== 'fulfilled') return
-      for (const playlist of result.value) if (playlist?.id && playlist.name) playlists.set(`${playlist.source}:${playlist.id}`, playlist)
+// 端到端执行推荐歌单流水线
+export async function recommendPlaylists(
+  di_yi_can_shu: RecommendationProvider | ListeningSignal[],
+  di_er_can_shu: RecommendationProvider | ListeningSignal[],
+  qing_qiu_xuan_xiang: RecommendationRequestOptions = {},
+): Promise<CanonicalPlaylist[]> {
+  const { shu_ju_ti_gong_fang, ting_ge_xin_hao_lie_biao } = jie_xi_tui_jian_ru_can(di_yi_can_shu, di_er_can_shu)
+  const yong_hu_hua_xiang = buildUserProfile(ting_ge_xin_hao_lie_biao, {
+    feedback: qing_qiu_xuan_xiang.feedback,
+    dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
+    now: qing_qiu_xuan_xiang.now,
+    timeBucket: qing_qiu_xuan_xiang.timeBucket,
+  })
+  const hou_xuan_ge_dan_ying_she = new Map<string, CanonicalPlaylist>()
+  if (shu_ju_ti_gong_fang.searchPlaylists) {
+    const zhao_hui_ji_hua_lie_biao = buildRecallPlan(yong_hu_hua_xiang, {
+      now: qing_qiu_xuan_xiang.now,
+      timeBucket: qing_qiu_xuan_xiang.timeBucket,
+      page: qing_qiu_xuan_xiang.page,
+    })
+    const shai_xuan_ji_hua = zhao_hui_ji_hua_lie_biao
+      .filter(ji_hua => ji_hua.channel === 'playlist_cooccurrence' || ji_hua.channel === 'scene_style' || ji_hua.channel === 'artist_deep' || ji_hua.channel === 'album')
+      .slice(0, 8)
+    const sou_suo_jie_guo_lie_biao = await Promise.allSettled(
+      shai_xuan_ji_hua.map(async ji_hua => shu_ju_ti_gong_fang.searchPlaylists!(ji_hua.query, ji_hua.page ?? 1, ji_hua.limit ?? 15)),
+    )
+    sou_suo_jie_guo_lie_biao.forEach(dan_xiang_jie_guo => {
+      if (dan_xiang_jie_guo.status !== 'fulfilled') return
+      for (const ge_dan of dan_xiang_jie_guo.value) {
+        if (ge_dan?.id && ge_dan.name) hou_xuan_ge_dan_ying_she.set(`${ge_dan.source}:${ge_dan.id}`, ge_dan)
+      }
     })
   }
-  if (!playlists.size && provider.getHotPlaylists) {
-    const hot = await provider.getHotPlaylists(options.maxResults ?? 30)
-    hot.forEach(playlist => playlists.set(`${playlist.source}:${playlist.id}`, playlist))
+  if (!hou_xuan_ge_dan_ying_she.size && shu_ju_ti_gong_fang.getHotPlaylists) {
+    const re_men_ge_dan = await shu_ju_ti_gong_fang.getHotPlaylists(qing_qiu_xuan_xiang.maxResults ?? 30)
+    re_men_ge_dan.forEach(ge_dan => hou_xuan_ge_dan_ying_she.set(`${ge_dan.source}:${ge_dan.id}`, ge_dan))
   }
-  return rankPlaylists([...playlists.values()], profile, { dislikeRules: options.dislikeRules, limit: options.limit ?? DEFAULT_DAILY_LIMIT })
+  return rankPlaylists([...hou_xuan_ge_dan_ying_she.values()], yong_hu_hua_xiang, {
+    dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
+    limit: qing_qiu_xuan_xiang.limit ?? DEFAULT_DAILY_LIMIT,
+  })
 }
 
 export const recommendSongs = recommendTracks

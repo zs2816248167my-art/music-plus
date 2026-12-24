@@ -32,8 +32,8 @@ internal fun LandscapePlaybackControls(state: VinylPlayerState, onAction: Player
 internal fun PlaybackControls(state: VinylPlayerState, onAction: PlayerAction, compact: Boolean = false) {
     Row(Modifier.fillMaxWidth().height(if (compact) 64.dp else 92.dp).padding(horizontal = if (compact) 4.dp else 12.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        val mode = when (state.playMode) { "random" -> PlayerIcon.Shuffle; "singleLoop" -> PlayerIcon.RepeatOne; "list" -> PlayerIcon.Order; "none" -> PlayerIcon.Single; else -> PlayerIcon.Repeat }
-        PlayerIconButton(mode, "播放模式", 24) { onAction("mode", 0.0) }
+        val mo_shi = when (state.playMode) { "random" -> PlayerIcon.Shuffle; "singleLoop" -> PlayerIcon.RepeatOne; "list" -> PlayerIcon.Order; "none" -> PlayerIcon.Single; else -> PlayerIcon.Repeat }
+        PlayerIconButton(mo_shi, "播放模式", 24) { onAction("mode", 0.0) }
         PlayerIconButton(PlayerIcon.Previous, "上一首", 27, state.hasTrack) { onAction("previous", 0.0) }
         PlayerIconButton(if (state.isPlaying) PlayerIcon.Pause else PlayerIcon.Play,
             if (state.demo) { if (state.isPlaying) "暂停演示动画" else "继续演示动画" }

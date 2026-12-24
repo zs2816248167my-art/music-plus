@@ -37,57 +37,169 @@ export interface SearchPageProps {
   onMore?: (track: Track) => void
 }
 
-export default function SearchPage({ keyword, source, tab, tracks, playlists, total, page, limit, loading = false, error, playing, isPlaying = false, onKeywordChange, onSearch, onSourceChange, onTabChange, onPageChange, onPlay, onOpenPlaylist, proxyImage, isFavorite, onPrefetch, onFavorite, onDownload, onComments, onArtistClick, onMore }: SearchPageProps) {
-  const pages = Math.max(1, Math.ceil(total / Math.max(1, limit)))
+export default function SearchPage({
+  keyword: sou_suo_guan_jian_ci,
+  source: dang_qian_ping_tai,
+  tab: dang_qian_ye_qian,
+  tracks: qu_mu_lie_biao,
+  playlists: ge_dan_lie_biao,
+  total: zong_tiao_shu,
+  page: dang_qian_ye_ma,
+  limit: mei_ye_shu_liang,
+  loading: jia_zai_zhong = false,
+  error: cuo_wu_xin_xi,
+  playing: zheng_zai_bo_fang_qu_mu,
+  isPlaying: shi_fou_bo_fang_zhong = false,
+  onKeywordChange: bian_geng_guan_jian_ci,
+  onSearch: zhi_xing_sou_suo,
+  onSourceChange: qie_huan_ping_tai,
+  onTabChange: qie_huan_ye_qian,
+  onPageChange: qie_huan_ye_ma,
+  onPlay: bo_fang_qu_mu,
+  onOpenPlaylist: da_kai_ge_dan,
+  proxyImage: dai_li_tu_pian,
+  isFavorite: pan_duan_shi_fou_xi_huan,
+  onPrefetch: yu_qu_qu_mu,
+  onFavorite: qie_huan_xi_huan,
+  onDownload: xia_zai_qu_mu,
+  onComments: da_kai_ping_lun,
+  onArtistClick: dian_ji_ge_shou,
+  onMore: geng_duo_cao_zuo,
+}: SearchPageProps) {
+  const zong_ye_shu = Math.max(1, Math.ceil(zong_tiao_shu / Math.max(1, mei_ye_shu_liang)))
   return (
     <div>
       <div className="section-head">
-        <div><h1>搜索</h1><p>{keyword ? `“${keyword}” 的搜索结果` : '搜索歌曲、歌手或歌单'}</p></div>
-        <button type="button" className="btn" onClick={onSearch}><RefreshCw size={14} /> 刷新</button>
+        <div>
+          <h1>搜索</h1>
+          <p>{sou_suo_guan_jian_ci ? `“${sou_suo_guan_jian_ci}” 的搜索结果` : '搜索歌曲、歌手或歌单'}</p>
+        </div>
+        <button type="button" className="btn" onClick={zhi_xing_sou_suo}>
+          <RefreshCw size={14} /> 刷新
+        </button>
       </div>
       <div className="toolbar">
         <label className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px', minWidth: 0 }}>
           <Search size={15} />
-          <input value={keyword} aria-label="搜索关键词" placeholder="输入关键词" style={{ width: '100%', minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit' }} onChange={(event) => onKeywordChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onSearch() }} />
+          <input
+            value={sou_suo_guan_jian_ci}
+            aria-label="搜索关键词"
+            placeholder="输入关键词"
+            style={{ width: '100%', minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit' }}
+            onChange={(shi_jian) => bian_geng_guan_jian_ci(shi_jian.target.value)}
+            onKeyDown={(shi_jian) => {
+              if (shi_jian.key === 'Enter') zhi_xing_sou_suo()
+            }}
+          />
         </label>
-        <div className="segmented">{sources.map((item) => <button type="button" className={item.id === source ? 'active' : ''} key={item.id} onClick={() => onSourceChange(item.id)}>{item.name}</button>)}</div>
+        <div className="segmented">
+          {sources.map((ping_tai_xiang) => (
+            <button
+              type="button"
+              className={ping_tai_xiang.id === dang_qian_ping_tai ? 'active' : ''}
+              key={ping_tai_xiang.id}
+              onClick={() => qie_huan_ping_tai(ping_tai_xiang.id)}
+            >
+              {ping_tai_xiang.name}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="segmented" style={{ margin: '16px 0' }}>
-        <button type="button" className={tab === 'songs' ? 'active' : ''} onClick={() => onTabChange('songs')}>单曲</button>
-        <button type="button" className={tab === 'playlists' ? 'active' : ''} onClick={() => onTabChange('playlists')}>歌单</button>
+        <button
+          type="button"
+          className={dang_qian_ye_qian === 'songs' ? 'active' : ''}
+          onClick={() => qie_huan_ye_qian('songs')}
+        >
+          单曲
+        </button>
+        <button
+          type="button"
+          className={dang_qian_ye_qian === 'playlists' ? 'active' : ''}
+          onClick={() => qie_huan_ye_qian('playlists')}
+        >
+          歌单
+        </button>
       </div>
-      {error ? <StateView kind="error" description={error} onRetry={onSearch} /> : loading ? <TrackListSkeleton /> : tab === 'songs' ? tracks.length ? (
-        <VirtualTrackList
-          items={tracks}
-          itemKey={(track) => `${track.source}:${track.id}`}
-          renderItem={(track) => (
-            <TrackRow
-              key={`${track.source}:${track.id}`}
-              track={track}
-              active={playing?.id === track.id && playing?.source === track.source}
-              playing={isPlaying && playing?.id === track.id && playing?.source === track.source}
-              liked={isFavorite?.(track)}
-              proxyImage={proxyImage}
-              onPlay={() => onPlay(track)}
-              onPrefetch={onPrefetch ? () => onPrefetch(track) : undefined}
-              onFavorite={onFavorite ? () => onFavorite(track) : undefined}
-              onDownload={onDownload ? () => onDownload(track) : undefined}
-              onComments={onComments ? () => onComments(track) : undefined}
-              onArtistClick={onArtistClick}
-              onMore={onMore ? () => onMore(track) : undefined}
-            />
-          )}
-        />
-      ) : <StateView kind="search" onSwitchSource={() => onSourceChange(source === 'wy' ? 'tx' : 'wy')} /> : playlists.length ? (
+      {cuo_wu_xin_xi ? (
+        <StateView kind="error" description={cuo_wu_xin_xi} onRetry={zhi_xing_sou_suo} />
+      ) : jia_zai_zhong ? (
+        <TrackListSkeleton />
+      ) : dang_qian_ye_qian === 'songs' ? (
+        qu_mu_lie_biao.length ? (
+          <VirtualTrackList
+            items={qu_mu_lie_biao}
+            itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+            renderItem={(qu_mu) => (
+              <TrackRow
+                key={`${qu_mu.source}:${qu_mu.id}`}
+                track={qu_mu}
+                active={zheng_zai_bo_fang_qu_mu?.id === qu_mu.id && zheng_zai_bo_fang_qu_mu?.source === qu_mu.source}
+                playing={
+                  shi_fou_bo_fang_zhong &&
+                  zheng_zai_bo_fang_qu_mu?.id === qu_mu.id &&
+                  zheng_zai_bo_fang_qu_mu?.source === qu_mu.source
+                }
+                liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
+                proxyImage={dai_li_tu_pian}
+                onPlay={() => bo_fang_qu_mu(qu_mu)}
+                onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
+                onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
+                onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}
+                onArtistClick={dian_ji_ge_shou}
+                onMore={geng_duo_cao_zuo ? () => geng_duo_cao_zuo(qu_mu) : undefined}
+              />
+            )}
+          />
+        ) : (
+          <StateView kind="search" onSwitchSource={() => qie_huan_ping_tai(dang_qian_ping_tai === 'wy' ? 'tx' : 'wy')} />
+        )
+      ) : ge_dan_lie_biao.length ? (
         <div className="card-grid">
-          {playlists.map((playlist) => <button type="button" className="playlist-card" key={`${playlist.source}:${playlist.id}`} onClick={() => onOpenPlaylist(playlist)}><div className="cover-wrap"><CoverImage src={playlist.cover} alt={playlist.name} proxyImage={proxyImage} /></div><h3>{playlist.name}</h3><p>{playlist.author ?? playlist.playCount ?? ''}</p></button>)}
+          {ge_dan_lie_biao.map((ge_dan_xiang) => (
+            <button
+              type="button"
+              className="playlist-card"
+              key={`${ge_dan_xiang.source}:${ge_dan_xiang.id}`}
+              onClick={() => da_kai_ge_dan(ge_dan_xiang)}
+            >
+              <div className="cover-wrap">
+                <CoverImage src={ge_dan_xiang.cover} alt={ge_dan_xiang.name} proxyImage={dai_li_tu_pian} />
+              </div>
+              <h3>{ge_dan_xiang.name}</h3>
+              <p>{ge_dan_xiang.author ?? ge_dan_xiang.playCount ?? ''}</p>
+            </button>
+          ))}
         </div>
-      ) : <StateView kind="search" onSwitchSource={() => onSourceChange(source === 'wy' ? 'tx' : 'wy')} />}
-      {pages > 1 && <div className="toolbar" style={{ justifyContent: 'center', marginTop: 22 }}>
-        <button type="button" className="icon-btn" aria-label="上一页" disabled={page <= 1} onClick={() => onPageChange(page - 1)}><ChevronLeft size={16} /></button>
-        <span className="muted">{page} / {pages}</span>
-        <button type="button" className="icon-btn" aria-label="下一页" disabled={page >= pages} onClick={() => onPageChange(page + 1)}><ChevronRight size={16} /></button>
-      </div>}
+      ) : (
+        <StateView kind="search" onSwitchSource={() => qie_huan_ping_tai(dang_qian_ping_tai === 'wy' ? 'tx' : 'wy')} />
+      )}
+      {zong_ye_shu > 1 && (
+        <div className="toolbar" style={{ justifyContent: 'center', marginTop: 22 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="上一页"
+            disabled={dang_qian_ye_ma <= 1}
+            onClick={() => qie_huan_ye_ma(dang_qian_ye_ma - 1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="muted">
+            {dang_qian_ye_ma} / {zong_ye_shu}
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="下一页"
+            disabled={dang_qian_ye_ma >= zong_ye_shu}
+            onClick={() => qie_huan_ye_ma(dang_qian_ye_ma + 1)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

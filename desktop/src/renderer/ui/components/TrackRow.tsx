@@ -28,87 +28,87 @@ interface TrackRowProps {
 }
 
 function TrackRow({
-  track,
-  active,
-  playing,
-  onPlay,
-  onPrefetch,
-  onFavorite,
-  onRemove,
-  onAdd,
-  lists,
-  proxyImage,
-  selected,
-  liked,
-  onDoubleClick,
-  onArtistClick,
-  onDownload,
-  onComments,
-  onMore,
-  disabled,
-  reason,
-  onDislike,
+  track: qu_mu,
+  active: yi_ji_huo,
+  playing: zheng_zai_bo_fang,
+  onPlay: chu_fa_bo_fang,
+  onPrefetch: chu_fa_yu_re,
+  onFavorite: chu_fa_shou_cang,
+  onRemove: chu_fa_yi_chu,
+  onAdd: jia_ru_ge_dan,
+  lists: ge_dan_lie_biao,
+  proxyImage: dai_li_feng_mian,
+  selected: yi_xuan_zhong,
+  liked: yi_xi_huan,
+  onDoubleClick: chu_fa_shuang_ji,
+  onArtistClick: dian_ji_ge_shou,
+  onDownload: chu_fa_xia_zai,
+  onComments: da_kai_ping_lun,
+  onMore: dian_ji_geng_duo,
+  disabled: yi_jin_yong,
+  reason: tui_jian_li_you,
+  onDislike: bu_gan_xing_qu,
 }: TrackRowProps) {
-  const hoverTimerRef = useRef<number | undefined>()
+  const xuan_ting_ding_shi_qi = useRef<number | undefined>()
   useEffect(() => () => {
-    if (hoverTimerRef.current !== undefined) window.clearTimeout(hoverTimerRef.current)
+    if (xuan_ting_ding_shi_qi.current !== undefined) window.clearTimeout(xuan_ting_ding_shi_qi.current)
   }, [])
-  const schedulePrefetch = (): void => {
-    if (!onPrefetch || hoverTimerRef.current !== undefined) return
-    hoverTimerRef.current = window.setTimeout(() => {
-      hoverTimerRef.current = undefined
-      onPrefetch()
+  const yu_yue_yu_re = (): void => {
+    if (!chu_fa_yu_re || xuan_ting_ding_shi_qi.current !== undefined) return
+    xuan_ting_ding_shi_qi.current = window.setTimeout(() => {
+      xuan_ting_ding_shi_qi.current = undefined
+      chu_fa_yu_re()
     }, 140)
   }
-  const cancelPrefetch = (): void => {
-    if (hoverTimerRef.current !== undefined) window.clearTimeout(hoverTimerRef.current)
-    hoverTimerRef.current = undefined
+  const qu_xiao_yu_re = (): void => {
+    if (xuan_ting_ding_shi_qi.current !== undefined) window.clearTimeout(xuan_ting_ding_shi_qi.current)
+    xuan_ting_ding_shi_qi.current = undefined
   }
   return (
-    <div className={`track track-row ${active ? 'active' : ''}`} data-selected={selected || active ? 'true' : 'false'} onMouseEnter={schedulePrefetch} onMouseLeave={cancelPrefetch} onDoubleClick={onDoubleClick}>
-      <button className="track-play icon-btn" disabled={disabled} onPointerDown={() => onPrefetch?.()} onClick={onPlay} aria-label={playing ? '暂停' : '播放'}>
-        {playing ? <Pause size={16} /> : <Play size={16} />}
+    <div className={`track track-row ${yi_ji_huo ? 'active' : ''}`} data-selected={yi_xuan_zhong || yi_ji_huo ? 'true' : 'false'} onMouseEnter={yu_yue_yu_re} onMouseLeave={qu_xiao_yu_re} onDoubleClick={chu_fa_shuang_ji}>
+      <button className="track-play icon-btn" disabled={yi_jin_yong} onPointerDown={() => chu_fa_yu_re?.()} onClick={chu_fa_bo_fang} aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}>
+        {zheng_zai_bo_fang ? <Pause size={16} /> : <Play size={16} />}
       </button>
       <div className="cover tiny track-cover">
-        <CoverImage src={track.img} alt={`${track.name} 封面`} proxyImage={proxyImage} />
+        <CoverImage src={qu_mu.img} alt={`${qu_mu.name} 封面`} proxyImage={dai_li_feng_mian} />
       </div>
       <div className="track-name track-main">
-        <b>{track.name}{reason && <span className="track-reason-pill" title={reason}>{reason}</span>}</b>
+        <b>{qu_mu.name}{tui_jian_li_you && <span className="track-reason-pill" title={tui_jian_li_you}>{tui_jian_li_you}</span>}</b>
         <span>
-          <button className="artist-link" onClick={() => onArtistClick?.(track.singer)}>{track.singer || '未知歌手'}</button>
-          {track.albumName ? ` · ${track.albumName}` : ''}
+          <button className="artist-link" onClick={() => dian_ji_ge_shou?.(qu_mu.singer)}>{qu_mu.singer || '未知歌手'}</button>
+          {qu_mu.albumName ? ` · ${qu_mu.albumName}` : ''}
         </span>
       </div>
-      <span className="source-tag track-source">{sourceName(track.source)}</span>
-      <span className="duration track-duration">{track.interval || fmt(0)}</span>
+      <span className="source-tag track-source">{sourceName(qu_mu.source)}</span>
+      <span className="duration track-duration">{qu_mu.interval || fmt(0)}</span>
       <div className="track-actions">
-      {onDislike && <button className="icon-btn" title="不感兴趣，减少类似推荐" aria-label="不感兴趣，减少类似推荐" onClick={onDislike}><ThumbsDown size={15} /></button>}
-      {onFavorite && <button className={`icon-btn ${liked ? 'active' : ''}`} data-selected={liked} title={liked ? '取消喜欢' : '喜欢'} aria-label={liked ? '取消喜欢' : '喜欢'} onClick={onFavorite}><Heart size={16} fill={liked ? 'currentColor' : 'none'} /></button>}
-      {onDownload && <button className="icon-btn" title="下载" aria-label="下载" onClick={onDownload}><Download size={15} /></button>}
-      {onComments && <button className="icon-btn" title="评论" aria-label="评论" onClick={onComments}><MessageCircle size={15} /></button>}
-      {onAdd && lists && lists.length > 0 && (
+      {bu_gan_xing_qu && <button className="icon-btn" title="不感兴趣，减少类似推荐" aria-label="不感兴趣，减少类似推荐" onClick={bu_gan_xing_qu}><ThumbsDown size={15} /></button>}
+      {chu_fa_shou_cang && <button className={`icon-btn ${yi_xi_huan ? 'active' : ''}`} data-selected={yi_xi_huan} title={yi_xi_huan ? '取消喜欢' : '喜欢'} aria-label={yi_xi_huan ? '取消喜欢' : '喜欢'} onClick={chu_fa_shou_cang}><Heart size={16} fill={yi_xi_huan ? 'currentColor' : 'none'} /></button>}
+      {chu_fa_xia_zai && <button className="icon-btn" title="下载" aria-label="下载" onClick={chu_fa_xia_zai}><Download size={15} /></button>}
+      {da_kai_ping_lun && <button className="icon-btn" title="评论" aria-label="评论" onClick={da_kai_ping_lun}><MessageCircle size={15} /></button>}
+      {jia_ru_ge_dan && ge_dan_lie_biao && ge_dan_lie_biao.length > 0 && (
         <select
           className="add-select"
           value=""
           aria-label="加入歌单"
-          onChange={(event) => {
-            if (event.target.value) onAdd(event.target.value)
+          onChange={(shi_jian) => {
+            if (shi_jian.target.value) jia_ru_ge_dan(shi_jian.target.value)
           }}
         >
           <option value="">＋歌单</option>
-          {lists.map((list) => (
-            <option value={list.id} key={list.id}>
-              {list.name}
+          {ge_dan_lie_biao.map((ge_dan) => (
+            <option value={ge_dan.id} key={ge_dan.id}>
+              {ge_dan.name}
             </option>
           ))}
         </select>
       )}
-      {onRemove && (
-        <button className="icon-btn" title="移除" onClick={onRemove}>
+      {chu_fa_yi_chu && (
+        <button className="icon-btn" title="移除" onClick={chu_fa_yi_chu}>
           <Trash2 size={15} />
         </button>
       )}
-      {onMore && <button className="icon-btn" title="更多" aria-label="更多" onClick={onMore}><MoreHorizontal size={16} /></button>}
+      {dian_ji_geng_duo && <button className="icon-btn" title="更多" aria-label="更多" onClick={dian_ji_geng_duo}><MoreHorizontal size={16} /></button>}
       </div>
     </div>
   )

@@ -3,151 +3,246 @@ import type { JsonStorage, Store } from './storage'
 import { isBuiltinUserApiId } from './userApiSandbox'
 export { DEFAULT_IMMERSIVE_CONFIG, DEFAULT_REACTIVE_VISUALS } from './storage'
 
-const THEMES = new Set(['midnight', 'aurora', 'vinyl', 'light'])
-const RESERVED_LIST_IDS = new Set(['default', 'love', 'temp'])
+const YUN_XU_ZHU_TI_JI = new Set(['midnight', 'aurora', 'vinyl', 'light'])
+const BAO_LIU_GE_DAN_ID_JI = new Set(['default', 'love', 'temp'])
+const BEN_DI_DU_ZHAN_SHE_ZHI_JIAN = [
+  'serverUrl',
+  'minimizeToTray',
+  'playMode',
+  'playQuality',
+  'autoSwitchSource',
+  'builtinApiEnabled',
+  'disabledBuiltinApiIds',
+  'downloadDir',
+] as const
 
 export class AccountSync {
-  private timer: ReturnType<typeof setTimeout> | null = null
-  private inFlight: Promise<any> | null = null
+  private ding_shi_qi: ReturnType<typeof setTimeout> | null = null
+  private jin_xing_zhong_tong_bu: Promise<any> | null = null
 
-  constructor(private readonly store: JsonStorage) {}
+  constructor(private readonly cun_chu: JsonStorage) {}
 
-  private config(): { base: string; session: any } {
-    const state = this.store.get()
-    return { base: normalizeServerUrl(String(state.setting.serverUrl ?? 'http://localhost:3000')), session: state.accountSession }
+  private huo_qu_pei_zhi(): { fu_wu_di_zhi: string; hui_hua: any } {
+    const dang_qian_zhuang_tai = this.cun_chu.get()
+    return {
+      fu_wu_di_zhi: normalizeServerUrl(String(dang_qian_zhuang_tai.setting.serverUrl ?? 'http://localhost:3000')),
+      hui_hua: dang_qian_zhuang_tai.accountSession,
+    }
   }
 
-  async request(path: string, method = 'GET', data?: unknown): Promise<any> {
-    const { base, session } = this.config()
-    const headers: Record<string, string> = { 'content-type': 'application/json' }
-    if (session?.accessToken) headers.authorization = `Bearer ${session.accessToken}`
-    const request = (url: string, requestHeaders: Record<string, string>, body?: unknown): Promise<Response> => fetch(url, {
-      method,
-      headers: requestHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
-    })
-    let response = await request(base + path, headers, data)
-    if (response.status === 401 && session?.refreshToken && path !== '/api/auth/refresh') {
-      const refresh = await fetch(base + '/api/auth/refresh', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ refreshToken: session.refreshToken }),
+  async request(lu_jing: string, fang_fa = 'GET', qing_qiu_shu_ju?: unknown): Promise<any> {
+    const { fu_wu_di_zhi, hui_hua } = this.huo_qu_pei_zhi()
+    const qing_qiu_tou: Record<string, string> = { 'content-type': 'application/json' }
+    if (hui_hua?.accessToken) qing_qiu_tou.authorization = `Bearer ${hui_hua.accessToken}`
+    const fa_song_qing_qiu = (wan_zheng_di_zhi: string, tou_xin_xi: Record<string, string>, qing_qiu_ti?: unknown): Promise<Response> =>
+      fetch(wan_zheng_di_zhi, {
+        method: fang_fa,
+        headers: tou_xin_xi,
+        body: qing_qiu_ti === undefined ? undefined : JSON.stringify(qing_qiu_ti),
         signal: AbortSignal.timeout(15000),
       })
-      if (refresh.ok) {
-        const tokens = await refresh.json()
-        this.store.set('accountSession', { ...session, ...tokens })
-        headers.authorization = `Bearer ${tokens.accessToken}`
-        response = await request(base + path, headers, data)
+    let xiang_ying = await fa_song_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
+    if (xiang_ying.status === 401 && hui_hua?.refreshToken && lu_jing !== '/api/auth/refresh') {
+      const shua_xin_xiang_ying = await fetch(fu_wu_di_zhi + '/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refreshToken: hui_hua.refreshToken }),
+        signal: AbortSignal.timeout(15000),
+      })
+      if (shua_xin_xiang_ying.ok) {
+        const xin_ling_pai = await shua_xin_xiang_ying.json()
+        this.cun_chu.set('accountSession', { ...hui_hua, ...xin_ling_pai })
+        qing_qiu_tou.authorization = `Bearer ${xin_ling_pai.accessToken}`
+        xiang_ying = await fa_song_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
       }
     }
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok) throw Object.assign(new Error(body.error?.message ?? `请求失败（${response.status}）`), { status: response.status, body })
-    return body
+    const xiang_ying_ti = await xiang_ying.json().catch(() => ({}))
+    if (!xiang_ying.ok) {
+      throw Object.assign(
+        new Error(xiang_ying_ti.error?.message ?? `请求失败（${xiang_ying.status}）`),
+        { status: xiang_ying.status, body: xiang_ying_ti },
+      )
+    }
+    return xiang_ying_ti
   }
 
   snapshot(): SyncSnapshot {
-    const state = this.store.get()
-    const timestamp = (domain: SyncDomain): number => state.domainUpdatedAt?.[domain] ?? 0
-    const playProgress = state.playProgress == null ? null : { ...state.playProgress, updatedAt: Number(state.playProgress.updatedAt ?? timestamp('recentTracks')) }
-    const syncedSetting = { ...sanitizeSettingsForSync(state.setting) }
-    delete syncedSetting.disabledBuiltinApiIds
-    delete syncedSetting.builtinApiEnabled
-    delete syncedSetting.downloadDir
+    const dang_qian_zhuang_tai = this.cun_chu.get()
+    const huo_qu_yu_shi_jian_chuo = (tong_bu_yu: SyncDomain): number => dang_qian_zhuang_tai.domainUpdatedAt?.[tong_bu_yu] ?? 0
+    const bo_fang_jin_du = dang_qian_zhuang_tai.playProgress == null
+      ? null
+      : {
+          ...dang_qian_zhuang_tai.playProgress,
+          updatedAt: Number(dang_qian_zhuang_tai.playProgress.updatedAt ?? huo_qu_yu_shi_jian_chuo('recentTracks')),
+        }
+    const ke_tong_bu_she_zhi = { ...sanitizeSettingsForSync(dang_qian_zhuang_tai.setting) }
+    delete ke_tong_bu_she_zhi.disabledBuiltinApiIds
+    delete ke_tong_bu_she_zhi.builtinApiEnabled
+    delete ke_tong_bu_she_zhi.downloadDir
     return {
-      playlists: { userList: state.userList, lists: state.lists, playlistCovers: state.playlistCovers, updatedAt: timestamp('playlists') },
-      recentTracks: { recentTracks: state.recentTracks, listeningDays: state.listeningDays, playProgress, updatedAt: timestamp('recentTracks') },
-      preferences: { dislikeList: state.dislikeList, searchHistory: state.searchHistory, recommendationFeedback: state.recommendationFeedback, updatedAt: timestamp('preferences') },
-      userApis: { apis: state.userApis.filter(api => !isBuiltinUserApiId(api.id) && api.builtin !== true).map(api => ({ ...api })), selectedApiId: state.selectedApiId, updatedAt: timestamp('userApis') },
-      settings: { setting: syncedSetting, theme: THEMES.has(state.theme) ? state.theme : 'midnight', fontSize: state.fontSize, updatedAt: timestamp('settings') },
+      playlists: {
+        userList: dang_qian_zhuang_tai.userList,
+        lists: dang_qian_zhuang_tai.lists,
+        playlistCovers: dang_qian_zhuang_tai.playlistCovers,
+        updatedAt: huo_qu_yu_shi_jian_chuo('playlists'),
+      },
+      recentTracks: {
+        recentTracks: dang_qian_zhuang_tai.recentTracks,
+        listeningDays: dang_qian_zhuang_tai.listeningDays,
+        playProgress: bo_fang_jin_du,
+        updatedAt: huo_qu_yu_shi_jian_chuo('recentTracks'),
+      },
+      preferences: {
+        dislikeList: dang_qian_zhuang_tai.dislikeList,
+        searchHistory: dang_qian_zhuang_tai.searchHistory,
+        recommendationFeedback: dang_qian_zhuang_tai.recommendationFeedback,
+        updatedAt: huo_qu_yu_shi_jian_chuo('preferences'),
+      },
+      userApis: {
+        apis: dang_qian_zhuang_tai.userApis
+          .filter(yin_yuan => !isBuiltinUserApiId(yin_yuan.id) && yin_yuan.builtin !== true)
+          .map(yin_yuan => ({ ...yin_yuan })),
+        selectedApiId: dang_qian_zhuang_tai.selectedApiId,
+        updatedAt: huo_qu_yu_shi_jian_chuo('userApis'),
+      },
+      settings: {
+        setting: ke_tong_bu_she_zhi,
+        theme: YUN_XU_ZHU_TI_JI.has(dang_qian_zhuang_tai.theme) ? dang_qian_zhuang_tai.theme : 'light',
+        fontSize: dang_qian_zhuang_tai.fontSize,
+        updatedAt: huo_qu_yu_shi_jian_chuo('settings'),
+      },
     }
   }
 
-  apply(snapshot: SyncSnapshot): void {
-    const current = this.store.get()
-    const patch: Partial<Store> = {}
-    for (const [domain, value] of Object.entries(snapshot) as [SyncDomain, SyncDomainData][]) {
-      if (!value) continue
-      if (domain === 'playlists') {
-        const data = value as any
-        patch.userList = (data.userList ?? []).filter((item: any) => !RESERVED_LIST_IDS.has(String(item.id)))
-        patch.lists = { ...current.lists, ...(data.lists ?? {}) }
-        patch.playlistCovers = { ...current.playlistCovers, ...(data.playlistCovers ?? {}) }
-      } else if (domain === 'recentTracks') {
-        const data = value as any
-        patch.recentTracks = data.recentTracks ?? []
-        patch.listeningDays = data.listeningDays ?? []
-        patch.playProgress = data.playProgress ?? null
-      } else if (domain === 'preferences') {
-        const data = value as any
-        patch.dislikeList = data.dislikeList ?? []
-        patch.searchHistory = data.searchHistory ?? []
-        patch.recommendationFeedback = data.recommendationFeedback ?? current.recommendationFeedback
-      } else if (domain === 'userApis') {
-        const data = value as any
-        patch.userApis = (data.apis ?? []).filter((api: any) => !isBuiltinUserApiId(api.id) && api.builtin !== true)
-        patch.selectedApiId = data.selectedApiId ?? current.selectedApiId
-      } else if (domain === 'settings') {
-        const data = value as any
-        const remoteSetting = data.setting && typeof data.setting === 'object' ? data.setting : {}
-        const mergedSetting = { ...remoteSetting }
-        for (const key of ['serverUrl', 'minimizeToTray', 'playMode', 'playQuality', 'autoSwitchSource', 'builtinApiEnabled', 'disabledBuiltinApiIds', 'downloadDir']) delete mergedSetting[key]
-        patch.setting = { ...current.setting, ...mergedSetting }
-        if (typeof data.theme === 'string' && THEMES.has(data.theme)) patch.theme = data.theme
-        if (typeof data.fontSize === 'number') patch.fontSize = data.fontSize
+  apply(tong_bu_kuai_zhao: SyncSnapshot): void {
+    const dang_qian_zhuang_tai = this.cun_chu.get()
+    const geng_xin_bu_ding: Partial<Store> = {}
+    for (const [tong_bu_yu, yu_shu_ju] of Object.entries(tong_bu_kuai_zhao) as [SyncDomain, SyncDomainData][]) {
+      if (!yu_shu_ju) continue
+      if (tong_bu_yu === 'playlists') {
+        const shu_ju = yu_shu_ju as any
+        const zi_jian_ge_dan = (shu_ju.userList ?? []).filter(
+          (ge_dan_xiang: any) => ge_dan_xiang && !BAO_LIU_GE_DAN_ID_JI.has(String(ge_dan_xiang.id)),
+        )
+        geng_xin_bu_ding.userList = zi_jian_ge_dan
+        const you_xiao_ge_dan_id_ji = new Set<string>([
+          ...BAO_LIU_GE_DAN_ID_JI,
+          ...zi_jian_ge_dan.map((ge_dan_xiang: any) => String(ge_dan_xiang.id)),
+        ])
+        const he_bing_qu_mu_biao = { ...dang_qian_zhuang_tai.lists, ...(shu_ju.lists ?? {}) }
+        geng_xin_bu_ding.lists = Object.fromEntries(
+          Object.entries(he_bing_qu_mu_biao).filter(([ge_dan_id]) => you_xiao_ge_dan_id_ji.has(ge_dan_id)),
+        ) as Store['lists']
+        geng_xin_bu_ding.playlistCovers = { ...dang_qian_zhuang_tai.playlistCovers, ...(shu_ju.playlistCovers ?? {}) }
+      } else if (tong_bu_yu === 'recentTracks') {
+        const shu_ju = yu_shu_ju as any
+        geng_xin_bu_ding.recentTracks = shu_ju.recentTracks ?? []
+        geng_xin_bu_ding.listeningDays = shu_ju.listeningDays ?? []
+        geng_xin_bu_ding.playProgress = shu_ju.playProgress ?? null
+      } else if (tong_bu_yu === 'preferences') {
+        const shu_ju = yu_shu_ju as any
+        geng_xin_bu_ding.dislikeList = shu_ju.dislikeList ?? []
+        geng_xin_bu_ding.searchHistory = shu_ju.searchHistory ?? []
+        geng_xin_bu_ding.recommendationFeedback = shu_ju.recommendationFeedback ?? dang_qian_zhuang_tai.recommendationFeedback
+      } else if (tong_bu_yu === 'userApis') {
+        const shu_ju = yu_shu_ju as any
+        geng_xin_bu_ding.userApis = (shu_ju.apis ?? []).filter(
+          (yin_yuan: any) => !isBuiltinUserApiId(yin_yuan.id) && yin_yuan.builtin !== true,
+        )
+        geng_xin_bu_ding.selectedApiId = shu_ju.selectedApiId ?? dang_qian_zhuang_tai.selectedApiId
+      } else if (tong_bu_yu === 'settings') {
+        const shu_ju = yu_shu_ju as any
+        const yuan_duan_she_zhi = shu_ju.setting && typeof shu_ju.setting === 'object' ? shu_ju.setting : {}
+        const guo_lv_hou_she_zhi = { ...yuan_duan_she_zhi }
+        for (const she_zhi_jian of BEN_DI_DU_ZHAN_SHE_ZHI_JIAN) delete guo_lv_hou_she_zhi[she_zhi_jian]
+        geng_xin_bu_ding.setting = { ...dang_qian_zhuang_tai.setting, ...guo_lv_hou_she_zhi }
+        if (typeof shu_ju.theme === 'string' && YUN_XU_ZHU_TI_JI.has(shu_ju.theme)) geng_xin_bu_ding.theme = shu_ju.theme
+        if (typeof shu_ju.fontSize === 'number') geng_xin_bu_ding.fontSize = shu_ju.fontSize
       }
     }
-    if (Object.keys(patch).length > 0) this.store.patch(patch)
+    if (Object.keys(geng_xin_bu_ding).length > 0) this.cun_chu.patch(geng_xin_bu_ding)
   }
 
-  async sync(domains?: SyncDomain[], strategy: SyncConflictStrategy = 'merge'): Promise<any> {
-    if (this.inFlight) return this.inFlight
-    const selectedDomains: SyncDomain[] = domains && domains.length > 0 ? domains : this.store.get().accountSyncState.domains
-    this.inFlight = this.performSync(selectedDomains, strategy).finally(() => { this.inFlight = null })
-    return this.inFlight
+  async sync(tong_bu_yu_lie_biao?: SyncDomain[], chong_tu_ce_lve: SyncConflictStrategy = 'merge'): Promise<any> {
+    if (this.jin_xing_zhong_tong_bu) return this.jin_xing_zhong_tong_bu
+    const mu_biao_yu_lie_biao: SyncDomain[] =
+      tong_bu_yu_lie_biao && tong_bu_yu_lie_biao.length > 0
+        ? tong_bu_yu_lie_biao
+        : this.cun_chu.get().accountSyncState.domains
+    this.jin_xing_zhong_tong_bu = this.zhi_xing_tong_bu(mu_biao_yu_lie_biao, chong_tu_ce_lve).finally(() => {
+      this.jin_xing_zhong_tong_bu = null
+    })
+    return this.jin_xing_zhong_tong_bu
   }
 
   schedule(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => {
-      const state = this.store.get()
-      if (state.accountSession && state.accountSyncState.enabled) void this.sync(state.accountSyncState.domains, state.accountSyncState.strategy).catch(error => {
-        this.store.set('accountSyncState', { ...state.accountSyncState, status: 'error', lastError: error instanceof Error ? error.message : String(error) })
-      })
+    if (this.ding_shi_qi) clearTimeout(this.ding_shi_qi)
+    this.ding_shi_qi = setTimeout(() => {
+      const dang_qian_zhuang_tai = this.cun_chu.get()
+      if (dang_qian_zhuang_tai.accountSession && dang_qian_zhuang_tai.accountSyncState.enabled) {
+        void this.sync(dang_qian_zhuang_tai.accountSyncState.domains, dang_qian_zhuang_tai.accountSyncState.strategy).catch(cuo_wu => {
+          this.cun_chu.set('accountSyncState', {
+            ...dang_qian_zhuang_tai.accountSyncState,
+            status: 'error',
+            lastError: cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu),
+          })
+        })
+      }
     }, 5000)
   }
 
-  private async performSync(domains: SyncDomain[], strategy: SyncConflictStrategy): Promise<any> {
-    const local = this.snapshot()
-    const state = this.store.get().accountSyncState
-    const remote = await this.request(`/api/sync/snapshot?domains=${domains.join(',')}`)
-    const baseVersions = state.versions ?? {}
-    const outgoing: SyncSnapshot = {}
-    for (const domain of domains) {
-      if (local[domain]) outgoing[domain] = mergeSnapshot({ [domain]: local[domain] }, { [domain]: remote.snapshot?.[domain] }, strategy)[domain] as any
+  private async zhi_xing_tong_bu(tong_bu_yu_lie_biao: SyncDomain[], chong_tu_ce_lve: SyncConflictStrategy): Promise<any> {
+    const ben_di_kuai_zhao = this.snapshot()
+    const yuan_duan = await this.request(`/api/sync/snapshot?domains=${tong_bu_yu_lie_biao.join(',')}`)
+    const dai_tui_song_kuai_zhao: SyncSnapshot = {}
+    for (const tong_bu_yu of tong_bu_yu_lie_biao) {
+      if (ben_di_kuai_zhao[tong_bu_yu]) {
+        dai_tui_song_kuai_zhao[tong_bu_yu] = mergeSnapshot(
+          { [tong_bu_yu]: ben_di_kuai_zhao[tong_bu_yu] },
+          { [tong_bu_yu]: yuan_duan.snapshot?.[tong_bu_yu] },
+          chong_tu_ce_lve,
+        )[tong_bu_yu] as any
+      }
     }
+    const ji_zhun_ban_ben_biao = Object.fromEntries(
+      tong_bu_yu_lie_biao.map(tong_bu_yu => [tong_bu_yu, yuan_duan.domains?.[tong_bu_yu]?.version ?? 0]),
+    )
     try {
-      const pushed = await this.request('/api/sync/snapshot', 'PUT', { domains: outgoing, baseVersions: Object.fromEntries(domains.map(domain => [domain, baseVersions[domain] ?? remote.domains?.[domain]?.version ?? 0])) })
-      this.apply(outgoing)
-      this.saveSuccess(pushed.domains)
-      return pushed
-    } catch (error: any) {
-      if (error.status !== 409) throw error
-      const fresh = await this.request(`/api/sync/snapshot?domains=${domains.join(',')}`)
-      const merged = mergeSnapshot(local, fresh.snapshot, strategy)
-      const retry = Object.fromEntries(domains.filter(domain => merged[domain]).map(domain => [domain, merged[domain]]))
-      const pushed = await this.request('/api/sync/snapshot', 'PUT', { domains: retry, baseVersions: Object.fromEntries(domains.map(domain => [domain, fresh.domains?.[domain]?.version ?? 0])) })
-      this.apply(merged)
-      this.saveSuccess({ ...fresh.domains, ...pushed.domains })
-      return pushed
+      const tui_song_jie_guo = await this.request('/api/sync/snapshot', 'PUT', {
+        domains: dai_tui_song_kuai_zhao,
+        baseVersions: ji_zhun_ban_ben_biao,
+      })
+      this.apply(dai_tui_song_kuai_zhao)
+      this.bao_cun_tong_bu_cheng_gong(tui_song_jie_guo.domains)
+      return tui_song_jie_guo
+    } catch (cuo_wu: any) {
+      if (cuo_wu.status !== 409) throw cuo_wu
+      const zui_xin_yuan_duan = await this.request(`/api/sync/snapshot?domains=${tong_bu_yu_lie_biao.join(',')}`)
+      const he_bing_kuai_zhao = mergeSnapshot(ben_di_kuai_zhao, zui_xin_yuan_duan.snapshot, chong_tu_ce_lve)
+      const chong_shi_yu_shu_ju = Object.fromEntries(
+        tong_bu_yu_lie_biao.filter(tong_bu_yu => he_bing_kuai_zhao[tong_bu_yu]).map(tong_bu_yu => [tong_bu_yu, he_bing_kuai_zhao[tong_bu_yu]]),
+      )
+      const tui_song_jie_guo = await this.request('/api/sync/snapshot', 'PUT', {
+        domains: chong_shi_yu_shu_ju,
+        baseVersions: Object.fromEntries(tong_bu_yu_lie_biao.map(tong_bu_yu => [tong_bu_yu, zui_xin_yuan_duan.domains?.[tong_bu_yu]?.version ?? 0])),
+      })
+      this.apply(he_bing_kuai_zhao)
+      this.bao_cun_tong_bu_cheng_gong({ ...zui_xin_yuan_duan.domains, ...tui_song_jie_guo.domains })
+      return tui_song_jie_guo
     }
   }
 
-  private saveSuccess(domains: Record<string, any>): void {
-    const state = this.store.get().accountSyncState
-    const versions = { ...(state.versions ?? {}) }
-    for (const [domain, meta] of Object.entries(domains ?? {})) versions[domain] = Number(meta?.version ?? meta ?? 0)
-    this.store.set('accountSyncState', { ...state, status: 'success', lastSyncAt: Date.now(), versions })
+  private bao_cun_tong_bu_cheng_gong(yu_yuan_shu_ju_biao: Record<string, any>): void {
+    const tong_bu_zhuang_tai = this.cun_chu.get().accountSyncState
+    const ban_ben_biao = { ...(tong_bu_zhuang_tai.versions ?? {}) }
+    for (const [tong_bu_yu, yuan_shu_ju] of Object.entries(yu_yuan_shu_ju_biao ?? {})) {
+      ban_ben_biao[tong_bu_yu] = Number(yuan_shu_ju?.version ?? yuan_shu_ju ?? 0)
+    }
+    this.cun_chu.set('accountSyncState', {
+      ...tong_bu_zhuang_tai,
+      status: 'success',
+      lastSyncAt: Date.now(),
+      versions: ban_ben_biao,
+    })
   }
 }

@@ -12,79 +12,79 @@ interface ShortcutArtworks {
   artworkUserAgent?: string
 }
 
-const widget = NativeModules.MusicHomeWidget as {
+const xiao_zu_jian = NativeModules.MusicHomeWidget as {
   updateShortcutArtworks: (artworks: ShortcutArtworks) => void
 } | undefined
 
-const normalizeArtwork = (value?: string | null) => {
-  if (!value) return ''
-  return value.startsWith('/') ? `file://${value}` : value
+const gui_fan_hua_feng_mian = (zhi?: string | null) => {
+  if (!zhi) return ''
+  return zhi.startsWith('/') ? `file://${zhi}` : zhi
 }
 
-export const updateHomeWidgetRecommendationArtwork = (artwork?: string | null) => {
-  if (!artwork?.trim()) return
-  widget?.updateShortcutArtworks({
-    recommendation: normalizeArtwork(artwork),
+export const updateHomeWidgetRecommendationArtwork = (feng_mian?: string | null) => {
+  if (!feng_mian?.trim()) return
+  xiao_zu_jian?.updateShortcutArtworks({
+    recommendation: gui_fan_hua_feng_mian(feng_mian),
     artworkUserAgent: defaultHeaders['User-Agent'],
   })
 }
 
 export const startHomeWidgetArtworkSync = () => {
-  if (!widget) return () => {}
+  if (!xiao_zu_jian) return () => {}
 
-  let active = true
-  let revision = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let huo_yue = true
+  let ban_ben_hao = 0
+  let ding_shi_qi: ReturnType<typeof setTimeout> | undefined
 
-  const sync = async() => {
-    const currentRevision = ++revision
-    const [favoritesResult, recentResult, reportResult] = await Promise.allSettled([
+  const tong_bu = async() => {
+    const dang_qian_ban_ben_hao = ++ban_ben_hao
+    const [shou_cang_lie_biao_jie_guo, zui_jin_jie_guo, bao_gao_jie_guo] = await Promise.allSettled([
       getListMusics(LIST_IDS.LOVE),
       getRecentTracks(),
       getListeningReport('day'),
     ])
-    if (!active || currentRevision != revision) return
+    if (!huo_yue || dang_qian_ban_ben_hao != ban_ben_hao) return
 
-    const recent = recentResult.status == 'fulfilled' ? recentResult.value : []
-    const recentArtwork = normalizeArtwork(recent[0]?.music.meta?.picUrl)
-    const artworks: ShortcutArtworks = {
+    const zui_jin = zui_jin_jie_guo.status == 'fulfilled' ? zui_jin_jie_guo.value : []
+    const zui_jin_feng_mian = gui_fan_hua_feng_mian(zui_jin[0]?.music.meta?.picUrl)
+    const feng_mian_lie_biao: ShortcutArtworks = {
       artworkUserAgent: defaultHeaders['User-Agent'],
     }
-    if (favoritesResult.status == 'fulfilled') {
-      artworks.favorites = normalizeArtwork(favoritesResult.value[0]?.meta?.picUrl) || recentArtwork
+    if (shou_cang_lie_biao_jie_guo.status == 'fulfilled') {
+      feng_mian_lie_biao.favorites = gui_fan_hua_feng_mian(shou_cang_lie_biao_jie_guo.value[0]?.meta?.picUrl) || zui_jin_feng_mian
     } else {
-      artworks.favorites = recentArtwork
+      feng_mian_lie_biao.favorites = zui_jin_feng_mian
     }
-    if (recentResult.status == 'fulfilled') {
-      artworks.recent = recentArtwork
+    if (zui_jin_jie_guo.status == 'fulfilled') {
+      feng_mian_lie_biao.recent = zui_jin_feng_mian
     }
-    artworks.recommendation = recentArtwork
-    if (reportResult.status == 'fulfilled') {
-      const topTrack = reportResult.value.topSong?.track
-      const fallback = topTrack && recent.find(item => item.music.id == topTrack.id)?.music.meta?.picUrl
-      const topArtwork = topTrack?.picUrl?.trim() ? topTrack.picUrl : fallback
-      artworks.report = normalizeArtwork(topArtwork) || recentArtwork
+    feng_mian_lie_biao.recommendation = zui_jin_feng_mian
+    if (bao_gao_jie_guo.status == 'fulfilled') {
+      const bang_shou_qu_mu = bao_gao_jie_guo.value.topSong?.track
+      const hou_bei = bang_shou_qu_mu && zui_jin.find(xiang => xiang.music.id == bang_shou_qu_mu.id)?.music.meta?.picUrl
+      const bang_shou_feng_mian = bang_shou_qu_mu?.picUrl?.trim() ? bang_shou_qu_mu.picUrl : hou_bei
+      feng_mian_lie_biao.report = gui_fan_hua_feng_mian(bang_shou_feng_mian) || zui_jin_feng_mian
     } else {
-      artworks.report = recentArtwork
+      feng_mian_lie_biao.report = zui_jin_feng_mian
     }
-    widget.updateShortcutArtworks(artworks)
+    xiao_zu_jian.updateShortcutArtworks(feng_mian_lie_biao)
   }
 
-  const scheduleSync = () => {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => { void sync() }, 250)
+  const an_pai_tong_bu = () => {
+    if (ding_shi_qi) clearTimeout(ding_shi_qi)
+    ding_shi_qi = setTimeout(() => { void tong_bu() }, 250)
   }
 
-  const librarySubscription = DeviceEventEmitter.addListener(LIBRARY_EVENT, scheduleSync)
-  const onListUpdate = () => { scheduleSync() }
-  global.app_event.on('myListMusicUpdate', onListUpdate)
-  void sync()
+  const qu_ku_subscription = DeviceEventEmitter.addListener(LIBRARY_EVENT, an_pai_tong_bu)
+  const jian_ting_lie_biao_geng_xin = () => { an_pai_tong_bu() }
+  global.app_event.on('myListMusicUpdate', jian_ting_lie_biao_geng_xin)
+  void tong_bu()
 
   return () => {
-    active = false
-    revision++
-    if (timer) clearTimeout(timer)
-    librarySubscription.remove()
-    global.app_event.off('myListMusicUpdate', onListUpdate)
+    huo_yue = false
+    ban_ben_hao++
+    if (ding_shi_qi) clearTimeout(ding_shi_qi)
+    qu_ku_subscription.remove()
+    global.app_event.off('myListMusicUpdate', jian_ting_lie_biao_geng_xin)
   }
 }

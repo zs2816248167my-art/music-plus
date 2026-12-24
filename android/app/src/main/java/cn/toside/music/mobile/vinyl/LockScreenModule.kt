@@ -22,60 +22,60 @@ import java.lang.ref.WeakReference
 /** Lives with the existing playback process; never creates another player or wakes the display. */
 internal object LockScreenController {
     val state = mutableStateOf(VinylPlayerState())
-    var enabled = false
+    var qi_yong = false
         private set
     private var app: Context? = null
-    private var registered = false
-    private var dismissed = false
-    private var launching = false
-    private var activity = WeakReference<LockScreenActivity>(null)
-    private val handler = Handler(Looper.getMainLooper())
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
+    private var ben_di_registered = false
+    private var ben_di_dismissed = false
+    private var ben_di_launching = false
+    private var ben_di_activity = WeakReference<LockScreenActivity>(null)
+    private val ben_di_handler = Handler(Looper.getMainLooper())
+    private val ben_di_receiver = object : BroadcastReceiver() {
+        override fun onReceive(shang_xia_wen: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    dismissed = false
-                    launching = false
-                    activity.get()?.hideContent()
+                    ben_di_dismissed = false
+                    ben_di_launching = false
+                    ben_di_activity.get()?.hideContent()
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     maybeShow()
-                    activity.get()?.takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }?.showContent()
+                    ben_di_activity.get()?.takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }?.showContent()
                 }
                 Intent.ACTION_USER_PRESENT -> {
-                    dismissed = false
-                    activity.get()?.finish()
+                    ben_di_dismissed = false
+                    ben_di_activity.get()?.finish()
                 }
             }
         }
     }
 
-    fun setEnabled(context: Context, value: Boolean) {
-        app = context.applicationContext
-        enabled = value
-        if (value && !registered) {
-            val filter = IntentFilter().apply {
+    fun setEnabled(shang_xia_wen: Context, value: Boolean) {
+        app = shang_xia_wen.applicationContext
+        qi_yong = value
+        if (value && !ben_di_registered) {
+            val guo_lv = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_USER_PRESENT)
             }
-            if (Build.VERSION.SDK_INT >= 33) app!!.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            else app!!.registerReceiver(receiver, filter)
-            registered = true
+            if (Build.VERSION.SDK_INT >= 33) app!!.registerReceiver(ben_di_receiver, guo_lv, Context.RECEIVER_NOT_EXPORTED)
+            else app!!.registerReceiver(ben_di_receiver, guo_lv)
+            ben_di_registered = true
         } else if (!value) {
-            if (registered) app!!.unregisterReceiver(receiver)
-            registered = false
-            dismissed = false
-            launching = false
-            activity.get()?.finish()
+            if (ben_di_registered) app!!.unregisterReceiver(ben_di_receiver)
+            ben_di_registered = false
+            ben_di_dismissed = false
+            ben_di_launching = false
+            ben_di_activity.get()?.finish()
             state.value = VinylPlayerState()
         }
     }
 
     fun update(value: VinylPlayerState) {
-        if (!enabled) return
+        if (!qi_yong) return
         state.value = value
-        if (!value.hasTrack || !value.isPlaying || !isLocked()) activity.get()?.finish()
+        if (!value.hasTrack || !value.isPlaying || !isLocked()) ben_di_activity.get()?.finish()
         else maybeShow()
     }
 
@@ -83,17 +83,17 @@ internal object LockScreenController {
     fun isInteractive(): Boolean = (app?.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true
 
     fun eligible(): Boolean {
-        val context = app ?: return false
-        val overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)
-        return shouldShowLockScreen(enabled, state.value.hasTrack, state.value.isPlaying,
-            isLocked(), isInteractive(), overlay, dismissed)
+        val shang_xia_wen = app ?: return false
+        val die_jia_ceng = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(shang_xia_wen)
+        return shouldShowLockScreen(qi_yong, state.value.hasTrack, state.value.isPlaying,
+            isLocked(), isInteractive(), die_jia_ceng, ben_di_dismissed)
     }
 
     private fun maybeShow() {
         if (!eligible()) return
-        activity.get()?.takeUnless { it.isFinishing }?.let { return }
-        if (launching) return
-        launching = true
+        ben_di_activity.get()?.takeUnless { it.isFinishing }?.let { return }
+        if (ben_di_launching) return
+        ben_di_launching = true
         try {
             app!!.startActivity(Intent(app, LockScreenActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION))
@@ -101,25 +101,25 @@ internal object LockScreenController {
             Log.w("LockScreenLyrics", "System blocked lock screen activity", error)
         }
         // Android can silently reject background launches. Allow a later screen-on to retry.
-        handler.postDelayed({ launching = false }, 1500)
+        ben_di_handler.postDelayed({ ben_di_launching = false }, 1500)
     }
 
-    fun attach(value: LockScreenActivity) { activity = WeakReference(value); launching = false }
-    fun detach(value: LockScreenActivity) { if (activity.get() === value) activity.clear() }
-    fun dismiss() { dismissed = true; activity.get()?.finish() }
+    fun attach(value: LockScreenActivity) { ben_di_activity = WeakReference(value); ben_di_launching = false }
+    fun detach(value: LockScreenActivity) { if (ben_di_activity.get() === value) ben_di_activity.clear() }
+    fun dismiss() { ben_di_dismissed = true; ben_di_activity.get()?.finish() }
 }
 
-class LockScreenModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+class LockScreenModule(private val shang_xia_wen: ReactApplicationContext) : ReactContextBaseJavaModule(shang_xia_wen) {
     override fun getName() = "LockScreenLyrics"
     @ReactMethod fun setEnabled(value: Boolean) {
-        context.runOnUiQueueThread { LockScreenController.setEnabled(context, value) }
+        shang_xia_wen.runOnUiQueueThread { LockScreenController.setEnabled(shang_xia_wen, value) }
     }
     @ReactMethod fun updatePlayer(map: ReadableMap) {
-        val state = decodeVinylPlayerState(map)
-        context.runOnUiQueueThread { LockScreenController.update(state) }
+        val zhuang_tai = decodeVinylPlayerState(map)
+        shang_xia_wen.runOnUiQueueThread { LockScreenController.update(zhuang_tai) }
     }
     override fun invalidate() {
-        context.runOnUiQueueThread { LockScreenController.setEnabled(context, false) }
+        shang_xia_wen.runOnUiQueueThread { LockScreenController.setEnabled(shang_xia_wen, false) }
         super.invalidate()
     }
 }

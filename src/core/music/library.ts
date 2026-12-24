@@ -34,9 +34,9 @@ export interface DownloadBridge {
   open: (id: number) => Promise<void>
 }
 export const downloader = NativeModules.LXMusicDownload as DownloadBridge
-const RECENT = 'musicplus_recent_tracks'
-const DOWNLOADS = 'musicplus_download_jobs'
-const COVERS = 'musicplus_playlist_covers'
+const ZUI_JIN = 'musicplus_recent_tracks'
+const XIA_ZAI_BIAO = 'musicplus_download_jobs'
+const FENG_MIAN_BIAO = 'musicplus_playlist_covers'
 const LISTENING_DAY_PREFIX = '@musicplus_listening_day__'
 const LISTEN_TICK_MS = 15_000
 const MAX_LISTEN_TICK_SECONDS = 30
@@ -99,199 +99,199 @@ export interface ListeningReport {
   hasEvents: boolean
 }
 
-const pad = (value: number) => String(value).padStart(2, '0')
-export const getListeningDayKey = (timestamp: number) => {
-  const date = new Date(timestamp)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+const bu_qi = (zhi: number) => String(zhi).padStart(2, '0')
+export const getListeningDayKey = (shi_jian_chuo: number) => {
+  const ri_qi = new Date(shi_jian_chuo)
+  return `${ri_qi.getFullYear()}-${bu_qi(ri_qi.getMonth() + 1)}-${bu_qi(ri_qi.getDate())}`
 }
-const localDayStart = (timestamp: number) => {
-  const date = new Date(timestamp)
-  date.setHours(0, 0, 0, 0)
-  return date.getTime()
+const ben_di_tian_kai_shi = (shi_jian_chuo: number) => {
+  const ri_qi = new Date(shi_jian_chuo)
+  ri_qi.setHours(0, 0, 0, 0)
+  return ri_qi.getTime()
 }
-const moveLocalDays = (timestamp: number, days: number) => {
-  const date = new Date(timestamp)
-  date.setDate(date.getDate() + days)
-  return date.getTime()
+const yi_dong_ben_di_tian_shu_lie_biao = (shi_jian_chuo: number, tian_shu_lie_biao: number) => {
+  const ri_qi = new Date(shi_jian_chuo)
+  ri_qi.setDate(ri_qi.getDate() + tian_shu_lie_biao)
+  return ri_qi.getTime()
 }
-const periodRange = (period: ListeningReportPeriod, timestamp: number) => {
-  const current = new Date(timestamp)
-  if (period == 'day') {
-    const start = localDayStart(timestamp)
-    return { startAt: start, endAt: moveLocalDays(start, 1) }
+const zhou_qi_fan_wei = (zhou_qi: ListeningReportPeriod, shi_jian_chuo: number) => {
+  const dang_qian = new Date(shi_jian_chuo)
+  if (zhou_qi == 'day') {
+    const kai_shi = ben_di_tian_kai_shi(shi_jian_chuo)
+    return { startAt: kai_shi, endAt: yi_dong_ben_di_tian_shu_lie_biao(kai_shi, 1) }
   }
-  if (period == 'week') {
-    const start = localDayStart(timestamp)
-    const mondayOffset = (new Date(start).getDay() + 6) % 7
-    const monday = moveLocalDays(start, -mondayOffset)
-    return { startAt: monday, endAt: moveLocalDays(monday, 7) }
+  if (zhou_qi == 'week') {
+    const kai_shi_2 = ben_di_tian_kai_shi(shi_jian_chuo)
+    const zhou_yi_pian_yi = (new Date(kai_shi_2).getDay() + 6) % 7
+    const zhou_yi = yi_dong_ben_di_tian_shu_lie_biao(kai_shi_2, -zhou_yi_pian_yi)
+    return { startAt: zhou_yi, endAt: yi_dong_ben_di_tian_shu_lie_biao(zhou_yi, 7) }
   }
-  if (period == 'month') {
-    const start = new Date(current.getFullYear(), current.getMonth(), 1).getTime()
-    return { startAt: start, endAt: new Date(current.getFullYear(), current.getMonth() + 1, 1).getTime() }
+  if (zhou_qi == 'month') {
+    const kai_shi_3 = new Date(dang_qian.getFullYear(), dang_qian.getMonth(), 1).getTime()
+    return { startAt: kai_shi_3, endAt: new Date(dang_qian.getFullYear(), dang_qian.getMonth() + 1, 1).getTime() }
   }
-  const start = new Date(current.getFullYear(), 0, 1).getTime()
-  return { startAt: start, endAt: new Date(current.getFullYear() + 1, 0, 1).getTime() }
+  const kai_shi_4 = new Date(dang_qian.getFullYear(), 0, 1).getTime()
+  return { startAt: kai_shi_4, endAt: new Date(dang_qian.getFullYear() + 1, 0, 1).getTime() }
 }
 
-export const getListeningPeriodRange = periodRange
-const getListeningDay = async(date: string): Promise<ListeningDay> => {
-  const value = await getData<ListeningDay>(LISTENING_DAY_PREFIX + date)
-  return value && Array.isArray(value.events) ? value : { version: 1, date, events: [] }
+export const getListeningPeriodRange = zhou_qi_fan_wei
+const huo_qu_ting_ge_tian = async(ri_qi: string): Promise<ListeningDay> => {
+  const zhi = await getData<ListeningDay>(LISTENING_DAY_PREFIX + ri_qi)
+  return zhi && Array.isArray(zhi.events) ? zhi : { version: 1, date: ri_qi, events: [] }
 }
-const getListeningDays = async(startAt: number, endAt: number) => {
-  const dates: string[] = []
-  for (let day = localDayStart(startAt); day < endAt; day = moveLocalDays(day, 1)) dates.push(getListeningDayKey(day))
-  return Promise.all(dates.map(getListeningDay))
+const huo_qu_ting_ge_tian_shu_lie_biao = async(kai_shi_shi_jian: number, jie_shu_shi_jian: number) => {
+  const ri_qi_lie_biao: string[] = []
+  for (let tian = ben_di_tian_kai_shi(kai_shi_shi_jian); tian < jie_shu_shi_jian; tian = yi_dong_ben_di_tian_shu_lie_biao(tian, 1)) ri_qi_lie_biao.push(getListeningDayKey(tian))
+  return Promise.all(ri_qi_lie_biao.map(huo_qu_ting_ge_tian))
 }
-const trackSnapshot = (music: LX.Music.MusicInfo): ListeningTrack => ({
-  id: music.id,
-  name: music.name,
-  singer: music.singer,
-  source: music.source,
-  interval: music.interval,
-  albumName: music.meta?.albumName ?? '',
-  picUrl: music.meta?.picUrl ?? null,
+const qu_mu_kuai_zhao = (ge_qu: LX.Music.MusicInfo): ListeningTrack => ({
+  id: ge_qu.id,
+  name: ge_qu.name,
+  singer: ge_qu.singer,
+  source: ge_qu.source,
+  interval: ge_qu.interval,
+  albumName: ge_qu.meta?.albumName ?? '',
+  picUrl: ge_qu.meta?.picUrl ?? null,
 })
-const trackSignals = (track: ListeningTrack) => ({ name: track.name, singer: track.singer, interval: track.interval, meta: { albumName: track.albumName } })
-const artistSeparators = /、|&|;|；|\/|,|，|\|/g
-const reportArtistNames = (singer: string) => singer.split(artistSeparators).map(value => value.trim()).filter(Boolean)
-const reportTrackKey = (track: ListeningTrack) => track.id || `${track.name}\u0000${track.singer}`
+const qu_mu_xin_hao_lie_biao = (qu_mu: ListeningTrack) => ({ name: qu_mu.name, singer: qu_mu.singer, interval: qu_mu.interval, meta: { albumName: qu_mu.albumName } })
+const ge_shou_fen_ge_fu = /、|&|;|；|\/|,|，|\|/g
+const bao_gao_ge_shou_ming_cheng_lie_biao = (ge_shou: string) => ge_shou.split(ge_shou_fen_ge_fu).map(zhi => zhi.trim()).filter(Boolean)
+const bao_gao_qu_mu_jian = (qu_mu: ListeningTrack) => qu_mu.id || `${qu_mu.name}\u0000${qu_mu.singer}`
 
-export const getListeningReport = async(period: ListeningReportPeriod, timestamp = Date.now()): Promise<ListeningReport> => {
-  const { startAt, endAt } = periodRange(period, timestamp)
-  const days = await getListeningDays(startAt, endAt)
-  const inRange = days.flatMap(day => day.events)
-  const starts = inRange.filter(event => event.startedHere && event.startedAt >= startAt && event.startedAt < endAt)
-  const tracks = new Map<string, ListeningReportTrack>()
-  const artists = new Map<string, number>()
-  const languages = new Map<string, number>()
-  const styles = new Map<string, number>()
-  const hours = Array.from({ length: 24 }, () => 0)
-  const trend = days.map(day => {
-    const dayStarts = day.events.filter(event => event.startedHere)
-    const dayTracks = new Map<string, number>()
-    for (const event of dayStarts) dayTracks.set(reportTrackKey(event.track), (dayTracks.get(reportTrackKey(event.track)) ?? 0) + 1)
-    const favorite = [...dayTracks.entries()].sort((a, b) => b[1] - a[1])[0]
+export const getListeningReport = async(zhou_qi: ListeningReportPeriod, shi_jian_chuo = Date.now()): Promise<ListeningReport> => {
+  const { startAt: kai_shi_shi_jian, endAt: jie_shu_shi_jian } = zhou_qi_fan_wei(zhou_qi, shi_jian_chuo)
+  const tian_shu_lie_biao = await huo_qu_ting_ge_tian_shu_lie_biao(kai_shi_shi_jian, jie_shu_shi_jian)
+  const zai_fan_wei = tian_shu_lie_biao.flatMap(tian => tian.events)
+  const qi_shi_lie_biao = zai_fan_wei.filter(shi_jian => shi_jian.startedHere && shi_jian.startedAt >= kai_shi_shi_jian && shi_jian.startedAt < jie_shu_shi_jian)
+  const qu_mu_lie_biao = new Map<string, ListeningReportTrack>()
+  const ge_shou_lie_biao = new Map<string, number>()
+  const yu_zhong_lie_biao = new Map<string, number>()
+  const feng_ge_lie_biao = new Map<string, number>()
+  const xiao_shi_lie_biao = Array.from({ length: 24 }, () => 0)
+  const qu_shi = tian_shu_lie_biao.map(tian => {
+    const tian_qi_shi_lie_biao = tian.events.filter(shi_jian => shi_jian.startedHere)
+    const tian_qu_mu_lie_biao = new Map<string, number>()
+    for (const shi_jian of tian_qi_shi_lie_biao) tian_qu_mu_lie_biao.set(bao_gao_qu_mu_jian(shi_jian.track), (tian_qu_mu_lie_biao.get(bao_gao_qu_mu_jian(shi_jian.track)) ?? 0) + 1)
+    const shou_cang = [...tian_qu_mu_lie_biao.entries()].sort((qian_xiang, hou_xiang) => hou_xiang[1] - qian_xiang[1])[0]
     return {
-      date: day.date,
-      playCount: dayStarts.length,
-      listenedSeconds: day.events.reduce((total, event) => total + Math.max(0, event.listenedSeconds), 0),
-      favoriteSong: favorite ? day.events.find(event => reportTrackKey(event.track) == favorite[0])?.track.name ?? '' : '',
+      date: tian.date,
+      playCount: tian_qi_shi_lie_biao.length,
+      listenedSeconds: tian.events.reduce((zong_shu, shi_jian) => zong_shu + Math.max(0, shi_jian.listenedSeconds), 0),
+      favoriteSong: shou_cang ? tian.events.find(shi_jian => bao_gao_qu_mu_jian(shi_jian.track) == shou_cang[0])?.track.name ?? '' : '',
     }
   })
-  let listenedSeconds = 0
-  for (const event of inRange) {
-    listenedSeconds += Math.max(0, event.listenedSeconds)
-    const key = reportTrackKey(event.track)
-    const current = tracks.get(key) ?? { track: event.track, playCount: 0, listenedSeconds: 0, completedCount: 0 }
-    current.listenedSeconds += Math.max(0, event.listenedSeconds)
-    if (event.startedHere) {
-      current.playCount += 1
-      const hour = new Date(event.startedAt).getHours()
-      hours[hour] += 1
-      for (const artist of reportArtistNames(event.track.singer)) artists.set(artist, (artists.get(artist) ?? 0) + 1)
-      const language = getTrackLanguage(trackSignals(event.track))
-      if (language) languages.set(language, (languages.get(language) ?? 0) + 1)
-      for (const style of getTrackStyles(trackSignals(event.track))) styles.set(style, (styles.get(style) ?? 0) + 1)
+  let yi_ting_miao_shu = 0
+  for (const shi_jian of zai_fan_wei) {
+    yi_ting_miao_shu += Math.max(0, shi_jian.listenedSeconds)
+    const jian = bao_gao_qu_mu_jian(shi_jian.track)
+    const dang_qian = qu_mu_lie_biao.get(jian) ?? { track: shi_jian.track, playCount: 0, listenedSeconds: 0, completedCount: 0 }
+    dang_qian.listenedSeconds += Math.max(0, shi_jian.listenedSeconds)
+    if (shi_jian.startedHere) {
+      dang_qian.playCount += 1
+      const xiao_shi = new Date(shi_jian.startedAt).getHours()
+      xiao_shi_lie_biao[xiao_shi] += 1
+      for (const ge_shou of bao_gao_ge_shou_ming_cheng_lie_biao(shi_jian.track.singer)) ge_shou_lie_biao.set(ge_shou, (ge_shou_lie_biao.get(ge_shou) ?? 0) + 1)
+      const yu_zhong = getTrackLanguage(qu_mu_xin_hao_lie_biao(shi_jian.track))
+      if (yu_zhong) yu_zhong_lie_biao.set(yu_zhong, (yu_zhong_lie_biao.get(yu_zhong) ?? 0) + 1)
+      for (const feng_ge of getTrackStyles(qu_mu_xin_hao_lie_biao(shi_jian.track))) feng_ge_lie_biao.set(feng_ge, (feng_ge_lie_biao.get(feng_ge) ?? 0) + 1)
     }
-    if (event.completed) current.completedCount += 1
-    tracks.set(key, current)
+    if (shi_jian.completed) dang_qian.completedCount += 1
+    qu_mu_lie_biao.set(jian, dang_qian)
   }
-  const topByCount = (map: Map<string, number>) => {
-    const item = [...map.entries()].sort((a, b) => b[1] - a[1])[0]
-    return item ? { id: item[0], playCount: item[1] } : null
+  const bang_shou_an_ci_shu = (ying_she: Map<string, number>) => {
+    const xiang = [...ying_she.entries()].sort((qian_xiang, hou_xiang) => hou_xiang[1] - qian_xiang[1])[0]
+    return xiang ? { id: xiang[0], playCount: xiang[1] } : null
   }
-  const topSong = [...tracks.values()].sort((a, b) => b.playCount - a.playCount || b.listenedSeconds - a.listenedSeconds)[0] ?? null
+  const bang_shou_ge_qu = [...qu_mu_lie_biao.values()].sort((qian_xiang, hou_xiang) => hou_xiang.playCount - qian_xiang.playCount || hou_xiang.listenedSeconds - qian_xiang.listenedSeconds)[0] ?? null
   return {
-    period,
-    startAt,
-    endAt,
-    playCount: starts.length,
-    uniqueSongCount: new Set(starts.map(event => reportTrackKey(event.track))).size,
-    listenedSeconds,
-    topSong,
-    topArtist: (() => { const item = topByCount(artists); return item ? { name: item.id, playCount: item.playCount } : null })(),
-    topLanguage: topByCount(languages),
-    topStyle: topByCount(styles),
-    hourDistribution: hours,
-    trend,
-    hasEvents: inRange.length > 0,
+    period: zhou_qi,
+    startAt: kai_shi_shi_jian,
+    endAt: jie_shu_shi_jian,
+    playCount: qi_shi_lie_biao.length,
+    uniqueSongCount: new Set(qi_shi_lie_biao.map(shi_jian => bao_gao_qu_mu_jian(shi_jian.track))).size,
+    listenedSeconds: yi_ting_miao_shu,
+    topSong: bang_shou_ge_qu,
+    topArtist: (() => { const xiang = bang_shou_an_ci_shu(ge_shou_lie_biao); return xiang ? { name: xiang.id, playCount: xiang.playCount } : null })(),
+    topLanguage: bang_shou_an_ci_shu(yu_zhong_lie_biao),
+    topStyle: bang_shou_an_ci_shu(feng_ge_lie_biao),
+    hourDistribution: xiao_shi_lie_biao,
+    trend: qu_shi,
+    hasEvents: zai_fan_wei.length > 0,
   }
 }
 // Serialize read-modify-write operations, including rapid track changes and cover selection.
-let writes: Promise<unknown> = Promise.resolve()
-const write = async <T>(action: () => Promise<T>): Promise<T> => {
-  const result = writes.then(action)
-  writes = result.catch(() => {})
-  return result
+let xie_ru_ren_wu: Promise<unknown> = Promise.resolve()
+const xie_ru = async <T>(dong_zuo: () => Promise<T>): Promise<T> => {
+  const jie_guo = xie_ru_ren_wu.then(dong_zuo)
+  xie_ru_ren_wu = jie_guo.catch(() => {})
+  return jie_guo
 }
-export const getRecentTracks = async() => await getData<RecentTrack[]>(RECENT) ?? []
+export const getRecentTracks = async() => await getData<RecentTrack[]>(ZUI_JIN) ?? []
 export interface ListeningTrackSummary {
   firstPlayedAt: number | null
   playCount: number
   listenedSeconds: number
 }
-export const getTrackListeningSummary = async(musicId: string): Promise<ListeningTrackSummary> => {
-  const recent = (await getRecentTracks()).find(item => item.music.id == musicId)
-  const keys = (await getAllKeys()).filter(key => key.startsWith(LISTENING_DAY_PREFIX))
-  let firstPlayedAt: number | null = null
-  let playCount = 0
-  let listenedSeconds = 0
-  const days = await Promise.all(keys.map(async key => getData<ListeningDay>(key)))
-  for (const day of days) {
-    if (!day?.events) continue
-    for (const event of day.events) {
-      if (event.track.id != musicId) continue
-      listenedSeconds += Math.max(0, event.listenedSeconds)
-      if (!event.startedHere) continue
-      playCount += 1
-      if (firstPlayedAt == null || event.startedAt < firstPlayedAt) firstPlayedAt = event.startedAt
+export const getTrackListeningSummary = async(ge_qu_biao_shi_id: string): Promise<ListeningTrackSummary> => {
+  const zui_jin = (await getRecentTracks()).find(xiang => xiang.music.id == ge_qu_biao_shi_id)
+  const jian_lie_biao = (await getAllKeys()).filter(jian => jian.startsWith(LISTENING_DAY_PREFIX))
+  let shou_ci_yi_bo_shi_jian: number | null = null
+  let bo_fang_ci_shu = 0
+  let yi_ting_miao_shu = 0
+  const tian_shu_lie_biao = await Promise.all(jian_lie_biao.map(async jian => getData<ListeningDay>(jian)))
+  for (const tian of tian_shu_lie_biao) {
+    if (!tian?.events) continue
+    for (const shi_jian of tian.events) {
+      if (shi_jian.track.id != ge_qu_biao_shi_id) continue
+      yi_ting_miao_shu += Math.max(0, shi_jian.listenedSeconds)
+      if (!shi_jian.startedHere) continue
+      bo_fang_ci_shu += 1
+      if (shou_ci_yi_bo_shi_jian == null || shi_jian.startedAt < shou_ci_yi_bo_shi_jian) shou_ci_yi_bo_shi_jian = shi_jian.startedAt
     }
   }
   return {
-    firstPlayedAt: firstPlayedAt ?? recent?.firstPlayedAt ?? null,
-    playCount: Math.max(playCount, recent?.playCount ?? 0),
-    listenedSeconds: Math.max(listenedSeconds, recent?.listenedSeconds ?? 0),
+    firstPlayedAt: shou_ci_yi_bo_shi_jian ?? zui_jin?.firstPlayedAt ?? null,
+    playCount: Math.max(bo_fang_ci_shu, zui_jin?.playCount ?? 0),
+    listenedSeconds: Math.max(yi_ting_miao_shu, zui_jin?.listenedSeconds ?? 0),
   }
 }
-export const getPlaylistCovers = async() => await getData<Record<string, string>>(COVERS) ?? {}
-export const setPlaylistCover = async(id: string, uri?: string) => write(async() => {
-  const covers = await getPlaylistCovers()
-  if (uri) covers[id] = uri
-  else delete covers[id]
-  await saveData(COVERS, covers)
+export const getPlaylistCovers = async() => await getData<Record<string, string>>(FENG_MIAN_BIAO) ?? {}
+export const setPlaylistCover = async(biao_shi_id: string, di_zhi?: string) => xie_ru(async() => {
+  const feng_mian_biao = await getPlaylistCovers()
+  if (di_zhi) feng_mian_biao[biao_shi_id] = di_zhi
+  else delete feng_mian_biao[biao_shi_id]
+  await saveData(FENG_MIAN_BIAO, feng_mian_biao)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
 export const getDownloadJobs = async(): Promise<DownloadJob[]> => {
-  const jobs = await getData<DownloadJob[]>(DOWNLOADS) ?? []
-  const previous = await getData<DownloadJob>('musicplus_latest_download')
-  return previous && !jobs.some(job => job.id == previous.id) ? [previous, ...jobs] : jobs
+  const ren_wu_lie_biao = await getData<DownloadJob[]>(XIA_ZAI_BIAO) ?? []
+  const shang_yi_ge = await getData<DownloadJob>('musicplus_latest_download')
+  return shang_yi_ge && !ren_wu_lie_biao.some(ren_wu => ren_wu.id == shang_yi_ge.id) ? [shang_yi_ge, ...ren_wu_lie_biao] : ren_wu_lie_biao
 }
-export const saveDownloadJob = async(job: DownloadJob) => write(async() => {
-  const jobs = await getDownloadJobs()
-  await saveData(DOWNLOADS, [job, ...jobs.filter(item => item.id != job.id)])
-  await saveData('musicplus_latest_download', job)
+export const saveDownloadJob = async(ren_wu: DownloadJob) => xie_ru(async() => {
+  const ren_wu_lie_biao = await getDownloadJobs()
+  await saveData(XIA_ZAI_BIAO, [ren_wu, ...ren_wu_lie_biao.filter(xiang => xiang.id != ren_wu.id)])
+  await saveData('musicplus_latest_download', ren_wu)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
-export const forgetDownloadJob = async(id: number) => write(async() => {
-  await saveData(DOWNLOADS, (await getDownloadJobs()).filter(job => job.id != id))
-  const previous = await getData<DownloadJob>('musicplus_latest_download')
-  if (previous?.id == id) await saveData('musicplus_latest_download', null)
+export const forgetDownloadJob = async(biao_shi_id: number) => xie_ru(async() => {
+  await saveData(XIA_ZAI_BIAO, (await getDownloadJobs()).filter(ren_wu => ren_wu.id != biao_shi_id))
+  const shang_yi_ge = await getData<DownloadJob>('musicplus_latest_download')
+  if (shang_yi_ge?.id == biao_shi_id) await saveData('musicplus_latest_download', null)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
-let trackingCleanup: (() => void) | null = null
-let discardActiveSession: (() => void) | null = null
+let zhui_zong_qing_li: (() => void) | null = null
+let diu_qi_huo_yue_hui_hua: (() => void) | null = null
 
-export const clearListeningHistory = async() => write(async() => {
-  discardActiveSession?.()
-  const keys = (await getAllKeys()).filter(key => key == RECENT || key.startsWith(LISTENING_DAY_PREFIX))
-  if (keys.length) await removeDataMultiple(keys)
+export const clearListeningHistory = async() => xie_ru(async() => {
+  diu_qi_huo_yue_hui_hua?.()
+  const jian_lie_biao = (await getAllKeys()).filter(jian => jian == ZUI_JIN || jian.startsWith(LISTENING_DAY_PREFIX))
+  if (jian_lie_biao.length) await removeDataMultiple(jian_lie_biao)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
 
 export const startRecentTracking = () => {
-  if (trackingCleanup) return trackingCleanup
+  if (zhui_zong_qing_li) return zhui_zong_qing_li
   interface Session {
     music: LX.Music.MusicInfo
     listenedSeconds: number
@@ -309,139 +309,139 @@ export const startRecentTracking = () => {
     lastEventFlushAt: number
     feedbackRecorded: boolean
   }
-  let session: Session | null = null
-  let active = true
-  const saveStats = async(music: LX.Music.MusicInfo, update: Partial<Omit<RecentTrack, 'music' | 'playedAt'>>, playedAt?: number) => {
-    await write(async() => {
-      const recent = await getRecentTracks()
-      const existing = recent.find(item => item.music.id == music.id)
-      const item: RecentTrack = {
-        music,
-        playedAt: playedAt ?? existing?.playedAt ?? Date.now(),
-        firstPlayedAt: existing?.firstPlayedAt ?? playedAt ?? Date.now(),
-        playCount: (existing?.playCount ?? 0) + (update.playCount ?? 0),
-        listenedSeconds: (existing?.listenedSeconds ?? 0) + (update.listenedSeconds ?? 0),
-        completedCount: (existing?.completedCount ?? 0) + (update.completedCount ?? 0),
-        measuredSessions: (existing?.measuredSessions ?? 0) + (update.measuredSessions ?? 0),
-        measuredListenedSeconds: (existing?.measuredListenedSeconds ?? 0) + (update.measuredListenedSeconds ?? 0),
-        listenedRatioTotal: (existing?.listenedRatioTotal ?? 0) + (update.listenedRatioTotal ?? 0),
+  let hui_hua: Session | null = null
+  let huo_yue = true
+  const bao_cun_tong_ji = async(ge_qu: LX.Music.MusicInfo, geng_xin: Partial<Omit<RecentTrack, 'music' | 'playedAt'>>, yi_bo_shi_jian?: number) => {
+    await xie_ru(async() => {
+      const zui_jin = await getRecentTracks()
+      const yi_cun = zui_jin.find(xiang => xiang.music.id == ge_qu.id)
+      const xiang: RecentTrack = {
+        music: ge_qu,
+        playedAt: yi_bo_shi_jian ?? yi_cun?.playedAt ?? Date.now(),
+        firstPlayedAt: yi_cun?.firstPlayedAt ?? yi_bo_shi_jian ?? Date.now(),
+        playCount: (yi_cun?.playCount ?? 0) + (geng_xin.playCount ?? 0),
+        listenedSeconds: (yi_cun?.listenedSeconds ?? 0) + (geng_xin.listenedSeconds ?? 0),
+        completedCount: (yi_cun?.completedCount ?? 0) + (geng_xin.completedCount ?? 0),
+        measuredSessions: (yi_cun?.measuredSessions ?? 0) + (geng_xin.measuredSessions ?? 0),
+        measuredListenedSeconds: (yi_cun?.measuredListenedSeconds ?? 0) + (geng_xin.measuredListenedSeconds ?? 0),
+        listenedRatioTotal: (yi_cun?.listenedRatioTotal ?? 0) + (geng_xin.listenedRatioTotal ?? 0),
       }
-      await saveData(RECENT, [item, ...recent.filter(entry => entry.music.id != music.id)].slice(0, 100))
-      if (active) DeviceEventEmitter.emit(LIBRARY_EVENT)
+      await saveData(ZUI_JIN, [xiang, ...zui_jin.filter(tiao_mu => tiao_mu.music.id != ge_qu.id)].slice(0, 100))
+      if (huo_yue) DeviceEventEmitter.emit(LIBRARY_EVENT)
     })
   }
-  const persistSegment = (current: Session, force = false) => {
-    const now = Date.now()
-    if (!force && now - current.lastEventFlushAt < EVENT_FLUSH_MS) return
-    current.lastEventFlushAt = now
-    const date = current.segmentDate
-    const snapshot: ListeningEventSegment = {
-      id: current.eventId,
-      startedAt: current.segmentStartedAt,
-      track: trackSnapshot(current.music),
-      listenedSeconds: current.segmentSeconds,
-      completed: current.completed,
-      startedHere: current.segmentStartedHere,
+  const chi_jiu_hua_segment = (dang_qian: Session, qiang_zhi = false) => {
+    const dang_qian_shi_jian = Date.now()
+    if (!qiang_zhi && dang_qian_shi_jian - dang_qian.lastEventFlushAt < EVENT_FLUSH_MS) return
+    dang_qian.lastEventFlushAt = dang_qian_shi_jian
+    const ri_qi = dang_qian.segmentDate
+    const kuai_zhao: ListeningEventSegment = {
+      id: dang_qian.eventId,
+      startedAt: dang_qian.segmentStartedAt,
+      track: qu_mu_kuai_zhao(dang_qian.music),
+      listenedSeconds: dang_qian.segmentSeconds,
+      completed: dang_qian.completed,
+      startedHere: dang_qian.segmentStartedHere,
     }
-    void write(async() => {
-      const day = await getListeningDay(date)
-      const index = day.events.findIndex(event => event.id == snapshot.id)
-      const events = [...day.events]
-      if (index >= 0) events[index] = snapshot
-      else events.push(snapshot)
-      await saveData(LISTENING_DAY_PREFIX + date, { version: 1, date, events })
-      if (active) DeviceEventEmitter.emit(LIBRARY_EVENT)
+    void xie_ru(async() => {
+      const tian = await huo_qu_ting_ge_tian(ri_qi)
+      const suo_yin = tian.events.findIndex(shi_jian => shi_jian.id == kuai_zhao.id)
+      const shi_jian_lie_biao = [...tian.events]
+      if (suo_yin >= 0) shi_jian_lie_biao[suo_yin] = kuai_zhao
+      else shi_jian_lie_biao.push(kuai_zhao)
+      await saveData(LISTENING_DAY_PREFIX + ri_qi, { version: 1, date: ri_qi, events: shi_jian_lie_biao })
+      if (huo_yue) DeviceEventEmitter.emit(LIBRARY_EVENT)
     }).catch(() => {})
   }
-  const musicInfo = () => {
-    const original = playerState.playMusicInfo.musicInfo
-    if (!original) return null
-    return 'progress' in original ? original.metadata.musicInfo : original
+  const ge_qu_xin_xi = () => {
+    const yuan_shi = playerState.playMusicInfo.musicInfo
+    if (!yuan_shi) return null
+    return 'progress' in yuan_shi ? yuan_shi.metadata.musicInfo : yuan_shi
   }
-  const stopTimer = (current: Session) => {
-    if (current.timer == null) return
-    BackgroundTimer.clearInterval(current.timer)
-    current.timer = null
+  const ting_zhi_ding_shi_qi = (dang_qian: Session) => {
+    if (dang_qian.timer == null) return
+    BackgroundTimer.clearInterval(dang_qian.timer)
+    dang_qian.timer = null
   }
-  const creditElapsed = (current: Session) => {
-    if (current.lastTickAt == null) return
-    const now = Date.now()
-    const date = getListeningDayKey(now)
-    if (date != current.segmentDate) {
-      persistSegment(current, true)
-      current.segmentDate = date
-      current.segmentStartedAt = now
-      current.segmentStartedHere = false
-      current.segmentSeconds = 0
-      current.lastEventFlushAt = 0
+  const ji_ru_yi_jing_guo = (dang_qian: Session) => {
+    if (dang_qian.lastTickAt == null) return
+    const dang_qian_shi_jian = Date.now()
+    const ri_qi = getListeningDayKey(dang_qian_shi_jian)
+    if (ri_qi != dang_qian.segmentDate) {
+      chi_jiu_hua_segment(dang_qian, true)
+      dang_qian.segmentDate = ri_qi
+      dang_qian.segmentStartedAt = dang_qian_shi_jian
+      dang_qian.segmentStartedHere = false
+      dang_qian.segmentSeconds = 0
+      dang_qian.lastEventFlushAt = 0
     }
-    const elapsed = Math.min(MAX_LISTEN_TICK_SECONDS, Math.max(0, (now - current.lastTickAt) / 1000))
-    current.lastTickAt = now
-    const position = playerState.progress.nowPlayTime
-    const previous = current.lastPosition
-    current.lastPosition = position
-    const delta = previous == null ? 0 : position - previous
-    const rate = playerState.playRate > 0 ? playerState.playRate : 1
+    const yi_jing_guo = Math.min(MAX_LISTEN_TICK_SECONDS, Math.max(0, (dang_qian_shi_jian - dang_qian.lastTickAt) / 1000))
+    dang_qian.lastTickAt = dang_qian_shi_jian
+    const wei_zhi = playerState.progress.nowPlayTime
+    const shang_yi_ge = dang_qian.lastPosition
+    dang_qian.lastPosition = wei_zhi
+    const zeng_liang = shang_yi_ge == null ? 0 : wei_zhi - shang_yi_ge
+    const bei_su = playerState.playRate > 0 ? playerState.playRate : 1
     // Require confirmed audio progress. Paused/buffering time and seek jumps
     // never become listening evidence; cap delayed background timer samples.
-    if (!elapsed || previous == null || delta <= 0 || delta > elapsed * rate + 2) return
-    const seconds = Math.min(elapsed, delta / rate)
-    current.listenedSeconds += seconds
-    current.ranges.push([previous, position])
-    current.ranges.sort((a, b) => a[0] - b[0])
-    const merged: Array<[number, number]> = []
-    for (const range of current.ranges) {
-      const last = merged[merged.length - 1]
-      if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1])
-      else merged.push([...range])
+    if (!yi_jing_guo || shang_yi_ge == null || zeng_liang <= 0 || zeng_liang > yi_jing_guo * bei_su + 2) return
+    const miao_shu = Math.min(yi_jing_guo, zeng_liang / bei_su)
+    dang_qian.listenedSeconds += miao_shu
+    dang_qian.ranges.push([shang_yi_ge, wei_zhi])
+    dang_qian.ranges.sort((qian_xiang, hou_xiang) => qian_xiang[0] - hou_xiang[0])
+    const he_bing_hou: Array<[number, number]> = []
+    for (const fan_wei of dang_qian.ranges) {
+      const shang_ci = he_bing_hou[he_bing_hou.length - 1]
+      if (shang_ci && fan_wei[0] <= shang_ci[1]) shang_ci[1] = Math.max(shang_ci[1], fan_wei[1])
+      else he_bing_hou.push([...fan_wei])
     }
-    current.ranges = merged
-    const duration = playerState.progress.maxPlayTime || parseDuration(current.music.interval)
-    const coverage = merged.reduce((total, [start, end]) => total + Math.max(0, Math.min(end, duration) - Math.max(0, start)), 0)
-    const ratio = duration > 0 ? Math.min(1, coverage / duration) : 0
-    const ratioDelta = Math.max(0, ratio - current.ratio)
-    current.ratio = Math.max(current.ratio, ratio)
-    const completedCount = !current.completed && ratio >= 0.9 ? 1 : 0
-    if (completedCount) current.completed = true
-    current.segmentSeconds += seconds
-    void saveStats(current.music, { listenedSeconds: seconds, measuredListenedSeconds: seconds, listenedRatioTotal: ratioDelta, completedCount }).catch(() => {})
-    persistSegment(current)
+    dang_qian.ranges = he_bing_hou
+    const shi_chang = playerState.progress.maxPlayTime || jie_xi_shi_chang(dang_qian.music.interval)
+    const fu_gai_lv = he_bing_hou.reduce((zong_shu, [kai_shi, jie_shu]) => zong_shu + Math.max(0, Math.min(jie_shu, shi_chang) - Math.max(0, kai_shi)), 0)
+    const bi_li = shi_chang > 0 ? Math.min(1, fu_gai_lv / shi_chang) : 0
+    const bi_li_zeng_liang = Math.max(0, bi_li - dang_qian.ratio)
+    dang_qian.ratio = Math.max(dang_qian.ratio, bi_li)
+    const yi_wan_cheng_ci_shu = !dang_qian.completed && bi_li >= 0.9 ? 1 : 0
+    if (yi_wan_cheng_ci_shu) dang_qian.completed = true
+    dang_qian.segmentSeconds += miao_shu
+    void bao_cun_tong_ji(dang_qian.music, { listenedSeconds: miao_shu, measuredListenedSeconds: miao_shu, listenedRatioTotal: bi_li_zeng_liang, completedCount: yi_wan_cheng_ci_shu }).catch(() => {})
+    chi_jiu_hua_segment(dang_qian)
   }
-  const pauseSession = () => {
-    if (!session) return
-    if (musicInfo()?.id == session.music.id) creditElapsed(session)
-    persistSegment(session, true)
-    session.lastTickAt = null
-    stopTimer(session)
+  const zan_ting_hui_hua = () => {
+    if (!hui_hua) return
+    if (ge_qu_xin_xi()?.id == hui_hua.music.id) ji_ru_yi_jing_guo(hui_hua)
+    chi_jiu_hua_segment(hui_hua, true)
+    hui_hua.lastTickAt = null
+    ting_zhi_ding_shi_qi(hui_hua)
   }
-  const endSession = () => {
-    pauseSession()
-    if (session && !session.feedbackRecorded) {
-      session.feedbackRecorded = true
-      const duration = playerState.progress.maxPlayTime || parseDuration(session.music.interval)
-      const ratio = duration > 0 ? session.ratio : 0
-      if (session.listenedSeconds < 30 && ratio < 0.15) {
-        void recordRecommendationFeedbackAction({ type: 'skip', track: session.music as unknown as any }).catch(() => {})
+  const jie_shu_hui_hua = () => {
+    zan_ting_hui_hua()
+    if (hui_hua && !hui_hua.feedbackRecorded) {
+      hui_hua.feedbackRecorded = true
+      const shi_chang = playerState.progress.maxPlayTime || jie_xi_shi_chang(hui_hua.music.interval)
+      const bi_li = shi_chang > 0 ? hui_hua.ratio : 0
+      if (hui_hua.listenedSeconds < 30 && bi_li < 0.15) {
+        void recordRecommendationFeedbackAction({ type: 'skip', track: hui_hua.music as unknown as any }).catch(() => {})
       }
     }
-    session = null
+    hui_hua = null
   }
-  const discardSession = () => {
-    if (session) stopTimer(session)
-    session = null
+  const diu_qi_hui_hua = () => {
+    if (hui_hua) ting_zhi_ding_shi_qi(hui_hua)
+    hui_hua = null
   }
-  const onPlay = () => {
+  const jian_ting_bo_fang = () => {
     if (!(settingState?.setting?.['player.isListeningStatsEnabled'] ?? true)) {
-      discardSession()
+      diu_qi_hui_hua()
       return
     }
-    const music = musicInfo()
-    if (!music) return
-    if (session?.music.id != music.id) endSession()
-    if (!session) {
-      const now = Date.now()
-      session = {
-        music,
+    const ge_qu = ge_qu_xin_xi()
+    if (!ge_qu) return
+    if (hui_hua?.music.id != ge_qu.id) jie_shu_hui_hua()
+    if (!hui_hua) {
+      const dang_qian_shi_jian = Date.now()
+      hui_hua = {
+        music: ge_qu,
         listenedSeconds: 0,
         lastTickAt: null,
         lastPosition: null,
@@ -449,102 +449,102 @@ export const startRecentTracking = () => {
         ratio: 0,
         timer: null,
         completed: false,
-        eventId: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        segmentDate: getListeningDayKey(now),
-        segmentStartedAt: now,
+        eventId: `${dang_qian_shi_jian.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        segmentDate: getListeningDayKey(dang_qian_shi_jian),
+        segmentStartedAt: dang_qian_shi_jian,
         segmentStartedHere: true,
         segmentSeconds: 0,
         lastEventFlushAt: 0,
         feedbackRecorded: false,
       }
-      void saveStats(music, { playCount: 1, measuredSessions: 1 }, now).catch(() => {})
-      persistSegment(session, true)
+      void bao_cun_tong_ji(ge_qu, { playCount: 1, measuredSessions: 1 }, dang_qian_shi_jian).catch(() => {})
+      chi_jiu_hua_segment(hui_hua, true)
     } else {
-      const now = Date.now()
-      if (getListeningDayKey(now) != session.segmentDate) {
-        persistSegment(session, true)
-        session.segmentDate = getListeningDayKey(now)
-        session.segmentStartedAt = now
-        session.segmentStartedHere = false
-        session.segmentSeconds = 0
-        session.lastEventFlushAt = 0
+      const dang_qian_shi_jian_2 = Date.now()
+      if (getListeningDayKey(dang_qian_shi_jian_2) != hui_hua.segmentDate) {
+        chi_jiu_hua_segment(hui_hua, true)
+        hui_hua.segmentDate = getListeningDayKey(dang_qian_shi_jian_2)
+        hui_hua.segmentStartedAt = dang_qian_shi_jian_2
+        hui_hua.segmentStartedHere = false
+        hui_hua.segmentSeconds = 0
+        hui_hua.lastEventFlushAt = 0
       }
     }
-    if (session.lastTickAt != null) return
-    session.lastTickAt = Date.now()
-    session.lastPosition = playerState.progress.nowPlayTime
-    session.timer = BackgroundTimer.setInterval(() => {
-      if (!playerState.isPlay || playerState.playMusicInfo.musicInfo?.id != session?.music.id) {
-        pauseSession()
+    if (hui_hua.lastTickAt != null) return
+    hui_hua.lastTickAt = Date.now()
+    hui_hua.lastPosition = playerState.progress.nowPlayTime
+    hui_hua.timer = BackgroundTimer.setInterval(() => {
+      if (!playerState.isPlay || playerState.playMusicInfo.musicInfo?.id != hui_hua?.music.id) {
+        zan_ting_hui_hua()
         return
       }
-      if (session) creditElapsed(session)
+      if (hui_hua) ji_ru_yi_jing_guo(hui_hua)
     }, LISTEN_TICK_MS)
   }
-  const onTrackChanged = () => {
-    if (session?.music.id != musicInfo()?.id) endSession()
+  const jian_ting_qu_mu_yi_bian_geng = () => {
+    if (hui_hua?.music.id != ge_qu_xin_xi()?.id) jie_shu_hui_hua()
   }
-  const onEnded = () => { endSession() }
-  const onStop = () => { endSession() }
-  const onSeek = () => {
-    if (!session) return
-    creditElapsed(session)
-    session.lastPosition = null
+  const jian_ting_yi_jie_shu = () => { jie_shu_hui_hua() }
+  const jian_ting_ting_zhi = () => { jie_shu_hui_hua() }
+  const jian_ting_tiao_zhuan = () => {
+    if (!hui_hua) return
+    ji_ru_yi_jing_guo(hui_hua)
+    hui_hua.lastPosition = null
   }
-  const onSeekCompleted = (position: number) => {
-    if (!session) return
-    session.lastPosition = position
-    if (session.lastTickAt != null) session.lastTickAt = Date.now()
+  const jian_ting_tiao_zhuan_yi_wan_cheng = (wei_zhi: number) => {
+    if (!hui_hua) return
+    hui_hua.lastPosition = wei_zhi
+    if (hui_hua.lastTickAt != null) hui_hua.lastTickAt = Date.now()
   }
-  const onSettingUpdated: typeof global.state_event.configUpdated = (keys, settings) => {
-    if (!keys.includes('player.isListeningStatsEnabled')) return
-    if (settings['player.isListeningStatsEnabled'] === false) discardSession()
+  const jian_ting_she_zhi_yi_geng_xin: typeof global.state_event.configUpdated = (jian_lie_biao, she_zhi) => {
+    if (!jian_lie_biao.includes('player.isListeningStatsEnabled')) return
+    if (she_zhi['player.isListeningStatsEnabled'] === false) diu_qi_hui_hua()
   }
-  const removeListeners = () => {
-    endSession()
-    active = false
-    if (trackingCleanup == removeListeners) trackingCleanup = null
-    if (discardActiveSession == discardSession) discardActiveSession = null
-    global.app_event.off('play', onPlay)
-    global.app_event.off('pause', pauseSession)
-    global.app_event.off('musicToggled', onTrackChanged)
-    global.app_event.off('playerEnded', onEnded)
-    global.app_event.off('stop', onStop)
-    global.app_event.off('error', pauseSession)
-    global.app_event.off('playerWaiting', pauseSession)
-    global.app_event.off('playerLoadstart', pauseSession)
-    global.app_event.off('playerPlaying', onPlay)
-    global.app_event.off('setProgress', onSeek)
-    global.app_event.off('seekCompleted', onSeekCompleted)
-    global.state_event.off('configUpdated', onSettingUpdated)
+  const yi_chu_listeners = () => {
+    jie_shu_hui_hua()
+    huo_yue = false
+    if (zhui_zong_qing_li == yi_chu_listeners) zhui_zong_qing_li = null
+    if (diu_qi_huo_yue_hui_hua == diu_qi_hui_hua) diu_qi_huo_yue_hui_hua = null
+    global.app_event.off('play', jian_ting_bo_fang)
+    global.app_event.off('pause', zan_ting_hui_hua)
+    global.app_event.off('musicToggled', jian_ting_qu_mu_yi_bian_geng)
+    global.app_event.off('playerEnded', jian_ting_yi_jie_shu)
+    global.app_event.off('stop', jian_ting_ting_zhi)
+    global.app_event.off('error', zan_ting_hui_hua)
+    global.app_event.off('playerWaiting', zan_ting_hui_hua)
+    global.app_event.off('playerLoadstart', zan_ting_hui_hua)
+    global.app_event.off('playerPlaying', jian_ting_bo_fang)
+    global.app_event.off('setProgress', jian_ting_tiao_zhuan)
+    global.app_event.off('seekCompleted', jian_ting_tiao_zhuan_yi_wan_cheng)
+    global.state_event.off('configUpdated', jian_ting_she_zhi_yi_geng_xin)
   }
-  trackingCleanup = removeListeners
-  discardActiveSession = discardSession
-  global.app_event.on('play', onPlay)
-  global.app_event.on('pause', pauseSession)
-  global.app_event.on('musicToggled', onTrackChanged)
-  global.app_event.on('playerEnded', onEnded)
-  global.app_event.on('stop', onStop)
-  global.app_event.on('error', pauseSession)
-  global.app_event.on('playerWaiting', pauseSession)
-  global.app_event.on('playerLoadstart', pauseSession)
-  global.app_event.on('playerPlaying', onPlay)
-  global.app_event.on('setProgress', onSeek)
-  global.app_event.on('seekCompleted', onSeekCompleted)
-  global.state_event.on('configUpdated', onSettingUpdated)
-  if (playerState.isPlay) onPlay()
-  return removeListeners
+  zhui_zong_qing_li = yi_chu_listeners
+  diu_qi_huo_yue_hui_hua = diu_qi_hui_hua
+  global.app_event.on('play', jian_ting_bo_fang)
+  global.app_event.on('pause', zan_ting_hui_hua)
+  global.app_event.on('musicToggled', jian_ting_qu_mu_yi_bian_geng)
+  global.app_event.on('playerEnded', jian_ting_yi_jie_shu)
+  global.app_event.on('stop', jian_ting_ting_zhi)
+  global.app_event.on('error', zan_ting_hui_hua)
+  global.app_event.on('playerWaiting', zan_ting_hui_hua)
+  global.app_event.on('playerLoadstart', zan_ting_hui_hua)
+  global.app_event.on('playerPlaying', jian_ting_bo_fang)
+  global.app_event.on('setProgress', jian_ting_tiao_zhuan)
+  global.app_event.on('seekCompleted', jian_ting_tiao_zhuan_yi_wan_cheng)
+  global.state_event.on('configUpdated', jian_ting_she_zhi_yi_geng_xin)
+  if (playerState.isPlay) jian_ting_bo_fang()
+  return yi_chu_listeners
 }
 
-const parseDuration = (interval?: string | null) => {
-  if (!interval || interval == '--/--') return 0
-  const parts = interval.split(':').map(Number)
-  if (parts.some(part => !Number.isFinite(part))) return 0
-  return parts.reduce((total, part) => total * 60 + part, 0)
+const jie_xi_shi_chang = (shi_chang_wen_ben?: string | null) => {
+  if (!shi_chang_wen_ben || shi_chang_wen_ben == '--/--') return 0
+  const bu_fen_lie_biao = shi_chang_wen_ben.split(':').map(Number)
+  if (bu_fen_lie_biao.some(bu_fen => !Number.isFinite(bu_fen))) return 0
+  return bu_fen_lie_biao.reduce((zong_shu, bu_fen) => zong_shu * 60 + bu_fen, 0)
 }
 // Uses the existing playback engine/queue; no separate player for library entries.
-export const playLibraryMusic = async(music: LX.Music.MusicInfo) => {
-  await addListMusics(LIST_IDS.DEFAULT, [music], 'top')
-  const songs = await getListMusics(LIST_IDS.DEFAULT)
-  await playList(LIST_IDS.DEFAULT, songs.findIndex(item => item.id == music.id))
+export const playLibraryMusic = async(ge_qu: LX.Music.MusicInfo) => {
+  await addListMusics(LIST_IDS.DEFAULT, [ge_qu], 'top')
+  const ge_qu_lie_biao = await getListMusics(LIST_IDS.DEFAULT)
+  await playList(LIST_IDS.DEFAULT, ge_qu_lie_biao.findIndex(xiang => xiang.id == ge_qu.id))
 }

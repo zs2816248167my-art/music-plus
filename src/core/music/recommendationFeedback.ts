@@ -6,42 +6,42 @@ import type { CanonicalTrack, RecommendationFeedbackAction, RecommendationFeedba
 export const RECOMMENDATION_FEEDBACK_STORAGE_KEY = '@musicplus_recommendation_feedback'
 export const RECOMMENDATION_FEEDBACK_EVENT = 'lx_recommendationFeedbackUpdated'
 
-const normalizeState = (value: Partial<RecommendationFeedbackState> | null | undefined): RecommendationFeedbackState => {
-  const fallback = createEmptyFeedbackState()
+const gui_fan_hua_zhuang_tai = (zhi: Partial<RecommendationFeedbackState> | null | undefined): RecommendationFeedbackState => {
+  const hou_bei = createEmptyFeedbackState()
   return {
-    dislikedTrackIds: Array.isArray(value?.dislikedTrackIds) ? value.dislikedTrackIds.filter(Boolean) : fallback.dislikedTrackIds,
-    dislikedArtists: value?.dislikedArtists && typeof value.dislikedArtists === 'object' ? value.dislikedArtists : fallback.dislikedArtists,
-    skippedTracks: value?.skippedTracks && typeof value.skippedTracks === 'object' ? value.skippedTracks : fallback.skippedTracks,
-    recentImpressions: value?.recentImpressions && typeof value.recentImpressions === 'object' ? value.recentImpressions : fallback.recentImpressions,
-    explorationSuccessCount: value?.explorationSuccessCount ?? 0,
-    explorationTotalCount: value?.explorationTotalCount ?? 0,
-    updatedAt: typeof value?.updatedAt === 'number' ? value.updatedAt : 0,
+    dislikedTrackIds: Array.isArray(zhi?.dislikedTrackIds) ? zhi.dislikedTrackIds.filter(Boolean) : hou_bei.dislikedTrackIds,
+    dislikedArtists: zhi?.dislikedArtists && typeof zhi.dislikedArtists === 'object' ? zhi.dislikedArtists : hou_bei.dislikedArtists,
+    skippedTracks: zhi?.skippedTracks && typeof zhi.skippedTracks === 'object' ? zhi.skippedTracks : hou_bei.skippedTracks,
+    recentImpressions: zhi?.recentImpressions && typeof zhi.recentImpressions === 'object' ? zhi.recentImpressions : hou_bei.recentImpressions,
+    explorationSuccessCount: zhi?.explorationSuccessCount ?? 0,
+    explorationTotalCount: zhi?.explorationTotalCount ?? 0,
+    updatedAt: typeof zhi?.updatedAt === 'number' ? zhi.updatedAt : 0,
   }
 }
 
 export const getRecommendationFeedback = async(): Promise<RecommendationFeedbackState> => {
-  return normalizeState(await getData<RecommendationFeedbackState>(RECOMMENDATION_FEEDBACK_STORAGE_KEY))
+  return gui_fan_hua_zhuang_tai(await getData<RecommendationFeedbackState>(RECOMMENDATION_FEEDBACK_STORAGE_KEY))
 }
 
-export const saveRecommendationFeedback = async(state: RecommendationFeedbackState) => {
-  const normalized = normalizeState(state)
-  await saveData(RECOMMENDATION_FEEDBACK_STORAGE_KEY, normalized)
-  DeviceEventEmitter.emit(RECOMMENDATION_FEEDBACK_EVENT, normalized)
-  return normalized
+export const saveRecommendationFeedback = async(zhuang_tai: RecommendationFeedbackState) => {
+  const gui_fan_jie_guo = gui_fan_hua_zhuang_tai(zhuang_tai)
+  await saveData(RECOMMENDATION_FEEDBACK_STORAGE_KEY, gui_fan_jie_guo)
+  DeviceEventEmitter.emit(RECOMMENDATION_FEEDBACK_EVENT, gui_fan_jie_guo)
+  return gui_fan_jie_guo
 }
 
-export const recordRecommendationFeedbackAction = async(action: RecommendationFeedbackAction & { track?: CanonicalTrack | LX.Music.MusicInfo }) => {
-  const state = await getRecommendationFeedback()
-  const next = recordFeedbackAction(state, {
-    ...action,
-    track: action.track as CanonicalTrack | undefined,
+export const recordRecommendationFeedbackAction = async(dong_zuo: RecommendationFeedbackAction & { track?: CanonicalTrack | LX.Music.MusicInfo }) => {
+  const zhuang_tai = await getRecommendationFeedback()
+  const xia_yi_ge = recordFeedbackAction(zhuang_tai, {
+    ...dong_zuo,
+    track: dong_zuo.track as CanonicalTrack | undefined,
   })
-  return saveRecommendationFeedback(next)
+  return saveRecommendationFeedback(xia_yi_ge)
 }
 
 export const clearRecommendationFeedback = async() => {
   await removeData(RECOMMENDATION_FEEDBACK_STORAGE_KEY)
-  const empty = createEmptyFeedbackState()
-  DeviceEventEmitter.emit(RECOMMENDATION_FEEDBACK_EVENT, empty)
-  return empty
+  const kong = createEmptyFeedbackState()
+  DeviceEventEmitter.emit(RECOMMENDATION_FEEDBACK_EVENT, kong)
+  return kong
 }

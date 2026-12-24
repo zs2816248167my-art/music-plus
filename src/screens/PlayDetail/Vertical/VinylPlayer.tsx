@@ -32,6 +32,7 @@ interface PlayerActionEvent {
   value: number
 }
 interface NativePlayerProps extends ViewProps {
+  lyrics: { trackId: string, lines: Array<{ time: number, text: string, translation: string, words: LyricWordTiming[] }> }
   playerState: {
     trackId: string
     title: string
@@ -48,7 +49,6 @@ interface NativePlayerProps extends ViewProps {
     status: string
     topInset: number
     lyricsVisible: boolean
-    lyrics: Array<{ time: number, text: string, translation: string, words: LyricWordTiming[] }>
     activeLyric: number
     seekRevision: number
     immersiveVisualsEnabled: boolean
@@ -226,6 +226,7 @@ export default ({ componentId }: { componentId: string }) => {
     const words = matchLyricWords(lines, music.lxlrc ?? '')
     return lines.map((line, index) => ({ time: line.time, text: line.text, translation: line.extendedLyrics.join('\n'), words: words[index] }))
   }, [lines, music.lxlrc])
+  const nativeLyricsPayload = useMemo(() => ({ trackId: music.id ?? '', lines: nativeLyrics }), [music.id, nativeLyrics])
   const playerState = useMemo<NativePlayerProps['playerState']>(() => ({
     trackId: music.id ?? '',
     title: hasTrack ? music.name : '暂无播放歌曲',
@@ -241,7 +242,6 @@ export default ({ componentId }: { componentId: string }) => {
     favorite,
     status: !hasTrack ? '选择歌曲后即可播放' : playback == State.Buffering || playback == State.Connecting ? '缓冲中' : statusText,
     lyricsVisible,
-    lyrics: nativeLyrics,
     activeLyric: lyric.line,
     seekRevision,
     immersiveVisualsEnabled,
@@ -265,10 +265,10 @@ export default ({ componentId }: { componentId: string }) => {
     playMode,
     topInset,
     bottomInset: 0,
-  }), [music, hasTrack, playback, progress, favorite, statusText, topInset, lyricsVisible, nativeLyrics, lyric.line, seekRevision, playMode, playbackRate, immersiveVisualsEnabled, reactiveVisuals, particleQuality, lyricMotionEnabled, lyricPulseEnabled, starPulseEnabled, lyricDisplayMode, lyricColor, lyricFontSize, lyricFontFamily, pageFontFamily, pageFontColor, lyricAlign, backgroundMotion, respectReducedMotion, wallpaperPath, wallpaperKind, wallpaperScope])
+  }), [music, hasTrack, playback, progress, favorite, statusText, topInset, lyricsVisible, lyric.line, seekRevision, playMode, playbackRate, immersiveVisualsEnabled, reactiveVisuals, particleQuality, lyricMotionEnabled, lyricPulseEnabled, starPulseEnabled, lyricDisplayMode, lyricColor, lyricFontSize, lyricFontFamily, pageFontFamily, pageFontColor, lyricAlign, backgroundMotion, respectReducedMotion, wallpaperPath, wallpaperKind, wallpaperScope])
 
   return <>
-    <NativeVinylPlayer style={{ flex: 1 }} playerState={playerState} onPlayerAction={({ nativeEvent }) => { handlePlayerAction(nativeEvent.action, nativeEvent.value) }} />
+    <NativeVinylPlayer style={{ flex: 1 }} lyrics={nativeLyricsPayload} playerState={playerState} onPlayerAction={({ nativeEvent }) => { handlePlayerAction(nativeEvent.action, nativeEvent.value) }} />
     <ArtistPicker ref={artistPicker} componentId={componentId} music={song} />
     <MusicAddModal ref={musicAdd} />
     <MusicToggleModal ref={sourcePicker} previewOnSelect={false} onConfirm={async target => {

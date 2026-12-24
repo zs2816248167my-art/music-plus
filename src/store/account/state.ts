@@ -12,5 +12,17 @@ export interface AccountState {
   conflictStrategy: SyncConflictStrategy
   domainVersions: Partial<Record<SyncDomain, SyncDomainMeta>>
 }
-const state: AccountState = { serverUrl: '', user: null, isLoggedIn: false, isSyncing: false, lastSyncAt: null, lastError: '', statusMessage: '', autoSync: true, enabledDomains: ['playlists', 'recentTracks', 'preferences', 'userApis', 'settings'], conflictStrategy: 'merge', domainVersions: {} }
-export default state
+const zhang_hao_zhuang_tai: AccountState = {
+  serverUrl: '',
+  user: null,
+  isLoggedIn: false,
+  isSyncing: false,
+  lastSyncAt: null,
+  lastError: '',
+  statusMessage: '',
+  autoSync: true,
+  enabledDomains: ['playlists', 'recentTracks', 'preferences', 'userApis', 'settings'],
+  conflictStrategy: 'merge',
+  domainVersions: {},
+}
+export default zhang_hao_zhuang_tai

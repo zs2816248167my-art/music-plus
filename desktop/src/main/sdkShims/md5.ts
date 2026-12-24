@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
 
-export const stringMd5 = (str: string): string =>
-  createHash('md5').update(String(str), 'utf8').digest('hex')
+// 计算输入文本的 MD5 十六进制摘要
+export const stringMd5 = (shu_ru_wen_ben: string): string =>
+  createHash('md5').update(String(shu_ru_wen_ben), 'utf8').digest('hex')

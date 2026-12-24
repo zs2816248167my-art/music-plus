@@ -32,100 +32,100 @@ export interface TopBarProps {
 }
 
 export default function TopBar({
-  query = '',
-  onQueryChange,
-  onSearch,
-  searchHistory = [],
-  onClearHistory,
-  hotSearches = [],
-  suggestions = [],
-  cachedSearchTerms = [],
-  source = 'wy',
-  onSourceChange,
-  apiStatus,
-  onBack,
-  onForward,
-  canBack = false,
-  canForward = false,
-  theme = 'light',
-  onThemeChange,
-  accountLabel = '未登录',
-  onAccountClick,
-  onSettingsClick,
-  onSourceStatusClick,
-  onMinimize,
-  onToggleMaximize,
-  onClose,
-  maximized = false,
+  query: cha_xun_ci = '',
+  onQueryChange: geng_xin_cha_xun_ci,
+  onSearch: chu_fa_sou_suo,
+  searchHistory: sou_suo_li_shi = [],
+  onClearHistory: qing_kong_li_shi,
+  hotSearches: re_sou_lie_biao = [],
+  suggestions: lian_xiang_lie_biao = [],
+  cachedSearchTerms: huan_cun_sou_suo_ci = [],
+  source: dang_qian_yin_yuan = 'wy',
+  onSourceChange: qie_huan_yin_yuan,
+  apiStatus: yin_yuan_zhuang_tai,
+  onBack: fan_hui,
+  onForward: qian_jin,
+  canBack: ke_fan_hui = false,
+  canForward: ke_qian_jin = false,
+  theme: zhu_ti = 'light',
+  onThemeChange: qie_huan_zhu_ti,
+  accountLabel: zhang_hao_wen_an = '未登录',
+  onAccountClick: dian_ji_zhang_hao,
+  onSettingsClick: dian_ji_she_zhi,
+  onSourceStatusClick: dian_ji_yin_yuan_zhuang_tai,
+  onMinimize: zui_xiao_hua,
+  onToggleMaximize: qie_huan_zui_da_hua,
+  onClose: guan_bi,
+  maximized: yi_zui_da_hua = false,
 }: TopBarProps) {
-  const [focused, setFocused] = useState(false)
-  const searchBoxRef = useRef<HTMLDivElement>(null)
-  const displaySuggestions = useMemo(() => {
-    const trimmed = query.trim().toLowerCase()
-    if (!trimmed) return []
-    const local = cachedSearchTerms.filter((item) => item.toLowerCase().includes(trimmed))
-    return [...new Set([...local, ...suggestions])].slice(0, 12)
-  }, [cachedSearchTerms, query, suggestions])
+  const [yi_ju_jiao, she_zhi_yi_ju_jiao] = useState(false)
+  const sou_suo_kuang_yin_yong = useRef<HTMLDivElement>(null)
+  const zhan_shi_lian_xiang = useMemo(() => {
+    const jing_jian_ci = cha_xun_ci.trim().toLowerCase()
+    if (!jing_jian_ci) return []
+    const ben_di_pi_pei = huan_cun_sou_suo_ci.filter((ci_tiao) => ci_tiao.toLowerCase().includes(jing_jian_ci))
+    return [...new Set([...ben_di_pi_pei, ...lian_xiang_lie_biao])].slice(0, 12)
+  }, [huan_cun_sou_suo_ci, cha_xun_ci, lian_xiang_lie_biao])
 
   useEffect(() => {
-    if (!focused) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFocused(false)
+    if (!yi_ju_jiao) return
+    const chu_li_an_jian = (shi_jian: KeyboardEvent) => {
+      if (shi_jian.key === 'Escape') she_zhi_yi_ju_jiao(false)
     }
-    const onPointerDown = (event: MouseEvent) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
-        setFocused(false)
+    const chu_li_wai_bu_dian_ji = (shi_jian: MouseEvent) => {
+      if (sou_suo_kuang_yin_yong.current && !sou_suo_kuang_yin_yong.current.contains(shi_jian.target as Node)) {
+        she_zhi_yi_ju_jiao(false)
       }
     }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', chu_li_an_jian)
+    window.addEventListener('mousedown', chu_li_wai_bu_dian_ji)
     return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', chu_li_an_jian)
+      window.removeEventListener('mousedown', chu_li_wai_bu_dian_ji)
     }
-  }, [focused])
+  }, [yi_ju_jiao])
 
-  const submit = (value = query) => {
-    const trimmed = value.trim()
-    if (!trimmed) return
-    onSearch?.(trimmed)
-    setFocused(false)
+  const ti_jiao_sou_suo = (shu_ru_ci = cha_xun_ci) => {
+    const jing_jian_ci = shu_ru_ci.trim()
+    if (!jing_jian_ci) return
+    chu_fa_sou_suo?.(jing_jian_ci)
+    she_zhi_yi_ju_jiao(false)
   }
 
-  const runtimeState = apiStatus?.runtime?.status === 'error' ? 'error' : 'ready'
+  const yun_xing_zhuang_tai = yin_yuan_zhuang_tai?.runtime?.status === 'error' ? 'error' : 'ready'
 
   return (
     <header className="app-topbar drag-region">
       <div className="toolbar no-drag" style={{ gap: 4 }}>
-        <button type="button" className="icon-btn no-drag" aria-label="后退" title="后退" disabled={!canBack} onClick={onBack}>
+        <button type="button" className="icon-btn no-drag" aria-label="后退" title="后退" disabled={!ke_fan_hui} onClick={fan_hui}>
           <ChevronLeft size={17} />
         </button>
-        <button type="button" className="icon-btn no-drag" aria-label="前进" title="前进" disabled={!canForward} onClick={onForward}>
+        <button type="button" className="icon-btn no-drag" aria-label="前进" title="前进" disabled={!ke_qian_jin} onClick={qian_jin}>
           <ChevronRight size={17} />
         </button>
       </div>
 
-      <div className="topbar-search no-drag" ref={searchBoxRef}>
+      <div className="topbar-search no-drag" ref={sou_suo_kuang_yin_yong}>
         <Search className="topbar-search-icon" size={15} />
         <input
           className="input"
-          value={query}
-          placeholder={`搜索歌曲、歌手或歌单 · ${sourceName(source)}`}
-          onFocus={() => setFocused(true)}
-          onChange={(event) => onQueryChange?.(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') submit()
+          value={cha_xun_ci}
+          placeholder={`搜索歌曲、歌手或歌单 · ${sourceName(dang_qian_yin_yuan)}`}
+          onFocus={() => she_zhi_yi_ju_jiao(true)}
+          onChange={(shi_jian) => geng_xin_cha_xun_ci?.(shi_jian.target.value)}
+          onKeyDown={(shi_jian) => {
+            if (shi_jian.key === 'Enter') ti_jiao_sou_suo()
           }}
         />
-        {focused && (
+        {yi_ju_jiao && (
           <div className="search-popover" role="dialog" aria-label="搜索建议">
-            {query.trim() && displaySuggestions.length > 0 && (
+            {cha_xun_ci.trim() && zhan_shi_lian_xiang.length > 0 && (
               <section>
                 <strong>实时联想</strong>
                 <div className="search-chip-list">
-                  {displaySuggestions.map((item) => (
-                    <button type="button" className="search-chip no-drag" key={item} onClick={() => { onQueryChange?.(item); submit(item) }}>
-                      {item}
+                  {zhan_shi_lian_xiang.map((ci_tiao) => (
+                    <button type="button" className="search-chip no-drag" key={ci_tiao} onClick={() => { geng_xin_cha_xun_ci?.(ci_tiao); ti_jiao_sou_suo(ci_tiao) }}>
+                      {ci_tiao}
                     </button>
                   ))}
                 </div>
@@ -134,42 +134,42 @@ export default function TopBar({
             <section>
               <div className="section-head" style={{ marginBottom: 8 }}>
                 <strong style={{ margin: 0 }}>搜索平台</strong>
-                {query && <button type="button" className="search-chip no-drag" onClick={() => onQueryChange?.('')}>清空输入</button>}
+                {cha_xun_ci && <button type="button" className="search-chip no-drag" onClick={() => geng_xin_cha_xun_ci?.('')}>清空输入</button>}
               </div>
               <div className="search-chip-list">
-                {sources.map((item) => (
+                {sources.map((yin_yuan_xiang) => (
                   <button type="button"
-                    className={`search-chip no-drag ${item.id === source ? 'active' : ''}`}
-                    key={item.id}
-                    onClick={() => onSourceChange?.(item.id)}
+                    className={`search-chip no-drag ${yin_yuan_xiang.id === dang_qian_yin_yuan ? 'active' : ''}`}
+                    key={yin_yuan_xiang.id}
+                    onClick={() => qie_huan_yin_yuan?.(yin_yuan_xiang.id)}
                   >
-                    {item.name}
+                    {yin_yuan_xiang.name}
                   </button>
                 ))}
               </div>
             </section>
-            {hotSearches.length > 0 && (
+            {re_sou_lie_biao.length > 0 && (
               <section>
                 <strong>平台热搜</strong>
                 <div className="search-chip-list">
-                  {hotSearches.slice(0, 12).map((item) => (
-                    <button type="button" className="search-chip no-drag" key={item} onClick={() => { onQueryChange?.(item); submit(item) }}>
-                      {item}
+                  {re_sou_lie_biao.slice(0, 12).map((ci_tiao) => (
+                    <button type="button" className="search-chip no-drag" key={ci_tiao} onClick={() => { geng_xin_cha_xun_ci?.(ci_tiao); ti_jiao_sou_suo(ci_tiao) }}>
+                      {ci_tiao}
                     </button>
                   ))}
                 </div>
               </section>
             )}
-            {searchHistory.length > 0 && (
+            {sou_suo_li_shi.length > 0 && (
               <section>
                 <div className="section-head" style={{ marginBottom: 8 }}>
                   <strong style={{ margin: 0 }}>搜索历史</strong>
-                  {onClearHistory && <button type="button" className="search-chip no-drag" onClick={onClearHistory}>清空历史</button>}
+                  {qing_kong_li_shi && <button type="button" className="search-chip no-drag" onClick={qing_kong_li_shi}>清空历史</button>}
                 </div>
                 <div className="search-chip-list">
-                  {searchHistory.slice(0, 10).map((item) => (
-                    <button type="button" className="search-chip no-drag" key={item} onClick={() => { onQueryChange?.(item); submit(item) }}>
-                      {item}
+                  {sou_suo_li_shi.slice(0, 10).map((ci_tiao) => (
+                    <button type="button" className="search-chip no-drag" key={ci_tiao} onClick={() => { geng_xin_cha_xun_ci?.(ci_tiao); ti_jiao_sou_suo(ci_tiao) }}>
+                      {ci_tiao}
                     </button>
                   ))}
                 </div>
@@ -181,36 +181,36 @@ export default function TopBar({
 
       <div className="topbar-spacer" />
 
-      <button type="button" className="pill-btn no-drag" onClick={onSourceStatusClick} title="音源与多线状态">
-        <span className={`state-light ${runtimeState}`} />
-        <span>{apiStatus?.name ?? '内置聚合源'}</span>
+      <button type="button" className="pill-btn no-drag" onClick={dian_ji_yin_yuan_zhuang_tai} title="音源与多线状态">
+        <span className={`state-light ${yun_xing_zhuang_tai}`} />
+        <span>{yin_yuan_zhuang_tai?.name ?? '内置聚合源'}</span>
       </button>
 
       <button type="button"
         className="icon-btn no-drag"
-        onClick={() => onThemeChange?.(theme === 'light' ? 'midnight' : 'light')}
+        onClick={() => qie_huan_zhu_ti?.(zhu_ti === 'light' ? 'midnight' : 'light')}
         aria-label="切换浅色或深色主题"
-        title={theme === 'light' ? '切换到深邃暗黑' : '切换到浅灰绯红'}
+        title={zhu_ti === 'light' ? '切换到深邃暗黑' : '切换到浅灰绯红'}
       >
-        {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+        {zhu_ti === 'light' ? <Moon size={16} /> : <Sun size={16} />}
       </button>
 
-      <button type="button" className="pill-btn no-drag" onClick={onAccountClick} title="账号与云同步">
-        {accountLabel}
+      <button type="button" className="pill-btn no-drag" onClick={dian_ji_zhang_hao} title="账号与云同步">
+        {zhang_hao_wen_an}
       </button>
 
-      <button type="button" className="icon-btn no-drag" aria-label="设置" title="设置" onClick={onSettingsClick}>
+      <button type="button" className="icon-btn no-drag" aria-label="设置" title="设置" onClick={dian_ji_she_zhi}>
         <Settings size={16} />
       </button>
 
       <div className="window-actions no-drag">
-        <button type="button" className="icon-btn no-drag" aria-label="最小化" title="最小化" onClick={onMinimize}>
+        <button type="button" className="icon-btn no-drag" aria-label="最小化" title="最小化" onClick={zui_xiao_hua}>
           <Minus size={15} />
         </button>
-        <button type="button" className="icon-btn no-drag" aria-label={maximized ? '还原窗口' : '最大化'} title={maximized ? '还原' : '最大化'} onClick={onToggleMaximize}>
-          {maximized ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        <button type="button" className="icon-btn no-drag" aria-label={yi_zui_da_hua ? '还原窗口' : '最大化'} title={yi_zui_da_hua ? '还原' : '最大化'} onClick={qie_huan_zui_da_hua}>
+          {yi_zui_da_hua ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
         </button>
-        <button type="button" className="icon-btn window-close-btn no-drag" aria-label="关闭" title="关闭" onClick={onClose}>
+        <button type="button" className="icon-btn window-close-btn no-drag" aria-label="关闭" title="关闭" onClick={guan_bi}>
           <X size={15} />
         </button>
       </div>

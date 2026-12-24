@@ -37,7 +37,7 @@ export interface PlayerBarProps {
   onSleepClick?: () => void
 }
 
-const modeIcon: Record<PlayMode, typeof Repeat> = {
+const mo_shi_tu_biao_ying_she: Record<PlayMode, typeof Repeat> = {
   list: Repeat,
   shuffle: Shuffle,
   order: SkipForward,
@@ -45,7 +45,7 @@ const modeIcon: Record<PlayMode, typeof Repeat> = {
   stop: Square,
 }
 
-const modeLabel: Record<PlayMode, string> = {
+const mo_shi_wen_an_ying_she: Record<PlayMode, string> = {
   list: '列表循环',
   shuffle: '随机播放',
   order: '顺序播放',
@@ -53,103 +53,128 @@ const modeLabel: Record<PlayMode, string> = {
   stop: '播完停止',
 }
 
-const modes: PlayMode[] = ['list', 'shuffle', 'order', 'single', 'stop']
+const bo_fang_mo_shi_lie_biao: PlayMode[] = ['list', 'shuffle', 'order', 'single', 'stop']
 
 export default function PlayerBar({
-  track,
-  playing,
-  volume,
-  muted,
-  playMode,
-  quality = '320k',
-  queueCount = 0,
-  liked = false,
-  lyricActive = false,
-  playbackRate = 1,
-  sleepRemaining,
-  sleepAfterCurrent = false,
-  proxyImage,
-  onToggle,
-  onNext,
-  onPrevious,
-  onSeek,
-  onVolumeChange,
-  onMuteToggle,
-  onModeChange,
-  onQualityClick,
-  onQueueClick,
-  onLyricsClick,
-  onLike,
-  onComments,
-  onAddToPlaylist,
-  onTrackClick,
-  onArtistClick,
-  onSleepClick,
+  track: dang_qian_qu_mu,
+  playing: zheng_zai_bo_fang,
+  volume: yin_liang_zhi,
+  muted: shi_fou_jing_yin,
+  playMode: bo_fang_mo_shi,
+  quality: yin_zhi_deng_ji = '320k',
+  queueCount: dui_lie_qu_mu_shu = 0,
+  liked: shi_fou_xi_huan = false,
+  lyricActive: ge_ci_yi_zhan_kai = false,
+  playbackRate: bo_fang_bei_su = 1,
+  sleepRemaining: shui_mian_sheng_yu_miao_shu,
+  sleepAfterCurrent: bo_wan_dang_qian_ting_zhi = false,
+  proxyImage: dai_li_tu_pian,
+  onToggle: qie_huan_bo_fang_zhuang_tai,
+  onNext: xia_yi_shou,
+  onPrevious: shang_yi_shou,
+  onSeek: tiao_zhuan_jin_du,
+  onVolumeChange: bian_geng_yin_liang,
+  onMuteToggle: qie_huan_jing_yin,
+  onModeChange: bian_geng_bo_fang_mo_shi,
+  onQualityClick: dian_ji_yin_zhi,
+  onQueueClick: dian_ji_dui_lie,
+  onLyricsClick: dian_ji_ge_ci,
+  onLike: dian_ji_xi_huan,
+  onComments: dian_ji_ping_lun,
+  onAddToPlaylist: tian_jia_dao_ge_dan,
+  onTrackClick: dian_ji_qu_mu_ming,
+  onArtistClick: dian_ji_ge_shou_ming,
+  onSleepClick: dian_ji_shui_mian_ding_shi,
 }: PlayerBarProps) {
-  const { currentTime, duration, buffered } = usePlaybackClock()
-  const [draggingTime, setDraggingTime] = useState<number | null>(null)
-  const [hoverProgress, setHoverProgress] = useState(false)
+  const {
+    currentTime: dang_qian_shi_jian,
+    duration: zong_shi_chang,
+    buffered: yi_huan_chong_shi_chang,
+  } = usePlaybackClock()
+  const [tuo_zhuai_shi_jian, she_zhi_tuo_zhuai_shi_jian] = useState<number | null>(null)
+  const [xuan_ting_jin_du_tiao, she_zhi_xuan_ting_jin_du_tiao] = useState(false)
 
   useEffect(() => {
-    setDraggingTime(null)
-  }, [track?.id])
+    she_zhi_tuo_zhuai_shi_jian(null)
+  }, [dang_qian_qu_mu?.id])
 
-  const shownTime = draggingTime ?? currentTime
-  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (shownTime / duration) * 100)) : 0
-  const bufferedPct = duration > 0 ? Math.min(100, Math.max(0, (buffered / duration) * 100)) : 0
-  const ModeIcon = modeIcon[playMode] ?? Repeat
+  const xian_shi_shi_jian = tuo_zhuai_shi_jian ?? dang_qian_shi_jian
+  const bo_fang_jin_du_bai_fen_bi =
+    zong_shi_chang > 0 ? Math.min(100, Math.max(0, (xian_shi_shi_jian / zong_shi_chang) * 100)) : 0
+  const huan_chong_jin_du_bai_fen_bi =
+    zong_shi_chang > 0 ? Math.min(100, Math.max(0, (yi_huan_chong_shi_chang / zong_shi_chang) * 100)) : 0
+  const Mo_shi_tu_biao = mo_shi_tu_biao_ying_she[bo_fang_mo_shi] ?? Repeat
 
-  const cycleMode = () => {
-    const next = modes[(modes.indexOf(playMode) + 1) % modes.length]
-    onModeChange?.(next)
+  const xun_huan_qie_huan_mo_shi = () => {
+    const xia_yi_mo_shi =
+      bo_fang_mo_shi_lie_biao[(bo_fang_mo_shi_lie_biao.indexOf(bo_fang_mo_shi) + 1) % bo_fang_mo_shi_lie_biao.length]
+    bian_geng_bo_fang_mo_shi?.(xia_yi_mo_shi)
   }
 
   return (
     <footer className="app-player">
       <div
-        className={`player-progress ${hoverProgress || draggingTime !== null ? 'is-hover' : ''}`}
-        onMouseEnter={() => setHoverProgress(true)}
-        onMouseLeave={() => setHoverProgress(false)}
+        className={`player-progress ${xuan_ting_jin_du_tiao || tuo_zhuai_shi_jian !== null ? 'is-hover' : ''}`}
+        onMouseEnter={() => she_zhi_xuan_ting_jin_du_tiao(true)}
+        onMouseLeave={() => she_zhi_xuan_ting_jin_du_tiao(false)}
       >
-        <div className="player-progress-buffered" style={{ width: `${bufferedPct}%` }} />
-        <div className="player-progress-fill" style={{ width: `${progressPct}%` }} />
+        <div className="player-progress-buffered" style={{ width: `${huan_chong_jin_du_bai_fen_bi}%` }} />
+        <div className="player-progress-fill" style={{ width: `${bo_fang_jin_du_bai_fen_bi}%` }} />
         <input
           type="range"
           min={0}
-          max={duration || 1}
+          max={zong_shi_chang || 1}
           step={0.1}
-          value={Math.min(shownTime, duration || 1)}
-          onChange={(event) => setDraggingTime(Number(event.target.value))}
-          onPointerUp={(event) => {
-            const value = Number((event.currentTarget as HTMLInputElement).value)
-            setDraggingTime(null)
-            onSeek?.(value)
+          value={Math.min(xian_shi_shi_jian, zong_shi_chang || 1)}
+          onChange={(shi_jian) => she_zhi_tuo_zhuai_shi_jian(Number(shi_jian.target.value))}
+          onPointerUp={(shi_jian) => {
+            const mu_biao_shi_jian = Number((shi_jian.currentTarget as HTMLInputElement).value)
+            she_zhi_tuo_zhuai_shi_jian(null)
+            tiao_zhuan_jin_du?.(mu_biao_shi_jian)
           }}
-          onKeyUp={(event) => {
-            const value = Number((event.currentTarget as HTMLInputElement).value)
-            setDraggingTime(null)
-            onSeek?.(value)
+          onKeyUp={(shi_jian) => {
+            const mu_biao_shi_jian = Number((shi_jian.currentTarget as HTMLInputElement).value)
+            she_zhi_tuo_zhuai_shi_jian(null)
+            tiao_zhuan_jin_du?.(mu_biao_shi_jian)
           }}
           aria-label="播放进度"
         />
       </div>
 
       <div className="player-now">
-        <button className="player-cover" onClick={onLyricsClick} title="展开沉浸式星空歌词 (L)" aria-label="展开沉浸式星空歌词">
-          <CoverImage src={track?.img} alt="当前播放封面" proxyImage={proxyImage} />
+        <button
+          className="player-cover"
+          onClick={dian_ji_ge_ci}
+          title="展开沉浸式星空歌词 (L)"
+          aria-label="展开沉浸式星空歌词"
+        >
+          <CoverImage src={dang_qian_qu_mu?.img} alt="当前播放封面" proxyImage={dai_li_tu_pian} />
           <span className="player-cover-mask">
             <Maximize2 size={16} />
           </span>
         </button>
 
         <div className="player-title">
-          {track ? (
+          {dang_qian_qu_mu ? (
             <>
-              <button style={{ padding: 0, maxWidth: '100%', background: 'transparent', textAlign: 'left' }} onClick={onTrackClick}>
-                <strong>{track.name}</strong>
+              <button
+                style={{ padding: 0, maxWidth: '100%', background: 'transparent', textAlign: 'left' }}
+                onClick={dian_ji_qu_mu_ming}
+              >
+                <strong>{dang_qian_qu_mu.name}</strong>
               </button>
-              <button style={{ display: 'block', padding: 0, maxWidth: '100%', color: 'var(--text-secondary)', background: 'transparent', textAlign: 'left' }} onClick={onArtistClick}>
-                <span>{track.singer || '未知歌手'}</span>
+              <button
+                style={{
+                  display: 'block',
+                  padding: 0,
+                  maxWidth: '100%',
+                  color: 'var(--text-secondary)',
+                  background: 'transparent',
+                  textAlign: 'left',
+                }}
+                onClick={dian_ji_ge_shou_ming}
+              >
+                <span>{dang_qian_qu_mu.singer || '未知歌手'}</span>
               </button>
             </>
           ) : (
@@ -160,21 +185,21 @@ export default function PlayerBar({
           )}
         </div>
 
-        {track && (
+        {dang_qian_qu_mu && (
           <div className="toolbar" style={{ gap: 2, flexWrap: 'nowrap' }}>
             <button
-              className={`icon-btn ${liked ? 'active' : ''}`}
-              data-selected={liked}
-              aria-label={liked ? '取消喜欢' : '喜欢'}
-              title={liked ? '取消喜欢' : '喜欢'}
-              onClick={onLike}
+              className={`icon-btn ${shi_fou_xi_huan ? 'active' : ''}`}
+              data-selected={shi_fou_xi_huan}
+              aria-label={shi_fou_xi_huan ? '取消喜欢' : '喜欢'}
+              title={shi_fou_xi_huan ? '取消喜欢' : '喜欢'}
+              onClick={dian_ji_xi_huan}
             >
-              <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
+              <Heart size={16} fill={shi_fou_xi_huan ? 'currentColor' : 'none'} />
             </button>
-            <button className="icon-btn" aria-label="歌曲评论" title="歌曲评论" onClick={onComments}>
+            <button className="icon-btn" aria-label="歌曲评论" title="歌曲评论" onClick={dian_ji_ping_lun}>
               <MessageCircle size={16} />
             </button>
-            <button className="icon-btn" aria-label="收藏到歌单" title="收藏到歌单" onClick={onAddToPlaylist}>
+            <button className="icon-btn" aria-label="收藏到歌单" title="收藏到歌单" onClick={tian_jia_dao_ge_dan}>
               <FolderPlus size={16} />
             </button>
           </div>
@@ -182,48 +207,63 @@ export default function PlayerBar({
       </div>
 
       <div className="player-controls">
-        <button className="icon-btn" title={`播放模式：${modeLabel[playMode]}（点击切换）`} aria-label={modeLabel[playMode]} onClick={cycleMode}>
-          <ModeIcon size={16} />
+        <button
+          className="icon-btn"
+          title={`播放模式：${mo_shi_wen_an_ying_she[bo_fang_mo_shi]}（点击切换）`}
+          aria-label={mo_shi_wen_an_ying_she[bo_fang_mo_shi]}
+          onClick={xun_huan_qie_huan_mo_shi}
+        >
+          <Mo_shi_tu_biao size={16} />
         </button>
-        <button className="icon-btn" aria-label="上一首" title="上一首 (Ctrl+←)" onClick={onPrevious}>
+        <button className="icon-btn" aria-label="上一首" title="上一首 (Ctrl+←)" onClick={shang_yi_shou}>
           <SkipBack size={18} />
         </button>
-        <button className="icon-btn play-main" aria-label={playing ? '暂停' : '播放'} title={playing ? '暂停 (Space)' : '播放 (Space)'} onClick={onToggle}>
-          {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+        <button
+          className="icon-btn play-main"
+          aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}
+          title={zheng_zai_bo_fang ? '暂停 (Space)' : '播放 (Space)'}
+          onClick={qie_huan_bo_fang_zhuang_tai}
+        >
+          {zheng_zai_bo_fang ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         </button>
-        <button className="icon-btn" aria-label="下一首" title="下一首 (Ctrl+→)" onClick={onNext}>
+        <button className="icon-btn" aria-label="下一首" title="下一首 (Ctrl+→)" onClick={xia_yi_shou}>
           <SkipForward size={18} />
         </button>
         <button
-          className={`lyric-badge-btn ${lyricActive ? 'active' : ''}`}
-          data-selected={lyricActive}
+          className={`lyric-badge-btn ${ge_ci_yi_zhan_kai ? 'active' : ''}`}
+          data-selected={ge_ci_yi_zhan_kai}
           aria-label="沉浸式星空歌词"
           title="沉浸式星空歌词 (L)"
-          onClick={onLyricsClick}
+          onClick={dian_ji_ge_ci}
         >
           词
         </button>
         <span className="player-time">
-          {fmt(shownTime)} / {fmt(duration)}
+          {fmt(xian_shi_shi_jian)} / {fmt(zong_shi_chang)}
         </span>
       </div>
 
       <div className="player-side">
-        <button className="pill-btn" onClick={onQualityClick} title="切换播放音质">
-          {quality === 'flac24bit' ? 'Hi-Res' : quality.toUpperCase()}
+        <button className="pill-btn" onClick={dian_ji_yin_zhi} title="切换播放音质">
+          {yin_zhi_deng_ji === 'flac24bit' ? 'Hi-Res' : yin_zhi_deng_ji.toUpperCase()}
         </button>
-        <button className="pill-btn" onClick={onSleepClick} title="倍速与睡眠定时">
+        <button className="pill-btn" onClick={dian_ji_shui_mian_ding_shi} title="倍速与睡眠定时">
           <Clock3 size={13} />
           <span>
-            {sleepAfterCurrent
+            {bo_wan_dang_qian_ting_zhi
               ? '播完停'
-              : sleepRemaining
-                ? `${Math.ceil(sleepRemaining / 60)}分`
-                : `${playbackRate.toFixed(playbackRate === 1 ? 1 : 2)}x`}
+              : shui_mian_sheng_yu_miao_shu
+                ? `${Math.ceil(shui_mian_sheng_yu_miao_shu / 60)}分`
+                : `${bo_fang_bei_su.toFixed(bo_fang_bei_su === 1 ? 1 : 2)}x`}
           </span>
         </button>
-        <button className="icon-btn" aria-label={muted ? '取消静音' : '静音'} title={muted ? '取消静音 (M)' : '静音 (M)'} onClick={onMuteToggle}>
-          {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        <button
+          className="icon-btn"
+          aria-label={shi_fou_jing_yin ? '取消静音' : '静音'}
+          title={shi_fou_jing_yin ? '取消静音 (M)' : '静音 (M)'}
+          onClick={qie_huan_jing_yin}
+        >
+          {shi_fou_jing_yin || yin_liang_zhi === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
         </button>
         <input
           className="volume-slider"
@@ -231,13 +271,13 @@ export default function PlayerBar({
           min={0}
           max={1}
           step={0.01}
-          value={muted ? 0 : volume}
-          onChange={(event) => onVolumeChange?.(Number(event.target.value))}
+          value={shi_fou_jing_yin ? 0 : yin_liang_zhi}
+          onChange={(shi_jian) => bian_geng_yin_liang?.(Number(shi_jian.target.value))}
           aria-label="音量"
         />
-        <button className="pill-btn" onClick={onQueueClick} title="当前播放队列">
+        <button className="pill-btn" onClick={dian_ji_dui_lie} title="当前播放队列">
           <ListMusic size={14} />
-          <span>{queueCount}</span>
+          <span>{dui_lie_qu_mu_shu}</span>
         </button>
       </div>
     </footer>

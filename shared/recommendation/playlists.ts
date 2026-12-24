@@ -9,71 +9,121 @@ export interface ScoredPlaylist {
   hardBlocked: boolean
 }
 
-function matchesRule(text: string, rules: unknown): boolean {
-  if (!rules) return false
-  const values = Array.isArray(rules) ? rules : typeof rules === 'object' ? [...Object.keys(rules as Record<string, unknown>), ...Object.values(rules as Record<string, unknown>)] : [rules]
-  const lower = text.toLocaleLowerCase()
-  return values.some(item => typeof item === 'string' && item.trim() && lower.includes(item.toLocaleLowerCase()))
+// 检查歌单文本是否命中屏蔽规则
+function shi_fou_ming_zhong_ping_bi_gui_ze(ge_dan_wen_ben: string, ping_bi_gui_ze: unknown): boolean {
+  if (!ping_bi_gui_ze) return false
+  const gui_ze_zhi_lie_biao = Array.isArray(ping_bi_gui_ze)
+    ? ping_bi_gui_ze
+    : typeof ping_bi_gui_ze === 'object'
+      ? [...Object.keys(ping_bi_gui_ze as Record<string, unknown>), ...Object.values(ping_bi_gui_ze as Record<string, unknown>)]
+      : [ping_bi_gui_ze]
+  const xiao_xie_wen_ben = ge_dan_wen_ben.toLocaleLowerCase()
+  return gui_ze_zhi_lie_biao.some(gui_ze_zhi => typeof gui_ze_zhi === 'string' && gui_ze_zhi.trim() && xiao_xie_wen_ben.includes(gui_ze_zhi.toLocaleLowerCase()))
 }
 
-function weightedContains(text: string, values: Array<{ id: string, weight: number }> | Array<{ name: string, weight: number }>): number {
-  const normalized = normalizeText(text)
-  const top = values[0]?.weight ?? 0
-  if (!top) return 0
-  return Math.min(1, values.reduce((sum, item, index) => {
-    const key = 'id' in item ? item.id : item.name
-    return normalized.includes(normalizeText(key)) ? sum + (item.weight / top) * Math.pow(0.78, index) : sum
+// 按画像排名衰减计算歌单文本包含加权匹配分
+function ji_suan_jia_quan_bao_han_fen(
+  ge_dan_wen_ben: string,
+  quan_zhong_lie_biao: Array<{ id: string, weight: number }> | Array<{ name: string, weight: number }>,
+): number {
+  const gui_yi_wen_ben = normalizeText(ge_dan_wen_ben)
+  const bang_shou_quan_zhong = quan_zhong_lie_biao[0]?.weight ?? 0
+  if (!bang_shou_quan_zhong) return 0
+  return Math.min(1, quan_zhong_lie_biao.reduce((lei_ji_fen, te_zheng_xiang, pai_ming_xia_biao) => {
+    const te_zheng_ci = 'id' in te_zheng_xiang ? te_zheng_xiang.id : te_zheng_xiang.name
+    return gui_yi_wen_ben.includes(normalizeText(te_zheng_ci))
+      ? lei_ji_fen + (te_zheng_xiang.weight / bang_shou_quan_zhong) * Math.pow(0.78, pai_ming_xia_biao)
+      : lei_ji_fen
   }, 0))
 }
 
-export function scorePlaylist(playlist: CanonicalPlaylist, profile: RecommendationProfile, options: PlaylistScoreOptions = {}): number {
-  return scorePlaylistDetails(playlist, profile, options).score
+// 计算单个歌单的推荐总分
+export function scorePlaylist(ge_dan: CanonicalPlaylist, yong_hu_hua_xiang: RecommendationProfile, da_fen_xuan_xiang: PlaylistScoreOptions = {}): number {
+  return scorePlaylistDetails(ge_dan, yong_hu_hua_xiang, da_fen_xuan_xiang).score
 }
 
-export function scorePlaylistDetails(playlist: CanonicalPlaylist, profile: RecommendationProfile, options: PlaylistScoreOptions = {}): ScoredPlaylist {
-  const text = `${playlist.name} ${playlist.desc ?? ''} ${playlist.author ?? ''}`
-  const styles = inferStyles(text)
-  const language = inferLanguage(text)
-  const normalized = normalizeText(text)
-  const hardBlocked = matchesRule(text, options.dislikeRules) || profile.blockedTrackIds.some(id => id && normalized.includes(normalizeText(id)))
-  const artistMatch = weightedContains(text, profile.artists)
-  const styleMatch = weightedContains(text, profile.styles)
-  const languageMatch = weightedContains(text, profile.languages)
-  const moodMatch = weightedContains(text, profile.moods)
-  const albumMatch = weightedContains(text, profile.albums)
-  const tokenMatch = weightedContains(text, profile.tokens)
-  const negativeArtist = Object.entries(profile.negativeArtists).reduce((sum, [artist, weight]) => normalized.includes(artist) ? sum + weight * 0.45 : sum, 0)
-  const negativeStyle = Object.entries(profile.negativeStyles).reduce((sum, [style, weight]) => styles.includes(style) ? sum + weight * 0.3 : sum, 0)
-  const styleScene = Object.values(profile.timeBuckets).some(scene => scene.topStyles.some(style => styles.includes(style))) ? 0.4 : 0
-  const languageScene = Object.values(profile.timeBuckets).some(scene => scene.topLanguages.includes(language)) ? 0.25 : 0
-  const popularity = Math.min(0.8, Math.log1p(Math.max(0, playlist.playCount ?? 0)) / 18)
-  const score = hardBlocked ? Number.NEGATIVE_INFINITY : artistMatch * 3.2 + styleMatch * 2.6 + languageMatch * 2 + moodMatch * 1.2 + albumMatch * 0.8 + tokenMatch * 0.6 + styleScene + languageScene + popularity - negativeArtist - negativeStyle
-  return { playlist, score, hardBlocked }
+// 计算歌单推荐分与硬屏蔽状态详情
+export function scorePlaylistDetails(
+  ge_dan: CanonicalPlaylist,
+  yong_hu_hua_xiang: RecommendationProfile,
+  da_fen_xuan_xiang: PlaylistScoreOptions = {},
+): ScoredPlaylist {
+  const ping_jie_wen_ben = `${ge_dan.name} ${ge_dan.desc ?? ''} ${ge_dan.author ?? ''}`
+  const ge_dan_feng_ge_lie_biao = inferStyles(ping_jie_wen_ben)
+  const ge_dan_yu_zhong = inferLanguage(ping_jie_wen_ben)
+  const gui_yi_wen_ben = normalizeText(ping_jie_wen_ben)
+  const shi_fou_ying_ping_bi =
+    shi_fou_ming_zhong_ping_bi_gui_ze(ping_jie_wen_ben, da_fen_xuan_xiang.dislikeRules) ||
+    yong_hu_hua_xiang.blockedTrackIds.some(ping_bi_id => ping_bi_id && gui_yi_wen_ben.includes(normalizeText(ping_bi_id)))
+
+  const ge_shou_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.artists)
+  const feng_ge_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.styles)
+  const yu_zhong_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.languages)
+  const qing_xu_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.moods)
+  const zhuan_ji_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.albums)
+  const ci_yuan_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.tokens)
+
+  const fu_xiang_ge_shou_kou_fen = Object.entries(yong_hu_hua_xiang.negativeArtists)
+    .reduce((lei_ji, [ge_shou_jian, quan_zhong]) => gui_yi_wen_ben.includes(ge_shou_jian) ? lei_ji + quan_zhong * 0.45 : lei_ji, 0)
+  const fu_xiang_feng_ge_kou_fen = Object.entries(yong_hu_hua_xiang.negativeStyles)
+    .reduce((lei_ji, [feng_ge_jian, quan_zhong]) => ge_dan_feng_ge_lie_biao.includes(feng_ge_jian) ? lei_ji + quan_zhong * 0.3 : lei_ji, 0)
+
+  const feng_ge_chang_jing_jia_fen = Object.values(yong_hu_hua_xiang.timeBuckets)
+    .some(chang_jing => chang_jing.topStyles.some(feng_ge => ge_dan_feng_ge_lie_biao.includes(feng_ge))) ? 0.4 : 0
+  const yu_zhong_chang_jing_jia_fen = Object.values(yong_hu_hua_xiang.timeBuckets)
+    .some(chang_jing => chang_jing.topLanguages.includes(ge_dan_yu_zhong)) ? 0.25 : 0
+  const re_du_jia_fen = Math.min(0.8, Math.log1p(Math.max(0, ge_dan.playCount ?? 0)) / 18)
+
+  const zong_he_de_fen = shi_fou_ying_ping_bi
+    ? Number.NEGATIVE_INFINITY
+    : ge_shou_pi_pei_fen * 3.2 +
+      feng_ge_pi_pei_fen * 2.6 +
+      yu_zhong_pi_pei_fen * 2 +
+      qing_xu_pi_pei_fen * 1.2 +
+      zhuan_ji_pi_pei_fen * 0.8 +
+      ci_yuan_pi_pei_fen * 0.6 +
+      feng_ge_chang_jing_jia_fen +
+      yu_zhong_chang_jing_jia_fen +
+      re_du_jia_fen -
+      fu_xiang_ge_shou_kou_fen -
+      fu_xiang_feng_ge_kou_fen
+
+  return { playlist: ge_dan, score: zong_he_de_fen, hardBlocked: shi_fou_ying_ping_bi }
 }
 
-export function rankPlaylists(playlists: CanonicalPlaylist[], profile: RecommendationProfile, options: PlaylistScoreOptions & { limit?: number } = {}): CanonicalPlaylist[] {
-  const byKey = new Map<string, ScoredPlaylist>()
-  for (const playlist of playlists) {
-    if (!playlist?.id || !playlist.name) continue
-    const key = `${playlist.source}:${playlist.id}`
-    const scored = scorePlaylistDetails(playlist, profile, options)
-    if (scored.hardBlocked) continue
-    const previous = byKey.get(key)
-    if (!previous || scored.score > previous.score) byKey.set(key, scored)
+// 对歌单列表去重、打分并按创建者多样性约束排序
+export function rankPlaylists(
+  ge_dan_lie_biao: CanonicalPlaylist[],
+  yong_hu_hua_xiang: RecommendationProfile,
+  pai_xu_xuan_xiang: PlaylistScoreOptions & { limit?: number } = {},
+): CanonicalPlaylist[] {
+  const qu_zhong_ying_she = new Map<string, ScoredPlaylist>()
+  for (const ge_dan of ge_dan_lie_biao) {
+    if (!ge_dan?.id || !ge_dan.name) continue
+    const wei_yi_jian = `${ge_dan.source}:${ge_dan.id}`
+    const da_fen_jie_guo = scorePlaylistDetails(ge_dan, yong_hu_hua_xiang, pai_xu_xuan_xiang)
+    if (da_fen_jie_guo.hardBlocked) continue
+    const yi_you_jie_guo = qu_zhong_ying_she.get(wei_yi_jian)
+    if (!yi_you_jie_guo || da_fen_jie_guo.score > yi_you_jie_guo.score) qu_zhong_ying_she.set(wei_yi_jian, da_fen_jie_guo)
   }
-  const remaining = [...byKey.values()].sort((a, b) => b.score - a.score || a.playlist.id.localeCompare(b.playlist.id))
-  const result: CanonicalPlaylist[] = []
-  const authors = new Map<string, number>()
-  const limit = options.limit ?? remaining.length
-  while (remaining.length && result.length < limit) {
-    const index = remaining.findIndex(item => !item.playlist.author || (authors.get(normalizeText(item.playlist.author)) ?? 0) < 2)
-    if (index < 0) break
-    const [item] = remaining.splice(index, 1)
-    result.push(item.playlist)
-    const author = normalizeText(item.playlist.author)
-    if (author) authors.set(author, (authors.get(author) ?? 0) + 1)
+
+  const dai_xuan_lie_biao = [...qu_zhong_ying_she.values()]
+    .sort((qian_xiang, hou_xiang) => hou_xiang.score - qian_xiang.score || qian_xiang.playlist.id.localeCompare(hou_xiang.playlist.id))
+  const pai_xu_jie_guo: CanonicalPlaylist[] = []
+  const zuo_zhe_ji_shu = new Map<string, number>()
+  const jie_guo_shang_xian = pai_xu_xuan_xiang.limit ?? dai_xuan_lie_biao.length
+
+  while (dai_xuan_lie_biao.length && pai_xu_jie_guo.length < jie_guo_shang_xian) {
+    const ming_zhong_xia_biao = dai_xuan_lie_biao.findIndex(
+      xiang => !xiang.playlist.author || (zuo_zhe_ji_shu.get(normalizeText(xiang.playlist.author)) ?? 0) < 2,
+    )
+    if (ming_zhong_xia_biao < 0) break
+    const [xuan_zhong_xiang] = dai_xuan_lie_biao.splice(ming_zhong_xia_biao, 1)
+    pai_xu_jie_guo.push(xuan_zhong_xiang.playlist)
+    const zuo_zhe_jian = normalizeText(xuan_zhong_xiang.playlist.author)
+    if (zuo_zhe_jian) zuo_zhe_ji_shu.set(zuo_zhe_jian, (zuo_zhe_ji_shu.get(zuo_zhe_jian) ?? 0) + 1)
   }
-  return result
+  return pai_xu_jie_guo
 }
 
 export const rankRecommendedPlaylists = rankPlaylists

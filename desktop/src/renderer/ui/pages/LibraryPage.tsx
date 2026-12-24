@@ -31,71 +31,220 @@ export interface LibraryPageProps {
   onArtistClick?: (artist: string) => void
   onMore?: (track: Track) => void
 }
-const isCurrent = (playing: Track | null | undefined, track: Track) => playing?.id === track.id && playing?.source === track.source
-const downloadStatus: Record<DownloadRecord['status'], string> = { downloading: '下载中', completed: '已完成', failed: '下载失败', canceled: '已取消' }
 
-export default function LibraryPage(props: LibraryPageProps) {
-  const { tab, recentTracks, localTracks, downloads, playing, isPlaying = false, onTabChange, onClearRecent, onImportLocal, onRemoveLocal, onPlay, onCancelDownload, onRemoveDownload, onOpenDownload, onShowDownload, onSelectDownloadDir, proxyImage, isFavorite, onPrefetch, onFavorite, onDownload, onComments, onArtistClick, onMore } = props
-  const renderTrack = (track: Track) => (
+const shi_fou_dang_qian_qu_mu = (bo_fang_qu_mu: Track | null | undefined, mu_biao_qu_mu: Track) =>
+  bo_fang_qu_mu?.id === mu_biao_qu_mu.id && bo_fang_qu_mu?.source === mu_biao_qu_mu.source
+
+const xia_zai_zhuang_tai_wen_an: Record<DownloadRecord['status'], string> = {
+  downloading: '下载中',
+  completed: '已完成',
+  failed: '下载失败',
+  canceled: '已取消',
+}
+
+export default function LibraryPage(shu_xing: LibraryPageProps) {
+  const {
+    tab: dang_qian_ye_qian,
+    recentTracks: zui_jin_bo_fang_lie_biao,
+    localTracks: ben_di_qu_mu_lie_biao,
+    downloads: xia_zai_ji_lu_lie_biao,
+    playing: zheng_zai_bo_fang_qu_mu,
+    isPlaying: shi_fou_bo_fang_zhong = false,
+    onTabChange: qie_huan_ye_qian,
+    onClearRecent: qing_kong_zui_jin_bo_fang,
+    onImportLocal: dao_ru_ben_di_yin_pin,
+    onRemoveLocal: yi_chu_ben_di_qu_mu,
+    onPlay: bo_fang_qu_mu,
+    onCancelDownload: qu_xiao_xia_zai,
+    onRemoveDownload: shan_chu_xia_zai_ji_lu,
+    onOpenDownload: bo_fang_xia_zai_wen_jian,
+    onShowDownload: da_kai_xia_zai_mu_lu,
+    onSelectDownloadDir: xuan_ze_xia_zai_mu_lu,
+    proxyImage: dai_li_tu_pian,
+    isFavorite: pan_duan_shi_fou_xi_huan,
+    onPrefetch: yu_qu_qu_mu,
+    onFavorite: qie_huan_xi_huan,
+    onDownload: xia_zai_qu_mu,
+    onComments: da_kai_ping_lun,
+    onArtistClick: dian_ji_ge_shou,
+    onMore: geng_duo_cao_zuo,
+  } = shu_xing
+
+  const xuan_ran_qu_mu_hang = (qu_mu: Track) => (
     <TrackRow
-      key={`${track.source}:${track.id}`}
-      track={track}
-      active={isCurrent(playing, track)}
-      playing={isPlaying && isCurrent(playing, track)}
-      liked={isFavorite?.(track)}
-      proxyImage={proxyImage}
-      onPlay={() => onPlay(track)}
-      onPrefetch={onPrefetch ? () => onPrefetch(track) : undefined}
-      onFavorite={onFavorite ? () => onFavorite(track) : undefined}
-      onDownload={onDownload ? () => onDownload(track) : undefined}
-      onComments={onComments ? () => onComments(track) : undefined}
-      onArtistClick={onArtistClick}
-      onMore={onMore ? () => onMore(track) : undefined}
-      onRemove={tab === 'local' && onRemoveLocal ? () => onRemoveLocal(track) : undefined}
+      key={`${qu_mu.source}:${qu_mu.id}`}
+      track={qu_mu}
+      active={shi_fou_dang_qian_qu_mu(zheng_zai_bo_fang_qu_mu, qu_mu)}
+      playing={shi_fou_bo_fang_zhong && shi_fou_dang_qian_qu_mu(zheng_zai_bo_fang_qu_mu, qu_mu)}
+      liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
+      proxyImage={dai_li_tu_pian}
+      onPlay={() => bo_fang_qu_mu(qu_mu)}
+      onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+      onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
+      onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
+      onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}
+      onArtistClick={dian_ji_ge_shou}
+      onMore={geng_duo_cao_zuo ? () => geng_duo_cao_zuo(qu_mu) : undefined}
+      onRemove={dang_qian_ye_qian === 'local' && yi_chu_ben_di_qu_mu ? () => yi_chu_ben_di_qu_mu(qu_mu) : undefined}
     />
   )
+
   return (
     <div>
       <div className="section-head">
-        <div><h1>本地与下载</h1><p>管理最近播放、本地音频和下载任务。</p></div>
-        <div className="segmented">{(['recent', 'local', 'downloads'] as const).map((item) => <button type="button" className={tab === item ? 'active' : ''} key={item} onClick={() => onTabChange(item)}>{item === 'recent' ? '最近播放' : item === 'local' ? '本地音乐' : '下载管理'}</button>)}</div>
+        <div>
+          <h1>本地与下载</h1>
+          <p>管理最近播放、本地音频和下载任务。</p>
+        </div>
+        <div className="segmented">
+          {(['recent', 'local', 'downloads'] as const).map((ye_qian_xiang) => (
+            <button
+              type="button"
+              className={dang_qian_ye_qian === ye_qian_xiang ? 'active' : ''}
+              key={ye_qian_xiang}
+              onClick={() => qie_huan_ye_qian(ye_qian_xiang)}
+            >
+              {ye_qian_xiang === 'recent' ? '最近播放' : ye_qian_xiang === 'local' ? '本地音乐' : '下载管理'}
+            </button>
+          ))}
+        </div>
       </div>
-      {tab === 'recent' && (recentTracks.length === 0 ? <StateView /> : <>
-        {onClearRecent && <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}><button type="button" className="btn" onClick={onClearRecent}><Trash2 size={14} /> 清空记录</button></div>}
-        <VirtualTrackList items={recentTracks} itemKey={(track) => `${track.source}:${track.id}`} renderItem={renderTrack} />
-      </>)}
-      {tab === 'local' && <>
-        <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}><button type="button" className="btn primary" disabled={!onImportLocal} onClick={onImportLocal}><Upload size={14} /> 导入本地音频</button></div>
-        {localTracks.length === 0 ? <StateView title="还没有本地音乐" description="导入音频文件后即可在此播放。" /> : <VirtualTrackList items={localTracks} itemKey={(track) => `${track.source}:${track.id}`} renderItem={renderTrack} />}
-      </>}
-      {tab === 'downloads' && <>
-        <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}><button type="button" className="btn" disabled={!onSelectDownloadDir} onClick={onSelectDownloadDir}><FolderOpen size={14} /> 选择下载目录</button></div>
-        {downloads.length === 0 ? <StateView title="没有下载任务" description="在歌曲操作菜单中选择下载后，任务会显示在这里。" /> : (
-          <div className="track-list">
-            {downloads.map((record) => {
-              const progress = record.status === 'completed' ? 100 : Math.round(Math.min(1, Math.max(0, Number.isFinite(record.progress) ? record.progress : 0)) * 100)
-              const completed = record.status === 'completed'
-              return (
-                <div className="track-row download-row" key={record.id} data-status={record.status}>
-                  <div className="track-cover"><HardDrive size={16} /></div>
-                  <div className="track-main">
-                    <strong>{record.track.name}</strong>
-                    <span>{record.track.singer} · {record.quality}</span>
-                    <div className="download-progress" role="progressbar" aria-label={`${record.track.name} 下载进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></div>
-                    {record.status === 'failed' && <p className="download-error">失败原因：{record.error || '未返回具体原因，请重新下载。'}</p>}
-                  </div>
-                  <div className="download-status">{downloadStatus[record.status]}<small>{progress}%</small></div>
-                  <div className="track-actions">
-                    <button type="button" className="icon-btn" disabled={!completed || !onOpenDownload} onClick={() => onOpenDownload?.(record)} title="播放" aria-label={`播放 ${record.track.name}`}><Play size={15} /></button>
-                    <button type="button" className="icon-btn" disabled={!completed || !onShowDownload} onClick={() => onShowDownload?.(record)} title="打开所在文件夹" aria-label="打开所在文件夹"><FolderOpen size={15} /></button>
-                    {record.status === 'downloading' ? <button type="button" className="icon-btn" disabled={!onCancelDownload} onClick={() => onCancelDownload?.(record)} title="取消下载" aria-label="取消下载"><Trash2 size={15} /></button> : <button type="button" className="icon-btn" disabled={!onRemoveDownload} onClick={() => onRemoveDownload?.(record, true)} title="删除下载" aria-label="删除下载"><Trash2 size={15} /></button>}
-                  </div>
-                </div>
-              )
-            })}
+      {dang_qian_ye_qian === 'recent' &&
+        (zui_jin_bo_fang_lie_biao.length === 0 ? (
+          <StateView />
+        ) : (
+          <>
+            {qing_kong_zui_jin_bo_fang && (
+              <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
+                <button type="button" className="btn" onClick={qing_kong_zui_jin_bo_fang}>
+                  <Trash2 size={14} /> 清空记录
+                </button>
+              </div>
+            )}
+            <VirtualTrackList
+              items={zui_jin_bo_fang_lie_biao}
+              itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+              renderItem={xuan_ran_qu_mu_hang}
+            />
+          </>
+        ))}
+      {dang_qian_ye_qian === 'local' && (
+        <>
+          <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
+            <button type="button" className="btn primary" disabled={!dao_ru_ben_di_yin_pin} onClick={dao_ru_ben_di_yin_pin}>
+              <Upload size={14} /> 导入本地音频
+            </button>
           </div>
-        )}
-      </>}
+          {ben_di_qu_mu_lie_biao.length === 0 ? (
+            <StateView title="还没有本地音乐" description="导入音频文件后即可在此播放。" />
+          ) : (
+            <VirtualTrackList
+              items={ben_di_qu_mu_lie_biao}
+              itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+              renderItem={xuan_ran_qu_mu_hang}
+            />
+          )}
+        </>
+      )}
+      {dang_qian_ye_qian === 'downloads' && (
+        <>
+          <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
+            <button type="button" className="btn" disabled={!xuan_ze_xia_zai_mu_lu} onClick={xuan_ze_xia_zai_mu_lu}>
+              <FolderOpen size={14} /> 选择下载目录
+            </button>
+          </div>
+          {xia_zai_ji_lu_lie_biao.length === 0 ? (
+            <StateView title="没有下载任务" description="在歌曲操作菜单中选择下载后，任务会显示在这里。" />
+          ) : (
+            <div className="track-list">
+              {xia_zai_ji_lu_lie_biao.map((xia_zai_ji_lu) => {
+                const jin_du_bai_fen_bi =
+                  xia_zai_ji_lu.status === 'completed'
+                    ? 100
+                    : Math.round(
+                        Math.min(1, Math.max(0, Number.isFinite(xia_zai_ji_lu.progress) ? xia_zai_ji_lu.progress : 0)) * 100,
+                      )
+                const yi_wan_cheng = xia_zai_ji_lu.status === 'completed'
+                return (
+                  <div className="track-row download-row" key={xia_zai_ji_lu.id} data-status={xia_zai_ji_lu.status}>
+                    <div className="track-cover">
+                      <HardDrive size={16} />
+                    </div>
+                    <div className="track-main">
+                      <strong>{xia_zai_ji_lu.track.name}</strong>
+                      <span>
+                        {xia_zai_ji_lu.track.singer} · {xia_zai_ji_lu.quality}
+                      </span>
+                      <div
+                        className="download-progress"
+                        role="progressbar"
+                        aria-label={`${xia_zai_ji_lu.track.name} 下载进度`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={jin_du_bai_fen_bi}
+                      >
+                        <i style={{ width: `${jin_du_bai_fen_bi}%` }} />
+                      </div>
+                      {xia_zai_ji_lu.status === 'failed' && (
+                        <p className="download-error">失败原因：{xia_zai_ji_lu.error || '未返回具体原因，请重新下载。'}</p>
+                      )}
+                    </div>
+                    <div className="download-status">
+                      {xia_zai_zhuang_tai_wen_an[xia_zai_ji_lu.status]}
+                      <small>{jin_du_bai_fen_bi}%</small>
+                    </div>
+                    <div className="track-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        disabled={!yi_wan_cheng || !bo_fang_xia_zai_wen_jian}
+                        onClick={() => bo_fang_xia_zai_wen_jian?.(xia_zai_ji_lu)}
+                        title="播放"
+                        aria-label={`播放 ${xia_zai_ji_lu.track.name}`}
+                      >
+                        <Play size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        disabled={!yi_wan_cheng || !da_kai_xia_zai_mu_lu}
+                        onClick={() => da_kai_xia_zai_mu_lu?.(xia_zai_ji_lu)}
+                        title="打开所在文件夹"
+                        aria-label="打开所在文件夹"
+                      >
+                        <FolderOpen size={15} />
+                      </button>
+                      {xia_zai_ji_lu.status === 'downloading' ? (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={!qu_xiao_xia_zai}
+                          onClick={() => qu_xiao_xia_zai?.(xia_zai_ji_lu)}
+                          title="取消下载"
+                          aria-label="取消下载"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={!shan_chu_xia_zai_ji_lu}
+                          onClick={() => shan_chu_xia_zai_ji_lu?.(xia_zai_ji_lu, true)}
+                          title="删除下载"
+                          aria-label="删除下载"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

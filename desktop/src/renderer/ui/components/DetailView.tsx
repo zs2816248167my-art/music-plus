@@ -35,86 +35,143 @@ interface DetailViewProps {
 }
 
 export default function DetailView({
-  title,
-  cover,
-  description,
-  author,
-  playCount,
-  tracks,
-  playing,
-  isPlaying,
-  onBack,
-  onPlayAll,
-  onPlay,
-  onPrefetch,
-  onFavorite,
-  isFavorite,
-  onAdd,
-  lists,
-  onProxyImage,
-  source,
-  liked = false,
-  onFavoritePlaylist,
-  onFilterChange,
-  onSortChange,
-  onDownload,
-  onComments,
-  onArtistClick,
-  onMore,
+  title: xiang_qing_biao_ti,
+  cover: feng_mian_di_zhi,
+  description: xiang_qing_jian_jie,
+  author: zuo_zhe_ming_cheng,
+  playCount: bo_fang_liang_wen_ben,
+  tracks: qu_mu_lie_biao,
+  playing: zheng_zai_bo_fang_qu_mu,
+  isPlaying: shi_fou_bo_fang_zhong,
+  onBack: fan_hui_shang_yi_ye,
+  onPlayAll: bo_fang_quan_bu,
+  onPlay: bo_fang_qu_mu,
+  onPrefetch: yu_qu_qu_mu,
+  onFavorite: qie_huan_xi_huan,
+  isFavorite: pan_duan_shi_fou_xi_huan,
+  onAdd: tian_jia_dao_ge_dan,
+  lists: ke_xuan_ge_dan_lie_biao,
+  onProxyImage: dai_li_tu_pian,
+  source: lai_yuan_biao_qian,
+  liked: yi_shou_cang_ge_dan = false,
+  onFavoritePlaylist: shou_cang_ge_dan,
+  onFilterChange: bian_geng_shai_xuan_hui_diao,
+  onSortChange: bian_geng_pai_xu_hui_diao,
+  onDownload: xia_zai_qu_mu,
+  onComments: da_kai_ping_lun,
+  onArtistClick: dian_ji_ge_shou,
+  onMore: geng_duo_cao_zuo,
 }: DetailViewProps) {
-  const [filter, setFilter] = useState('')
-  const [sort, setSort] = useState<'default' | 'name' | 'artist'>('default')
-  const visibleTracks = useMemo(() => {
-    const next = tracks.filter((track) => !filter || `${track.name} ${track.singer} ${track.albumName ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
-    if (sort === 'name') return [...next].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-    if (sort === 'artist') return [...next].sort((a, b) => a.singer.localeCompare(b.singer, 'zh-CN'))
-    return next
-  }, [filter, sort, tracks])
+  const [shai_xuan_ci, she_zhi_shai_xuan_ci] = useState('')
+  const [pai_xu_fang_shi, she_zhi_pai_xu_fang_shi] = useState<'default' | 'name' | 'artist'>('default')
+  const ke_jian_qu_mu_lie_biao = useMemo(() => {
+    const guo_lv_jie_guo = qu_mu_lie_biao.filter(
+      (qu_mu) =>
+        !shai_xuan_ci ||
+        `${qu_mu.name} ${qu_mu.singer} ${qu_mu.albumName ?? ''}`.toLowerCase().includes(shai_xuan_ci.toLowerCase()),
+    )
+    if (pai_xu_fang_shi === 'name') {
+      return [...guo_lv_jie_guo].sort((qian_qu_mu, hou_qu_mu) => qian_qu_mu.name.localeCompare(hou_qu_mu.name, 'zh-CN'))
+    }
+    if (pai_xu_fang_shi === 'artist') {
+      return [...guo_lv_jie_guo].sort((qian_qu_mu, hou_qu_mu) => qian_qu_mu.singer.localeCompare(hou_qu_mu.singer, 'zh-CN'))
+    }
+    return guo_lv_jie_guo
+  }, [shai_xuan_ci, pai_xu_fang_shi, qu_mu_lie_biao])
+
   return (
     <div className="detail-view">
-      <button type="button" className="subtle back-button" onClick={onBack}>
+      <button type="button" className="subtle back-button" onClick={fan_hui_shang_yi_ye}>
         <ArrowLeft size={15} /> 返回
       </button>
       <div className="detail-head detail-hero">
         <div className="detail-cover">
-          <CoverImage src={cover} alt={`${title}封面`} proxyImage={onProxyImage} />
+          <CoverImage src={feng_mian_di_zhi} alt={`${xiang_qing_biao_ti}封面`} proxyImage={dai_li_tu_pian} />
         </div>
         <div className="detail-copy detail-meta">
           <span className="eyebrow">DETAIL</span>
-          <h2>{title}</h2>
+          <h2>{xiang_qing_biao_ti}</h2>
           <p>
-            {author ? `作者：${author}` : ''}
-            {playCount ? `${author ? ' · ' : ''}播放 ${playCount}` : ''}
-            {!author && !playCount ? `共 ${tracks.length} 首歌曲` : ''}
+            {zuo_zhe_ming_cheng ? `作者：${zuo_zhe_ming_cheng}` : ''}
+            {bo_fang_liang_wen_ben ? `${zuo_zhe_ming_cheng ? ' · ' : ''}播放 ${bo_fang_liang_wen_ben}` : ''}
+            {!zuo_zhe_ming_cheng && !bo_fang_liang_wen_ben ? `共 ${qu_mu_lie_biao.length} 首歌曲` : ''}
           </p>
-          <p className="detail-description">{description || '暂无简介'}</p>
-          <div className="detail-actions"><button className="btn primary" onClick={onPlayAll} disabled={tracks.length === 0}><Play size={15} /> 播放全部 ({tracks.length})</button>{onFavoritePlaylist && <button className={`btn ${liked ? 'active' : ''}`} data-selected={liked} onClick={onFavoritePlaylist}><Heart size={15} fill={liked ? 'currentColor' : 'none'} />{liked ? '已收藏' : '收藏歌单'}</button>}</div>
+          <p className="detail-description">{xiang_qing_jian_jie || '暂无简介'}</p>
+          <div className="detail-actions">
+            <button className="btn primary" onClick={bo_fang_quan_bu} disabled={qu_mu_lie_biao.length === 0}>
+              <Play size={15} /> 播放全部 ({qu_mu_lie_biao.length})
+            </button>
+            {shou_cang_ge_dan && (
+              <button
+                className={`btn ${yi_shou_cang_ge_dan ? 'active' : ''}`}
+                data-selected={yi_shou_cang_ge_dan}
+                onClick={shou_cang_ge_dan}
+              >
+                <Heart size={15} fill={yi_shou_cang_ge_dan ? 'currentColor' : 'none'} />
+                {yi_shou_cang_ge_dan ? '已收藏' : '收藏歌单'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
-      <div className="toolbar" style={{ margin: '18px 0 10px' }}><label className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}><Search size={15} /><input value={filter} placeholder="筛选歌名、歌手或专辑" style={{ width: '100%', border: 0, outline: 0, color: 'inherit', background: 'transparent' }} onChange={(event) => { setFilter(event.target.value); onFilterChange?.(event.target.value) }} /></label><label className="pill-btn"><SlidersHorizontal size={14} /><select value={sort} style={{ border: 0, color: 'inherit', background: 'transparent', outline: 0 }} onChange={(event) => { const value = event.target.value as 'default' | 'name' | 'artist'; setSort(value); onSortChange?.(value) }}><option value="default">默认排序</option><option value="name">按歌名</option><option value="artist">按歌手</option></select></label>{source && <span className="muted">{source}</span>}</div>
+      <div className="toolbar" style={{ margin: '18px 0 10px' }}>
+        <label className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}>
+          <Search size={15} />
+          <input
+            value={shai_xuan_ci}
+            placeholder="筛选歌名、歌手或专辑"
+            style={{ width: '100%', border: 0, outline: 0, color: 'inherit', background: 'transparent' }}
+            onChange={(shi_jian) => {
+              she_zhi_shai_xuan_ci(shi_jian.target.value)
+              bian_geng_shai_xuan_hui_diao?.(shi_jian.target.value)
+            }}
+          />
+        </label>
+        <label className="pill-btn">
+          <SlidersHorizontal size={14} />
+          <select
+            value={pai_xu_fang_shi}
+            style={{ border: 0, color: 'inherit', background: 'transparent', outline: 0 }}
+            onChange={(shi_jian) => {
+              const xin_pai_xu = shi_jian.target.value as 'default' | 'name' | 'artist'
+              she_zhi_pai_xu_fang_shi(xin_pai_xu)
+              bian_geng_pai_xu_hui_diao?.(xin_pai_xu)
+            }}
+          >
+            <option value="default">默认排序</option>
+            <option value="name">按歌名</option>
+            <option value="artist">按歌手</option>
+          </select>
+        </label>
+        {lai_yuan_biao_qian && <span className="muted">{lai_yuan_biao_qian}</span>}
+      </div>
       <div className="detail-list">
-        {visibleTracks.length ? (
+        {ke_jian_qu_mu_lie_biao.length ? (
           <VirtualTrackList
             className="detail-list"
-            items={visibleTracks}
-            itemKey={(track, index) => `${track.source}-${track.id}-${index}`}
-            renderItem={(track) => (
-            <TrackRow
-              track={track}
-              active={playing?.id === track.id && playing?.source === track.source}
-              playing={playing?.id === track.id && playing?.source === track.source && isPlaying}
-              liked={isFavorite?.(track)}
-              onPlay={() => onPlay(track)}
-              onPrefetch={onPrefetch ? () => onPrefetch(track) : undefined}
-              onFavorite={onFavorite ? () => onFavorite(track) : undefined}
-              onAdd={onAdd ? (listId) => onAdd(listId, track) : undefined}
-              lists={lists}
-              proxyImage={onProxyImage}
-              onDownload={onDownload ? () => onDownload(track) : undefined}
-              onComments={onComments ? () => onComments(track) : undefined}
-              onArtistClick={onArtistClick}
-              onMore={onMore ? () => onMore(track) : undefined}
-            />
+            items={ke_jian_qu_mu_lie_biao}
+            itemKey={(qu_mu, hang_suo_yin) => `${qu_mu.source}-${qu_mu.id}-${hang_suo_yin}`}
+            renderItem={(qu_mu) => (
+              <TrackRow
+                track={qu_mu}
+                active={zheng_zai_bo_fang_qu_mu?.id === qu_mu.id && zheng_zai_bo_fang_qu_mu?.source === qu_mu.source}
+                playing={
+                  zheng_zai_bo_fang_qu_mu?.id === qu_mu.id &&
+                  zheng_zai_bo_fang_qu_mu?.source === qu_mu.source &&
+                  shi_fou_bo_fang_zhong
+                }
+                liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
+                onPlay={() => bo_fang_qu_mu(qu_mu)}
+                onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
+                onAdd={tian_jia_dao_ge_dan ? (ge_dan_id) => tian_jia_dao_ge_dan(ge_dan_id, qu_mu) : undefined}
+                lists={ke_xuan_ge_dan_lie_biao}
+                proxyImage={dai_li_tu_pian}
+                onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
+                onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}
+                onArtistClick={dian_ji_ge_shou}
+                onMore={geng_duo_cao_zuo ? () => geng_duo_cao_zuo(qu_mu) : undefined}
+              />
             )}
           />
         ) : (

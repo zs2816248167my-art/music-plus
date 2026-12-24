@@ -10,75 +10,75 @@ export interface VirtualTrackListProps<T> {
   style?: CSSProperties
 }
 
-const findScrollContainer = (element: HTMLElement): HTMLElement | null => {
-  let parent = element.parentElement
-  while (parent) {
-    const style = window.getComputedStyle(parent)
-    if (/(auto|scroll|overlay)/.test(style.overflowY)) return parent
-    parent = parent.parentElement
+const cha_zhao_gun_dong_rong_qi = (yuan_su: HTMLElement): HTMLElement | null => {
+  let fu_yuan_su = yuan_su.parentElement
+  while (fu_yuan_su) {
+    const yang_shi = window.getComputedStyle(fu_yuan_su)
+    if (/(auto|scroll|overlay)/.test(yang_shi.overflowY)) return fu_yuan_su
+    fu_yuan_su = fu_yuan_su.parentElement
   }
   return document.querySelector<HTMLElement>('.app-content')
 }
 
 export default function VirtualTrackList<T>({
-  items,
-  renderItem,
-  itemKey,
-  rowHeight = 64,
-  overscan = 8,
-  className = 'track-list',
-  style,
+  items: tiao_mu_lie_biao,
+  renderItem: xuan_ran_tiao_mu,
+  itemKey: huo_qu_tiao_mu_jian,
+  rowHeight: hang_gao = 64,
+  overscan: yu_xuan_ran_hang_shu = 8,
+  className: lei_ming = 'track-list',
+  style: yang_shi,
 }: VirtualTrackListProps<T>) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [range, setRange] = useState({ start: 0, end: Math.min(items.length, 40) })
+  const rong_qi_yin_yong = useRef<HTMLDivElement>(null)
+  const [ke_jian_fan_wei, she_zhi_ke_jian_fan_wei] = useState({ start: 0, end: Math.min(tiao_mu_lie_biao.length, 40) })
 
   useEffect(() => {
-    if (items.length <= 40) return undefined
-    const element = containerRef.current
-    if (!element) return undefined
-    const scrollContainer = findScrollContainer(element)
-    if (!scrollContainer) return undefined
+    if (tiao_mu_lie_biao.length <= 40) return undefined
+    const rong_qi_yuan_su = rong_qi_yin_yong.current
+    if (!rong_qi_yuan_su) return undefined
+    const gun_dong_rong_qi = cha_zhao_gun_dong_rong_qi(rong_qi_yuan_su)
+    if (!gun_dong_rong_qi) return undefined
 
-    const updateRange = () => {
-      const elementRect = element.getBoundingClientRect()
-      const scrollRect = scrollContainer.getBoundingClientRect()
-      const visibleTop = Math.max(0, -elementRect.top + scrollRect.top)
-      const visibleBottom = Math.max(visibleTop, scrollRect.height - elementRect.top + scrollRect.top)
-      const start = Math.max(0, Math.floor(visibleTop / rowHeight) - overscan)
-      const end = Math.min(items.length, Math.ceil(visibleBottom / rowHeight) + overscan)
-      setRange((previous) => (previous.start === start && previous.end === end ? previous : { start, end }))
+    const geng_xin_fan_wei = () => {
+      const yuan_su_ju_xing = rong_qi_yuan_su.getBoundingClientRect()
+      const rong_qi_ju_xing = gun_dong_rong_qi.getBoundingClientRect()
+      const ke_jian_ding_bu = Math.max(0, -yuan_su_ju_xing.top + rong_qi_ju_xing.top)
+      const ke_jian_di_bu = Math.max(ke_jian_ding_bu, rong_qi_ju_xing.height - yuan_su_ju_xing.top + rong_qi_ju_xing.top)
+      const qi_shi_suo_yin = Math.max(0, Math.floor(ke_jian_ding_bu / hang_gao) - yu_xuan_ran_hang_shu)
+      const jie_shu_suo_yin = Math.min(tiao_mu_lie_biao.length, Math.ceil(ke_jian_di_bu / hang_gao) + yu_xuan_ran_hang_shu)
+      she_zhi_ke_jian_fan_wei((shang_yi_fan_wei) => (shang_yi_fan_wei.start === qi_shi_suo_yin && shang_yi_fan_wei.end === jie_shu_suo_yin ? shang_yi_fan_wei : { start: qi_shi_suo_yin, end: jie_shu_suo_yin }))
     }
 
-    updateRange()
-    scrollContainer.addEventListener('scroll', updateRange, { passive: true })
-    window.addEventListener('resize', updateRange)
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateRange) : undefined
-    resizeObserver?.observe(scrollContainer)
-    resizeObserver?.observe(element)
+    geng_xin_fan_wei()
+    gun_dong_rong_qi.addEventListener('scroll', geng_xin_fan_wei, { passive: true })
+    window.addEventListener('resize', geng_xin_fan_wei)
+    const chi_cun_guan_cha_qi = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(geng_xin_fan_wei) : undefined
+    chi_cun_guan_cha_qi?.observe(gun_dong_rong_qi)
+    chi_cun_guan_cha_qi?.observe(rong_qi_yuan_su)
     return () => {
-      scrollContainer.removeEventListener('scroll', updateRange)
-      window.removeEventListener('resize', updateRange)
-      resizeObserver?.disconnect()
+      gun_dong_rong_qi.removeEventListener('scroll', geng_xin_fan_wei)
+      window.removeEventListener('resize', geng_xin_fan_wei)
+      chi_cun_guan_cha_qi?.disconnect()
     }
-  }, [items.length, overscan, rowHeight])
+  }, [tiao_mu_lie_biao.length, yu_xuan_ran_hang_shu, hang_gao])
 
-  if (items.length <= 40) {
-    return <div className={className} style={{ contain: 'layout style', ...style }}>{items.map((item, index) => renderItem(item, index))}</div>
+  if (tiao_mu_lie_biao.length <= 40) {
+    return <div className={lei_ming} style={{ contain: 'layout style', ...yang_shi }}>{tiao_mu_lie_biao.map((tiao_mu, suo_yin) => xuan_ran_tiao_mu(tiao_mu, suo_yin))}</div>
   }
 
-  const visibleItems = items.slice(range.start, range.end)
+  const ke_jian_tiao_mu = tiao_mu_lie_biao.slice(ke_jian_fan_wei.start, ke_jian_fan_wei.end)
   return (
     <div
-      ref={containerRef}
-      className={`virtual-track-list ${className}`}
-      style={{ height: items.length * rowHeight, contain: 'layout style', ...style }}
+      ref={rong_qi_yin_yong}
+      className={`virtual-track-list ${lei_ming}`}
+      style={{ height: tiao_mu_lie_biao.length * hang_gao, contain: 'layout style', ...yang_shi }}
     >
-      <div style={{ paddingTop: range.start * rowHeight }}>
-        {visibleItems.map((item, offset) => {
-          const index = range.start + offset
+      <div style={{ paddingTop: ke_jian_fan_wei.start * hang_gao }}>
+        {ke_jian_tiao_mu.map((tiao_mu, pian_yi) => {
+          const suo_yin = ke_jian_fan_wei.start + pian_yi
           return (
-            <div key={itemKey?.(item, index) ?? index} style={{ minHeight: rowHeight }}>
-              {renderItem(item, index)}
+            <div key={huo_qu_tiao_mu_jian?.(tiao_mu, suo_yin) ?? suo_yin} style={{ minHeight: hang_gao }}>
+              {xuan_ran_tiao_mu(tiao_mu, suo_yin)}
             </div>
           )
         })}

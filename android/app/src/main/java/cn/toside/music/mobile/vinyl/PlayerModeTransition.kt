@@ -15,19 +15,19 @@ import androidx.compose.ui.semantics.invisibleToUser
 @Composable
 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 internal fun PlayerModeTransition(lyricsVisible: Boolean, motion: Boolean, modifier: Modifier,
-    content: @Composable (lyrics: Boolean, current: Boolean) -> Unit) {
-    val transition = updateTransition(lyricsVisible, label = "player visual mode")
-    val depth = transition.animateFloat(transitionSpec = { tween(if (motion) 620 else 0, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)) },
+    content: @Composable (lyrics: Boolean, dang_qian: Boolean) -> Unit) {
+    val guo_du = updateTransition(lyricsVisible, label = "player visual mode")
+    val shen_du = guo_du.animateFloat(transitionSpec = { tween(if (motion) 620 else 0, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)) },
         label = "player mode depth") { if (it) 1f else 0f }
-    transition.Crossfade(modifier = modifier, animationSpec = tween(if (motion) 500 else 0)) { lyrics ->
-        val current = lyrics == lyricsVisible
+    guo_du.Crossfade(modifier = modifier, animationSpec = tween(if (motion) 500 else 0)) { lyrics ->
+        val dang_qian = lyrics == lyricsVisible
         Box(Modifier.fillMaxSize().graphicsLayer {
-            val distance = if (lyrics) 1f - depth.value else depth.value
-            scaleX = 1f - distance * .055f
+            val ju_li = if (lyrics) 1f - shen_du.value else shen_du.value
+            scaleX = 1f - ju_li * .055f
             scaleY = scaleX
-            translationY = distance * (if (lyrics) 14.dp.toPx() else -10.dp.toPx())
-        }.then(if (current) Modifier else Modifier.clearAndSetSemantics { invisibleToUser() })) {
-            content(lyrics, current)
+            translationY = ju_li * (if (lyrics) 14.dp.toPx() else -10.dp.toPx())
+        }.then(if (dang_qian) Modifier else Modifier.clearAndSetSemantics { invisibleToUser() })) {
+            content(lyrics, dang_qian)
         }
     }
 }

@@ -21,9 +21,9 @@ internal fun lyricReleaseSpin(rotation: LyricRotation, xSpeed: Float, ySpeed: Fl
 }
 
 internal fun advanceLyricSpin(spin: LyricSpin, seconds: Float): LyricSpin {
-    val dt = if (seconds.isFinite()) seconds.coerceIn(0f, .08f) else 0f
-    val decay = .90f.pow(dt * 60f)
-    fun remaining(speed: Float) = (speed * decay).let { if (abs(it) < .57f) 0f else it }
-    return LyricSpin(LyricRotation(wrapLyricAngle(spin.rotation.pitch + spin.pitchSpeed * dt),
-        wrapLyricAngle(spin.rotation.yaw + spin.yawSpeed * dt)), remaining(spin.pitchSpeed), remaining(spin.yawSpeed))
+    val ben_di_dt = if (seconds.isFinite()) seconds.coerceIn(0f, .08f) else 0f
+    val ben_di_decay = .90f.pow(ben_di_dt * 60f)
+    fun remaining(speed: Float) = (speed * ben_di_decay).let { if (abs(it) < .57f) 0f else it }
+    return LyricSpin(LyricRotation(wrapLyricAngle(spin.rotation.pitch + spin.pitchSpeed * ben_di_dt),
+        wrapLyricAngle(spin.rotation.yaw + spin.yawSpeed * ben_di_dt)), remaining(spin.pitchSpeed), remaining(spin.yawSpeed))
 }

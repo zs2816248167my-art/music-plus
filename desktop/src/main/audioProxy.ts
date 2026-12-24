@@ -5,7 +5,7 @@ import { basename, extname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
 
-const AUDIO_MIME: Record<string, string> = {
+const YIN_PIN_MIME_BIAO: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.flac': 'audio/flac',
   '.wav': 'audio/wav',
@@ -16,557 +16,824 @@ const AUDIO_MIME: Record<string, string> = {
   '.wma': 'audio/x-ms-wma',
 }
 
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-const PREROLL_TTL_MS = 15 * 60 * 1000
-const PREROLL_MAX_ENTRIES = 32
-const PREROLL_MAX_BYTES = 16 * 1024 * 1024
-const DEFAULT_PREROLL_BYTES = 320 * 1024
-const IMAGE_L1_MAX_ENTRIES = 256
-const IMAGE_L1_MAX_BYTES = 32 * 1024 * 1024
-const IMAGE_L2_MAX_BYTES = 100 * 1024 * 1024
-const IMAGE_CACHE_CONTROL = 'public, max-age=604800, immutable'
+const LIU_LAN_QI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
+const YU_RE_HUAN_CUN_TTL_HAO_MIAO = 15 * 60 * 1000
+const YU_RE_ZUI_DA_TIAO_MU = 32
+const YU_RE_ZUI_DA_ZI_JIE = 16 * 1024 * 1024
+const MO_REN_YU_RE_ZI_JIE = 320 * 1024
+const BEN_DI_WEN_JIAN_ZUI_DA_SHU_LIANG = 512
+const TU_PIAN_L1_ZUI_DA_TIAO_MU = 256
+const TU_PIAN_L1_ZUI_DA_ZI_JIE = 32 * 1024 * 1024
+const TU_PIAN_L2_ZUI_DA_ZI_JIE = 100 * 1024 * 1024
+const TU_PIAN_HUAN_CUN_KONG_ZHI = 'public, max-age=604800, immutable'
 
-type ImageCacheEntry = { buffer: Buffer; contentType: string; lastUsedAt: number }
-type ImageDiskMeta = { url: string; contentType: string; fileName: string; size: number; lastUsedAt: number }
+type TuPianHuanCunTiaoMu = { buffer: Buffer; contentType: string; lastUsedAt: number }
+type TuPianCiPanYuanShuJu = { url: string; contentType: string; fileName: string; size: number; lastUsedAt: number }
+type YuReHuanCunTiaoMu = { buffer: Buffer; contentType: string; totalSize: number; expiresAt: number; lastUsedAt: number }
 
-const json = (res: ServerResponse, status: number, message: string): void => {
-  if (res.headersSent) return
-  const body = JSON.stringify({ error: message })
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(body) })
-  res.end(body)
+const shu_chu_json_cuo_wu = (xiang_ying: ServerResponse, zhuang_tai_ma: number, xiao_xi: string): void => {
+  if (xiang_ying.headersSent) return
+  const xiang_ying_ti = JSON.stringify({ error: xiao_xi })
+  xiang_ying.writeHead(zhuang_tai_ma, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(xiang_ying_ti),
+  })
+  xiang_ying.end(xiang_ying_ti)
 }
 
-const isPrivateHost = (hostname: string): boolean => {
-  const value = hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (value === 'localhost' || value.endsWith('.localhost') || value.endsWith('.local') || value === '::1') return true
-  const ipv4 = value.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
-  if (!ipv4) return false
-  const [a, b] = ipv4.slice(1, 3).map(Number)
-  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || a === 0
+const jie_xi_dian_fen_ipv4 = (di_zhi: string): [number, number, number, number] | null => {
+  const pi_pei = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(di_zhi)
+  if (!pi_pei) return null
+  const si_duan = pi_pei.slice(1, 5).map(Number) as [number, number, number, number]
+  if (si_duan.some(duan_zhi => !Number.isInteger(duan_zhi) || duan_zhi < 0 || duan_zhi > 255)) return null
+  return si_duan
 }
 
-const platformHeaders = (hostname: string): Record<string, string> => {
-  const host = hostname.toLowerCase()
-  const referer = host.includes('kuwo') || host.includes('kwcdn')
+const shi_si_wang_ipv4_si_duan = ([duan_1, duan_2]: [number, number, number, number]): boolean =>
+  duan_1 === 0 ||
+  duan_1 === 10 ||
+  duan_1 === 127 ||
+  (duan_1 === 169 && duan_2 === 254) ||
+  (duan_1 === 172 && duan_2 >= 16 && duan_2 <= 31) ||
+  (duan_1 === 192 && duan_2 === 168)
+
+const jie_xi_ipv6_ba_duan = (di_zhi: string): number[] | null => {
+  if (!di_zhi.includes(':')) return null
+  let gui_fan_chuan = di_zhi
+  const zui_hou_mao_hao = gui_fan_chuan.lastIndexOf(':')
+  const ke_neng_ipv4 = gui_fan_chuan.slice(zui_hou_mao_hao + 1)
+  if (ke_neng_ipv4.includes('.')) {
+    const ipv4_si_duan = jie_xi_dian_fen_ipv4(ke_neng_ipv4)
+    if (!ipv4_si_duan) return null
+    const gao_shi_liu_wei = ((ipv4_si_duan[0] << 8) | ipv4_si_duan[1]).toString(16)
+    const di_shi_liu_wei = ((ipv4_si_duan[2] << 8) | ipv4_si_duan[3]).toString(16)
+    gui_fan_chuan = `${gui_fan_chuan.slice(0, zui_hou_mao_hao + 1)}${gao_shi_liu_wei}:${di_shi_liu_wei}`
+  }
+
+  let shi_liu_jin_zhi_duan: string[]
+  if (gui_fan_chuan.includes('::')) {
+    const fen_ge_jie_guo = gui_fan_chuan.split('::')
+    if (fen_ge_jie_guo.length !== 2) return null
+    const zuo_ce_duan = fen_ge_jie_guo[0] ? fen_ge_jie_guo[0].split(':') : []
+    const you_ce_duan = fen_ge_jie_guo[1] ? fen_ge_jie_guo[1].split(':') : []
+    const que_shi_duan_shu = 8 - (zuo_ce_duan.length + you_ce_duan.length)
+    if (que_shi_duan_shu < 1) return null
+    shi_liu_jin_zhi_duan = [...zuo_ce_duan, ...Array<string>(que_shi_duan_shu).fill('0'), ...you_ce_duan]
+  } else {
+    shi_liu_jin_zhi_duan = gui_fan_chuan.split(':')
+  }
+
+  if (shi_liu_jin_zhi_duan.length !== 8) return null
+  const shu_zhi_duan: number[] = []
+  for (const dan_duan of shi_liu_jin_zhi_duan) {
+    if (!/^[0-9a-f]{1,4}$/i.test(dan_duan)) return null
+    shu_zhi_duan.push(Number.parseInt(dan_duan, 16))
+  }
+  return shu_zhi_duan
+}
+
+/**
+ * 判断目标主机名是否为本机、局域网、链路本地或保留私网地址（防御 IPv4 / IPv6 / IPv4-mapped SSRF）。
+ */
+export const isPrivateHost = (zhu_ji_ming: string): boolean => {
+  const qing_xi_zhu_ji = String(zhu_ji_ming ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .split('%')[0]
+    .replace(/\.$/, '')
+  if (!qing_xi_zhu_ji) return true
+  if (
+    qing_xi_zhu_ji === 'localhost' ||
+    qing_xi_zhu_ji.endsWith('.localhost') ||
+    qing_xi_zhu_ji.endsWith('.local')
+  ) {
+    return true
+  }
+
+  const ipv4_si_duan = jie_xi_dian_fen_ipv4(qing_xi_zhu_ji)
+  if (ipv4_si_duan) return shi_si_wang_ipv4_si_duan(ipv4_si_duan)
+
+  const ipv6_ba_duan = jie_xi_ipv6_ba_duan(qing_xi_zhu_ji)
+  if (ipv6_ba_duan) {
+    const qian_wu_duan_quan_ling = ipv6_ba_duan.slice(0, 5).every(duan_zhi => duan_zhi === 0)
+    const qian_qi_duan_quan_ling = qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0 && ipv6_ba_duan[6] === 0
+    // 未指定地址 ::/128 或回环地址 ::1/128
+    if (qian_qi_duan_quan_ling && (ipv6_ba_duan[7] === 0 || ipv6_ba_duan[7] === 1)) return true
+    // 链路本地地址 fe80::/10（首段 fe80 ~ febf）
+    if ((ipv6_ba_duan[0] & 0xffc0) === 0xfe80) return true
+    // 唯一本地地址 fc00::/7（首段 fc00 ~ fdff）
+    if ((ipv6_ba_duan[0] & 0xfe00) === 0xfc00) return true
+    // IPv4-mapped IPv6 ::ffff:0:0/96，还原为点分 IPv4 递归判定
+    if (qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0xffff) {
+      const huan_yuan_ipv4 = [
+        (ipv6_ba_duan[6] >> 8) & 0xff,
+        ipv6_ba_duan[6] & 0xff,
+        (ipv6_ba_duan[7] >> 8) & 0xff,
+        ipv6_ba_duan[7] & 0xff,
+      ].join('.')
+      return isPrivateHost(huan_yuan_ipv4)
+    }
+    return false
+  }
+
+  // 对整数/十六进制/简写 IPv4 形式借助 WHATWG URL 规范化后二次校验
+  if (/^(?:0x[0-9a-f]+|\d+(?:\.\d+){0,3})$/i.test(qing_xi_zhu_ji)) {
+    try {
+      const gui_fan_zhu_ji = new URL(`http://${qing_xi_zhu_ji}`).hostname
+      if (gui_fan_zhu_ji && gui_fan_zhu_ji !== qing_xi_zhu_ji) return isPrivateHost(gui_fan_zhu_ji)
+    } catch {
+      return true
+    }
+  }
+
+  return false
+}
+
+/**
+ * 根据上游音乐/CDN 域名构造对应的防盗链 Referer、Origin 与浏览器 User-Agent 请求头。
+ */
+export const platformHeaders = (zhu_ji_ming: string): Record<string, string> => {
+  const xiao_xie_zhu_ji = zhu_ji_ming.toLowerCase()
+  const lai_yuan_ye = xiao_xie_zhu_ji.includes('kuwo') || xiao_xie_zhu_ji.includes('kwcdn')
     ? 'https://www.kuwo.cn/'
-    : host.includes('kugou') || host.includes('kgimg')
+    : xiao_xie_zhu_ji.includes('kugou') || xiao_xie_zhu_ji.includes('kgimg')
       ? 'https://www.kugou.com/'
-      : host.includes('qq.com') || host.includes('gtimg')
+      : xiao_xie_zhu_ji.includes('qq.com') || xiao_xie_zhu_ji.includes('gtimg')
         ? 'https://y.qq.com/'
-        : host.includes('migu')
+        : xiao_xie_zhu_ji.includes('migu')
           ? 'https://music.migu.cn/'
-          : host.includes('163.com') || host.includes('126.net')
+          : xiao_xie_zhu_ji.includes('163.com') || xiao_xie_zhu_ji.includes('126.net')
             ? 'https://music.163.com/'
             : ''
-  return referer
-    ? { 'user-agent': USER_AGENT, referer, origin: new URL(referer).origin }
-    : { 'user-agent': USER_AGENT }
+  return lai_yuan_ye
+    ? { 'user-agent': LIU_LAN_QI_UA, referer: lai_yuan_ye, origin: new URL(lai_yuan_ye).origin }
+    : { 'user-agent': LIU_LAN_QI_UA }
 }
 
-const parseRange = (value: string | undefined, size: number): { start: number; end: number } | null => {
-  if (!value) return null
-  const match = /^bytes=(\d*)-(\d*)$/i.exec(value.trim())
-  if (!match) return null
-  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2] || 0))
-  const end = match[2] ? Number(match[2]) : size - 1
-  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || start >= size) return null
-  return { start, end: Math.min(end, size - 1) }
+const jie_xi_zi_jie_fan_wei = (fan_wei_tou: string | undefined, wen_jian_da_xiao: number): { start: number; end: number } | null => {
+  if (!fan_wei_tou) return null
+  const pi_pei = /^bytes=(\d*)-(\d*)$/i.exec(fan_wei_tou.trim())
+  if (!pi_pei) return null
+  const qi_shi_zi_jie = pi_pei[1] ? Number(pi_pei[1]) : Math.max(0, wen_jian_da_xiao - Number(pi_pei[2] || 0))
+  const jie_shu_zi_jie = pi_pei[2] ? Number(pi_pei[2]) : wen_jian_da_xiao - 1
+  if (
+    !Number.isInteger(qi_shi_zi_jie) ||
+    !Number.isInteger(jie_shu_zi_jie) ||
+    qi_shi_zi_jie < 0 ||
+    jie_shu_zi_jie < qi_shi_zi_jie ||
+    qi_shi_zi_jie >= wen_jian_da_xiao
+  ) {
+    return null
+  }
+  return { start: qi_shi_zi_jie, end: Math.min(jie_shu_zi_jie, wen_jian_da_xiao - 1) }
 }
+
+const shi_yun_xu_yuan_cheng_di_zhi = (jie_xi_di_zhi: URL): boolean =>
+  (jie_xi_di_zhi.protocol === 'http:' || jie_xi_di_zhi.protocol === 'https:') &&
+  !isPrivateHost(jie_xi_di_zhi.hostname)
 
 export class AudioProxy {
-  private readonly server: Server
-  private readonly localFiles = new Map<string, string>()
-  private readonly prerollCache = new Map<string, { buffer: Buffer; contentType: string; totalSize: number; expiresAt: number; lastUsedAt: number }>()
-  private readonly prerollInFlight = new Map<string, Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }>>()
-  private readonly imageCache = new Map<string, ImageCacheEntry>()
-  private readonly imageInFlight = new Map<string, Promise<ImageCacheEntry>>()
-  private readonly imageCacheDir?: string
-  private imageCacheBytes = 0
-  private origin = ''
+  private readonly fu_wu_qi: Server
+  private readonly ben_di_wen_jian_biao = new Map<string, string>()
+  private readonly ben_di_lu_jing_ling_pai_biao = new Map<string, string>()
+  private readonly yu_re_huan_cun_biao = new Map<string, YuReHuanCunTiaoMu>()
+  private readonly jin_xing_zhong_yu_re_biao = new Map<string, Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }>>()
+  private readonly tu_pian_huan_cun_biao = new Map<string, TuPianHuanCunTiaoMu>()
+  private readonly jin_xing_zhong_tu_pian_biao = new Map<string, Promise<TuPianHuanCunTiaoMu>>()
+  private readonly tu_pian_huan_cun_mu_lu?: string
+  private tu_pian_huan_cun_zi_jie_shu = 0
+  private yuan_di_zhi = ''
 
-  constructor(cacheDir?: string) {
-    this.imageCacheDir = cacheDir
-    this.server = createServer((req, res) => {
-      res.setHeader('access-control-allow-origin', '*')
-      res.setHeader('access-control-allow-headers', 'range, content-type')
-      res.setHeader('access-control-expose-headers', 'content-range, content-length, accept-ranges')
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204)
-        res.end()
+  constructor(huan_cun_mu_lu?: string) {
+    this.tu_pian_huan_cun_mu_lu = huan_cun_mu_lu
+    this.fu_wu_qi = createServer((qing_qiu, xiang_ying) => {
+      xiang_ying.setHeader('access-control-allow-origin', '*')
+      xiang_ying.setHeader('access-control-allow-headers', 'range, content-type')
+      xiang_ying.setHeader('access-control-expose-headers', 'content-range, content-length, accept-ranges')
+      if (qing_qiu.method === 'OPTIONS') {
+        xiang_ying.writeHead(204)
+        xiang_ying.end()
         return
       }
-      void this.handle(req, res)
+      void this.chu_li_qing_qiu(qing_qiu, xiang_ying)
     })
   }
 
   async start(): Promise<void> {
-    if (this.origin) return
-    await new Promise<void>((resolveStart, reject) => {
-      const onError = (error: Error): void => { this.server.off('error', onError); reject(error) }
-      this.server.once('error', onError)
-      this.server.listen(0, '127.0.0.1', () => { this.server.off('error', onError); resolveStart() })
+    if (this.yuan_di_zhi) return
+    await new Promise<void>((wan_cheng_qi_dong, ju_jue_qi_dong) => {
+      const chu_li_cuo_wu = (cuo_wu: Error): void => {
+        this.fu_wu_qi.off('error', chu_li_cuo_wu)
+        ju_jue_qi_dong(cuo_wu)
+      }
+      this.fu_wu_qi.once('error', chu_li_cuo_wu)
+      this.fu_wu_qi.listen(0, '127.0.0.1', () => {
+        this.fu_wu_qi.off('error', chu_li_cuo_wu)
+        wan_cheng_qi_dong()
+      })
     })
-    const address = this.server.address()
-    if (!address || typeof address === 'string') throw new Error('音频代理启动失败')
-    this.origin = `http://127.0.0.1:${address.port}`
+    const jian_ting_di_zhi = this.fu_wu_qi.address()
+    if (!jian_ting_di_zhi || typeof jian_ting_di_zhi === 'string') throw new Error('音频代理启动失败')
+    this.yuan_di_zhi = `http://127.0.0.1:${jian_ting_di_zhi.port}`
   }
 
-  registerLocalFile(filePath: string): string {
-    if (!this.origin) throw new Error('音频代理尚未启动')
-    const absolutePath = resolve(filePath)
-    const extension = extname(absolutePath).toLowerCase()
-    if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) throw new Error('本地音频文件不存在')
-    if (!AUDIO_MIME[extension]) throw new Error(`不支持的音频格式：${extension || '未知'}`)
-    const token = randomBytes(24).toString('base64url')
-    this.localFiles.set(token, absolutePath)
-    return `${this.origin}/local?token=${encodeURIComponent(token)}`
+  registerLocalFile(wen_jian_lu_jing: string): string {
+    if (!this.yuan_di_zhi) throw new Error('音频代理尚未启动')
+    const jue_dui_lu_jing = resolve(wen_jian_lu_jing)
+    const kuo_zhan_ming = extname(jue_dui_lu_jing).toLowerCase()
+    if (!existsSync(jue_dui_lu_jing) || !statSync(jue_dui_lu_jing).isFile()) throw new Error('本地音频文件不存在')
+    if (!YIN_PIN_MIME_BIAO[kuo_zhan_ming]) throw new Error(`不支持的音频格式：${kuo_zhan_ming || '未知'}`)
+
+    const yi_you_ling_pai = this.ben_di_lu_jing_ling_pai_biao.get(jue_dui_lu_jing)
+    if (yi_you_ling_pai && this.ben_di_wen_jian_biao.get(yi_you_ling_pai) === jue_dui_lu_jing) {
+      this.ben_di_wen_jian_biao.delete(yi_you_ling_pai)
+      this.ben_di_wen_jian_biao.set(yi_you_ling_pai, jue_dui_lu_jing)
+      this.ben_di_lu_jing_ling_pai_biao.delete(jue_dui_lu_jing)
+      this.ben_di_lu_jing_ling_pai_biao.set(jue_dui_lu_jing, yi_you_ling_pai)
+      return `${this.yuan_di_zhi}/local?token=${encodeURIComponent(yi_you_ling_pai)}`
+    }
+
+    const xin_ling_pai = randomBytes(24).toString('base64url')
+    this.ben_di_wen_jian_biao.set(xin_ling_pai, jue_dui_lu_jing)
+    this.ben_di_lu_jing_ling_pai_biao.set(jue_dui_lu_jing, xin_ling_pai)
+
+    while (this.ben_di_wen_jian_biao.size > BEN_DI_WEN_JIAN_ZUI_DA_SHU_LIANG) {
+      const zui_jiu_xiang = this.ben_di_wen_jian_biao.entries().next().value as [string, string] | undefined
+      if (!zui_jiu_xiang) break
+      const [zui_jiu_ling_pai, zui_jiu_lu_jing] = zui_jiu_xiang
+      this.ben_di_wen_jian_biao.delete(zui_jiu_ling_pai)
+      if (this.ben_di_lu_jing_ling_pai_biao.get(zui_jiu_lu_jing) === zui_jiu_ling_pai) {
+        this.ben_di_lu_jing_ling_pai_biao.delete(zui_jiu_lu_jing)
+      }
+    }
+
+    return `${this.yuan_di_zhi}/local?token=${encodeURIComponent(xin_ling_pai)}`
   }
 
-  wrapAudio(url: string): string {
-    if (/^https?:\/\/127\.0\.0\.1(?::\d+)?\//i.test(url) || /^https?:\/\/localhost(?::\d+)?\//i.test(url)) return url
-    return `${this.origin}/audio?url=${encodeURIComponent(url)}`
+  wrapAudio(yuan_shi_di_zhi: string): string {
+    if (/^https?:\/\/127\.0\.0\.1(?::\d+)?\//i.test(yuan_shi_di_zhi) || /^https?:\/\/localhost(?::\d+)?\//i.test(yuan_shi_di_zhi)) {
+      return yuan_shi_di_zhi
+    }
+    return `${this.yuan_di_zhi}/audio?url=${encodeURIComponent(yuan_shi_di_zhi)}`
   }
 
-  wrapImage(url: string): string {
-    return `${this.origin}/image?url=${encodeURIComponent(url)}`
+  wrapImage(yuan_shi_di_zhi: string): string {
+    return `${this.yuan_di_zhi}/image?url=${encodeURIComponent(yuan_shi_di_zhi)}`
   }
 
-  wrap(url: string): string {
-    return this.wrapAudio(url)
+  wrap(yuan_shi_di_zhi: string): string {
+    return this.wrapAudio(yuan_shi_di_zhi)
   }
 
   close(): void {
-    this.localFiles.clear()
+    this.ben_di_wen_jian_biao.clear()
+    this.ben_di_lu_jing_ling_pai_biao.clear()
     this.clearPrerollCache()
-    this.imageCache.clear()
-    this.imageInFlight.clear()
-    this.imageCacheBytes = 0
-    if (this.server.listening) this.server.close()
+    this.tu_pian_huan_cun_biao.clear()
+    this.jin_xing_zhong_tu_pian_biao.clear()
+    this.tu_pian_huan_cun_zi_jie_shu = 0
+    if (this.fu_wu_qi.listening) this.fu_wu_qi.close()
   }
 
-  hasPreroll(url: string): boolean {
-    const cached = this.getPreroll(url)
-    return Boolean(cached)
+  hasPreroll(yuan_shi_di_zhi: string): boolean {
+    const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(yuan_shi_di_zhi)
+    return Boolean(huan_cun_xiang)
   }
 
   clearPrerollCache(): void {
-    this.prerollCache.clear()
-    this.prerollInFlight.clear()
+    this.yu_re_huan_cun_biao.clear()
+    this.jin_xing_zhong_yu_re_biao.clear()
   }
 
-  async prefetchAndVerify(url: string, options?: { prerollBytes?: number; timeoutMs?: number }): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
-    const cached = this.getPreroll(url)
-    if (cached) return { contentType: cached.contentType, totalSize: cached.totalSize, cachedBytes: cached.buffer.length, cacheHit: true }
-    const existing = this.prerollInFlight.get(url)
-    if (existing) return existing
-    const prerollBytes = Math.max(1, Math.min(Number(options?.prerollBytes ?? DEFAULT_PREROLL_BYTES), PREROLL_MAX_BYTES))
-    const timeoutMs = Math.max(100, Number(options?.timeoutMs ?? 6000))
-    const task = this.prefetchRemote(url, prerollBytes, timeoutMs)
-    this.prerollInFlight.set(url, task)
+  async prefetchAndVerify(
+    yuan_shi_di_zhi: string,
+    xuan_xiang?: { prerollBytes?: number; timeoutMs?: number },
+  ): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
+    const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(yuan_shi_di_zhi)
+    if (huan_cun_xiang) {
+      return {
+        contentType: huan_cun_xiang.contentType,
+        totalSize: huan_cun_xiang.totalSize,
+        cachedBytes: huan_cun_xiang.buffer.length,
+        cacheHit: true,
+      }
+    }
+    const jin_xing_zhong_ren_wu = this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi)
+    if (jin_xing_zhong_ren_wu) return jin_xing_zhong_ren_wu
+    const yu_re_zi_jie_shu = Math.max(1, Math.min(Number(xuan_xiang?.prerollBytes ?? MO_REN_YU_RE_ZI_JIE), YU_RE_ZUI_DA_ZI_JIE))
+    const chao_shi_hao_miao = Math.max(100, Number(xuan_xiang?.timeoutMs ?? 6000))
+    const yu_re_ren_wu = this.yu_re_yuan_cheng_yin_pin(yuan_shi_di_zhi, yu_re_zi_jie_shu, chao_shi_hao_miao)
+    this.jin_xing_zhong_yu_re_biao.set(yuan_shi_di_zhi, yu_re_ren_wu)
     try {
-      return await task
+      return await yu_re_ren_wu
     } finally {
-      if (this.prerollInFlight.get(url) === task) this.prerollInFlight.delete(url)
+      if (this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi) === yu_re_ren_wu) {
+        this.jin_xing_zhong_yu_re_biao.delete(yuan_shi_di_zhi)
+      }
     }
   }
 
-  private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  private async chu_li_qing_qiu(qing_qiu: IncomingMessage, xiang_ying: ServerResponse): Promise<void> {
     try {
-      const incoming = new URL(req.url ?? '/', `http://${req.headers.host ?? '127.0.0.1'}`)
-      if (incoming.pathname === '/local') return this.handleLocal(req, res, incoming.searchParams.get('token'))
-      if (incoming.pathname === '/audio') return await this.handleAudio(req, res, incoming.searchParams.get('url'))
-      if (incoming.pathname === '/image') return await this.handleImage(res, incoming.searchParams.get('url'))
-      json(res, 404, '代理路径不存在')
-    } catch (error) {
-      if (!res.destroyed && !res.writableEnded) {
-        json(res, 502, error instanceof Error ? error.message : '代理请求失败')
+      const qing_qiu_di_zhi = new URL(qing_qiu.url ?? '/', `http://${qing_qiu.headers.host ?? '127.0.0.1'}`)
+      if (qing_qiu_di_zhi.pathname === '/local') return this.chu_li_ben_di_qing_qiu(qing_qiu, xiang_ying, qing_qiu_di_zhi.searchParams.get('token'))
+      if (qing_qiu_di_zhi.pathname === '/audio') return await this.chu_li_yin_pin_qing_qiu(qing_qiu, xiang_ying, qing_qiu_di_zhi.searchParams.get('url'))
+      if (qing_qiu_di_zhi.pathname === '/image') return await this.chu_li_tu_pian_qing_qiu(xiang_ying, qing_qiu_di_zhi.searchParams.get('url'))
+      shu_chu_json_cuo_wu(xiang_ying, 404, '代理路径不存在')
+    } catch (cuo_wu) {
+      if (!xiang_ying.destroyed && !xiang_ying.writableEnded) {
+        shu_chu_json_cuo_wu(xiang_ying, 502, cuo_wu instanceof Error ? cuo_wu.message : '代理请求失败')
       }
     }
   }
 
-  private handleLocal(req: IncomingMessage, res: ServerResponse, token: string | null): void {
-    if (!token) return json(res, 400, '缺少本地文件 token')
-    const filePath = this.localFiles.get(token)
-    if (!filePath || !existsSync(filePath)) return json(res, 404, '本地音频不存在')
-    const stats = statSync(filePath)
-    const mime = AUDIO_MIME[extname(filePath).toLowerCase()]
-    const range = parseRange(req.headers.range, stats.size)
-    if (req.headers.range && !range) {
-      res.writeHead(416, { 'content-range': `bytes */${stats.size}`, 'accept-ranges': 'bytes' })
-      res.end()
+  private chu_li_ben_di_qing_qiu(qing_qiu: IncomingMessage, xiang_ying: ServerResponse, ling_pai: string | null): void {
+    if (!ling_pai) return shu_chu_json_cuo_wu(xiang_ying, 400, '缺少本地文件 token')
+    const wen_jian_lu_jing = this.ben_di_wen_jian_biao.get(ling_pai)
+    if (!wen_jian_lu_jing || !existsSync(wen_jian_lu_jing)) return shu_chu_json_cuo_wu(xiang_ying, 404, '本地音频不存在')
+
+    // 刷新本地文件令牌最近使用顺序
+    this.ben_di_wen_jian_biao.delete(ling_pai)
+    this.ben_di_wen_jian_biao.set(ling_pai, wen_jian_lu_jing)
+    if (this.ben_di_lu_jing_ling_pai_biao.get(wen_jian_lu_jing) === ling_pai) {
+      this.ben_di_lu_jing_ling_pai_biao.delete(wen_jian_lu_jing)
+      this.ben_di_lu_jing_ling_pai_biao.set(wen_jian_lu_jing, ling_pai)
+    }
+
+    const wen_jian_xin_xi = statSync(wen_jian_lu_jing)
+    const mei_ti_lei_xing = YIN_PIN_MIME_BIAO[extname(wen_jian_lu_jing).toLowerCase()]
+    const zi_jie_fan_wei = jie_xi_zi_jie_fan_wei(qing_qiu.headers.range, wen_jian_xin_xi.size)
+    if (qing_qiu.headers.range && !zi_jie_fan_wei) {
+      xiang_ying.writeHead(416, { 'content-range': `bytes */${wen_jian_xin_xi.size}`, 'accept-ranges': 'bytes' })
+      xiang_ying.end()
       return
     }
-    const pipeLocal = (stream: ReturnType<typeof createReadStream>): void => {
-      const cleanup = (): void => {
-        if (!stream.destroyed) stream.destroy()
+    const chuan_shu_ben_di_liu = (du_qu_liu: ReturnType<typeof createReadStream>): void => {
+      const qing_li_liu = (): void => {
+        if (!du_qu_liu.destroyed) du_qu_liu.destroy()
       }
-      req.once('close', cleanup)
-      res.once('close', cleanup)
-      stream.once('error', () => {
-        if (!res.destroyed && !res.writableEnded) res.end()
+      qing_qiu.once('close', qing_li_liu)
+      xiang_ying.once('close', qing_li_liu)
+      du_qu_liu.once('error', () => {
+        if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
       })
-      stream.once('end', () => {
-        req.off('close', cleanup)
-        res.off('close', cleanup)
+      du_qu_liu.once('end', () => {
+        qing_qiu.off('close', qing_li_liu)
+        xiang_ying.off('close', qing_li_liu)
       })
-      stream.pipe(res)
+      du_qu_liu.pipe(xiang_ying)
     }
-    const headers: Record<string, string | number> = { 'content-type': mime, 'accept-ranges': 'bytes' }
-    if (!range) {
-      headers['content-length'] = stats.size
-      res.writeHead(200, headers)
-      pipeLocal(createReadStream(filePath))
+    const xiang_ying_tou: Record<string, string | number> = { 'content-type': mei_ti_lei_xing, 'accept-ranges': 'bytes' }
+    if (!zi_jie_fan_wei) {
+      xiang_ying_tou['content-length'] = wen_jian_xin_xi.size
+      xiang_ying.writeHead(200, xiang_ying_tou)
+      chuan_shu_ben_di_liu(createReadStream(wen_jian_lu_jing))
       return
     }
-    headers['content-length'] = range.end - range.start + 1
-    headers['content-range'] = `bytes ${range.start}-${range.end}/${stats.size}`
-    res.writeHead(206, headers)
-    pipeLocal(createReadStream(filePath, { start: range.start, end: range.end }))
+    xiang_ying_tou['content-length'] = zi_jie_fan_wei.end - zi_jie_fan_wei.start + 1
+    xiang_ying_tou['content-range'] = `bytes ${zi_jie_fan_wei.start}-${zi_jie_fan_wei.end}/${wen_jian_xin_xi.size}`
+    xiang_ying.writeHead(206, xiang_ying_tou)
+    chuan_shu_ben_di_liu(createReadStream(wen_jian_lu_jing, { start: zi_jie_fan_wei.start, end: zi_jie_fan_wei.end }))
   }
 
-  private async handleAudio(req: IncomingMessage, res: ServerResponse, target: string | null): Promise<void> {
-    if (!target) return json(res, 400, '缺少音频地址')
-    let parsed: URL
-    try { parsed = new URL(target) } catch { return json(res, 400, '音频地址无效') }
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isPrivateHost(parsed.hostname)) return json(res, 400, '音频地址被安全策略拒绝')
-    const cached = this.getPreroll(target)
-    const rangeHeader = req.headers.range
-    const totalSize = cached?.totalSize ?? 0
-    const range = rangeHeader && totalSize > 0 ? parseRange(rangeHeader, totalSize) : null
-    const rawRange = rangeHeader ? /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim()) : null
-    if (rangeHeader && totalSize > 0 && !range) {
-      res.writeHead(416, { 'content-range': `bytes */${totalSize}`, 'accept-ranges': 'bytes' })
-      res.end()
+  private async chu_li_yin_pin_qing_qiu(qing_qiu: IncomingMessage, xiang_ying: ServerResponse, mu_biao_di_zhi: string | null): Promise<void> {
+    if (!mu_biao_di_zhi) return shu_chu_json_cuo_wu(xiang_ying, 400, '缺少音频地址')
+    let jie_xi_di_zhi: URL
+    try {
+      jie_xi_di_zhi = new URL(mu_biao_di_zhi)
+    } catch {
+      return shu_chu_json_cuo_wu(xiang_ying, 400, '音频地址无效')
+    }
+    if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) {
+      return shu_chu_json_cuo_wu(xiang_ying, 400, '音频地址被安全策略拒绝')
+    }
+
+    const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(mu_biao_di_zhi)
+    const fan_wei_qing_qiu_tou = qing_qiu.headers.range
+    const zong_zi_jie_shu = huan_cun_xiang?.totalSize ?? 0
+    const zi_jie_fan_wei = fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0 ? jie_xi_zi_jie_fan_wei(fan_wei_qing_qiu_tou, zong_zi_jie_shu) : null
+    const yuan_shi_fan_wei = fan_wei_qing_qiu_tou ? /^bytes=(\d*)-(\d*)$/i.exec(fan_wei_qing_qiu_tou.trim()) : null
+    if (fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0 && !zi_jie_fan_wei) {
+      xiang_ying.writeHead(416, { 'content-range': `bytes */${zong_zi_jie_shu}`, 'accept-ranges': 'bytes' })
+      xiang_ying.end()
       return
     }
-    const start = range?.start ?? (rawRange?.[1] ? Number(rawRange[1]) : 0)
-    const end = range?.end ?? (rawRange?.[2] ? Number(rawRange[2]) : (totalSize > 0 ? totalSize - 1 : -1))
-    if (cached && start < cached.buffer.length) {
-      const fullyCached = end >= 0 && end < cached.buffer.length
-      if (fullyCached || (totalSize > 0 && cached.buffer.length >= totalSize)) {
-        const body = cached.buffer.subarray(start, end >= 0 ? end + 1 : cached.buffer.length)
-        const headers: Record<string, string | number> = { 'content-type': cached.contentType, 'accept-ranges': 'bytes', 'content-length': body.length }
-        if (rangeHeader) headers['content-range'] = `bytes ${start}-${start + body.length - 1}/${totalSize}`
-        res.writeHead(rangeHeader ? 206 : 200, headers)
-        res.end(body)
+    const qi_shi_wei_zhi = zi_jie_fan_wei?.start ?? (yuan_shi_fan_wei?.[1] ? Number(yuan_shi_fan_wei[1]) : 0)
+    const jie_shu_wei_zhi = zi_jie_fan_wei?.end ?? (yuan_shi_fan_wei?.[2] ? Number(yuan_shi_fan_wei[2]) : (zong_zi_jie_shu > 0 ? zong_zi_jie_shu - 1 : -1))
+    if (huan_cun_xiang && qi_shi_wei_zhi < huan_cun_xiang.buffer.length) {
+      const wan_quan_ming_zhong = jie_shu_wei_zhi >= 0 && jie_shu_wei_zhi < huan_cun_xiang.buffer.length
+      if (wan_quan_ming_zhong || (zong_zi_jie_shu > 0 && huan_cun_xiang.buffer.length >= zong_zi_jie_shu)) {
+        const xiang_ying_shu_ju = huan_cun_xiang.buffer.subarray(qi_shi_wei_zhi, jie_shu_wei_zhi >= 0 ? jie_shu_wei_zhi + 1 : huan_cun_xiang.buffer.length)
+        const xiang_ying_tou: Record<string, string | number> = {
+          'content-type': huan_cun_xiang.contentType,
+          'accept-ranges': 'bytes',
+          'content-length': xiang_ying_shu_ju.length,
+        }
+        if (fan_wei_qing_qiu_tou) {
+          xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${qi_shi_wei_zhi + xiang_ying_shu_ju.length - 1}/${zong_zi_jie_shu}`
+        }
+        xiang_ying.writeHead(fan_wei_qing_qiu_tou ? 206 : 200, xiang_ying_tou)
+        xiang_ying.end(xiang_ying_shu_ju)
         return
       }
-      const continuationEnd = end >= 0 ? end : undefined
-      const responseHeaders: Record<string, string | number> = { 'content-type': cached.contentType, 'accept-ranges': 'bytes' }
-      if (rangeHeader && continuationEnd !== undefined && totalSize > 0) {
-        responseHeaders['content-length'] = continuationEnd - start + 1
-        responseHeaders['content-range'] = `bytes ${start}-${continuationEnd}/${totalSize}`
-      } else if (!rangeHeader && totalSize > 0) {
-        responseHeaders['content-length'] = totalSize
+      const xu_chuan_jie_shu = jie_shu_wei_zhi >= 0 ? jie_shu_wei_zhi : undefined
+      const xiang_ying_tou: Record<string, string | number> = { 'content-type': huan_cun_xiang.contentType, 'accept-ranges': 'bytes' }
+      if (fan_wei_qing_qiu_tou && xu_chuan_jie_shu !== undefined && zong_zi_jie_shu > 0) {
+        xiang_ying_tou['content-length'] = xu_chuan_jie_shu - qi_shi_wei_zhi + 1
+        xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${xu_chuan_jie_shu}/${zong_zi_jie_shu}`
+      } else if (!fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0) {
+        xiang_ying_tou['content-length'] = zong_zi_jie_shu
       }
-      res.writeHead(rangeHeader ? 206 : 200, responseHeaders)
-      res.write(cached.buffer.subarray(start))
+      xiang_ying.writeHead(fan_wei_qing_qiu_tou ? 206 : 200, xiang_ying_tou)
+      xiang_ying.write(huan_cun_xiang.buffer.subarray(qi_shi_wei_zhi))
       try {
-        await this.pipeRemote(req, res, parsed, `bytes=${cached.buffer.length}-${continuationEnd ?? ''}`, cached.buffer.length, cached.contentType)
+        await this.zhuan_fa_yuan_cheng_yin_pin(
+          qing_qiu,
+          xiang_ying,
+          jie_xi_di_zhi,
+          `bytes=${huan_cun_xiang.buffer.length}-${xu_chuan_jie_shu ?? ''}`,
+          huan_cun_xiang.buffer.length,
+          huan_cun_xiang.contentType,
+        )
       } catch {
-        if (!res.destroyed && !res.writableEnded) res.end()
+        if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
       }
       return
     }
 
-    await this.pipeRemote(req, res, parsed, rangeHeader, 0)
+    await this.zhuan_fa_yuan_cheng_yin_pin(qing_qiu, xiang_ying, jie_xi_di_zhi, fan_wei_qing_qiu_tou, 0)
   }
 
-  private getPreroll(url: string): { buffer: Buffer; contentType: string; totalSize: number; expiresAt: number; lastUsedAt: number } | null {
-    const cached = this.prerollCache.get(url)
-    if (!cached) return null
-    if (cached.expiresAt <= Date.now()) {
-      this.prerollCache.delete(url)
+  private huo_qu_yu_re_huan_cun(yuan_shi_di_zhi: string): YuReHuanCunTiaoMu | null {
+    const huan_cun_xiang = this.yu_re_huan_cun_biao.get(yuan_shi_di_zhi)
+    if (!huan_cun_xiang) return null
+    if (huan_cun_xiang.expiresAt <= Date.now()) {
+      this.yu_re_huan_cun_biao.delete(yuan_shi_di_zhi)
       return null
     }
-    cached.lastUsedAt = Date.now()
-    return cached
+    huan_cun_xiang.lastUsedAt = Date.now()
+    return huan_cun_xiang
   }
 
-  private async prefetchRemote(url: string, prerollBytes: number, timeoutMs: number): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
-    let parsed: URL
-    try { parsed = new URL(url) } catch { throw new Error('音频地址无效') }
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isPrivateHost(parsed.hostname)) throw new Error('音频地址被安全策略拒绝')
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(new Error('上游音频连接超时')), timeoutMs)
-    let response: Response
+  private async yu_re_yuan_cheng_yin_pin(
+    yuan_shi_di_zhi: string,
+    yu_re_zi_jie_shu: number,
+    chao_shi_hao_miao: number,
+  ): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
+    let jie_xi_di_zhi: URL
     try {
-      response = await fetch(parsed, { method: 'GET', headers: { ...platformHeaders(parsed.hostname), range: `bytes=0-${prerollBytes - 1}` }, redirect: 'follow', signal: controller.signal })
-    } finally {
-      clearTimeout(timer)
+      jie_xi_di_zhi = new URL(yuan_shi_di_zhi)
+    } catch {
+      throw new Error('音频地址无效')
     }
-    if (response.url && isPrivateHost(new URL(response.url).hostname)) {
-      void response.body?.cancel().catch(() => undefined)
+    if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) throw new Error('音频地址被安全策略拒绝')
+    const kong_zhi_qi = new AbortController()
+    const chao_shi_ding_shi_qi = setTimeout(() => kong_zhi_qi.abort(new Error('上游音频连接超时')), chao_shi_hao_miao)
+    let shang_you_xiang_ying: Response
+    try {
+      shang_you_xiang_ying = await fetch(jie_xi_di_zhi, {
+        method: 'GET',
+        headers: { ...platformHeaders(jie_xi_di_zhi.hostname), range: `bytes=0-${yu_re_zi_jie_shu - 1}` },
+        redirect: 'follow',
+        signal: kong_zhi_qi.signal,
+      })
+    } finally {
+      clearTimeout(chao_shi_ding_shi_qi)
+    }
+    if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('上游重定向到内网地址，已拒绝')
     }
-    const contentType = response.headers.get('content-type')?.toLowerCase() || 'audio/mpeg'
-    if ((response.status !== 200 && response.status !== 206) || contentType.includes('text/html') || contentType.includes('application/json')) {
-      void response.body?.cancel().catch(() => undefined)
-      throw new Error(`上游音频响应无效（HTTP ${response.status}，${contentType}）`)
+    const nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() || 'audio/mpeg'
+    if (
+      (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
+      nei_rong_lei_xing.includes('text/html') ||
+      nei_rong_lei_xing.includes('application/json')
+    ) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+      throw new Error(`上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${nei_rong_lei_xing}）`)
     }
-    const contentRange = response.headers.get('content-range') ?? ''
-    const totalSize = Number(/\/(\d+)$/.exec(contentRange)?.[1] ?? response.headers.get('content-length') ?? 0)
-    if (totalSize > 0 && totalSize < 40960) {
-      void response.body?.cancel().catch(() => undefined)
+    const nei_rong_fan_wei = shang_you_xiang_ying.headers.get('content-range') ?? ''
+    const zong_zi_jie_shu = Number(/\/(\d+)$/.exec(nei_rong_fan_wei)?.[1] ?? shang_you_xiang_ying.headers.get('content-length') ?? 0)
+    if (zong_zi_jie_shu > 0 && zong_zi_jie_shu < 40960) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('上游返回过短占位流')
     }
-    const chunks: Buffer[] = []
-    let size = 0
-    if (response.body) {
-      const reader = response.body.getReader()
+    const shu_ju_kuai_lie_biao: Buffer[] = []
+    let yi_du_zi_jie = 0
+    if (shang_you_xiang_ying.body) {
+      const du_qu_qi = shang_you_xiang_ying.body.getReader()
       try {
-        while (size < prerollBytes) {
-          const next = await reader.read()
-          if (next.done) break
-          const chunk = Buffer.from(next.value)
-          const take = Math.min(chunk.length, prerollBytes - size)
-          if (take > 0) {
-            chunks.push(chunk.subarray(0, take))
-            size += take
+        while (yi_du_zi_jie < yu_re_zi_jie_shu) {
+          const xia_yi_kuai = await du_qu_qi.read()
+          if (xia_yi_kuai.done) break
+          const huan_chong_kuai = Buffer.from(xia_yi_kuai.value)
+          const jie_qu_chang_du = Math.min(huan_chong_kuai.length, yu_re_zi_jie_shu - yi_du_zi_jie)
+          if (jie_qu_chang_du > 0) {
+            shu_ju_kuai_lie_biao.push(huan_chong_kuai.subarray(0, jie_qu_chang_du))
+            yi_du_zi_jie += jie_qu_chang_du
           }
-          if (size >= prerollBytes) {
-            await reader.cancel().catch(() => undefined)
+          if (yi_du_zi_jie >= yu_re_zi_jie_shu) {
+            await du_qu_qi.cancel().catch(() => undefined)
             break
           }
         }
       } finally {
-        reader.releaseLock()
+        du_qu_qi.releaseLock()
       }
     }
-    if (size < 1) throw new Error('上游未返回音频数据')
-    const buffer = Buffer.concat(chunks, size)
-    this.prerollCache.set(url, { buffer, contentType, totalSize, expiresAt: Date.now() + PREROLL_TTL_MS, lastUsedAt: Date.now() })
-    this.evictPrerollCache()
-    return { contentType, totalSize, cachedBytes: buffer.length, cacheHit: false }
+    if (yi_du_zi_jie < 1) throw new Error('上游未返回音频数据')
+    const he_bing_huan_chong = Buffer.concat(shu_ju_kuai_lie_biao, yi_du_zi_jie)
+    this.yu_re_huan_cun_biao.set(yuan_shi_di_zhi, {
+      buffer: he_bing_huan_chong,
+      contentType: nei_rong_lei_xing,
+      totalSize: zong_zi_jie_shu,
+      expiresAt: Date.now() + YU_RE_HUAN_CUN_TTL_HAO_MIAO,
+      lastUsedAt: Date.now(),
+    })
+    this.tao_tai_yu_re_huan_cun()
+    return { contentType: nei_rong_lei_xing, totalSize: zong_zi_jie_shu, cachedBytes: he_bing_huan_chong.length, cacheHit: false }
   }
 
-  private evictPrerollCache(): void {
-    let total = [...this.prerollCache.values()].reduce((sum, item) => sum + item.buffer.length, 0)
-    while (this.prerollCache.size > PREROLL_MAX_ENTRIES || total > PREROLL_MAX_BYTES) {
-      const oldest = [...this.prerollCache.entries()].sort((a, b) => a[1].lastUsedAt - b[1].lastUsedAt)[0]
-      if (!oldest) break
-      total -= oldest[1].buffer.length
-      this.prerollCache.delete(oldest[0])
+  private tao_tai_yu_re_huan_cun(): void {
+    let zong_zi_jie = [...this.yu_re_huan_cun_biao.values()].reduce((lei_ji, xiang) => lei_ji + xiang.buffer.length, 0)
+    while (this.yu_re_huan_cun_biao.size > YU_RE_ZUI_DA_TIAO_MU || zong_zi_jie > YU_RE_ZUI_DA_ZI_JIE) {
+      const zui_jiu_xiang = [...this.yu_re_huan_cun_biao.entries()].sort((jia, yi) => jia[1].lastUsedAt - yi[1].lastUsedAt)[0]
+      if (!zui_jiu_xiang) break
+      zong_zi_jie -= zui_jiu_xiang[1].buffer.length
+      this.yu_re_huan_cun_biao.delete(zui_jiu_xiang[0])
     }
   }
 
-  private async pipeRemote(req: IncomingMessage, res: ServerResponse, parsed: URL, range: string | undefined, skipBytes = 0, fallbackContentType = 'audio/mpeg'): Promise<void> {
-    const headers = platformHeaders(parsed.hostname)
-    if (range) headers.range = range
-    const controller = new AbortController()
-    const connectTimeout = setTimeout(() => controller.abort(new Error('上游音频连接超时')), 20000)
-    const abortOnClientClose = (): void => {
-      clearTimeout(connectTimeout)
-      if (!controller.signal.aborted) controller.abort()
+  private async zhuan_fa_yuan_cheng_yin_pin(
+    qing_qiu: IncomingMessage,
+    xiang_ying: ServerResponse,
+    jie_xi_di_zhi: URL,
+    fan_wei_tou: string | undefined,
+    tiao_guo_zi_jie_shu = 0,
+    hui_tui_lei_xing = 'audio/mpeg',
+  ): Promise<void> {
+    const qing_qiu_tou = platformHeaders(jie_xi_di_zhi.hostname)
+    if (fan_wei_tou) qing_qiu_tou.range = fan_wei_tou
+    const kong_zhi_qi = new AbortController()
+    const lian_jie_chao_shi_qi = setTimeout(() => kong_zhi_qi.abort(new Error('上游音频连接超时')), 20000)
+    const ke_hu_duan_guan_bi_zhong_zhi = (): void => {
+      clearTimeout(lian_jie_chao_shi_qi)
+      if (!kong_zhi_qi.signal.aborted) kong_zhi_qi.abort()
     }
-    req.once('close', abortOnClientClose)
-    let upstream: Response
+    qing_qiu.once('close', ke_hu_duan_guan_bi_zhong_zhi)
+    let shang_you_xiang_ying: Response
     try {
-      upstream = await fetch(parsed, { headers, redirect: 'follow', signal: controller.signal })
+      shang_you_xiang_ying = await fetch(jie_xi_di_zhi, { headers: qing_qiu_tou, redirect: 'follow', signal: kong_zhi_qi.signal })
     } finally {
-      clearTimeout(connectTimeout)
-      req.off('close', abortOnClientClose)
+      clearTimeout(lian_jie_chao_shi_qi)
+      qing_qiu.off('close', ke_hu_duan_guan_bi_zhong_zhi)
     }
-    if (upstream.url && isPrivateHost(new URL(upstream.url).hostname)) {
-      void upstream.body?.cancel().catch(() => undefined)
-      if (!res.headersSent) json(res, 502, '上游重定向到内网地址，已拒绝')
+    if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+      if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, '上游重定向到内网地址，已拒绝')
       return
     }
-    const contentType = upstream.headers.get('content-type')?.toLowerCase() || fallbackContentType
-    if ((upstream.status !== 200 && upstream.status !== 206) || contentType.includes('text/html') || contentType.includes('application/json')) {
-      void upstream.body?.cancel().catch(() => undefined)
-      if (!res.headersSent) json(res, 502, `上游音频响应无效（HTTP ${upstream.status}，${contentType}）`)
-      else if (!res.writableEnded) res.end()
+    const nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() || hui_tui_lei_xing
+    if (
+      (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
+      nei_rong_lei_xing.includes('text/html') ||
+      nei_rong_lei_xing.includes('application/json')
+    ) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+      if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, `上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${nei_rong_lei_xing}）`)
+      else if (!xiang_ying.writableEnded) xiang_ying.end()
       return
     }
-    if (!res.headersSent) {
-      const responseHeaders: Record<string, string> = { 'content-type': contentType, 'accept-ranges': upstream.headers.get('accept-ranges') ?? 'bytes' }
-      for (const name of ['content-length', 'content-range', 'etag', 'last-modified']) {
-        const value = upstream.headers.get(name)
-        if (value) responseHeaders[name] = value
+    if (!xiang_ying.headersSent) {
+      const xiang_ying_tou: Record<string, string> = {
+        'content-type': nei_rong_lei_xing,
+        'accept-ranges': shang_you_xiang_ying.headers.get('accept-ranges') ?? 'bytes',
       }
-      res.writeHead(upstream.status === 206 ? 206 : 200, responseHeaders)
+      for (const tou_ming_cheng of ['content-length', 'content-range', 'etag', 'last-modified']) {
+        const tou_zhi = shang_you_xiang_ying.headers.get(tou_ming_cheng)
+        if (tou_zhi) xiang_ying_tou[tou_ming_cheng] = tou_zhi
+      }
+      xiang_ying.writeHead(shang_you_xiang_ying.status === 206 ? 206 : 200, xiang_ying_tou)
     }
-    if (!upstream.body) {
-      if (!res.writableEnded) res.end()
+    if (!shang_you_xiang_ying.body) {
+      if (!xiang_ying.writableEnded) xiang_ying.end()
       return
     }
-    const stream = Readable.fromWeb(upstream.body as any)
-    let remainingSkip = upstream.status === 200 && skipBytes > 0 ? skipBytes : 0
-    let cleaned = false
-    const close = (): void => {
-      if (cleaned) return
-      cleaned = true
-      req.off('close', close)
-      res.off('close', close)
-      if (!stream.destroyed) stream.destroy()
-      if (!controller.signal.aborted) controller.abort()
+    const ke_du_liu = Readable.fromWeb(shang_you_xiang_ying.body as any)
+    let sheng_yu_tiao_guo = shang_you_xiang_ying.status === 200 && tiao_guo_zi_jie_shu > 0 ? tiao_guo_zi_jie_shu : 0
+    let yi_qing_li = false
+    const guan_bi_liu = (): void => {
+      if (yi_qing_li) return
+      yi_qing_li = true
+      qing_qiu.off('close', guan_bi_liu)
+      xiang_ying.off('close', guan_bi_liu)
+      if (!ke_du_liu.destroyed) ke_du_liu.destroy()
+      if (!kong_zhi_qi.signal.aborted) kong_zhi_qi.abort()
     }
-    const writeChunk = (data: Buffer): void => {
-      if (res.destroyed || res.writableEnded) return
-      if (!res.write(data)) {
-        stream.pause()
-        res.once('drain', () => {
-          if (!cleaned && !stream.destroyed) stream.resume()
+    const xie_ru_shu_ju_kuai = (shu_ju_kuai: Buffer): void => {
+      if (xiang_ying.destroyed || xiang_ying.writableEnded) return
+      if (!xiang_ying.write(shu_ju_kuai)) {
+        ke_du_liu.pause()
+        xiang_ying.once('drain', () => {
+          if (!yi_qing_li && !ke_du_liu.destroyed) ke_du_liu.resume()
         })
       }
     }
-    stream.on('data', (chunk: Buffer) => {
-      if (res.destroyed || res.writableEnded) return
-      if (remainingSkip > 0) {
-        if (chunk.length <= remainingSkip) {
-          remainingSkip -= chunk.length
+    ke_du_liu.on('data', (shu_ju_kuai: Buffer) => {
+      if (xiang_ying.destroyed || xiang_ying.writableEnded) return
+      if (sheng_yu_tiao_guo > 0) {
+        if (shu_ju_kuai.length <= sheng_yu_tiao_guo) {
+          sheng_yu_tiao_guo -= shu_ju_kuai.length
           return
         }
-        const offset = remainingSkip
-        remainingSkip = 0
-        writeChunk(chunk.subarray(offset))
+        const pian_yi_liang = sheng_yu_tiao_guo
+        sheng_yu_tiao_guo = 0
+        xie_ru_shu_ju_kuai(shu_ju_kuai.subarray(pian_yi_liang))
         return
       }
-      writeChunk(chunk)
+      xie_ru_shu_ju_kuai(shu_ju_kuai)
     })
-    stream.on('error', () => {
-      close()
-      if (!res.destroyed && !res.writableEnded) res.end()
+    ke_du_liu.on('error', () => {
+      guan_bi_liu()
+      if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
     })
-    res.once('error', close)
-    req.once('close', close)
-    res.once('close', close)
-    stream.once('end', () => {
-      req.off('close', close)
-      res.off('close', close)
-      if (!res.writableEnded && !res.destroyed) res.end()
+    xiang_ying.once('error', guan_bi_liu)
+    qing_qiu.once('close', guan_bi_liu)
+    xiang_ying.once('close', guan_bi_liu)
+    ke_du_liu.once('end', () => {
+      qing_qiu.off('close', guan_bi_liu)
+      xiang_ying.off('close', guan_bi_liu)
+      if (!xiang_ying.writableEnded && !xiang_ying.destroyed) xiang_ying.end()
     })
   }
 
-  private async handleImage(res: ServerResponse, target: string | null): Promise<void> {
-    if (!target) return json(res, 400, '缺少图片地址')
-    let parsed: URL
-    try { parsed = new URL(target) } catch { return json(res, 404, '图片地址无效') }
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isPrivateHost(parsed.hostname)) return json(res, 404, '图片地址被拒绝')
-    const cached = this.getImageMemory(target)
-    if (cached) return this.sendImage(res, cached)
-    let task = this.imageInFlight.get(target)
-    if (!task) {
-      task = this.loadImage(target, parsed)
-      this.imageInFlight.set(target, task)
+  private async chu_li_tu_pian_qing_qiu(xiang_ying: ServerResponse, mu_biao_di_zhi: string | null): Promise<void> {
+    if (!mu_biao_di_zhi) return shu_chu_json_cuo_wu(xiang_ying, 400, '缺少图片地址')
+    let jie_xi_di_zhi: URL
+    try {
+      jie_xi_di_zhi = new URL(mu_biao_di_zhi)
+    } catch {
+      return shu_chu_json_cuo_wu(xiang_ying, 400, '图片地址无效')
+    }
+    if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) {
+      return shu_chu_json_cuo_wu(xiang_ying, 400, '图片地址被安全策略拒绝')
+    }
+    const nei_cun_huan_cun = this.huo_qu_tu_pian_nei_cun_huan_cun(mu_biao_di_zhi)
+    if (nei_cun_huan_cun) return this.fa_song_tu_pian(xiang_ying, nei_cun_huan_cun)
+    let jia_zai_ren_wu = this.jin_xing_zhong_tu_pian_biao.get(mu_biao_di_zhi)
+    if (!jia_zai_ren_wu) {
+      jia_zai_ren_wu = this.la_qu_yuan_cheng_tu_pian(mu_biao_di_zhi, jie_xi_di_zhi)
+      this.jin_xing_zhong_tu_pian_biao.set(mu_biao_di_zhi, jia_zai_ren_wu)
     }
     try {
-      const image = await task
-      this.setImageMemory(target, image)
-      this.sendImage(res, image)
-    } catch {
-      json(res, 404, '图片加载失败')
+      const tu_pian_xiang = await jia_zai_ren_wu
+      this.xie_ru_tu_pian_nei_cun_huan_cun(mu_biao_di_zhi, tu_pian_xiang)
+      this.fa_song_tu_pian(xiang_ying, tu_pian_xiang)
+    } catch (cuo_wu) {
+      const cuo_wu_xiao_xi = cuo_wu instanceof Error ? cuo_wu.message : '图片加载失败'
+      const zhuang_tai_ma = cuo_wu_xiao_xi.includes('安全策略') || cuo_wu_xiao_xi.includes('已拒绝') ? 400 : 404
+      shu_chu_json_cuo_wu(xiang_ying, zhuang_tai_ma, cuo_wu_xiao_xi)
     } finally {
-      if (this.imageInFlight.get(target) === task) this.imageInFlight.delete(target)
+      if (this.jin_xing_zhong_tu_pian_biao.get(mu_biao_di_zhi) === jia_zai_ren_wu) {
+        this.jin_xing_zhong_tu_pian_biao.delete(mu_biao_di_zhi)
+      }
     }
   }
 
-  private async loadImage(target: string, parsed: URL): Promise<ImageCacheEntry> {
-    const disk = await this.readImageDisk(target)
-    if (disk) return disk
-    const upstream = await fetch(parsed, { headers: platformHeaders(parsed.hostname), redirect: 'follow', signal: AbortSignal.timeout(15000) })
-    if (upstream.url && isPrivateHost(new URL(upstream.url).hostname)) {
-      void upstream.body?.cancel().catch(() => undefined)
+  private async la_qu_yuan_cheng_tu_pian(mu_biao_di_zhi: string, jie_xi_di_zhi: URL): Promise<TuPianHuanCunTiaoMu> {
+    if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) {
+      throw new Error('图片地址被安全策略拒绝')
+    }
+    const ci_pan_huan_cun = await this.du_qu_tu_pian_ci_pan_huan_cun(mu_biao_di_zhi)
+    if (ci_pan_huan_cun) return ci_pan_huan_cun
+    const shang_you_xiang_ying = await fetch(jie_xi_di_zhi, {
+      headers: platformHeaders(jie_xi_di_zhi.hostname),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15000),
+    })
+    if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('图片重定向到内网地址，已拒绝')
     }
-    const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? ''
-    if (!upstream.ok || !contentType.startsWith('image/')) {
-      void upstream.body?.cancel().catch(() => undefined)
+    const nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() ?? ''
+    if (!shang_you_xiang_ying.ok || !nei_rong_lei_xing.startsWith('image/')) {
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('图片加载失败')
     }
-    const image = { buffer: Buffer.from(await upstream.arrayBuffer()), contentType, lastUsedAt: Date.now() }
-    void this.writeImageDisk(target, image).catch(() => undefined)
-    return image
+    const tu_pian_xiang: TuPianHuanCunTiaoMu = {
+      buffer: Buffer.from(await shang_you_xiang_ying.arrayBuffer()),
+      contentType: nei_rong_lei_xing,
+      lastUsedAt: Date.now(),
+    }
+    void this.xie_ru_tu_pian_ci_pan_huan_cun(mu_biao_di_zhi, tu_pian_xiang).catch(() => undefined)
+    return tu_pian_xiang
   }
 
-  private getImageMemory(url: string): ImageCacheEntry | null {
-    const cached = this.imageCache.get(url)
-    if (!cached) return null
-    cached.lastUsedAt = Date.now()
-    this.imageCache.delete(url)
-    this.imageCache.set(url, cached)
-    return cached
+  private huo_qu_tu_pian_nei_cun_huan_cun(yuan_shi_di_zhi: string): TuPianHuanCunTiaoMu | null {
+    const huan_cun_xiang = this.tu_pian_huan_cun_biao.get(yuan_shi_di_zhi)
+    if (!huan_cun_xiang) return null
+    huan_cun_xiang.lastUsedAt = Date.now()
+    this.tu_pian_huan_cun_biao.delete(yuan_shi_di_zhi)
+    this.tu_pian_huan_cun_biao.set(yuan_shi_di_zhi, huan_cun_xiang)
+    return huan_cun_xiang
   }
 
-  private setImageMemory(url: string, image: ImageCacheEntry): void {
-    const previous = this.imageCache.get(url)
-    if (previous) this.imageCacheBytes -= previous.buffer.length
-    const entry = { ...image, lastUsedAt: Date.now() }
-    this.imageCache.delete(url)
-    this.imageCache.set(url, entry)
-    this.imageCacheBytes += entry.buffer.length
-    while (this.imageCache.size > IMAGE_L1_MAX_ENTRIES || this.imageCacheBytes > IMAGE_L1_MAX_BYTES) {
-      const oldest = this.imageCache.entries().next().value as [string, ImageCacheEntry] | undefined
-      if (!oldest) break
-      this.imageCache.delete(oldest[0])
-      this.imageCacheBytes -= oldest[1].buffer.length
+  private xie_ru_tu_pian_nei_cun_huan_cun(yuan_shi_di_zhi: string, tu_pian_xiang: TuPianHuanCunTiaoMu): void {
+    const jiu_tiao_mu = this.tu_pian_huan_cun_biao.get(yuan_shi_di_zhi)
+    if (jiu_tiao_mu) this.tu_pian_huan_cun_zi_jie_shu -= jiu_tiao_mu.buffer.length
+    const xin_tiao_mu = { ...tu_pian_xiang, lastUsedAt: Date.now() }
+    this.tu_pian_huan_cun_biao.delete(yuan_shi_di_zhi)
+    this.tu_pian_huan_cun_biao.set(yuan_shi_di_zhi, xin_tiao_mu)
+    this.tu_pian_huan_cun_zi_jie_shu += xin_tiao_mu.buffer.length
+    while (this.tu_pian_huan_cun_biao.size > TU_PIAN_L1_ZUI_DA_TIAO_MU || this.tu_pian_huan_cun_zi_jie_shu > TU_PIAN_L1_ZUI_DA_ZI_JIE) {
+      const zui_jiu_xiang = this.tu_pian_huan_cun_biao.entries().next().value as [string, TuPianHuanCunTiaoMu] | undefined
+      if (!zui_jiu_xiang) break
+      this.tu_pian_huan_cun_biao.delete(zui_jiu_xiang[0])
+      this.tu_pian_huan_cun_zi_jie_shu -= zui_jiu_xiang[1].buffer.length
     }
   }
 
-  private sendImage(res: ServerResponse, image: ImageCacheEntry): void {
-    if (res.headersSent || res.destroyed) return
-    res.writeHead(200, { 'content-type': image.contentType, 'content-length': image.buffer.length, 'cache-control': IMAGE_CACHE_CONTROL })
-    res.end(image.buffer)
+  private fa_song_tu_pian(xiang_ying: ServerResponse, tu_pian_xiang: TuPianHuanCunTiaoMu): void {
+    if (xiang_ying.headersSent || xiang_ying.destroyed) return
+    xiang_ying.writeHead(200, {
+      'content-type': tu_pian_xiang.contentType,
+      'content-length': tu_pian_xiang.buffer.length,
+      'cache-control': TU_PIAN_HUAN_CUN_KONG_ZHI,
+    })
+    xiang_ying.end(tu_pian_xiang.buffer)
   }
 
-  private imageHash(url: string): string {
-    return createHash('sha256').update(url).digest('hex')
+  private ji_suan_tu_pian_ha_xi(yuan_shi_di_zhi: string): string {
+    return createHash('sha256').update(yuan_shi_di_zhi).digest('hex')
   }
 
-  private async readImageDisk(url: string): Promise<ImageCacheEntry | null> {
-    if (!this.imageCacheDir) return null
-    const hash = this.imageHash(url)
+  private async du_qu_tu_pian_ci_pan_huan_cun(yuan_shi_di_zhi: string): Promise<TuPianHuanCunTiaoMu | null> {
+    if (!this.tu_pian_huan_cun_mu_lu) return null
+    const ha_xi_zhi = this.ji_suan_tu_pian_ha_xi(yuan_shi_di_zhi)
     try {
-      const meta = JSON.parse(await readFile(join(this.imageCacheDir, `${hash}.meta.json`), 'utf8')) as ImageDiskMeta
-      if (!meta || meta.url !== url || !meta.fileName) return null
-      const buffer = await readFile(join(this.imageCacheDir, meta.fileName))
-      const image = { buffer, contentType: meta.contentType, lastUsedAt: Date.now() }
-      void utimes(join(this.imageCacheDir, `${hash}.meta.json`), new Date(), new Date()).catch(() => undefined)
-      return image
+      const yuan_shu_ju_lu_jing = join(this.tu_pian_huan_cun_mu_lu, `${ha_xi_zhi}.meta.json`)
+      const yuan_shu_ju = JSON.parse(await readFile(yuan_shu_ju_lu_jing, 'utf8')) as TuPianCiPanYuanShuJu
+      if (!yuan_shu_ju || yuan_shu_ju.url !== yuan_shi_di_zhi || !yuan_shu_ju.fileName) return null
+      const shu_ju_huan_chong = await readFile(join(this.tu_pian_huan_cun_mu_lu, yuan_shu_ju.fileName))
+      const tu_pian_xiang = { buffer: shu_ju_huan_chong, contentType: yuan_shu_ju.contentType, lastUsedAt: Date.now() }
+      void utimes(yuan_shu_ju_lu_jing, new Date(), new Date()).catch(() => undefined)
+      return tu_pian_xiang
     } catch {
       return null
     }
   }
 
-  private async writeImageDisk(url: string, image: ImageCacheEntry): Promise<void> {
-    if (!this.imageCacheDir) return
-    await mkdir(this.imageCacheDir, { recursive: true })
-    const hash = this.imageHash(url)
-    const extension = image.contentType.split('/')[1]?.replace(/[^a-z0-9]+/gi, '').slice(0, 8) || 'img'
-    const fileName = `${hash}.${extension}`
-    const metaPath = join(this.imageCacheDir, `${hash}.meta.json`)
-    const dataPath = join(this.imageCacheDir, fileName)
-    const meta: ImageDiskMeta = { url, contentType: image.contentType, fileName, size: image.buffer.length, lastUsedAt: Date.now() }
-    await writeFile(dataPath, image.buffer)
-    await writeFile(metaPath, JSON.stringify(meta), 'utf8')
-    void this.evictImageDisk().catch(() => undefined)
+  private async xie_ru_tu_pian_ci_pan_huan_cun(yuan_shi_di_zhi: string, tu_pian_xiang: TuPianHuanCunTiaoMu): Promise<void> {
+    if (!this.tu_pian_huan_cun_mu_lu) return
+    await mkdir(this.tu_pian_huan_cun_mu_lu, { recursive: true })
+    const ha_xi_zhi = this.ji_suan_tu_pian_ha_xi(yuan_shi_di_zhi)
+    const kuo_zhan_ming = tu_pian_xiang.contentType.split('/')[1]?.replace(/[^a-z0-9]+/gi, '').slice(0, 8) || 'img'
+    const wen_jian_ming = `${ha_xi_zhi}.${kuo_zhan_ming}`
+    const yuan_shu_ju_lu_jing = join(this.tu_pian_huan_cun_mu_lu, `${ha_xi_zhi}.meta.json`)
+    const shu_ju_lu_jing = join(this.tu_pian_huan_cun_mu_lu, wen_jian_ming)
+    const yuan_shu_ju: TuPianCiPanYuanShuJu = {
+      url: yuan_shi_di_zhi,
+      contentType: tu_pian_xiang.contentType,
+      fileName: wen_jian_ming,
+      size: tu_pian_xiang.buffer.length,
+      lastUsedAt: Date.now(),
+    }
+    await writeFile(shu_ju_lu_jing, tu_pian_xiang.buffer)
+    await writeFile(yuan_shu_ju_lu_jing, JSON.stringify(yuan_shu_ju), 'utf8')
+    void this.tao_tai_tu_pian_ci_pan_huan_cun().catch(() => undefined)
   }
 
-  private async evictImageDisk(): Promise<void> {
-    if (!this.imageCacheDir) return
-    const names = await readdir(this.imageCacheDir)
-    const entries: Array<{ metaPath: string; dataPath: string; size: number; lastUsedAt: number }> = []
-    for (const name of names) {
-      if (!name.endsWith('.meta.json')) continue
+  private async tao_tai_tu_pian_ci_pan_huan_cun(): Promise<void> {
+    if (!this.tu_pian_huan_cun_mu_lu) return
+    const wen_jian_ming_lie_biao = await readdir(this.tu_pian_huan_cun_mu_lu)
+    const ci_pan_tiao_mu_lie_biao: Array<{ yuan_shu_ju_lu_jing: string; shu_ju_lu_jing: string; da_xiao: number; zui_jin_shi_yong: number }> = []
+    for (const wen_jian_ming of wen_jian_ming_lie_biao) {
+      if (!wen_jian_ming.endsWith('.meta.json')) continue
       try {
-        const metaPath = join(this.imageCacheDir, name)
-        const meta = JSON.parse(await readFile(metaPath, 'utf8')) as ImageDiskMeta
-        const dataPath = join(this.imageCacheDir, meta.fileName)
-        const stats = await stat(dataPath)
-        entries.push({ metaPath, dataPath, size: stats.size, lastUsedAt: Math.max(Number(meta.lastUsedAt) || 0, stats.mtimeMs) })
+        const yuan_shu_ju_lu_jing = join(this.tu_pian_huan_cun_mu_lu, wen_jian_ming)
+        const yuan_shu_ju = JSON.parse(await readFile(yuan_shu_ju_lu_jing, 'utf8')) as TuPianCiPanYuanShuJu
+        const shu_ju_lu_jing = join(this.tu_pian_huan_cun_mu_lu, yuan_shu_ju.fileName)
+        const wen_jian_xin_xi = await stat(shu_ju_lu_jing)
+        ci_pan_tiao_mu_lie_biao.push({
+          yuan_shu_ju_lu_jing,
+          shu_ju_lu_jing,
+          da_xiao: wen_jian_xin_xi.size,
+          zui_jin_shi_yong: Math.max(Number(yuan_shu_ju.lastUsedAt) || 0, wen_jian_xin_xi.mtimeMs),
+        })
       } catch {
-        // 清理损坏元数据时忽略单个文件失败。
+        // 清理损坏元数据时忽略单个文件读取失败。
       }
     }
-    let total = entries.reduce((sum, item) => sum + item.size, 0)
-    for (const item of entries.sort((a, b) => a.lastUsedAt - b.lastUsedAt)) {
-      if (total <= IMAGE_L2_MAX_BYTES) break
-      await unlink(item.dataPath).catch(() => undefined)
-      await unlink(item.metaPath).catch(() => undefined)
-      total -= item.size
+    let zong_zi_jie = ci_pan_tiao_mu_lie_biao.reduce((lei_ji, xiang) => lei_ji + xiang.da_xiao, 0)
+    for (const tiao_mu of ci_pan_tiao_mu_lie_biao.sort((jia, yi) => jia.zui_jin_shi_yong - yi.zui_jin_shi_yong)) {
+      if (zong_zi_jie <= TU_PIAN_L2_ZUI_DA_ZI_JIE) break
+      await unlink(tiao_mu.shu_ju_lu_jing).catch(() => undefined)
+      await unlink(tiao_mu.yuan_shu_ju_lu_jing).catch(() => undefined)
+      zong_zi_jie -= tiao_mu.da_xiao
     }
   }
 }
 
-export const audioFileName = (filePath: string): string => basename(filePath, extname(filePath))
+export const audioFileName = (wen_jian_lu_jing: string): string => basename(wen_jian_lu_jing, extname(wen_jian_lu_jing))

@@ -11,67 +11,70 @@ interface CacheEntry<Value> {
 
 /** 轻量内存 LRU，适合短生命周期的网络结果与请求合并。 */
 export class MemoryLru<Value> {
-  private readonly entries = new Map<string, CacheEntry<Value>>()
-  private readonly pending = new Map<string, Promise<Value>>()
+  private readonly huan_cun_biao = new Map<string, CacheEntry<Value>>()
+  private readonly jin_xing_zhong_qing_qiu = new Map<string, Promise<Value>>()
 
-  constructor(private readonly maxEntries = 80, private readonly defaultTtlMs = 180_000, private readonly defaultStaleWhileRevalidateMs = 0) {}
+  constructor(
+    private readonly zui_da_tiao_mu_shu = 80,
+    private readonly mo_ren_guo_qi_hao_miao = 180_000,
+    private readonly mo_ren_chen_jiu_shua_xin_hao_miao = 0,
+  ) {}
 
-  private touch(key: string, entry: CacheEntry<Value>) {
-    this.entries.delete(key)
-    this.entries.set(key, entry)
+  private shua_xin_fang_wen_shun_xu(huan_cun_jian: string, huan_cun_xiang: CacheEntry<Value>) {
+    this.huan_cun_biao.delete(huan_cun_jian)
+    this.huan_cun_biao.set(huan_cun_jian, huan_cun_xiang)
   }
 
-  private trim() {
-    while (this.entries.size > this.maxEntries) {
-      const oldest = this.entries.keys().next().value
-      if (oldest == null) return
-      this.entries.delete(oldest)
+  private cai_jian_huan_cun() {
+    while (this.huan_cun_biao.size > this.zui_da_tiao_mu_shu) {
+      const zui_jiu_jian = this.huan_cun_biao.keys().next().value
+      if (zui_jiu_jian == null) return
+      this.huan_cun_biao.delete(zui_jiu_jian)
     }
   }
 
-  private async load(key: string, loader: () => Value | PromiseLike<Value>, options: MemoryLruLoadOptions) {
-    const pending = this.pending.get(key)
-    if (pending) return pending
+  private async jia_zai_shu_ju(huan_cun_jian: string, jia_zai_qi: () => Value | PromiseLike<Value>, xuan_xiang: MemoryLruLoadOptions) {
+    const yi_you_qing_qiu = this.jin_xing_zhong_qing_qiu.get(huan_cun_jian)
+    if (yi_you_qing_qiu) return yi_you_qing_qiu
 
-    const ttlMs = options.ttlMs ?? this.defaultTtlMs
-    const staleWhileRevalidateMs = options.staleWhileRevalidateMs ?? this.defaultStaleWhileRevalidateMs
-    const request = Promise.resolve().then(loader).then(value => {
-      const now = Date.now()
-      this.entries.set(key, {
-        value,
-        expiresAt: now + ttlMs,
-        staleUntil: now + ttlMs + staleWhileRevalidateMs,
+    const guo_qi_hao_miao = xuan_xiang.ttlMs ?? this.mo_ren_guo_qi_hao_miao
+    const chen_jiu_shua_xin_hao_miao = xuan_xiang.staleWhileRevalidateMs ?? this.mo_ren_chen_jiu_shua_xin_hao_miao
+    const qing_qiu_ren_wu = Promise.resolve().then(jia_zai_qi).then(jie_guo_zhi => {
+      const dang_qian_shi_jian = Date.now()
+      this.huan_cun_biao.set(huan_cun_jian, {
+        value: jie_guo_zhi,
+        expiresAt: dang_qian_shi_jian + guo_qi_hao_miao,
+        staleUntil: dang_qian_shi_jian + guo_qi_hao_miao + chen_jiu_shua_xin_hao_miao,
       })
-      this.touch(key, this.entries.get(key)!)
-      this.trim()
-      return value
+      this.shua_xin_fang_wen_shun_xu(huan_cun_jian, this.huan_cun_biao.get(huan_cun_jian)!)
+      this.cai_jian_huan_cun()
+      return jie_guo_zhi
     }).finally(() => {
-      if (this.pending.get(key) === request) this.pending.delete(key)
+      if (this.jin_xing_zhong_qing_qiu.get(huan_cun_jian) === qing_qiu_ren_wu) this.jin_xing_zhong_qing_qiu.delete(huan_cun_jian)
     })
-    this.pending.set(key, request)
-    return request
+    this.jin_xing_zhong_qing_qiu.set(huan_cun_jian, qing_qiu_ren_wu)
+    return qing_qiu_ren_wu
   }
 
-  async getOrLoad(key: string, loader: () => Value | PromiseLike<Value>, options: MemoryLruLoadOptions = {}): Promise<Value> {
-    const now = Date.now()
-    const entry = this.entries.get(key)
-    if (entry) {
-      if (entry.expiresAt > now) {
-        this.touch(key, entry)
-        return Promise.resolve(entry.value)
+  async getOrLoad(huan_cun_jian: string, jia_zai_qi: () => Value | PromiseLike<Value>, xuan_xiang: MemoryLruLoadOptions = {}): Promise<Value> {
+    const dang_qian_shi_jian = Date.now()
+    const huan_cun_xiang = this.huan_cun_biao.get(huan_cun_jian)
+    if (huan_cun_xiang) {
+      if (huan_cun_xiang.expiresAt > dang_qian_shi_jian) {
+        this.shua_xin_fang_wen_shun_xu(huan_cun_jian, huan_cun_xiang)
+        return Promise.resolve(huan_cun_xiang.value)
       }
-      if (entry.staleUntil > now) {
-        this.touch(key, entry)
-        void this.load(key, loader, options).catch(() => {})
-        return Promise.resolve(entry.value)
+      if (huan_cun_xiang.staleUntil > dang_qian_shi_jian) {
+        this.shua_xin_fang_wen_shun_xu(huan_cun_jian, huan_cun_xiang)
+        void this.jia_zai_shu_ju(huan_cun_jian, jia_zai_qi, xuan_xiang).catch(() => {})
+        return Promise.resolve(huan_cun_xiang.value)
       }
-      this.entries.delete(key)
+      this.huan_cun_biao.delete(huan_cun_jian)
     }
-    return this.load(key, loader, options)
+    return this.jia_zai_shu_ju(huan_cun_jian, jia_zai_qi, xuan_xiang)
   }
 
   clear() {
-    this.entries.clear()
+    this.huan_cun_biao.clear()
   }
 }
-

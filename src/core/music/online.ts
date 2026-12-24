@@ -15,7 +15,7 @@ import {
   getCachedLyricInfo,
 } from './utils'
 
-const musicUrlRequests = new Map<string, Promise<string>>()
+const ge_qu_di_zhi_qing_qiu_lie_biao = new Map<string, Promise<string>>()
 
 /* export const setMusicUrl = ({ musicInfo, type, url }: {
   musicInfo: LX.Music.MusicInfo
@@ -41,7 +41,7 @@ export const setPic = (datas: {
  */
 
 
-export const getMusicUrl = async({ musicInfo, quality, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+export const getMusicUrl = async({ musicInfo: ge_qu_xin_xi, quality: yin_zhi, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan = true, onToggleSource: jian_ting_qie_huan_lai_yuan = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   quality?: LX.Quality
   isRefresh: boolean
@@ -54,62 +54,62 @@ export const getMusicUrl = async({ musicInfo, quality, isRefresh, allowToggleSou
 
   //   // return Promise.reject(new Error('该歌曲没有可播放的音频'))
   // }
-  const targetQuality = quality ?? getPlayQuality(settingState.setting['player.playQuality'], musicInfo)
-  const cachedUrl = await getStoreMusicUrl(musicInfo, targetQuality)
-  if (cachedUrl && !isRefresh) return cachedUrl
+  const mu_biao_yin_zhi = yin_zhi ?? getPlayQuality(settingState.setting['player.playQuality'], ge_qu_xin_xi)
+  const yi_huan_cun_di_zhi = await getStoreMusicUrl(ge_qu_xin_xi, mu_biao_yin_zhi)
+  if (yi_huan_cun_di_zhi && !shi_fou_shua_xin) return yi_huan_cun_di_zhi
 
-  const requestKey = `${musicInfo.id}_${targetQuality}`
-  const load = async() => handleGetOnlineMusicUrl({ musicInfo, quality: targetQuality, onToggleSource, isRefresh, allowToggleSource }).then(({ url, quality: resolvedQuality, musicInfo: targetMusicInfo, isFromCache }) => {
-    if (targetMusicInfo.id != musicInfo.id && !isFromCache) void saveMusicUrl(targetMusicInfo, resolvedQuality, url)
-    void saveMusicUrl(musicInfo, resolvedQuality, url)
-    return url
+  const qing_qiu_jian = `${ge_qu_xin_xi.id}_${mu_biao_yin_zhi}`
+  const jia_zai = async() => handleGetOnlineMusicUrl({ musicInfo: ge_qu_xin_xi, quality: mu_biao_yin_zhi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(({ url: di_zhi, quality: yi_jie_xi_yin_zhi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
+    if (mu_biao_ge_qu_xin_xi.id != ge_qu_xin_xi.id && !shi_fou_lai_zi_huan_cun) void saveMusicUrl(mu_biao_ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi)
+    void saveMusicUrl(ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi)
+    return di_zhi
   })
-  if (isRefresh) return load()
-  const pending = musicUrlRequests.get(requestKey)
-  if (pending) return pending
-  const request = load().finally(() => {
-    if (musicUrlRequests.get(requestKey) === request) musicUrlRequests.delete(requestKey)
+  if (shi_fou_shua_xin) return jia_zai()
+  const dai_chu_li = ge_qu_di_zhi_qing_qiu_lie_biao.get(qing_qiu_jian)
+  if (dai_chu_li) return dai_chu_li
+  const qing_qiu = jia_zai().finally(() => {
+    if (ge_qu_di_zhi_qing_qiu_lie_biao.get(qing_qiu_jian) === qing_qiu) ge_qu_di_zhi_qing_qiu_lie_biao.delete(qing_qiu_jian)
   })
-  musicUrlRequests.set(requestKey, request)
-  return request
+  ge_qu_di_zhi_qing_qiu_lie_biao.set(qing_qiu_jian, qing_qiu)
+  return qing_qiu
 }
 
-export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+export const getPicUrl = async({ musicInfo: ge_qu_xin_xi, listId: lie_biao_biao_shi_id, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan = true, onToggleSource: jian_ting_qie_huan_lai_yuan = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   listId?: string | null
   isRefresh: boolean
   allowToggleSource?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  if (musicInfo.meta.picUrl && !isRefresh) return musicInfo.meta.picUrl
-  return handleGetOnlinePicUrl({ musicInfo, onToggleSource, isRefresh, allowToggleSource }).then(({ url, musicInfo: targetMusicInfo, isFromCache }) => {
+  if (ge_qu_xin_xi.meta.picUrl && !shi_fou_shua_xin) return ge_qu_xin_xi.meta.picUrl
+  return handleGetOnlinePicUrl({ musicInfo: ge_qu_xin_xi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(({ url: di_zhi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
     // picRequest = null
-    if (listId) {
-      musicInfo.meta.picUrl = url
-      void updateListMusics([{ id: listId, musicInfo }])
+    if (lie_biao_biao_shi_id) {
+      ge_qu_xin_xi.meta.picUrl = di_zhi
+      void updateListMusics([{ id: lie_biao_biao_shi_id, musicInfo: ge_qu_xin_xi }])
     }
     // savePic({ musicInfo, url, listId })
-    return url
+    return di_zhi
   })
 }
-export const getLyricInfo = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+export const getLyricInfo = async({ musicInfo: ge_qu_xin_xi, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan = true, onToggleSource: jian_ting_qie_huan_lai_yuan = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   isRefresh: boolean
   allowToggleSource?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<LX.Player.LyricInfo> => {
-  if (!isRefresh) {
-    const lyricInfo = await getCachedLyricInfo(musicInfo)
-    if (lyricInfo) return buildLyricInfo(lyricInfo)
+  if (!shi_fou_shua_xin) {
+    const ge_ci_xin_xi = await getCachedLyricInfo(ge_qu_xin_xi)
+    if (ge_ci_xin_xi) return buildLyricInfo(ge_ci_xin_xi)
   }
 
   // lrcRequest = music[musicInfo.source].getLyric(musicInfo)
-  return handleGetOnlineLyricInfo({ musicInfo, onToggleSource, isRefresh, allowToggleSource }).then(async({ lyricInfo, musicInfo: targetMusicInfo, isFromCache }) => {
+  return handleGetOnlineLyricInfo({ musicInfo: ge_qu_xin_xi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(async({ lyricInfo: ge_ci_xin_xi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
     // lrcRequest = null
-    if (isFromCache) return buildLyricInfo(lyricInfo)
-    if (targetMusicInfo.id == musicInfo.id) void saveLyric(musicInfo, lyricInfo)
-    else void saveLyric(targetMusicInfo, lyricInfo)
+    if (shi_fou_lai_zi_huan_cun) return buildLyricInfo(ge_ci_xin_xi)
+    if (mu_biao_ge_qu_xin_xi.id == ge_qu_xin_xi.id) void saveLyric(ge_qu_xin_xi, ge_ci_xin_xi)
+    else void saveLyric(mu_biao_ge_qu_xin_xi, ge_ci_xin_xi)
 
-    return buildLyricInfo(lyricInfo)
+    return buildLyricInfo(ge_ci_xin_xi)
   })
 }

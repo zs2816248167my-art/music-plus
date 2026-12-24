@@ -19,142 +19,142 @@ export interface CombinedSearch {
   failures: string[]
   page: number
 }
-const sources = ['wy', 'tx'] as const
-export const filterCombinedSearch = (result: CombinedSearch, source: SearchSource): CombinedSearch => source == 'all' ? result : {
-  ...result,
-  songs: result.songs.filter(item => item.music.source == source),
-  playlists: result.playlists.filter(item => item.source == source),
-  artists: result.artists.filter(item => item.artist.source == source),
-  more: Object.fromEntries(Object.entries(result.more).filter(([key]) => key.startsWith(`${source}_`))),
-  failures: result.failures.filter(key => key.startsWith(`${source}_`)),
+const lai_yuan_lie_biao = ['wy', 'tx'] as const
+export const filterCombinedSearch = (jie_guo: CombinedSearch, lai_yuan: SearchSource): CombinedSearch => lai_yuan == 'all' ? jie_guo : {
+  ...jie_guo,
+  songs: jie_guo.songs.filter(xiang => xiang.music.source == lai_yuan),
+  playlists: jie_guo.playlists.filter(xiang => xiang.source == lai_yuan),
+  artists: jie_guo.artists.filter(xiang => xiang.artist.source == lai_yuan),
+  more: Object.fromEntries(Object.entries(jie_guo.more).filter(([jian]) => jian.startsWith(`${lai_yuan}_`))),
+  failures: jie_guo.failures.filter(jian => jian.startsWith(`${lai_yuan}_`)),
 }
-const number = (value: unknown): number | undefined => {
-  const result = Number(value)
-  return value != null && value !== '' && Number.isFinite(result) && result >= 0 ? result : undefined
+const shu_zhi = (zhi: unknown): number | undefined => {
+  const jie_guo = Number(zhi)
+  return zhi != null && zhi !== '' && Number.isFinite(jie_guo) && jie_guo >= 0 ? jie_guo : undefined
 }
-export const searchTimestamp = (value: unknown): number | undefined => {
-  if (value == null || value === '' || value === 0) return
-  const numeric = number(value)
-  const result = numeric != null ? numeric < 10_000_000_000 ? numeric * 1000 : numeric : Date.parse(String(value))
-  return Number.isFinite(result) && result > 0 ? result : undefined
+export const searchTimestamp = (zhi: unknown): number | undefined => {
+  if (zhi == null || zhi === '' || zhi === 0) return
+  const shu_zhi_hua = shu_zhi(zhi)
+  const jie_guo = shu_zhi_hua != null ? shu_zhi_hua < 10_000_000_000 ? shu_zhi_hua * 1000 : shu_zhi_hua : Date.parse(String(zhi))
+  return Number.isFinite(jie_guo) && jie_guo > 0 ? jie_guo : undefined
 }
-const unique = <T>(list: T[], key: (item: T) => string) => [...new Map(list.map(item => [key(item), item])).values()]
+const wei_yi = <T>(lie_biao: T[], jian: (item: T) => string) => [...new Map(lie_biao.map(xiang => [jian(xiang), xiang])).values()]
 
-export const searchCombined = async(text: string, page = 1, previous?: CombinedSearch): Promise<CombinedSearch> => {
-  const result: CombinedSearch = {
-    songs: page > 1 ? [...previous?.songs ?? []] : [],
-    playlists: page > 1 ? [...previous?.playlists ?? []] : [],
-    artists: page > 1 ? [...previous?.artists ?? []] : [],
-    more: { ...previous?.more },
-    pages: { ...previous?.pages },
+export const searchCombined = async(wen_ben: string, ye_ma = 1, shang_yi_ge?: CombinedSearch): Promise<CombinedSearch> => {
+  const jie_guo: CombinedSearch = {
+    songs: ye_ma > 1 ? [...shang_yi_ge?.songs ?? []] : [],
+    playlists: ye_ma > 1 ? [...shang_yi_ge?.playlists ?? []] : [],
+    artists: ye_ma > 1 ? [...shang_yi_ge?.artists ?? []] : [],
+    more: { ...shang_yi_ge?.more },
+    pages: { ...shang_yi_ge?.pages },
     failures: [],
-    page,
+    page: ye_ma,
   }
-  if (!text.trim()) return result
-  const tasks = sources.flatMap(source => (['songs', 'playlists', 'artists'] as const).map(async kind => {
-    const key = `${source}_${kind}`
-    if (kind == 'artists') {
-      if (page > 1) return
-      const artist = await searchArtist(text, source)
-      if (artist) result.artists.push(artist)
+  if (!wen_ben.trim()) return jie_guo
+  const ren_wu_lie_biao = lai_yuan_lie_biao.flatMap(lai_yuan => (['songs', 'playlists', 'artists'] as const).map(async lei_xing => {
+    const jian = `${lai_yuan}_${lei_xing}`
+    if (lei_xing == 'artists') {
+      if (ye_ma > 1) return
+      const ge_shou = await searchArtist(wen_ben, lai_yuan)
+      if (ge_shou) jie_guo.artists.push(ge_shou)
       return
     }
-    if (page > 1 && previous?.more[key] === false) return
+    if (ye_ma > 1 && shang_yi_ge?.more[jian] === false) return
     try {
-      const sourcePage = (page > 1 ? previous?.pages[key] ?? 0 : 0) + 1
-      const response = kind == 'songs'
-        ? await musicSdk[source].musicSearch.search(text, sourcePage, 20)
-        : await musicSdk[source].songList.search(text, sourcePage, 12)
-      if (!Array.isArray(response.list)) throw new Error('Invalid search response')
-      const limit = kind == 'songs' ? 20 : 12
-      result.more[key] = response.list.length > 0 && sourcePage * limit < response.total
-      result.pages[key] = sourcePage
-      if (kind == 'songs') {
-        const rawSongs = response.list as RawSearchSong[]
-        let details = new Map<string, RawSearchSong>()
-        if (source == 'wy' && rawSongs.length) {
+      const lai_yuan_ye_ma = (ye_ma > 1 ? shang_yi_ge?.pages[jian] ?? 0 : 0) + 1
+      const xiang_ying = lei_xing == 'songs'
+        ? await musicSdk[lai_yuan].musicSearch.search(wen_ben, lai_yuan_ye_ma, 20)
+        : await musicSdk[lai_yuan].songList.search(wen_ben, lai_yuan_ye_ma, 12)
+      if (!Array.isArray(xiang_ying.list)) throw new Error('Invalid search response')
+      const shang_xian = lei_xing == 'songs' ? 20 : 12
+      jie_guo.more[jian] = xiang_ying.list.length > 0 && lai_yuan_ye_ma * shang_xian < xiang_ying.total
+      jie_guo.pages[jian] = lai_yuan_ye_ma
+      if (lei_xing == 'songs') {
+        const yuan_shi_ge_qu_lie_biao = xiang_ying.list as RawSearchSong[]
+        let xiang_qing_lie_biao = new Map<string, RawSearchSong>()
+        if (lai_yuan == 'wy' && yuan_shi_ge_qu_lie_biao.length) {
           try {
-            const detail = await wyMusicDetail.getList(rawSongs.map(item => item.songmid))
-            details = new Map((detail.list as RawSearchSong[]).map(item => [String(item.songmid), item]))
+            const xiang_qing = await wyMusicDetail.getList(yuan_shi_ge_qu_lie_biao.map(xiang => xiang.songmid))
+            xiang_qing_lie_biao = new Map((xiang_qing.list as RawSearchSong[]).map(xiang => [String(xiang.songmid), xiang]))
           } catch { /* Keep search results when optional metadata is unavailable. */ }
         }
-        const songs = rawSongs.map((item, index) => ({
-          music: toNewMusicInfo(item) as LX.Music.MusicInfoOnline,
-          sourceRank: (sourcePage - 1) * limit + index,
-          heat: number(item.searchMetadata?.heat ?? details.get(String(item.songmid))?.searchMetadata?.heat),
-          publishedAt: searchTimestamp(item.searchMetadata?.publishedAt ?? details.get(String(item.songmid))?.searchMetadata?.publishedAt),
+        const ge_qu_lie_biao = yuan_shi_ge_qu_lie_biao.map((xiang, suo_yin) => ({
+          music: toNewMusicInfo(xiang) as LX.Music.MusicInfoOnline,
+          sourceRank: (lai_yuan_ye_ma - 1) * shang_xian + suo_yin,
+          heat: shu_zhi(xiang.searchMetadata?.heat ?? xiang_qing_lie_biao.get(String(xiang.songmid))?.searchMetadata?.heat),
+          publishedAt: searchTimestamp(xiang.searchMetadata?.publishedAt ?? xiang_qing_lie_biao.get(String(xiang.songmid))?.searchMetadata?.publishedAt),
         }))
-        result.songs.push(...songs)
-      } else result.playlists.push(...(response.list as ListInfoItem[]))
+        jie_guo.songs.push(...ge_qu_lie_biao)
+      } else jie_guo.playlists.push(...(xiang_ying.list as ListInfoItem[]))
     } catch {
-      result.failures.push(key)
-      result.more[key] = true
+      jie_guo.failures.push(jian)
+      jie_guo.more[jian] = true
     }
   }))
-  await Promise.all(tasks)
-  if (result.failures.length == 4 && !result.songs.length && !result.playlists.length && !result.artists.length) throw new Error('两平台搜索暂时不可用，请重试')
-  result.songs = unique(result.songs, item => item.music.id)
-  result.playlists = unique(result.playlists, item => `${item.source}_${item.id}`)
-  result.artists.sort((a, b) => sources.indexOf(a.artist.source) - sources.indexOf(b.artist.source))
-  return result
+  await Promise.all(ren_wu_lie_biao)
+  if (jie_guo.failures.length == 4 && !jie_guo.songs.length && !jie_guo.playlists.length && !jie_guo.artists.length) throw new Error('两平台搜索暂时不可用，请重试')
+  jie_guo.songs = wei_yi(jie_guo.songs, xiang => xiang.music.id)
+  jie_guo.playlists = wei_yi(jie_guo.playlists, xiang => `${xiang.source}_${xiang.id}`)
+  jie_guo.artists.sort((qian_xiang, hou_xiang) => lai_yuan_lie_biao.indexOf(qian_xiang.artist.source) - lai_yuan_lie_biao.indexOf(hou_xiang.artist.source))
+  return jie_guo
 }
 
-const dates = new Map<string, Promise<number | undefined>>()
-export const enrichSearchDates = async(items: SearchSong[]): Promise<SearchSong[]> => {
-  const result = [...items]
-  let index = 0
-  const worker = async() => {
-    while (index < result.length) {
-      const current = index++
-      const item = result[current]
-      if (item.publishedAt != null) continue
-      let pending = dates.get(item.music.id)
-      if (!pending) {
-        pending = getOfficialSongInfo(item.music).then(info => searchTimestamp(info.published)).catch(() => undefined)
-        dates.set(item.music.id, pending)
+const ri_qi_lie_biao = new Map<string, Promise<number | undefined>>()
+export const enrichSearchDates = async(lie_biao: SearchSong[]): Promise<SearchSong[]> => {
+  const jie_guo = [...lie_biao]
+  let suo_yin = 0
+  const gong_zuo_xie_cheng = async() => {
+    while (suo_yin < jie_guo.length) {
+      const dang_qian = suo_yin++
+      const xiang = jie_guo[dang_qian]
+      if (xiang.publishedAt != null) continue
+      let dai_chu_li = ri_qi_lie_biao.get(xiang.music.id)
+      if (!dai_chu_li) {
+        dai_chu_li = getOfficialSongInfo(xiang.music).then(xin_xi => searchTimestamp(xin_xi.published)).catch(() => undefined)
+        ri_qi_lie_biao.set(xiang.music.id, dai_chu_li)
       }
-      result[current] = { ...item, publishedAt: await pending }
+      jie_guo[dang_qian] = { ...xiang, publishedAt: await dai_chu_li }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker))
-  return result
+  await Promise.all(Array.from({ length: Math.min(4, lie_biao.length) }, gong_zuo_xie_cheng))
+  return jie_guo
 }
 
-const normalize = (text: string) => text.toLocaleLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
-const relevance = (text: string, keyword: string) => {
-  const query = normalize(keyword)
-  const value = normalize(text)
-  if (value == query) return 3
-  return value.startsWith(query) ? 2 : value.includes(query) ? 1 : 0
+const gui_fan_hua = (wen_ben: string) => wen_ben.toLocaleLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
+const xiang_guan_du = (wen_ben: string, guan_jian_ci: string) => {
+  const cha_xun = gui_fan_hua(guan_jian_ci)
+  const zhi = gui_fan_hua(wen_ben)
+  if (zhi == cha_xun) return 3
+  return zhi.startsWith(cha_xun) ? 2 : zhi.includes(cha_xun) ? 1 : 0
 }
-const playCount = (value?: string) => {
-  if (!value) return undefined
-  const count = Number.parseFloat(value.replace(/,/g, ''))
-  return Number.isFinite(count) ? count * (value.includes('亿') ? 100_000_000 : value.includes('万') ? 10_000 : 1) : undefined
+const bo_fang_ci_shu = (zhi?: string) => {
+  if (!zhi) return undefined
+  const ci_shu = Number.parseFloat(zhi.replace(/,/g, ''))
+  return Number.isFinite(ci_shu) ? ci_shu * (zhi.includes('亿') ? 100_000_000 : zhi.includes('万') ? 10_000 : 1) : undefined
 }
 // Cross-platform counters have different scales: compare their within-platform
 // percentile. Unknown metrics sort last, with relevance as a stable tie-breaker.
-export const sortSearchItems = <T>(items: T[], sort: SearchSort, keyword: string, fields: (item: T) => { source: string, text: string, heat?: number, publishedAt?: number }): T[] => {
-  const entries = items.map((item, index) => ({ item, index, ...fields(item) }))
-  const metric = (entry: typeof entries[number]) => {
-    if (sort == 'newest') return entry.publishedAt
-    if (sort != 'hot' || entry.heat == null) return undefined
-    const peers = entries.filter(peer => peer.source == entry.source && peer.heat != null)
-    return peers.filter(peer => peer.heat! < entry.heat!).length / Math.max(1, peers.length - 1)
+export const sortSearchItems = <T>(lie_biao: T[], pai_xu: SearchSort, guan_jian_ci: string, zi_duan: (item: T) => { source: string, text: string, heat?: number, publishedAt?: number }): T[] => {
+  const tiao_mu_lie_biao = lie_biao.map((xiang, suo_yin) => ({ item: xiang, index: suo_yin, ...zi_duan(xiang) }))
+  const zhi_biao = (tiao_mu: typeof tiao_mu_lie_biao[number]) => {
+    if (pai_xu == 'newest') return tiao_mu.publishedAt
+    if (pai_xu != 'hot' || tiao_mu.heat == null) return undefined
+    const tong_ji_lie_biao = tiao_mu_lie_biao.filter(tong_ji => tong_ji.source == tiao_mu.source && tong_ji.heat != null)
+    return tong_ji_lie_biao.filter(tong_ji => tong_ji.heat! < tiao_mu.heat!).length / Math.max(1, tong_ji_lie_biao.length - 1)
   }
-  return entries.sort((a, b) => {
-    if (sort != 'relevance') {
-      const left = metric(a)
-      const right = metric(b)
-      if (left == null && right != null) return 1
-      if (left != null && right == null) return -1
-      if (left != null && right != null && left != right) return right - left
+  return tiao_mu_lie_biao.sort((qian_xiang, hou_xiang) => {
+    if (pai_xu != 'relevance') {
+      const zuo_ce = zhi_biao(qian_xiang)
+      const you_ce = zhi_biao(hou_xiang)
+      if (zuo_ce == null && you_ce != null) return 1
+      if (zuo_ce != null && you_ce == null) return -1
+      if (zuo_ce != null && you_ce != null && zuo_ce != you_ce) return you_ce - zuo_ce
     }
-    return relevance(b.text, keyword) - relevance(a.text, keyword) || a.index - b.index
-  }).map(entry => entry.item)
+    return xiang_guan_du(hou_xiang.text, guan_jian_ci) - xiang_guan_du(qian_xiang.text, guan_jian_ci) || qian_xiang.index - hou_xiang.index
+  }).map(tiao_mu => tiao_mu.item)
 }
-export const sortedSongs = (items: SearchSong[], sort: SearchSort, text: string, artists: ArtistSearchResult[] = []) => {
-  const ranked = rankSearchSongs(items, text, artists)
-  return sort == 'relevance' ? ranked : sortSearchItems(ranked, sort, text, item => ({ source: item.music.source, text: `${item.music.name} ${item.music.singer}`, heat: item.heat, publishedAt: item.publishedAt }))
+export const sortedSongs = (lie_biao: SearchSong[], pai_xu: SearchSort, wen_ben: string, ge_shou_lie_biao: ArtistSearchResult[] = []) => {
+  const yi_pai_xu = rankSearchSongs(lie_biao, wen_ben, ge_shou_lie_biao)
+  return pai_xu == 'relevance' ? yi_pai_xu : sortSearchItems(yi_pai_xu, pai_xu, wen_ben, xiang => ({ source: xiang.music.source, text: `${xiang.music.name} ${xiang.music.singer}`, heat: xiang.heat, publishedAt: xiang.publishedAt }))
 }
-export const sortedPlaylists = (items: ListInfoItem[], sort: SearchSort, text: string) => sortSearchItems(items, sort, text, item => ({ source: item.source, text: item.name, heat: playCount(item.play_count), publishedAt: searchTimestamp(item.time) }))
+export const sortedPlaylists = (lie_biao: ListInfoItem[], pai_xu: SearchSort, wen_ben: string) => sortSearchItems(lie_biao, pai_xu, wen_ben, xiang => ({ source: xiang.source, text: xiang.name, heat: bo_fang_ci_shu(xiang.play_count), publishedAt: searchTimestamp(xiang.time) }))

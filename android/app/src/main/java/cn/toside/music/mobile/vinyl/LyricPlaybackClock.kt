@@ -3,17 +3,22 @@ package cn.toside.music.mobile.vinyl
 import android.os.SystemClock
 import androidx.compose.runtime.*
 
+/** 按帧插值推算平滑的歌词播放时间位置。 */
 @Composable
 internal fun rememberLyricPlaybackPosition(state: VinylPlayerState): State<Double> {
-    val position = remember(state.trackId) { mutableDoubleStateOf(state.position) }
+    val bo_fang_wei_zhi_zhuang_tai = remember(state.trackId) { mutableDoubleStateOf(state.position) }
     LaunchedEffect(state.trackId, state.position, state.isPlaying, state.playbackRate, state.seekRevision) {
-        position.doubleValue = state.position
+        bo_fang_wei_zhi_zhuang_tai.doubleValue = state.position
         if (!state.isPlaying) return@LaunchedEffect
-        val anchor = SystemClock.elapsedRealtimeNanos()
+        val qi_shi_mao_dian_na_miao = SystemClock.elapsedRealtimeNanos()
         while (true) withFrameNanos {
-            position.doubleValue = lyricInterpolatedPosition(state.position,
-                (SystemClock.elapsedRealtimeNanos() - anchor) / 1_000_000_000.0, true, state.playbackRate)
+            bo_fang_wei_zhi_zhuang_tai.doubleValue = lyricInterpolatedPosition(
+                state.position,
+                (SystemClock.elapsedRealtimeNanos() - qi_shi_mao_dian_na_miao) / 1_000_000_000.0,
+                true,
+                state.playbackRate,
+            )
         }
     }
-    return position
+    return bo_fang_wei_zhi_zhuang_tai
 }

@@ -33,30 +33,30 @@ export interface ChartsPageProps {
 }
 
 export default function ChartsPage({
-  source,
-  charts,
-  selectedChart,
-  tracks,
-  loading = false,
-  error,
-  playing,
-  isPlaying = false,
-  isFavorite,
-  onSourceChange,
-  onSelectChart,
-  onPrefetchDetail,
-  onRefresh,
-  onPlayAll,
-  onPlay,
-  onPrefetch,
-  onFavorite,
-  onDownload,
-  onComments,
-  onArtistClick,
-  onMore,
-  proxyImage,
+  source: dang_qian_ping_tai,
+  charts: bang_dan_lie_biao,
+  selectedChart: xuan_zhong_bang_dan,
+  tracks: qu_mu_lie_biao,
+  loading: jia_zai_zhong = false,
+  error: cuo_wu_xin_xi,
+  playing: zheng_zai_bo_fang_qu_mu,
+  isPlaying: shi_fou_bo_fang_zhong = false,
+  isFavorite: pan_duan_shi_fou_xi_huan,
+  onSourceChange: qie_huan_ping_tai,
+  onSelectChart: xuan_ze_bang_dan,
+  onPrefetchDetail: yu_qu_bang_dan_xiang_qing,
+  onRefresh: shua_xin_bang_dan,
+  onPlayAll: bo_fang_quan_bu,
+  onPlay: bo_fang_qu_mu,
+  onPrefetch: yu_qu_qu_mu,
+  onFavorite: qie_huan_xi_huan,
+  onDownload: xia_zai_qu_mu,
+  onComments: da_kai_ping_lun,
+  onArtistClick: dian_ji_ge_shou,
+  onMore: geng_duo_cao_zuo,
+  proxyImage: dai_li_tu_pian,
 }: ChartsPageProps) {
-  const heroCover = tracks[0]?.img
+  const tou_tu_feng_mian = qu_mu_lie_biao[0]?.img
 
   return (
     <div>
@@ -67,13 +67,17 @@ export default function ChartsPage({
         </div>
         <div className="toolbar">
           <div className="segmented">
-            {sources.map((item) => (
-              <button className={item.id === source ? 'active' : ''} key={item.id} onClick={() => onSourceChange(item.id)}>
-                {item.name}
+            {sources.map((ping_tai_xiang) => (
+              <button
+                className={ping_tai_xiang.id === dang_qian_ping_tai ? 'active' : ''}
+                key={ping_tai_xiang.id}
+                onClick={() => qie_huan_ping_tai(ping_tai_xiang.id)}
+              >
+                {ping_tai_xiang.name}
               </button>
             ))}
           </div>
-          <button className="btn" onClick={onRefresh}>
+          <button className="btn" onClick={shua_xin_bang_dan}>
             <RefreshCw size={14} /> 刷新
           </button>
         </div>
@@ -83,22 +87,22 @@ export default function ChartsPage({
         <aside className="charts-sidebar" aria-label="官方榜单列表">
           <div className="charts-sidebar-head">
             <Trophy size={14} />
-            <span>{sourceName(source)}官方榜</span>
-            <small>{charts.length}</small>
+            <span>{sourceName(dang_qian_ping_tai)}官方榜</span>
+            <small>{bang_dan_lie_biao.length}</small>
           </div>
           <div className="charts-sidebar-list">
-            {charts.map((chart) => {
-              const active = selectedChart?.id === chart.id
+            {bang_dan_lie_biao.map((bang_dan_xiang) => {
+              const shi_fou_ji_huo = xuan_zhong_bang_dan?.id === bang_dan_xiang.id
               return (
                 <button
-                  className={`nav-item chart-nav-item ${active ? 'active' : ''}`}
-                  data-selected={active}
-                  key={chart.id}
-                  onClick={() => onSelectChart(chart)}
-                  onMouseEnter={() => onPrefetchDetail?.(chart)}
-                  title={chart.name}
+                  className={`nav-item chart-nav-item ${shi_fou_ji_huo ? 'active' : ''}`}
+                  data-selected={shi_fou_ji_huo}
+                  key={bang_dan_xiang.id}
+                  onClick={() => xuan_ze_bang_dan(bang_dan_xiang)}
+                  onMouseEnter={() => yu_qu_bang_dan_xiang_qing?.(bang_dan_xiang)}
+                  title={bang_dan_xiang.name}
                 >
-                  <span>{chart.name}</span>
+                  <span>{bang_dan_xiang.name}</span>
                 </button>
               )
             })}
@@ -106,60 +110,59 @@ export default function ChartsPage({
         </aside>
 
         <section className="charts-content">
-          {selectedChart ? (
+          {xuan_zhong_bang_dan ? (
             <>
               <div className="charts-hero">
                 <div className="charts-hero-cover">
-                  <CoverImage src={heroCover} alt={selectedChart.name} proxyImage={proxyImage} />
+                  <CoverImage src={tou_tu_feng_mian} alt={xuan_zhong_bang_dan.name} proxyImage={dai_li_tu_pian} />
                 </div>
                 <div className="charts-hero-meta">
-                  <span className="eyebrow">{sourceName(selectedChart.source)} · 官方榜单</span>
-                  <h2>{selectedChart.name}</h2>
-                  <p>
-                    当期实时拉取 · 共 {tracks.length} 首曲目
-                  </p>
+                  <span className="eyebrow">{sourceName(xuan_zhong_bang_dan.source)} · 官方榜单</span>
+                  <h2>{xuan_zhong_bang_dan.name}</h2>
+                  <p>当期实时拉取 · 共 {qu_mu_lie_biao.length} 首曲目</p>
                   <div className="detail-actions">
-                    <button className="btn primary" disabled={!tracks.length} onClick={onPlayAll}>
+                    <button className="btn primary" disabled={!qu_mu_lie_biao.length} onClick={bo_fang_quan_bu}>
                       <Play size={14} fill="currentColor" /> 播放全部
                     </button>
                   </div>
                 </div>
               </div>
 
-              {error ? (
-                <StateView kind="error" description={error} onRetry={onRefresh} />
-              ) : loading ? (
+              {cuo_wu_xin_xi ? (
+                <StateView kind="error" description={cuo_wu_xin_xi} onRetry={shua_xin_bang_dan} />
+              ) : jia_zai_zhong ? (
                 <TrackListSkeleton />
-              ) : tracks.length ? (
+              ) : qu_mu_lie_biao.length ? (
                 <VirtualTrackList
                   className="track-list"
                   style={{ marginTop: 14 }}
-                  items={tracks}
-                  itemKey={(track, index) => `${track.source}:${track.id}:${index}`}
-                  renderItem={(track, idx) => {
-                    const active = playing?.id === track.id && playing?.source === track.source
+                  items={qu_mu_lie_biao}
+                  itemKey={(qu_mu, hang_suo_yin) => `${qu_mu.source}:${qu_mu.id}:${hang_suo_yin}`}
+                  renderItem={(qu_mu, hang_suo_yin) => {
+                    const shi_fou_dang_qian =
+                      zheng_zai_bo_fang_qu_mu?.id === qu_mu.id && zheng_zai_bo_fang_qu_mu?.source === qu_mu.source
                     return (
                       <TrackRow
-                        key={`${track.source}:${track.id}:${idx}`}
-                        track={track}
-                        active={active}
-                        playing={isPlaying && active}
-                        liked={isFavorite?.(track)}
-                        onPlay={() => onPlay(track)}
-                        onDoubleClick={() => onPlay(track)}
-                        onPrefetch={onPrefetch ? () => onPrefetch(track) : undefined}
-                        onFavorite={onFavorite ? () => onFavorite(track) : undefined}
-                        onDownload={onDownload ? () => onDownload(track) : undefined}
-                        onComments={onComments ? () => onComments(track) : undefined}
-                        onArtistClick={onArtistClick}
-                        onMore={onMore ? () => onMore(track) : undefined}
-                        proxyImage={proxyImage}
+                        key={`${qu_mu.source}:${qu_mu.id}:${hang_suo_yin}`}
+                        track={qu_mu}
+                        active={shi_fou_dang_qian}
+                        playing={shi_fou_bo_fang_zhong && shi_fou_dang_qian}
+                        liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
+                        onPlay={() => bo_fang_qu_mu(qu_mu)}
+                        onDoubleClick={() => bo_fang_qu_mu(qu_mu)}
+                        onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                        onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
+                        onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
+                        onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}
+                        onArtistClick={dian_ji_ge_shou}
+                        onMore={geng_duo_cao_zuo ? () => geng_duo_cao_zuo(qu_mu) : undefined}
+                        proxyImage={dai_li_tu_pian}
                       />
                     )
                   }}
                 />
               ) : (
-                <StateView title="该榜单暂无曲目" description="可点击右上角刷新或切换其他平台榜单。" onRetry={onRefresh} />
+                <StateView title="该榜单暂无曲目" description="可点击右上角刷新或切换其他平台榜单。" onRetry={shua_xin_bang_dan} />
               )}
             </>
           ) : (

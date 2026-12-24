@@ -16,7 +16,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** Browsing moves the lyric viewport without changing the audio position. */
+/** 歌词浏览仅移动歌词视口位置，不会直接修改音频播放进度。 */
 @Stable
 internal class LyricBrowseState {
     var cursor by mutableStateOf<Float?>(null)
@@ -26,7 +26,7 @@ internal class LyricBrowseState {
     var pressed by mutableStateOf(false)
     val selectedIndex: Int? get() = cursor?.roundToInt()
 
-    // Measurements are read by the gesture handler, not observed as composition state.
+    // 测量数据由手势处理器直接读取，不作为重组观察状态。
     var displayedCursor = 0f
     var firstMeasuredIndex = 0
     var measuredCenters = floatArrayOf()
@@ -35,11 +35,14 @@ internal class LyricBrowseState {
     val touchTargets = mutableSetOf<LyricTouchTarget>()
 
     fun touchesLyrics(position: Offset): Boolean {
-        val stage = stageCoordinates?.takeIf { it.isAttached } ?: return false
-        val viewport = viewportCoordinates?.takeIf { it.isAttached } ?: return false
-        val local = viewport.localPositionOf(stage, position)
-        if (local.x !in 0f..viewport.size.width.toFloat() || local.y !in 0f..viewport.size.height.toFloat()) return false
-        return touchTargets.any { it.contains(stage, position) }
+        val wu_tai_zuo_biao = stageCoordinates?.takeIf { zuo_biao -> zuo_biao.isAttached } ?: return false
+        val shi_kou_zuo_biao = viewportCoordinates?.takeIf { zuo_biao -> zuo_biao.isAttached } ?: return false
+        val ju_bu_wei_zhi = shi_kou_zuo_biao.localPositionOf(wu_tai_zuo_biao, position)
+        if (ju_bu_wei_zhi.x !in 0f..shi_kou_zuo_biao.size.width.toFloat() ||
+            ju_bu_wei_zhi.y !in 0f..shi_kou_zuo_biao.size.height.toFloat()) {
+            return false
+        }
+        return touchTargets.any { chu_kong_mu_biao -> chu_kong_mu_biao.contains(wu_tai_zuo_biao, position) }
     }
 
     fun begin(count: Int) {
@@ -49,8 +52,8 @@ internal class LyricBrowseState {
     }
 
     fun scrollBy(deltaY: Float, count: Int, fallbackSpacing: Float) {
-        val current = cursor ?: return
-        cursor = lyricDragCursor(current, deltaY, count, firstMeasuredIndex, measuredCenters, fallbackSpacing)
+        val dang_qian_you_biao = cursor ?: return
+        cursor = lyricDragCursor(dang_qian_you_biao, deltaY, count, firstMeasuredIndex, measuredCenters, fallbackSpacing)
     }
 
     fun finish() {
@@ -64,19 +67,21 @@ internal class LyricBrowseState {
     }
 }
 
-/** Each wrapped text row contributes its actual bounds, leaving side margins and gaps free. */
+/** 每一折行文本均贡献其真实排版边界，从而留出两侧边距与行间空白供其他手势穿透。 */
 internal class LyricTouchTarget(val padding: Float) {
     var coordinates: LayoutCoordinates? = null
     var layout: TextLayoutResult? = null
 
     fun contains(stage: LayoutCoordinates, position: Offset): Boolean {
-        val text = coordinates?.takeIf { it.isAttached } ?: return false
-        val measured = layout ?: return false
-        val local = text.localPositionOf(stage, position)
-        return (0 until measured.lineCount).any { row ->
-            measured.getLineEnd(row, visibleEnd = true) > measured.getLineStart(row) &&
-                local.x >= measured.getLineLeft(row) - padding && local.x <= measured.getLineRight(row) + padding &&
-                local.y >= measured.getLineTop(row) - padding && local.y <= measured.getLineBottom(row) + padding
+        val wen_ben_zuo_biao = coordinates?.takeIf { zuo_biao -> zuo_biao.isAttached } ?: return false
+        val ce_liang_bu_ju = layout ?: return false
+        val ju_bu_wei_zhi = wen_ben_zuo_biao.localPositionOf(stage, position)
+        return (0 until ce_liang_bu_ju.lineCount).any { hang_hao ->
+            ce_liang_bu_ju.getLineEnd(hang_hao, visibleEnd = true) > ce_liang_bu_ju.getLineStart(hang_hao) &&
+                ju_bu_wei_zhi.x >= ce_liang_bu_ju.getLineLeft(hang_hao) - padding &&
+                ju_bu_wei_zhi.x <= ce_liang_bu_ju.getLineRight(hang_hao) + padding &&
+                ju_bu_wei_zhi.y >= ce_liang_bu_ju.getLineTop(hang_hao) - padding &&
+                ju_bu_wei_zhi.y <= ce_liang_bu_ju.getLineBottom(hang_hao) + padding
         }
     }
 }
@@ -84,14 +89,14 @@ internal class LyricTouchTarget(val padding: Float) {
 @Composable
 internal fun rememberLyricTouchTarget(browse: LyricBrowseState?): LyricTouchTarget? {
     if (browse == null) return null
-    val padding = with(LocalDensity.current) { 6.dp.toPx() }
-    val target = remember(browse, padding) { LyricTouchTarget(padding) }
-    DisposableEffect(browse, target) {
-        browse.touchTargets.add(target)
-        onDispose { browse.touchTargets.remove(target) }
+    val chu_kong_nei_bian_ju = with(LocalDensity.current) { 6.dp.toPx() }
+    val chu_kong_mu_biao = remember(browse, chu_kong_nei_bian_ju) { LyricTouchTarget(chu_kong_nei_bian_ju) }
+    DisposableEffect(browse, chu_kong_mu_biao) {
+        browse.touchTargets.add(chu_kong_mu_biao)
+        onDispose { browse.touchTargets.remove(chu_kong_mu_biao) }
     }
-    return target
+    return chu_kong_mu_biao
 }
 
 internal fun Modifier.lyricTouchTarget(target: LyricTouchTarget?): Modifier =
-    if (target == null) this else onGloballyPositioned { target.coordinates = it }
+    if (target == null) this else onGloballyPositioned { bu_ju_zuo_biao -> target.coordinates = bu_ju_zuo_biao }

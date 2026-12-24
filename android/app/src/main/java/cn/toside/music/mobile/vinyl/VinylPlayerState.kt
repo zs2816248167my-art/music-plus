@@ -2,7 +2,7 @@ package cn.toside.music.mobile.vinyl
 
 import androidx.compose.ui.graphics.Color
 
-/** Values supplied by the existing player; this screen never creates an audio engine. */
+/** 由现有播放器提供的状态值；当前界面从不自行创建音频引擎。 */
 data class VinylPlayerState(
     val trackId: String = "",
     val title: String = "还没有播放的歌曲",
@@ -46,10 +46,27 @@ data class VinylPlayerState(
     val wallpaperKind: String = "none",
     val wallpaperScope: String = "all",
     val playMode: String = "listLoop",
+    val lyricTrackId: String = "",
 )
 
 data class VinylLyricWord(val start: Int, val end: Int, val startTime: Double, val endTime: Double)
 data class VinylLyricLine(val time: Double, val text: String, val translation: String = "", val words: List<VinylLyricWord> = emptyList())
+data class VinylLyricsUpdate(val trackId: String, val lines: List<VinylLyricLine>)
+
+internal fun mergeVinylPlayerUpdate(
+    previous: VinylPlayerState,
+    updated: VinylPlayerState,
+    pendingLyrics: VinylLyricsUpdate? = null,
+): VinylPlayerState {
+    val dang_qian_zhuang_tai = if (previous.trackId == updated.trackId) {
+        updated.copy(lyrics = previous.lyrics, lyricTrackId = previous.lyricTrackId)
+    } else {
+        updated.copy(lyrics = emptyList(), lyricTrackId = updated.trackId)
+    }
+    val pi_pei_ge_ci = pendingLyrics?.takeIf { dai_chu_li_ge_ci -> dai_chu_li_ge_ci.trackId == updated.trackId }
+        ?: return dang_qian_zhuang_tai
+    return dang_qian_zhuang_tai.copy(lyrics = pi_pei_ge_ci.lines, lyricTrackId = pi_pei_ge_ci.trackId)
+}
 
 object VinylPalette {
     val Top = Color(0xFF625D65)

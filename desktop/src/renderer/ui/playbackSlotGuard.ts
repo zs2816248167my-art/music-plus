@@ -20,80 +20,86 @@ export interface PrefetchApplyArgs<TResolved> {
   accept: (value: { slot: PlaybackSlot; key: string; resolved: TResolved }) => void
 }
 
+// 双音频槽位并发切换与预热装填守卫
 export class PlaybackSlotGuard {
-  private currentSeq = 0
-  private slotSeq: [number, number] = [0, 0]
-  private activeSlot: PlaybackSlot = 0
+  private dang_qian_xu_hao = 0
+  private cao_wei_xu_hao: [number, number] = [0, 0]
+  private huo_yue_cao_wei: PlaybackSlot = 0
 
   get seq(): number {
-    return this.currentSeq
+    return this.dang_qian_xu_hao
   }
 
   get bindings(): [number, number] {
-    return [...this.slotSeq] as [number, number]
+    return [...this.cao_wei_xu_hao] as [number, number]
   }
 
   nextSequence(): number {
-    this.currentSeq += 1
-    this.slotSeq = [0, 0]
-    return this.currentSeq
+    this.dang_qian_xu_hao += 1
+    this.cao_wei_xu_hao = [0, 0]
+    return this.dang_qian_xu_hao
   }
 
-  bindSlot(slot: PlaybackSlot, seq = this.currentSeq): void {
-    this.slotSeq[slot] = seq
+  bindSlot(cao_wei: PlaybackSlot, xu_hao = this.dang_qian_xu_hao): void {
+    this.cao_wei_xu_hao[cao_wei] = xu_hao
   }
 
   unbindAll(): void {
-    this.slotSeq = [0, 0]
+    this.cao_wei_xu_hao = [0, 0]
   }
 
-  setActiveSlot(slot: PlaybackSlot): void {
-    this.activeSlot = slot
+  setActiveSlot(cao_wei: PlaybackSlot): void {
+    this.huo_yue_cao_wei = cao_wei
   }
 
   getActiveSlot(): PlaybackSlot {
-    return this.activeSlot
+    return this.huo_yue_cao_wei
   }
 
-  isCurrent(seq: number): boolean {
-    return seq === this.currentSeq
+  isCurrent(xu_hao: number): boolean {
+    return xu_hao === this.dang_qian_xu_hao
   }
 
-  isSlotBound(slot: PlaybackSlot, seq = this.currentSeq): boolean {
-    return this.slotSeq[slot] === seq && seq !== 0
+  isSlotBound(cao_wei: PlaybackSlot, xu_hao = this.dang_qian_xu_hao): boolean {
+    return this.cao_wei_xu_hao[cao_wei] === xu_hao && xu_hao !== 0
   }
 
-  canAcceptSlotEvent(slot: PlaybackSlot, seq = this.slotSeq[slot]): boolean {
-    return slot === this.activeSlot && this.slotSeq[slot] === this.currentSeq && this.slotSeq[slot] === seq && seq !== 0
+  canAcceptSlotEvent(cao_wei: PlaybackSlot, xu_hao = this.cao_wei_xu_hao[cao_wei]): boolean {
+    return (
+      cao_wei === this.huo_yue_cao_wei &&
+      this.cao_wei_xu_hao[cao_wei] === this.dang_qian_xu_hao &&
+      this.cao_wei_xu_hao[cao_wei] === xu_hao &&
+      xu_hao !== 0
+    )
   }
 
-  pauseSlot(audio: AudioSlotLike | null | undefined): void {
-    audio?.pause()
+  pauseSlot(yin_pin: AudioSlotLike | null | undefined): void {
+    yin_pin?.pause()
   }
 
-  pauseAll(audios: readonly (AudioSlotLike | null | undefined)[]): void {
-    audios.forEach((audio) => this.pauseSlot(audio))
+  pauseAll(yin_pin_lie_biao: readonly (AudioSlotLike | null | undefined)[]): void {
+    yin_pin_lie_biao.forEach((yin_pin) => this.pauseSlot(yin_pin))
   }
 
-  pauseIfStale(audio: AudioSlotLike | null | undefined, seq: number): boolean {
-    if (this.isCurrent(seq)) return false
-    this.pauseSlot(audio)
+  pauseIfStale(yin_pin: AudioSlotLike | null | undefined, xu_hao: number): boolean {
+    if (this.isCurrent(xu_hao)) return false
+    this.pauseSlot(yin_pin)
     return true
   }
 
-  applyPrefetchToStandby<TResolved>(args: PrefetchApplyArgs<TResolved>): boolean {
+  applyPrefetchToStandby<TResolved>(can_shu: PrefetchApplyArgs<TResolved>): boolean {
     if (
-      !this.isCurrent(args.requestSeq) ||
-      args.key !== args.currentKey ||
-      args.standbySlot === this.activeSlot ||
-      !args.audio
+      !this.isCurrent(can_shu.requestSeq) ||
+      can_shu.key !== can_shu.currentKey ||
+      can_shu.standbySlot === this.huo_yue_cao_wei ||
+      !can_shu.audio
     ) return false
-    const url = args.getUrl(args.resolved)
-    this.pauseSlot(args.audio)
-    args.audio.src = url
-    args.audio.preload = 'auto'
-    args.audio.load()
-    args.accept({ slot: args.standbySlot, key: args.key, resolved: args.resolved })
+    const yin_pin_di_zhi = can_shu.getUrl(can_shu.resolved)
+    this.pauseSlot(can_shu.audio)
+    can_shu.audio.src = yin_pin_di_zhi
+    can_shu.audio.preload = 'auto'
+    can_shu.audio.load()
+    can_shu.accept({ slot: can_shu.standbySlot, key: can_shu.key, resolved: can_shu.resolved })
     return true
   }
 }

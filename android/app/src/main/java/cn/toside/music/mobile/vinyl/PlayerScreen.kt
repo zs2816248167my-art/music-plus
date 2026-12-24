@@ -35,21 +35,21 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = remember { VinylRotationClock() },
     visualConfig: ImmersiveVisualConfig = visualConfigForState(state), onAction: PlayerAction = { _, _ -> }) {
-    val recordDrag = remember(state.trackId) { LyricStageDrag() }
-    val lyricDrag = remember(state.trackId) { LyricStageDrag() }
-    val drag = if (state.lyricsVisible) lyricDrag else recordDrag
-    val environment = rememberImmersiveEnvironment()
-    val policy = resolveAmbientPolicy(visualConfig, environment, state.hasTrack)
+    val record_tuo_zhuai = remember(state.trackId) { LyricStageDrag() }
+    val ge_ci_tuo_zhuai = remember(state.trackId) { LyricStageDrag() }
+    val tuo_zhuai = if (state.lyricsVisible) ge_ci_tuo_zhuai else record_tuo_zhuai
+    val ben_di_environment = rememberImmersiveEnvironment()
+    val policy = resolveAmbientPolicy(visualConfig, ben_di_environment, state.hasTrack)
     LaunchedEffect(policy, state.lyricsVisible) {
         if (BuildConfig.DEBUG) Log.d("ImmersivePolicy", "lyrics=${state.lyricsVisible} animate=${policy.animate} particles=${policy.particleCount} lyricMotion=${policy.lyricMotion}")
     }
-    val artwork = rememberPlayerArtwork(state)
-    val customWallpaper = hasPlayerWallpaper(state)
-    val fx = state.reactiveVisuals
-    val phase = rememberAmbientPhase(state.trackId, policy.animate && state.hasTrack && !customWallpaper && state.isPlaying, fx.speed)
-    val pulse = policy.lyricPulse
-    val lyricPhase = phase
-    val audio = rememberAudioMotion(state.trackId, state.hasTrack && policy.colorMotion, state.isPlaying, fx, state.seekRevision)
+    val feng_mian = rememberPlayerArtwork(state)
+    val zi_ding_yi_bi_zhi = hasPlayerWallpaper(state)
+    val ben_di_fx = state.reactiveVisuals
+    val xiang_wei = rememberAmbientPhase(state.trackId, policy.animate && state.hasTrack && !zi_ding_yi_bi_zhi && state.isPlaying, ben_di_fx.speed)
+    val mai_chong = policy.lyricPulse
+    val ge_ci_xiang_wei = xiang_wei
+    val yin_pin = rememberAudioMotion(state.trackId, state.hasTrack && policy.colorMotion, state.isPlaying, ben_di_fx, state.seekRevision)
     var chromeVisible by remember { mutableStateOf(true) }
     var chromeLocked by remember { mutableStateOf(false) }
     var interactionVersion by remember { mutableIntStateOf(0) }
@@ -58,7 +58,7 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
         interactionVersion++
         Unit
     }
-    val hideChrome: () -> Unit = {
+    val hide_chrome: () -> Unit = {
         if (!chromeLocked) {
             chromeVisible = false
             if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=tap")
@@ -67,21 +67,21 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
     }
     val switchPage = { onAction("lyrics", if (state.lyricsVisible) 0.0 else 1.0) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(VinylPalette.Top, VinylPalette.Middle, VinylPalette.Bottom)))) {
-        if (customWallpaper) PlayerWallpaper(state)
+        if (zi_ding_yi_bi_zhi) PlayerWallpaper(state)
         else {
             AmbientBackground(state.isPlaying && visualConfig.visualEffectsEnabled, Color(lyricColorArgb(state.lyricColor)), policy.colorMotion)
-            AmbientParticles(state.trackId, policy.particleCount, phase, drag, audio, fx, policy.starPulse && state.isPlaying)
+            AmbientParticles(state.trackId, policy.particleCount, xiang_wei, tuo_zhuai, yin_pin, ben_di_fx, policy.starPulse && state.isPlaying)
         }
         // Dim only the scenery; lyric text and playback controls keep their contrast.
-        if (visualConfig.visualEffectsEnabled && fx.backgroundDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = fx.backgroundDim * .5f)))
-        if (policy.colorMotion) ReactiveSoundscape(audio, phase, fx, Color(lyricColorArgb(state.lyricColor)))
+        if (visualConfig.visualEffectsEnabled && ben_di_fx.backgroundDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ben_di_fx.backgroundDim * .5f)))
+        if (policy.colorMotion) ReactiveSoundscape(yin_pin, xiang_wei, ben_di_fx, Color(lyricColorArgb(state.lyricColor)))
         BoxWithConstraints(Modifier.fillMaxSize().padding(start = state.startInset.dp, end = state.endInset.dp,
             top = state.topInset.dp, bottom = state.bottomInset.dp)) {
             val landscape = maxWidth > maxHeight
-            val density = LocalDensity.current
+            val mi_du = LocalDensity.current
             var dockHeight by remember(landscape) { mutableStateOf(if (landscape) 112.dp else 232.dp) }
-            LaunchedEffect(landscape, chromeVisible, chromeLocked, interactionVersion, drag.browsing, drag.dragging) {
-                if (landscape && chromeVisible && !chromeLocked && !drag.browsing && !drag.dragging) {
+            LaunchedEffect(landscape, chromeVisible, chromeLocked, interactionVersion, tuo_zhuai.browsing, tuo_zhuai.dragging) {
+                if (landscape && chromeVisible && !chromeLocked && !tuo_zhuai.browsing && !tuo_zhuai.dragging) {
                     delay(3_000)
                     chromeVisible = false
                     if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=timeout")
@@ -102,29 +102,29 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
             }) {
                 PlayerModeTransition(state.lyricsVisible, policy.colorMotion, Modifier.fillMaxSize()) { lyrics, current ->
                     val bodyAction: PlayerAction = { action, value -> if (current) { showChrome(); onAction(action, value) } }
-                    val stageTap: () -> Unit = if (chromeVisible) {
+                    val wu_tai_tap: () -> Unit = if (chromeVisible) {
                         { if (current) bodyAction("lyrics", if (lyrics) 0.0 else 1.0) }
                     } else {
                         { if (current) showChrome() }
                     }
-                    val bodyDrag = if (lyrics) lyricDrag else recordDrag
+                    val zheng_wen_tuo_zhuai = if (lyrics) ge_ci_tuo_zhuai else record_tuo_zhuai
                     if (lyrics) {
                         Box(Modifier.fillMaxSize()) {
-                            ImmersiveLyricStage(state, bodyDrag, policy.lyricMotion && current,
-                                Modifier.fillMaxSize(), audio, lyricPhase,
-                                onTap = stageTap,
+                            ImmersiveLyricStage(state, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
+                                Modifier.fillMaxSize(), yin_pin, ge_ci_xiang_wei,
+                                onTap = wu_tai_tap,
                                 overlayInsets = if (chromeVisible) PaddingValues(top = 56.dp, bottom = dockHeight) else PaddingValues(),
-                                pulseEnabled = pulse && current, onInteraction = showChrome,
+                                pulseEnabled = mai_chong && current, onInteraction = showChrome,
                                 onSeek = { bodyAction("seekLyric", it) })
                             if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
-                                dockHeight = with(density) { it.height.toDp() }
+                                dockHeight = with(mi_du) { it.height.toDp() }
                             }) {
-                                ImmersivePlaybackDock(state, landscape, onAction = bodyAction, onBlankTap = hideChrome)
+                                ImmersivePlaybackDock(state, landscape, onAction = bodyAction, onBlankTap = hide_chrome)
                             }
                         }
                     } else Box(Modifier.fillMaxSize().padding(top = if (landscape) 0.dp else 56.dp)) {
-                        RecordPage(state, clock, artwork, landscape, chromeVisible, bodyDrag, policy.lyricMotion && current,
-                            pulse && current, audio, lyricPhase, bodyAction, hideChrome, stageTap, showChrome)
+                        RecordPage(state, clock, feng_mian, landscape, chromeVisible, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
+                            mai_chong && current, yin_pin, ge_ci_xiang_wei, bodyAction, hide_chrome, wu_tai_tap, showChrome)
                     }
                 }
                 if (chromeVisible) Box(Modifier.align(Alignment.TopCenter)) {
@@ -138,34 +138,34 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
 }
 
 @Composable
-private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, artwork: AsyncImagePainter,
-    landscape: Boolean, chromeVisible: Boolean, drag: LyricStageDrag, motion: Boolean, pulse: Boolean,
-    audio: State<AudioMotion>, phase: State<Double>, onAction: PlayerAction, onBlankTap: () -> Unit,
+private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, feng_mian: AsyncImagePainter,
+    landscape: Boolean, chromeVisible: Boolean, tuo_zhuai: LyricStageDrag, motion: Boolean, mai_chong: Boolean,
+    yin_pin: State<AudioMotion>, xiang_wei: State<Double>, onAction: PlayerAction, onBlankTap: () -> Unit,
     onStageTap: () -> Unit, onInteraction: () -> Unit) {
     if (landscape) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Layout(modifier = Modifier.weight(.43f).fillMaxHeight(), content = {
                 LandscapeTrackInfo(state, onAction)
-                RecordStage(state, clock, artwork, Modifier.fillMaxWidth(), onStageTap)
+                RecordStage(state, clock, feng_mian, Modifier.fillMaxWidth(), onStageTap)
             }) { measurables, constraints ->
-                val info = measurables[0].measure(constraints.copy(minHeight = 0))
-                val insetDifference = (state.topInset - state.bottomInset).dp.toPx()
+                val xin_xi = measurables[0].measure(constraints.copy(minHeight = 0))
+                val inset_difference = (state.topInset - state.bottomInset).dp.toPx()
                 // Keep the record's existing size budget; distribute the free space
                 // around the complete group instead of placing it all above the title.
-                val clearance = maxOf(56.dp.roundToPx(), abs(insetDifference).roundToInt())
-                val recordHeight = minOf((constraints.maxWidth * .82f).roundToInt() + 28.dp.roundToPx(),
-                    (constraints.maxHeight - info.height - clearance).coerceAtLeast(0))
-                val record = measurables[1].measure(constraints.copy(minHeight = recordHeight, maxHeight = recordHeight))
+                val ben_di_clearance = maxOf(56.dp.roundToPx(), abs(inset_difference).roundToInt())
+                val record_gao_du = minOf((constraints.maxWidth * .82f).roundToInt() + 28.dp.roundToPx(),
+                    (constraints.maxHeight - xin_xi.height - ben_di_clearance).coerceAtLeast(0))
+                val ben_di_record = measurables[1].measure(constraints.copy(minHeight = record_gao_du, maxHeight = record_gao_du))
                 layout(constraints.maxWidth, constraints.maxHeight) {
-                    val freeSpace = (constraints.maxHeight - info.height - record.height).coerceAtLeast(0)
-                    val top = ((freeSpace - insetDifference) / 2f).roundToInt().coerceIn(0, freeSpace)
-                    info.placeRelative(0, top)
-                    record.placeRelative(0, top + info.height)
+                    val free_jian_ju = (constraints.maxHeight - xin_xi.height - ben_di_record.height).coerceAtLeast(0)
+                    val top = ((free_jian_ju - inset_difference) / 2f).roundToInt().coerceIn(0, free_jian_ju)
+                    xin_xi.placeRelative(0, top)
+                    ben_di_record.placeRelative(0, top + xin_xi.height)
                 }
             }
             Column(Modifier.weight(.57f).fillMaxHeight().padding(top = if (chromeVisible) 56.dp else 8.dp, end = 20.dp, bottom = 4.dp)) {
-                ImmersiveLyricStage(state, drag, motion, Modifier.weight(1f), audio, phase,
-                    onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction,
+                ImmersiveLyricStage(state, tuo_zhuai, motion, Modifier.weight(1f), yin_pin, xiang_wei,
+                    onTap = onStageTap, pulseEnabled = mai_chong, onInteraction = onInteraction,
                     onSeek = { onAction("seekLyric", it) })
                 if (chromeVisible) {
                     Column(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() },
@@ -181,9 +181,9 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, artwo
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            RecordStage(state, clock, artwork, Modifier.weight(1f).fillMaxWidth(), onStageTap)
-            ImmersiveLyricStage(state, drag, motion, Modifier.weight(.70f), audio, phase,
-                onTap = onStageTap, pulseEnabled = pulse, onInteraction = onInteraction,
+            RecordStage(state, clock, feng_mian, Modifier.weight(1f).fillMaxWidth(), onStageTap)
+            ImmersiveLyricStage(state, tuo_zhuai, motion, Modifier.weight(.70f), yin_pin, xiang_wei,
+                onTap = onStageTap, pulseEnabled = mai_chong, onInteraction = onInteraction,
                 onSeek = { onAction("seekLyric", it) })
             if (chromeVisible) ImmersivePlaybackDock(state, false, onAction = onAction, onBlankTap = onBlankTap)
         }
@@ -191,13 +191,13 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, artwo
 }
 
 @Composable
-private fun RecordStage(state: VinylPlayerState, clock: VinylRotationClock, artwork: AsyncImagePainter,
+private fun RecordStage(state: VinylPlayerState, clock: VinylRotationClock, feng_mian: AsyncImagePainter,
     modifier: Modifier, onTap: () -> Unit) {
     BoxWithConstraints(modifier) {
-        val diameter = min(maxWidth.value * .82f, max(80f, maxHeight.value - 28f)).dp
-        Box(Modifier.align(Alignment.Center).size(diameter + 20.dp)
+        val ben_di_diameter = min(maxWidth.value * .82f, max(80f, maxHeight.value - 28f)).dp
+        Box(Modifier.align(Alignment.Center).size(ben_di_diameter + 20.dp)
             .background(Color.White.copy(alpha = .018f), CircleShape).border(1.dp, Color.White.copy(alpha = .055f), CircleShape))
-        VinylRecord(state, diameter, clock, artwork, Modifier.align(Alignment.Center)
+        VinylRecord(state, ben_di_diameter, clock, feng_mian, Modifier.align(Alignment.Center)
             .clickable(onClick = onTap))
     }
 }

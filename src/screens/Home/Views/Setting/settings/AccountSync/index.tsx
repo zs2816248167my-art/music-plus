@@ -12,31 +12,31 @@ import { useI18n } from '@/lang'
 import { ALL_SYNC_DOMAINS, type SyncConflictStrategy, type SyncDomain } from '../../../../../../../shared/sync'
 import { createStyle } from '@/utils/tools'
 
-const domains: SyncDomain[] = [...ALL_SYNC_DOMAINS]
+const tong_bu_yu_lie_biao: SyncDomain[] = [...ALL_SYNC_DOMAINS]
 export default () => {
-  const t = useI18n(); const account = useAccountState()
-  const [url, setUrl] = useState(account.serverUrl); const [username, setUsername] = useState(''); const [password, setPassword] = useState(''); const [email, setEmail] = useState(''); const [displayName, setDisplayName] = useState(''); const [register, setRegister] = useState(false)
-  const run = (fn: () => Promise<unknown>) => { void fn().catch(error => { account.lastError = error instanceof Error ? error.message : String(error); global.state_event.accountSyncUpdated() }) }
-  const field = (value: string, setter: (v: string) => void, placeholder: string, secureTextEntry = false) => <Input value={value} onChangeText={setter} placeholder={placeholder} secureTextEntry={secureTextEntry} style={styles.input} />
-  return <Section title={t('setting_account_sync')}>
-    <SubTitle title={t('account_server')}>
-      {field(url, setUrl, t('account_server_placeholder'))}
-      <View style={styles.row}><Button onPress={() => { run(async() => { await testAccountServer(url); account.statusMessage = t('account_server_ok'); global.state_event.accountSyncUpdated() }) }}>{t('account_test_server')}</Button><Text>{account.statusMessage}</Text></View>
+  const fan_yi = useI18n(); const zhang_hao = useAccountState()
+  const [fu_wu_di_zhi, she_zhi_fu_wu_di_zhi] = useState(zhang_hao.serverUrl); const [yong_hu_ming, she_zhi_yong_hu_ming] = useState(''); const [mi_ma, she_zhi_mi_ma] = useState(''); const [you_xiang, she_zhi_you_xiang] = useState(''); const [ni_cheng, she_zhi_ni_cheng] = useState(''); const [zhu_ce_mo_shi, she_zhi_zhu_ce_mo_shi] = useState(false)
+  const zhi_xing = (ren_wu: () => Promise<unknown>) => { void ren_wu().catch(cuo_wu => { zhang_hao.lastError = cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu); global.state_event.accountSyncUpdated() }) }
+  const xuan_ran_shu_ru = (zhi: string, she_zhi_zhi: (xin_zhi: string) => void, zhan_wei_wen_an: string, mi_wen_shu_ru = false) => <Input value={zhi} onChangeText={she_zhi_zhi} placeholder={zhan_wei_wen_an} secureTextEntry={mi_wen_shu_ru} style={yang_shi.input} />
+  return <Section title={fan_yi('setting_account_sync')}>
+    <SubTitle title={fan_yi('account_server')}>
+      {xuan_ran_shu_ru(fu_wu_di_zhi, she_zhi_fu_wu_di_zhi, fan_yi('account_server_placeholder'))}
+      <View style={yang_shi.row}><Button onPress={() => { zhi_xing(async() => { await testAccountServer(fu_wu_di_zhi); zhang_hao.statusMessage = fan_yi('account_server_ok'); global.state_event.accountSyncUpdated() }) }}>{fan_yi('account_test_server')}</Button><Text>{zhang_hao.statusMessage}</Text></View>
     </SubTitle>
-    {!account.isLoggedIn ? <SubTitle title={register ? t('account_register') : t('account_login')}>
-      {field(username, setUsername, t('account_username'))}{field(password, setPassword, t('account_password'), true)}
-      {register ? <>{field(email, setEmail, t('account_email_optional'))}{field(displayName, setDisplayName, t('account_nickname_optional'))}</> : null}
-      <View style={styles.row}><Button onPress={() => { run(async() => register ? registerAccount(url, username, password, email || undefined, displayName || undefined) : loginAccount(url, username, password)) }}>{register ? t('account_register') : t('account_login')}</Button><Button onPress={() => { setRegister(!register) }}>{register ? t('account_login') : t('account_register')}</Button></View>
-    </SubTitle> : <SubTitle title={t('account_signed_in')}>
-      <Text>{account.user?.displayName} (@{account.user?.username})</Text><Text>{t('account_last_sync')}: {account.lastSyncAt ? new Date(account.lastSyncAt).toLocaleString() : t('account_never')}</Text><Text>{account.lastError || account.statusMessage}</Text>
-      <View style={styles.row}><Button disabled={account.isSyncing} onPress={() => { run(syncNow) }}>{account.isSyncing ? t('account_syncing') : t('account_sync_now')}</Button><Button onPress={() => { run(logoutAccount) }}>{t('account_logout')}</Button></View>
-      <CheckBox check={account.autoSync} label={t('account_auto_sync')} onChange={value => { run(async() => updateAccountSyncConfig({ autoSync: value })) }} />
+    {!zhang_hao.isLoggedIn ? <SubTitle title={zhu_ce_mo_shi ? fan_yi('account_register') : fan_yi('account_login')}>
+      {xuan_ran_shu_ru(yong_hu_ming, she_zhi_yong_hu_ming, fan_yi('account_username'))}{xuan_ran_shu_ru(mi_ma, she_zhi_mi_ma, fan_yi('account_password'), true)}
+      {zhu_ce_mo_shi ? <>{xuan_ran_shu_ru(you_xiang, she_zhi_you_xiang, fan_yi('account_email_optional'))}{xuan_ran_shu_ru(ni_cheng, she_zhi_ni_cheng, fan_yi('account_nickname_optional'))}</> : null}
+      <View style={yang_shi.row}><Button onPress={() => { zhi_xing(async() => zhu_ce_mo_shi ? registerAccount(fu_wu_di_zhi, yong_hu_ming, mi_ma, you_xiang || undefined, ni_cheng || undefined) : loginAccount(fu_wu_di_zhi, yong_hu_ming, mi_ma)) }}>{zhu_ce_mo_shi ? fan_yi('account_register') : fan_yi('account_login')}</Button><Button onPress={() => { she_zhi_zhu_ce_mo_shi(!zhu_ce_mo_shi) }}>{zhu_ce_mo_shi ? fan_yi('account_login') : fan_yi('account_register')}</Button></View>
+    </SubTitle> : <SubTitle title={fan_yi('account_signed_in')}>
+      <Text>{zhang_hao.user?.displayName} (@{zhang_hao.user?.username})</Text><Text>{fan_yi('account_last_sync')}: {zhang_hao.lastSyncAt ? new Date(zhang_hao.lastSyncAt).toLocaleString() : fan_yi('account_never')}</Text><Text>{zhang_hao.lastError || zhang_hao.statusMessage}</Text>
+      <View style={yang_shi.row}><Button disabled={zhang_hao.isSyncing} onPress={() => { zhi_xing(syncNow) }}>{zhang_hao.isSyncing ? fan_yi('account_syncing') : fan_yi('account_sync_now')}</Button><Button onPress={() => { zhi_xing(logoutAccount) }}>{fan_yi('account_logout')}</Button></View>
+      <CheckBox check={zhang_hao.autoSync} label={fan_yi('account_auto_sync')} onChange={xin_zhi => { zhi_xing(async() => updateAccountSyncConfig({ autoSync: xin_zhi })) }} />
     </SubTitle>}
-    {account.isLoggedIn ? <SubTitle title={t('account_conflict_strategy')}>
-      {(['merge', 'cloud', 'local'] as SyncConflictStrategy[]).map(value => <CheckBox key={value} check={account.conflictStrategy === value} label={t(({ merge: 'account_strategy_merge', cloud: 'account_strategy_cloud', local: 'account_strategy_local' } as const)[value])} onChange={() => { run(async() => updateAccountSyncConfig({ conflictStrategy: value })) }} />)}
-      <Text style={styles.domainTitle}>{t('account_sync_domains')}</Text>
-      {domains.map(domain => <CheckBox key={domain} check={account.enabledDomains.includes(domain)} label={t(({ playlists: 'account_domain_playlists', recentTracks: 'account_domain_recentTracks', preferences: 'account_domain_preferences', userApis: 'account_domain_userApis', settings: 'account_domain_settings' } as const)[domain])} onChange={checked => { run(async() => updateAccountSyncConfig({ enabledDomains: checked ? [...account.enabledDomains, domain] : account.enabledDomains.filter(item => item !== domain) })) }} />)}
+    {zhang_hao.isLoggedIn ? <SubTitle title={fan_yi('account_conflict_strategy')}>
+      {(['merge', 'cloud', 'local'] as SyncConflictStrategy[]).map(ce_lve => <CheckBox key={ce_lve} check={zhang_hao.conflictStrategy === ce_lve} label={fan_yi(({ merge: 'account_strategy_merge', cloud: 'account_strategy_cloud', local: 'account_strategy_local' } as const)[ce_lve])} onChange={() => { zhi_xing(async() => updateAccountSyncConfig({ conflictStrategy: ce_lve })) }} />)}
+      <Text style={yang_shi.domainTitle}>{fan_yi('account_sync_domains')}</Text>
+      {tong_bu_yu_lie_biao.map(tong_bu_yu => <CheckBox key={tong_bu_yu} check={zhang_hao.enabledDomains.includes(tong_bu_yu)} label={fan_yi(({ playlists: 'account_domain_playlists', recentTracks: 'account_domain_recentTracks', preferences: 'account_domain_preferences', userApis: 'account_domain_userApis', settings: 'account_domain_settings' } as const)[tong_bu_yu])} onChange={yi_xuan => { zhi_xing(async() => updateAccountSyncConfig({ enabledDomains: yi_xuan ? [...zhang_hao.enabledDomains, tong_bu_yu] : zhang_hao.enabledDomains.filter(xiang => xiang !== tong_bu_yu) })) }} />)}
     </SubTitle> : null}
   </Section>
 }
-const styles = createStyle({ input: { marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.08)', borderRadius: 4, paddingHorizontal: 6 }, row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 }, domainTitle: { marginTop: 12, marginBottom: 8 } })
+const yang_shi = createStyle({ input: { marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.08)', borderRadius: 4, paddingHorizontal: 6 }, row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 }, domainTitle: { marginTop: 12, marginBottom: 8 } })

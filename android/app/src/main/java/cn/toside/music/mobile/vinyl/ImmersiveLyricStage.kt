@@ -35,15 +35,15 @@ internal fun ImmersiveLyricStage(state: VinylPlayerState, drag: LyricStageDrag, 
     overlayInsets: PaddingValues = PaddingValues(), pulseEnabled: Boolean = motionEnabled && state.lyricPulseEnabled,
     onInteraction: () -> Unit = {}, onSeek: ((Double) -> Unit)? = null) {
     val density = LocalDensity.current.density
-    val scope = rememberCoroutineScope()
+    val zuo_yong_yu = rememberCoroutineScope()
     var inertia by remember { mutableStateOf<Job?>(null) }
     val browse = remember(state.trackId) { LyricBrowseState() }
-    val canBrowse = onSeek != null && state.hasTrack && state.lyrics.isNotEmpty()
+    val can_liu_lan = onSeek != null && state.hasTrack && state.lyrics.isNotEmpty()
     val currentTap by rememberUpdatedState(onTap)
     val currentInteraction by rememberUpdatedState(onInteraction)
     val currentState by rememberUpdatedState(state)
     SideEffect { drag.browsing = browse.cursor != null }
-    LaunchedEffect(state.lyrics, state.seekRevision, canBrowse) { browse.resume() }
+    LaunchedEffect(state.lyrics, state.seekRevision, can_liu_lan) { browse.resume() }
     LaunchedEffect(browse.cursor, browse.dragging, browse.pressed) {
         if (browse.cursor != null && !browse.dragging && !browse.pressed) {
             delay(5_000)
@@ -54,86 +54,86 @@ internal fun ImmersiveLyricStage(state: VinylPlayerState, drag: LyricStageDrag, 
         onDispose { inertia?.cancel(); drag.rotation = LyricRotation(); drag.dragging = false; drag.browsing = false }
     }
     Box(modifier.fillMaxWidth().clipToBounds().onGloballyPositioned { browse.stageCoordinates = it }
-        .pointerInput(state.trackId, motionEnabled, canBrowse) {
+        .pointerInput(state.trackId, motionEnabled, can_liu_lan) {
         awaitEachGesture {
             // Let the preview row and its play button consume clicks before the stage.
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
+            val ben_di_down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
             // Decide from the original touch position, before chrome or text layout can move.
-            val lyricsTouched = canBrowse && browse.touchesLyrics(down.position)
+            val ge_ci_lie_biao_touched = can_liu_lan && browse.touchesLyrics(ben_di_down.position)
             // Revealing chrome on down can recompose the stage. Keep the action
             // chosen at the start so that the same tap cannot also switch pages.
-            val tap = currentTap
+            val ben_di_tap = currentTap
             currentInteraction()
             browse.pressed = true
             inertia?.cancel()
-            val velocity = VelocityTracker()
-            velocity.addPosition(down.uptimeMillis, down.position)
-            var previous = down.position
-            var released = false
+            val su_du = VelocityTracker()
+            su_du.addPosition(ben_di_down.uptimeMillis, ben_di_down.position)
+            var shang_yi_ge = ben_di_down.position
+            var ben_di_released = false
             var browsing = false
-            var upAt = down.uptimeMillis
+            var up_shi_jian = ben_di_down.uptimeMillis
             try {
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Main)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (event.changes.count { it.pressed } > 1 || change.isConsumed) break
-                    if (!change.pressed) {
-                        if (drag.dragging || tap != null) change.consume()
-                        released = true
-                        upAt = change.uptimeMillis
+                    val shi_jian = awaitPointerEvent(PointerEventPass.Main)
+                    val ben_di_change = shi_jian.changes.firstOrNull { it.id == ben_di_down.id } ?: break
+                    if (shi_jian.changes.count { it.pressed } > 1 || ben_di_change.isConsumed) break
+                    if (!ben_di_change.pressed) {
+                        if (drag.dragging || ben_di_tap != null) ben_di_change.consume()
+                        ben_di_released = true
+                        up_shi_jian = ben_di_change.uptimeMillis
                         break
                     }
-                    velocity.addPosition(change.uptimeMillis, change.position)
-                    if (!drag.dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    su_du.addPosition(ben_di_change.uptimeMillis, ben_di_change.position)
+                    if (!drag.dragging && (ben_di_change.position - ben_di_down.position).getDistance() > viewConfiguration.touchSlop) {
                         drag.dragging = true
-                        browsing = lyricsTouched
+                        browsing = ge_ci_lie_biao_touched
                         if (browsing) {
                             drag.rotation = LyricRotation()
                             browse.begin(currentState.lyrics.size)
                         } else browse.resume()
-                        previous = down.position
+                        shang_yi_ge = ben_di_down.position
                     }
                     if (drag.dragging) {
-                        change.consume()
-                        val delta = change.position - previous
-                        if (browsing) browse.scrollBy(delta.y, currentState.lyrics.size, 72f * density)
-                        else if (motionEnabled) drag.rotation = rotateLyric(drag.rotation, delta.x / density, delta.y / density)
-                        previous = change.position
+                        ben_di_change.consume()
+                        val zeng_liang = ben_di_change.position - shang_yi_ge
+                        if (browsing) browse.scrollBy(zeng_liang.y, currentState.lyrics.size, 72f * density)
+                        else if (motionEnabled) drag.rotation = rotateLyric(drag.rotation, zeng_liang.x / density, zeng_liang.y / density)
+                        shang_yi_ge = ben_di_change.position
                     }
                 }
             } finally {
-                val wasDragging = drag.dragging
+                val was_dragging = drag.dragging
                 drag.dragging = false
                 browse.pressed = false
                 if (browsing) browse.finish()
-                if (released && wasDragging && !browsing && motionEnabled) {
-                    val speed = velocity.calculateVelocity()
-                    inertia = scope.launch {
-                        var spin = lyricReleaseSpin(drag.rotation, speed.x / density, speed.y / density)
-                        var previousTime = withFrameNanos { it }
-                        while (spin.pitchSpeed != 0f || spin.yawSpeed != 0f) withFrameNanos { now ->
-                            spin = advanceLyricSpin(spin, (now - previousTime) / 1_000_000_000f)
-                            previousTime = now
-                            drag.rotation = spin.rotation
+                if (ben_di_released && was_dragging && !browsing && motionEnabled) {
+                    val su_du_2 = su_du.calculateVelocity()
+                    inertia = zuo_yong_yu.launch {
+                        var ben_di_spin = lyricReleaseSpin(drag.rotation, su_du_2.x / density, su_du_2.y / density)
+                        var shang_yi_ge_shi_jian = withFrameNanos { it }
+                        while (ben_di_spin.pitchSpeed != 0f || ben_di_spin.yawSpeed != 0f) withFrameNanos { now ->
+                            ben_di_spin = advanceLyricSpin(ben_di_spin, (now - shang_yi_ge_shi_jian) / 1_000_000_000f)
+                            shang_yi_ge_shi_jian = now
+                            drag.rotation = ben_di_spin.rotation
                         }
                         if (BuildConfig.DEBUG) Log.d("LyricRotation", "settled pitch=${drag.rotation.pitch} yaw=${drag.rotation.yaw}")
                     }
-                } else if (released && !wasDragging && upAt - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-                    if (browse.cursor != null) browse.resume() else tap?.invoke()
+                } else if (ben_di_released && !was_dragging && up_shi_jian - ben_di_down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+                    if (browse.cursor != null) browse.resume() else ben_di_tap?.invoke()
                 }
             }
         }
     }) {
         PlayerLyrics(state, Modifier.fillMaxSize().graphicsLayer {
-            val camera = stageCamera(if (pulseEnabled) audio.value else AudioMotion(), state.reactiveVisuals,
+            val xiang_ji = stageCamera(if (pulseEnabled) audio.value else AudioMotion(), state.reactiveVisuals,
                 motionEnabled && pulseEnabled && state.isPlaying && browse.cursor == null)
-            rotationY = if (browse.cursor != null) 0f else drag.rotation.yaw + camera.yaw
-            rotationX = if (browse.cursor != null) 0f else drag.rotation.pitch + camera.pitch
-            scaleX = if (browse.cursor != null) 1f else camera.scale
-            scaleY = if (browse.cursor != null) 1f else camera.scale
+            rotationY = if (browse.cursor != null) 0f else drag.rotation.yaw + xiang_ji.yaw
+            rotationX = if (browse.cursor != null) 0f else drag.rotation.pitch + xiang_ji.pitch
+            scaleX = if (browse.cursor != null) 1f else xiang_ji.scale
+            scaleY = if (browse.cursor != null) 1f else xiang_ji.scale
             cameraDistance = maxOf((900f - state.reactiveVisuals.depth * 500f) * density, size.width * 1.2f)
         }, motionEnabled, audio, phase, overlayInsets.calculateTopPadding(), overlayInsets.calculateBottomPadding(), pulseEnabled,
-            browse = if (canBrowse) browse else null, onSeek = { seconds ->
+            browse = if (can_liu_lan) browse else null, onSeek = { seconds ->
                 browse.resume()
                 currentInteraction()
                 onSeek?.invoke(seconds)

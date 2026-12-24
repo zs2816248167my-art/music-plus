@@ -39,15 +39,15 @@ internal fun PlayerLyrics(state: VinylPlayerState, modifier: Modifier,
     browse: LyricBrowseState? = null, onSeek: (Double) -> Unit = {}) = key(state.trackId) {
     // Center within the actual lyric viewport instead of fading future rows behind the dock.
     Box(modifier.padding(top = overlayTop, bottom = overlayBottom)) {
-        val viewport = Modifier.fillMaxSize()
+        val shi_kou = Modifier.fillMaxSize()
         if ((state.lyricDisplayMode == "multiple" || browse?.cursor != null) && state.lyrics.isNotEmpty()) {
-            MultiplePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase, browse, onSeek)
+            MultiplePlayerLyrics(state, shi_kou, motionEnabled, pulseEnabled, audio, phase, browse, onSeek)
         } else {
             SideEffect {
                 browse?.displayedCursor = state.activeLyric.coerceIn(0, state.lyrics.lastIndex.coerceAtLeast(0)).toFloat()
                 browse?.measuredCenters = floatArrayOf()
             }
-            SinglePlayerLyrics(state, viewport, motionEnabled, pulseEnabled, audio, phase, browse)
+            SinglePlayerLyrics(state, shi_kou, motionEnabled, pulseEnabled, audio, phase, browse)
         }
     }
 }
@@ -57,83 +57,83 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
     motionEnabled: Boolean, pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>, browse: LyricBrowseState?) {
     val fx = lyricVisuals(state)
     val color = stageColor(Color(lyricColorArgb(state.lyricColor)), fx.colorTension)
-    val family = lyricFontFamily(state.lyricFontFamily)
-    val synthesis = if (state.lyricFontFamily == "system") FontSynthesis.All else FontSynthesis.None
-    val measurer = rememberTextMeasurer()
-    val position = rememberLyricPlaybackPosition(state)
-    val density = LocalDensity.current
+    val zi_ti_zu = lyricFontFamily(state.lyricFontFamily)
+    val ben_di_synthesis = if (state.lyricFontFamily == "system") FontSynthesis.All else FontSynthesis.None
+    val ben_di_measurer = rememberTextMeasurer()
+    val wei_zhi = rememberLyricPlaybackPosition(state)
+    val mi_du = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth().onGloballyPositioned { browse?.viewportCoordinates = it }, contentAlignment = Alignment.Center) {
-        val typography = lyricViewportTypography((maxWidth - 56.dp).value, maxHeight.value,
-            state.lyricFontSize, density.fontScale, multiple = false)
-        val slideDistance = with(density) { 26.dp.roundToPx() }
-        val lineIndex = state.activeLyric.takeIf { it in state.lyrics.indices } ?: -1
-        AnimatedContent(targetState = lineIndex, contentAlignment = Alignment.Center,
+        val ben_di_typography = lyricViewportTypography((maxWidth - 56.dp).value, maxHeight.value,
+            state.lyricFontSize, mi_du.fontScale, multiple = false)
+        val slide_ju_li = with(mi_du) { 26.dp.roundToPx() }
+        val hang_suo_yin = state.activeLyric.takeIf { it in state.lyrics.indices } ?: -1
+        AnimatedContent(targetState = hang_suo_yin, contentAlignment = Alignment.Center,
             // A fixed stage avoids a size animation when the incoming sentence wraps differently.
             modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
             transitionSpec = {
-                val direction = if (targetState >= initialState) 1 else -1
+                val fang_xiang = if (targetState >= initialState) 1 else -1
                 if (!motionEnabled) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 else ((fadeIn(tween(380, 60, LyricEase)) +
-                    slideInVertically(tween(640, easing = LyricEase)) { direction * slideDistance } +
+                    slideInVertically(tween(640, easing = LyricEase)) { fang_xiang * slide_ju_li } +
                     scaleIn(tween(640, easing = LyricEase), .96f)) togetherWith
                     (fadeOut(tween(240)) +
-                        slideOutVertically(tween(480, easing = LyricEase)) { -direction * slideDistance } +
+                        slideOutVertically(tween(480, easing = LyricEase)) { -fang_xiang * slide_ju_li } +
                         scaleOut(tween(480, easing = LyricEase), .98f))).using(SizeTransform(clip = false))
             }, label = "lyric depth dissolve") { index ->
-            val line = state.lyrics.getOrNull(index)
-            val current = index == lineIndex
-            val textTarget = rememberLyricTouchTarget(browse.takeIf { current && line != null })
-            val pitch = transition.animateFloat(transitionSpec = { tween(if (motionEnabled) 640 else 0, easing = LyricEase) }, label = "lyric depth pitch") {
+            val hang = state.lyrics.getOrNull(index)
+            val current = index == hang_suo_yin
+            val wen_ben_mu_biao = rememberLyricTouchTarget(browse.takeIf { current && hang != null })
+            val fu_yang_jiao = transition.animateFloat(transitionSpec = { tween(if (motionEnabled) 640 else 0, easing = LyricEase) }, label = "lyric depth pitch") {
                 when (it) { EnterExitState.PreEnter -> 8f; EnterExitState.Visible -> 0f; EnterExitState.PostExit -> -6f }
             }
-            val text = line?.text?.takeIf { it.isNotBlank() } ?:
+            val text = hang?.text?.takeIf { it.isNotBlank() } ?:
                 if (state.lyrics.isEmpty()) { if (state.hasTrack) "暂无歌词" else "选择歌曲后显示歌词" } else "♪"
-            val translationFont = typography.translationSp
-            val font = remember(text, line?.translation, typography, family, maxWidth, maxHeight, density.fontScale) {
-                var fitted = typography.fontSp
-                val width = with(density) { (maxWidth - 56.dp).roundToPx() }.coerceAtLeast(1)
-                val translatedHeight = if (line?.translation.isNullOrBlank()) 0 else measurer.measure(line!!.translation,
-                    TextStyle(fontFamily = family, fontSynthesis = synthesis, fontSize = translationFont.sp,
-                        lineHeight = (translationFont * 1.5f).sp), maxLines = 2, constraints = Constraints(maxWidth = width)).size.height +
-                    with(density) { 16.dp.roundToPx() }
-                val available = (with(density) { (maxHeight * .9f).toPx() } - translatedHeight).coerceAtLeast(1f)
-                while (fitted > 12f) {
-                    val measured = measurer.measure(text, TextStyle(fontFamily = family, fontSynthesis = synthesis, fontSize = fitted.sp, lineHeight = (fitted * 1.4f).sp,
-                        fontWeight = FontWeight.SemiBold), constraints = Constraints(maxWidth = width))
-                    if (measured.size.height <= available) break
-                    fitted = (fitted - 1f).coerceAtLeast(12f)
+            val yi_wen_zi_ti = ben_di_typography.translationSp
+            val font = remember(text, hang?.translation, ben_di_typography, zi_ti_zu, maxWidth, maxHeight, mi_du.fontScale) {
+                var ben_di_fitted = ben_di_typography.fontSp
+                val kuan_du = with(mi_du) { (maxWidth - 56.dp).roundToPx() }.coerceAtLeast(1)
+                val yi_wen_gao_du = if (hang?.translation.isNullOrBlank()) 0 else ben_di_measurer.measure(hang!!.translation,
+                    TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis, fontSize = yi_wen_zi_ti.sp,
+                        lineHeight = (yi_wen_zi_ti * 1.5f).sp), maxLines = 2, constraints = Constraints(maxWidth = kuan_du)).size.height +
+                    with(mi_du) { 16.dp.roundToPx() }
+                val ke_yong = (with(mi_du) { (maxHeight * .9f).toPx() } - yi_wen_gao_du).coerceAtLeast(1f)
+                while (ben_di_fitted > 12f) {
+                    val ben_di_measured = ben_di_measurer.measure(text, TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis, fontSize = ben_di_fitted.sp, lineHeight = (ben_di_fitted * 1.4f).sp,
+                        fontWeight = FontWeight.SemiBold), constraints = Constraints(maxWidth = kuan_du))
+                    if (ben_di_measured.size.height <= ke_yong) break
+                    ben_di_fitted = (ben_di_fitted - 1f).coerceAtLeast(12f)
                 }
-                fitted
+                ben_di_fitted
             }
             Column(Modifier.fillMaxWidth().graphicsLayer {
                 val enabled = current && state.isPlaying && pulseEnabled
-                val sound = if (enabled) audio.value else AudioMotion()
-                val amount = lyricTextPulse(0.0, sound.beat * state.reactiveVisuals.bassWeight,
-                    weightedAudioEnergy(sound, state.reactiveVisuals), enabled) * state.reactiveVisuals.intensity
-                scaleX = 1f + amount
-                scaleY = 1f + amount * .8f
-                rotationX = pitch.value
+                val ben_di_sound = if (enabled) audio.value else AudioMotion()
+                val ben_di_amount = lyricTextPulse(0.0, ben_di_sound.beat * state.reactiveVisuals.bassWeight,
+                    weightedAudioEnergy(ben_di_sound, state.reactiveVisuals), enabled) * state.reactiveVisuals.intensity
+                scaleX = 1f + ben_di_amount
+                scaleY = 1f + ben_di_amount * .8f
+                rotationX = fu_yang_jiao.value
                 cameraDistance = 1000.dp.toPx()
             }.semantics {
                 if (current) { liveRegion = LiveRegionMode.Polite; contentDescription = text }
                 else invisibleToUser()
             }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ReactiveLyricText(text, modifier = Modifier.fillMaxWidth().lyricTouchTarget(textTarget), fx = fx, audio = audio,
-                    onTextLayout = { textTarget?.layout = it },
+                ReactiveLyricText(text, modifier = Modifier.fillMaxWidth().lyricTouchTarget(wen_ben_mu_biao), fx = fx, audio = audio,
+                    onTextLayout = { wen_ben_mu_biao?.layout = it },
                     reactive = current && state.isPlaying && pulseEnabled, tint = color,
-                    highlightProgress = { lyricHighlightProgress(state.lyrics, index, position.value, state.duration, lineIndex) },
-                    style = TextStyle(fontFamily = family, fontSynthesis = synthesis,
+                    highlightProgress = { lyricHighlightProgress(state.lyrics, index, wei_zhi.value, state.duration, hang_suo_yin) },
+                    style = TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis,
                     brush = Brush.verticalGradient(listOf(lerp(color, Color.White, .85f), lerp(color, Color.White, .55f))),
                     fontSize = font.sp, lineHeight = (font * 1.4f).sp, fontWeight = FontWeight.SemiBold,
                     textAlign = lyricAlignment(state.lyricAlign), shadow = Shadow(color.copy(alpha = .38f), Offset.Zero, 18f)))
-                if (!line?.translation.isNullOrBlank()) {
-                    val translationTarget = rememberLyricTouchTarget(browse.takeIf { current })
+                if (!hang?.translation.isNullOrBlank()) {
+                    val yi_wen_mu_biao = rememberLyricTouchTarget(browse.takeIf { current })
                     Box(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                        BasicText(line!!.translation, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { translationTarget?.layout = it },
-                            modifier = Modifier.fillMaxWidth().lyricTouchTarget(translationTarget),
-                            style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = VinylPalette.White.copy(alpha = .68f),
-                                fontSize = translationFont.sp, lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                        BasicText(hang!!.translation, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { yi_wen_mu_biao?.layout = it },
+                            modifier = Modifier.fillMaxWidth().lyricTouchTarget(yi_wen_mu_biao),
+                            style = TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis, color = VinylPalette.White.copy(alpha = .68f),
+                                fontSize = yi_wen_zi_ti.sp, lineHeight = (yi_wen_zi_ti * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
                     }
                 }
             }
@@ -144,108 +144,108 @@ private fun SinglePlayerLyrics(state: VinylPlayerState, modifier: Modifier,
 @Composable
 private fun MultiplePlayerLyrics(state: VinylPlayerState, modifier: Modifier, motionEnabled: Boolean,
     pulseEnabled: Boolean, audio: State<AudioMotion>, phase: State<Double>, browse: LyricBrowseState?, onSeek: (Double) -> Unit) {
-    val position = rememberLyricPlaybackPosition(state)
-    val active by remember(state.trackId, state.lyrics, state.positionDrivenLyrics, state.activeLyric, position) {
+    val wei_zhi = rememberLyricPlaybackPosition(state)
+    val active by remember(state.trackId, state.lyrics, state.positionDrivenLyrics, state.activeLyric, wei_zhi) {
         derivedStateOf {
-            if (state.positionDrivenLyrics) lyricIndexAtPosition(state.lyrics, position.value)
+            if (state.positionDrivenLyrics) lyricIndexAtPosition(state.lyrics, wei_zhi.value)
             else state.activeLyric.coerceIn(-1, state.lyrics.lastIndex)
         }
     }
-    val browsing = browse?.cursor != null
-    val target = browse?.cursor ?: active.toFloat()
-    val camera = remember { Animatable(active.toFloat()) }
-    LaunchedEffect(target, motionEnabled, state.seekRevision, browse?.dragging) {
+    val ben_di_browsing = browse?.cursor != null
+    val mu_biao = browse?.cursor ?: active.toFloat()
+    val xiang_ji = remember { Animatable(active.toFloat()) }
+    LaunchedEffect(mu_biao, motionEnabled, state.seekRevision, browse?.dragging) {
         // Seek directly to distant lines; adjacent lines keep their velocity on interruption.
-        if (browse?.dragging == true || !motionEnabled || abs(target - camera.value) > 3f) camera.snapTo(target)
-        else camera.animateTo(target, spring(dampingRatio = 1f, stiffness = 95f, visibilityThreshold = .001f))
+        if (browse?.dragging == true || !motionEnabled || abs(mu_biao - xiang_ji.value) > 3f) xiang_ji.snapTo(mu_biao)
+        else xiang_ji.animateTo(mu_biao, spring(dampingRatio = 1f, stiffness = 95f, visibilityThreshold = .001f))
     }
     val fx = lyricVisuals(state)
     val color = stageColor(Color(lyricColorArgb(state.lyricColor)), fx.colorTension)
-    val family = lyricFontFamily(state.lyricFontFamily)
-    val synthesis = if (state.lyricFontFamily == "system") FontSynthesis.All else FontSynthesis.None
-    val density = LocalDensity.current
+    val zi_ti_zu = lyricFontFamily(state.lyricFontFamily)
+    val ben_di_synthesis = if (state.lyricFontFamily == "system") FontSynthesis.All else FontSynthesis.None
+    val mi_du = LocalDensity.current
     BoxWithConstraints(modifier.clipToBounds().onGloballyPositioned { browse?.viewportCoordinates = it }
         .semantics {
             contentDescription = "多排歌词区域"
-            if (browsing) customActions = listOf(CustomAccessibilityAction("回到当前歌词") { browse?.resume(); true })
+            if (ben_di_browsing) customActions = listOf(CustomAccessibilityAction("回到当前歌词") { browse?.resume(); true })
         }, contentAlignment = Alignment.Center) {
-        val typography = lyricViewportTypography((maxWidth - 48.dp).value, maxHeight.value,
-            state.lyricFontSize, density.fontScale, multiple = true)
-        val font = typography.fontSp
-        val gap = typography.gapDp.dp
-        val translationFont = typography.translationSp
-        val radius = ceil(maxHeight.value / (font * density.fontScale * 1.38f + typography.gapDp) / 2f).toInt() + 1
-        val window by remember(state.lyrics.size, radius) {
-            derivedStateOf { lyricScrollWindow(camera.value, state.lyrics.size, radius) }
+        val ben_di_typography = lyricViewportTypography((maxWidth - 48.dp).value, maxHeight.value,
+            state.lyricFontSize, mi_du.fontScale, multiple = true)
+        val font = ben_di_typography.fontSp
+        val jian_ju = ben_di_typography.gapDp.dp
+        val yi_wen_zi_ti = ben_di_typography.translationSp
+        val ban_jing = ceil(maxHeight.value / (font * mi_du.fontScale * 1.38f + ben_di_typography.gapDp) / 2f).toInt() + 1
+        val window by remember(state.lyrics.size, ban_jing) {
+            derivedStateOf { lyricScrollWindow(xiang_ji.value, state.lyrics.size, ban_jing) }
         }
         Layout(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), content = {
             for (index in window) key(index) {
-                val line = state.lyrics[index]
-                val textTarget = rememberLyricTouchTarget(browse)
-                val isSelected = browsing && index == browse?.selectedIndex
-                val seek = lyricSeekAtIndex(state.lyrics, index, state.duration, state.hasTrack)
-                val textColor by animateColorAsState(if (if (browsing) isSelected else index == active) Color.White else color,
+                val hang = state.lyrics[index]
+                val wen_ben_mu_biao = rememberLyricTouchTarget(browse)
+                val shi_fou_yi_xuan = ben_di_browsing && index == browse?.selectedIndex
+                val tiao_zhuan = lyricSeekAtIndex(state.lyrics, index, state.duration, state.hasTrack)
+                val textColor by animateColorAsState(if (if (ben_di_browsing) shi_fou_yi_xuan else index == active) Color.White else color,
                     tween(if (motionEnabled) 420 else 0), label = "lyric focus color")
-                val selection = if (isSelected) Modifier
-                    .clickable(enabled = seek != null, role = Role.Button, onClickLabel = "从这一句播放") { seek?.let(onSeek) }
+                val ben_di_selection = if (shi_fou_yi_xuan) Modifier
+                    .clickable(enabled = tiao_zhuan != null, role = Role.Button, onClickLabel = "从这一句播放") { tiao_zhuan?.let(onSeek) }
                     else Modifier
-                Box(Modifier.fillMaxWidth().then(selection).semantics {
-                    if (browsing) selected = isSelected
-                    if (!browsing && index == active) { liveRegion = LiveRegionMode.Polite; contentDescription = line.text }
+                Box(Modifier.fillMaxWidth().then(ben_di_selection).semantics {
+                    if (ben_di_browsing) selected = shi_fou_yi_xuan
+                    if (!ben_di_browsing && index == active) { liveRegion = LiveRegionMode.Polite; contentDescription = hang.text }
                 }) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = if (browsing) 48.dp else 0.dp),
+                    Column(Modifier.fillMaxWidth().padding(horizontal = if (ben_di_browsing) 48.dp else 0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         // Emphasis changes layers, never typography/layout, so rows do not reflow.
-                        ReactiveLyricText(line.text.ifBlank { "♪" }, modifier = Modifier.fillMaxWidth().lyricTouchTarget(textTarget), maxLines = 4,
-                            onTextLayout = { textTarget?.layout = it },
-                            fx = fx, audio = audio, reactive = !browsing && index == active && state.isPlaying && pulseEnabled, tint = color,
-                            highlightProgress = { if (browsing) 0f else lyricHighlightProgress(state.lyrics, index, position.value, state.duration, active) },
-                            overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = textColor,
+                        ReactiveLyricText(hang.text.ifBlank { "♪" }, modifier = Modifier.fillMaxWidth().lyricTouchTarget(wen_ben_mu_biao), maxLines = 4,
+                            onTextLayout = { wen_ben_mu_biao?.layout = it },
+                            fx = fx, audio = audio, reactive = !ben_di_browsing && index == active && state.isPlaying && pulseEnabled, tint = color,
+                            highlightProgress = { if (ben_di_browsing) 0f else lyricHighlightProgress(state.lyrics, index, wei_zhi.value, state.duration, active) },
+                            overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis, color = textColor,
                                 fontSize = font.sp, lineHeight = (font * 1.38f).sp,
                                 fontWeight = FontWeight.Bold, textAlign = lyricAlignment(state.lyricAlign),
                                 shadow = Shadow(color.copy(alpha = .25f), Offset.Zero, 12f)))
-                        if (line.translation.isNotBlank()) {
-                            val translationTarget = rememberLyricTouchTarget(browse)
+                        if (hang.translation.isNotBlank()) {
+                            val yi_wen_mu_biao = rememberLyricTouchTarget(browse)
                             Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                BasicText(line.translation, maxLines = 2, onTextLayout = { translationTarget?.layout = it },
-                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().lyricTouchTarget(translationTarget),
-                                    style = TextStyle(fontFamily = family, fontSynthesis = synthesis, color = color.copy(alpha = .62f), fontSize = translationFont.sp,
-                                        lineHeight = (translationFont * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
+                                BasicText(hang.translation, maxLines = 2, onTextLayout = { yi_wen_mu_biao?.layout = it },
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().lyricTouchTarget(yi_wen_mu_biao),
+                                    style = TextStyle(fontFamily = zi_ti_zu, fontSynthesis = ben_di_synthesis, color = color.copy(alpha = .62f), fontSize = yi_wen_zi_ti.sp,
+                                        lineHeight = (yi_wen_zi_ti * 1.5f).sp, textAlign = lyricAlignment(state.lyricAlign)))
                             }
                         }
                     }
-                    if (isSelected) Box(Modifier.matchParentSize()) {
-                        BasicText(formatPlayerTime(line.time / 1000.0), modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                    if (shi_fou_yi_xuan) Box(Modifier.matchParentSize()) {
+                        BasicText(formatPlayerTime(hang.time / 1000.0), modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
                             style = TextStyle(color = Color.White.copy(alpha = .8f), fontSize = 11.sp))
-                        PlayerIconButton(PlayerIcon.Play, "从这一句播放", size = 20, enabled = seek != null,
-                            modifier = Modifier.align(Alignment.CenterEnd)) { seek?.let(onSeek) }
+                        PlayerIconButton(PlayerIcon.Play, "从这一句播放", size = 20, enabled = tiao_zhuan != null,
+                            modifier = Modifier.align(Alignment.CenterEnd)) { tiao_zhuan?.let(onSeek) }
                     }
                 }
             }
         }) { measurables, constraints ->
-            val rows = measurables.map { it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)) }
-            val centers = lyricRowCenters(rows.map { it.height }.toIntArray(), gap.toPx())
+            val hang_lie_biao = measurables.map { it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)) }
+            val ben_di_centers = lyricRowCenters(hang_lie_biao.map { it.height }.toIntArray(), jian_ju.toPx())
             layout(constraints.maxWidth, constraints.maxHeight) {
-                val cursor = camera.value
+                val cursor = xiang_ji.value
                 browse?.displayedCursor = cursor
                 browse?.firstMeasuredIndex = window.first
-                browse?.measuredCenters = centers
-                val cameraY = lyricCameraCenter(cursor, window.first, centers)
-                rows.forEachIndexed { slot, row ->
-                    val distance = abs(window.first + slot - cursor)
-                    val focus = (1f - distance).coerceIn(0f, 1f)
-                    val y = constraints.maxHeight * .5f + centers[slot] - cameraY
-                    val edge = (minOf(y + row.height / 2f, constraints.maxHeight - y + row.height / 2f) /
+                browse?.measuredCenters = ben_di_centers
+                val xiang_ji_zong_zuo_biao = lyricCameraCenter(cursor, window.first, ben_di_centers)
+                hang_lie_biao.forEachIndexed { slot, row ->
+                    val ju_li = abs(window.first + slot - cursor)
+                    val ju_jiao = (1f - ju_li).coerceIn(0f, 1f)
+                    val y = constraints.maxHeight * .5f + ben_di_centers[slot] - xiang_ji_zong_zuo_biao
+                    val bian_yuan = (minOf(y + row.height / 2f, constraints.maxHeight - y + row.height / 2f) /
                         row.height.coerceAtLeast(1)).coerceIn(0f, 1f)
                     row.placeRelativeWithLayer(0, (y - row.height / 2f).roundToInt()) {
-                        val enabled = !browsing && state.isPlaying && pulseEnabled
-                        val sound = if (enabled) audio.value else AudioMotion()
-                        val amount = lyricTextPulse(0.0, sound.beat * state.reactiveVisuals.bassWeight,
-                            weightedAudioEnergy(sound, state.reactiveVisuals), enabled) * focus * state.reactiveVisuals.intensity
-                        alpha = (.62f + focus * .38f) * edge
-                        scaleX = .90f + focus * .10f + amount
-                        scaleY = .90f + focus * .10f + amount * .8f
-                        rotationX = if (motionEnabled && !browsing) ((window.first + slot - cursor) * -3f).coerceIn(-9f, 9f) else 0f
+                        val enabled = !ben_di_browsing && state.isPlaying && pulseEnabled
+                        val ben_di_sound = if (enabled) audio.value else AudioMotion()
+                        val ben_di_amount = lyricTextPulse(0.0, ben_di_sound.beat * state.reactiveVisuals.bassWeight,
+                            weightedAudioEnergy(ben_di_sound, state.reactiveVisuals), enabled) * ju_jiao * state.reactiveVisuals.intensity
+                        alpha = (.62f + ju_jiao * .38f) * bian_yuan
+                        scaleX = .90f + ju_jiao * .10f + ben_di_amount
+                        scaleY = .90f + ju_jiao * .10f + ben_di_amount * .8f
+                        rotationX = if (motionEnabled && !ben_di_browsing) ((window.first + slot - cursor) * -3f).coerceIn(-9f, 9f) else 0f
                         cameraDistance = 1000.dp.toPx()
                     }
                 }

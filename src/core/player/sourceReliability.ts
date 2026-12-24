@@ -1,136 +1,136 @@
 import { getData, saveData } from '@/plugins/storage'
 
-const KEY = 'musicplus_playback_sources_v1'
+const JIAN = 'musicplus_playback_sources_v1'
 export const SOURCE_HISTORY_MS = 24 * 60 * 60 * 1000
 export const SOURCE_COOLDOWN_MS = 2 * 60 * 1000
 const TRACK_COOLDOWN_MS = 15 * 60 * 1000
 const FAILURE_WINDOW_MS = 30 * 60 * 1000
-const SOURCES = new Set(['kw', 'kg', 'tx', 'wy', 'mg'])
+const LAI_YUAN_LIE_BIAO = new Set(['kw', 'kg', 'tx', 'wy', 'mg'])
 
 interface SourceRecord { api: string, source: string, successAt: number, failures: Array<{ track: string, at: number }>, until: number }
 interface TrackRecord { api: string, track: string, source: string, id: string, successAt: number, failures: Array<{ source: string, until: number }> }
 interface History { version: 1, sources: SourceRecord[], tracks: TrackRecord[] }
 interface Options { load: () => Promise<unknown>, save: (history: History) => Promise<void>, now?: () => number }
-const record = (value: unknown): value is Record<string, unknown> => value != null && typeof value == 'object' && !Array.isArray(value)
-const keyText = (value: unknown): value is string => typeof value == 'string' && value.length > 0 && value.length <= 512
+const ji_lu = (zhi: unknown): zhi is Record<string, unknown> => zhi != null && typeof zhi == 'object' && !Array.isArray(zhi)
+const jian_wen_ben = (zhi: unknown): zhi is string => typeof zhi == 'string' && zhi.length > 0 && zhi.length <= 512
 
 /** Local, bounded history, isolated by the selected custom API and platform. */
-export const createSourceReliability = ({ load, save, now = Date.now }: Options) => {
-  let sources: SourceRecord[] = []
-  let tracks: TrackRecord[] = []
-  const recentInfo = new Map<string, LX.Music.MusicInfoOnline>()
-  let loading: Promise<void> | undefined
-  let saving = Promise.resolve()
-  const mapKey = (api: string, track: string) => JSON.stringify([api, track])
-  const validTime = (value: unknown): value is number => typeof value == 'number' && Number.isFinite(value) && value >= 0 && value <= now()
-  const prune = () => {
-    sources = sources.filter(item => Math.max(item.successAt, ...item.failures.map(failure => failure.at)) > now() - SOURCE_HISTORY_MS).slice(-40)
-    for (const item of sources) item.failures = item.failures.filter(failure => failure.at > now() - FAILURE_WINDOW_MS)
-    tracks = tracks.filter(item => item.successAt > now() - SOURCE_HISTORY_MS || item.failures.some(failure => failure.until > now())).slice(-128)
-    for (const item of tracks) item.failures = item.failures.filter(failure => failure.until > now())
-    const retained = new Set(tracks.map(item => mapKey(item.api, item.track)))
-    for (const key of recentInfo.keys()) if (!retained.has(key)) recentInfo.delete(key)
+export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dang_qian_shi_jian = Date.now }: Options) => {
+  let lai_yuan_lie_biao: SourceRecord[] = []
+  let qu_mu_lie_biao: TrackRecord[] = []
+  const zui_jin_xin_xi = new Map<string, LX.Music.MusicInfoOnline>()
+  let jia_zai_zhong: Promise<void> | undefined
+  let bao_cun_zhong = Promise.resolve()
+  const ying_she_jian = (yin_yuan: string, qu_mu: string) => JSON.stringify([yin_yuan, qu_mu])
+  const you_xiao_shi_jian = (zhi: unknown): zhi is number => typeof zhi == 'number' && Number.isFinite(zhi) && zhi >= 0 && zhi <= dang_qian_shi_jian()
+  const xiu_jian = () => {
+    lai_yuan_lie_biao = lai_yuan_lie_biao.filter(xiang => Math.max(xiang.successAt, ...xiang.failures.map(shi_bai => shi_bai.at)) > dang_qian_shi_jian() - SOURCE_HISTORY_MS).slice(-40)
+    for (const xiang of lai_yuan_lie_biao) xiang.failures = xiang.failures.filter(shi_bai => shi_bai.at > dang_qian_shi_jian() - FAILURE_WINDOW_MS)
+    qu_mu_lie_biao = qu_mu_lie_biao.filter(xiang => xiang.successAt > dang_qian_shi_jian() - SOURCE_HISTORY_MS || xiang.failures.some(shi_bai => shi_bai.until > dang_qian_shi_jian())).slice(-128)
+    for (const xiang_2 of qu_mu_lie_biao) xiang_2.failures = xiang_2.failures.filter(shi_bai => shi_bai.until > dang_qian_shi_jian())
+    const bao_liu = new Set(qu_mu_lie_biao.map(xiang => ying_she_jian(xiang.api, xiang.track)))
+    for (const jian of zui_jin_xin_xi.keys()) if (!bao_liu.has(jian)) zui_jin_xin_xi.delete(jian)
   }
-  const persist = () => {
-    prune()
-    const snapshot: History = JSON.parse(JSON.stringify({ version: 1, sources, tracks }))
-    saving = saving.then(async() => save(snapshot)).catch(error => { console.warn('Playback source history save failed', error) })
+  const chi_jiu_hua = () => {
+    xiu_jian()
+    const kuai_zhao: History = JSON.parse(JSON.stringify({ version: 1, sources: lai_yuan_lie_biao, tracks: qu_mu_lie_biao }))
+    bao_cun_zhong = bao_cun_zhong.then(async() => bao_cun(kuai_zhao)).catch(cuo_wu => { console.warn('Playback source history save failed', cuo_wu) })
   }
-  const ready = async() => {
-    loading ??= load().then(value => {
-      if (!record(value) || value.version !== 1) return
-      if (Array.isArray(value.sources)) {
-        for (const item of value.sources.slice(-40)) {
-          if (!record(item) || !keyText(item.api) || typeof item.source != 'string' || !SOURCES.has(item.source) || !validTime(item.successAt)) continue
-          if (sources.some(existing => existing.api == item.api && existing.source == item.source)) continue
-          const failures = Array.isArray(item.failures) ? item.failures.filter((failure): failure is { track: string, at: number } =>
-            record(failure) && keyText(failure.track) && validTime(failure.at)).slice(-3) : []
-          sources.push({
-            api: item.api,
-            source: item.source,
-            successAt: item.successAt,
-            failures,
-            until: typeof item.until == 'number' && Number.isFinite(item.until) && item.until <= now() + SOURCE_COOLDOWN_MS ? Math.max(0, item.until) : 0,
+  const jiu_xu = async() => {
+    jia_zai_zhong ??= jia_zai().then(zhi => {
+      if (!ji_lu(zhi) || zhi.version !== 1) return
+      if (Array.isArray(zhi.sources)) {
+        for (const xiang of zhi.sources.slice(-40)) {
+          if (!ji_lu(xiang) || !jian_wen_ben(xiang.api) || typeof xiang.source != 'string' || !LAI_YUAN_LIE_BIAO.has(xiang.source) || !you_xiao_shi_jian(xiang.successAt)) continue
+          if (lai_yuan_lie_biao.some(yi_cun => yi_cun.api == xiang.api && yi_cun.source == xiang.source)) continue
+          const shi_bai_ji_lu = Array.isArray(xiang.failures) ? xiang.failures.filter((shi_bai): shi_bai is { track: string, at: number } =>
+            ji_lu(shi_bai) && jian_wen_ben(shi_bai.track) && you_xiao_shi_jian(shi_bai.at)).slice(-3) : []
+          lai_yuan_lie_biao.push({
+            api: xiang.api,
+            source: xiang.source,
+            successAt: xiang.successAt,
+            failures: shi_bai_ji_lu,
+            until: typeof xiang.until == 'number' && Number.isFinite(xiang.until) && xiang.until <= dang_qian_shi_jian() + SOURCE_COOLDOWN_MS ? Math.max(0, xiang.until) : 0,
           })
         }
       }
-      if (Array.isArray(value.tracks)) {
-        for (const item of value.tracks.slice(-128)) {
-          if (!record(item) || !keyText(item.api) || !keyText(item.track) || typeof item.source != 'string' ||
-          (item.source !== '' && !SOURCES.has(item.source)) || typeof item.id != 'string' || item.id.length > 512 || !validTime(item.successAt)) continue
-          if (tracks.some(existing => existing.api == item.api && existing.track == item.track)) continue
-          const failures = Array.isArray(item.failures) ? item.failures.filter((failure): failure is { source: string, until: number } =>
-            record(failure) && typeof failure.source == 'string' && SOURCES.has(failure.source) && typeof failure.until == 'number' &&
-          Number.isFinite(failure.until) && failure.until > now() && failure.until <= now() + TRACK_COOLDOWN_MS).slice(-5) : []
-          tracks.push({ api: item.api, track: item.track, source: item.source, id: item.id, successAt: item.successAt, failures })
+      if (Array.isArray(zhi.tracks)) {
+        for (const xiang_2 of zhi.tracks.slice(-128)) {
+          if (!ji_lu(xiang_2) || !jian_wen_ben(xiang_2.api) || !jian_wen_ben(xiang_2.track) || typeof xiang_2.source != 'string' ||
+          (xiang_2.source !== '' && !LAI_YUAN_LIE_BIAO.has(xiang_2.source)) || typeof xiang_2.id != 'string' || xiang_2.id.length > 512 || !you_xiao_shi_jian(xiang_2.successAt)) continue
+          if (qu_mu_lie_biao.some(yi_cun => yi_cun.api == xiang_2.api && yi_cun.track == xiang_2.track)) continue
+          const shi_bai_ji_lu_2 = Array.isArray(xiang_2.failures) ? xiang_2.failures.filter((shi_bai): shi_bai is { source: string, until: number } =>
+            ji_lu(shi_bai) && typeof shi_bai.source == 'string' && LAI_YUAN_LIE_BIAO.has(shi_bai.source) && typeof shi_bai.until == 'number' &&
+          Number.isFinite(shi_bai.until) && shi_bai.until > dang_qian_shi_jian() && shi_bai.until <= dang_qian_shi_jian() + TRACK_COOLDOWN_MS).slice(-5) : []
+          qu_mu_lie_biao.push({ api: xiang_2.api, track: xiang_2.track, source: xiang_2.source, id: xiang_2.id, successAt: xiang_2.successAt, failures: shi_bai_ji_lu_2 })
         }
       }
-      prune()
-    }).catch(error => { console.warn('Playback source history load failed', error) })
-    await loading
+      xiu_jian()
+    }).catch(cuo_wu => { console.warn('Playback source history load failed', cuo_wu) })
+    await jia_zai_zhong
   }
-  const sourceRecord = (api: string, source: string) => sources.find(item => item.api == api && item.source == source)
-  const trackRecord = (api: string, track: string) => tracks.find(item => item.api == api && item.track == track)
-  const blockedTrack = (api: string, track: string, source: string) =>
-    trackRecord(api, track)?.failures.some(failure => failure.source == source && failure.until > now()) ?? false
-  const blockedSource = (api: string, source: string) => (sourceRecord(api, source)?.until ?? 0) > now()
-  const preferred = (api: string, track: string) => {
-    const item = trackRecord(api, track)
-    return item && item.successAt > now() - SOURCE_HISTORY_MS && item.source ? item : undefined
+  const lai_yuan_ji_lu = (yin_yuan: string, lai_yuan: string) => lai_yuan_lie_biao.find(xiang => xiang.api == yin_yuan && xiang.source == lai_yuan)
+  const qu_mu_ji_lu = (yin_yuan: string, qu_mu: string) => qu_mu_lie_biao.find(xiang => xiang.api == yin_yuan && xiang.track == qu_mu)
+  const yi_lan_jie_qu_mu = (yin_yuan: string, qu_mu: string, lai_yuan: string) =>
+    qu_mu_ji_lu(yin_yuan, qu_mu)?.failures.some(shi_bai => shi_bai.source == lai_yuan && shi_bai.until > dang_qian_shi_jian()) ?? false
+  const yi_lan_jie_lai_yuan = (yin_yuan: string, lai_yuan: string) => (lai_yuan_ji_lu(yin_yuan, lai_yuan)?.until ?? 0) > dang_qian_shi_jian()
+  const shou_xuan = (yin_yuan: string, qu_mu: string) => {
+    const xiang = qu_mu_ji_lu(yin_yuan, qu_mu)
+    return xiang && xiang.successAt > dang_qian_shi_jian() - SOURCE_HISTORY_MS && xiang.source ? xiang : undefined
   }
-  const sort = <T extends LX.Music.MusicInfo>(api: string, track: string, candidates: T[]): T[] => {
-    const remembered = preferred(api, track)
-    return candidates.map((info, index) => ({
-      info,
-      index,
-      recent: remembered?.source == info.source && remembered.id == info.id,
-      success: sourceRecord(api, info.source)?.successAt ?? 0,
+  const pai_xu = <T extends LX.Music.MusicInfo>(yin_yuan: string, qu_mu: string, hou_xuan_lie_biao: T[]): T[] => {
+    const yi_ji_zhu = shou_xuan(yin_yuan, qu_mu)
+    return hou_xuan_lie_biao.map((xin_xi, suo_yin) => ({
+      info: xin_xi,
+      index: suo_yin,
+      recent: yi_ji_zhu?.source == xin_xi.source && yi_ji_zhu.id == xin_xi.id,
+      success: lai_yuan_ji_lu(yin_yuan, xin_xi.source)?.successAt ?? 0,
     }))
-      .sort((a, b) => Number(b.recent) - Number(a.recent) ||
-        Number(b.success > now() - SOURCE_HISTORY_MS) - Number(a.success > now() - SOURCE_HISTORY_MS) || b.success - a.success || a.index - b.index)
-      .map(item => item.info)
+      .sort((qian_xiang, hou_xiang) => Number(hou_xiang.recent) - Number(qian_xiang.recent) ||
+        Number(hou_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) - Number(qian_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) || hou_xiang.success - qian_xiang.success || qian_xiang.index - hou_xiang.index)
+      .map(xiang => xiang.info)
   }
   return {
-    ready,
-    blockedTrack,
-    blockedSource,
-    preferred,
-    sort,
-    remembered: (api: string, track: string) => preferred(api, track) ? recentInfo.get(mapKey(api, track)) : undefined,
-    cooldownUntil: (api: string, source: string) => sourceRecord(api, source)?.until ?? 0,
-    failure(api: string, track: string, source: string, songIdentity = track) {
-      if (!SOURCES.has(source)) return
-      prune()
-      let item = sourceRecord(api, source)
-      if (!item) { item = { api, source, successAt: 0, failures: [], until: 0 }; sources.push(item) }
+    ready: jiu_xu,
+    blockedTrack: yi_lan_jie_qu_mu,
+    blockedSource: yi_lan_jie_lai_yuan,
+    preferred: shou_xuan,
+    sort: pai_xu,
+    remembered: (yin_yuan: string, qu_mu: string) => shou_xuan(yin_yuan, qu_mu) ? zui_jin_xin_xi.get(ying_she_jian(yin_yuan, qu_mu)) : undefined,
+    cooldownUntil: (yin_yuan: string, lai_yuan: string) => lai_yuan_ji_lu(yin_yuan, lai_yuan)?.until ?? 0,
+    failure(yin_yuan: string, qu_mu: string, lai_yuan: string, ge_qu_shen_fen = qu_mu) {
+      if (!LAI_YUAN_LIE_BIAO.has(lai_yuan)) return
+      xiu_jian()
+      let xiang = lai_yuan_ji_lu(yin_yuan, lai_yuan)
+      if (!xiang) { xiang = { api: yin_yuan, source: lai_yuan, successAt: 0, failures: [], until: 0 }; lai_yuan_lie_biao.push(xiang) }
       // Refreshing one bad song repeatedly cannot quarantine a whole platform.
-      if (!item.failures.some(failure => failure.track == songIdentity)) item.failures.push({ track: songIdentity, at: now() })
-      item.failures = item.failures.slice(-3)
-      if (item.failures.length >= 3) item.until = now() + SOURCE_COOLDOWN_MS
-      let entry = trackRecord(api, track)
-      if (!entry) { entry = { api, track, source: '', id: '', successAt: 0, failures: [] }; tracks.push(entry) }
-      entry.failures = [...entry.failures.filter(failure => failure.source != source), { source, until: now() + TRACK_COOLDOWN_MS }]
-      persist()
+      if (!xiang.failures.some(shi_bai => shi_bai.track == ge_qu_shen_fen)) xiang.failures.push({ track: ge_qu_shen_fen, at: dang_qian_shi_jian() })
+      xiang.failures = xiang.failures.slice(-3)
+      if (xiang.failures.length >= 3) xiang.until = dang_qian_shi_jian() + SOURCE_COOLDOWN_MS
+      let tiao_mu = qu_mu_ji_lu(yin_yuan, qu_mu)
+      if (!tiao_mu) { tiao_mu = { api: yin_yuan, track: qu_mu, source: '', id: '', successAt: 0, failures: [] }; qu_mu_lie_biao.push(tiao_mu) }
+      tiao_mu.failures = [...tiao_mu.failures.filter(shi_bai => shi_bai.source != lai_yuan), { source: lai_yuan, until: dang_qian_shi_jian() + TRACK_COOLDOWN_MS }]
+      chi_jiu_hua()
     },
-    success(api: string, track: string, info: LX.Music.MusicInfoOnline) {
-      prune()
-      sources = sources.filter(item => item.api != api || item.source != info.source)
-      sources.push({ api, source: info.source, successAt: now(), failures: [], until: 0 })
-      const previous = trackRecord(api, track)
-      tracks = tracks.filter(item => item.api != api || item.track != track)
-      tracks.push({
-        api,
-        track,
-        source: info.source,
-        id: info.id,
-        successAt: now(),
-        failures: previous?.failures.filter(failure => failure.source != info.source) ?? [],
+    success(yin_yuan: string, qu_mu: string, xin_xi: LX.Music.MusicInfoOnline) {
+      xiu_jian()
+      lai_yuan_lie_biao = lai_yuan_lie_biao.filter(xiang => xiang.api != yin_yuan || xiang.source != xin_xi.source)
+      lai_yuan_lie_biao.push({ api: yin_yuan, source: xin_xi.source, successAt: dang_qian_shi_jian(), failures: [], until: 0 })
+      const shang_yi_ge = qu_mu_ji_lu(yin_yuan, qu_mu)
+      qu_mu_lie_biao = qu_mu_lie_biao.filter(xiang => xiang.api != yin_yuan || xiang.track != qu_mu)
+      qu_mu_lie_biao.push({
+        api: yin_yuan,
+        track: qu_mu,
+        source: xin_xi.source,
+        id: xin_xi.id,
+        successAt: dang_qian_shi_jian(),
+        failures: shang_yi_ge?.failures.filter(shi_bai => shi_bai.source != xin_xi.source) ?? [],
       })
-      recentInfo.set(mapKey(api, track), info)
-      persist()
+      zui_jin_xin_xi.set(ying_she_jian(yin_yuan, qu_mu), xin_xi)
+      chi_jiu_hua()
     },
-    flush: async() => saving,
+    flush: async() => bao_cun_zhong,
   }
 }
 
-export const playbackSources = createSourceReliability({ load: async() => getData(KEY), save: async history => saveData(KEY, history) })
+export const playbackSources = createSourceReliability({ load: async() => getData(JIAN), save: async li_shi => saveData(JIAN, li_shi) })

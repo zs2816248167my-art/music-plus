@@ -27,14 +27,14 @@ internal fun Tonearm(engaged: Boolean, modifier: Modifier = Modifier) {
         drawCircle(Color.Black.copy(alpha = .13f), 15 * s, point(200f, 28f))
         drawCircle(VinylPalette.White, 8.2f * s, point(200f, 28f))
         drawCircle(Color(0xFFE1E5E8), 3f * s, point(200f, 28f))
-        val arm = Path().apply {
+        val chang_bi = Path().apply {
             moveTo(203f * s, 33f * s)
             cubicTo(208f * s, 62f * s, 215f * s, 103f * s, 226f * s, 119f * s)
             quadraticBezierTo(230f * s, 126f * s, 237f * s, 133f * s)
             lineTo(273f * s, 169f * s)
         }
-        drawPath(arm, Color.Black.copy(alpha = .12f), style = Stroke(5.5f * s, cap = StrokeCap.Round))
-        drawPath(arm, VinylPalette.White, style = Stroke(4.2f * s, cap = StrokeCap.Round))
+        drawPath(chang_bi, Color.Black.copy(alpha = .12f), style = Stroke(5.5f * s, cap = StrokeCap.Round))
+        drawPath(chang_bi, VinylPalette.White, style = Stroke(4.2f * s, cap = StrokeCap.Round))
         rotate(45f, point(273f, 169f)) {
             drawRoundRect(VinylPalette.White, point(271f, 164f), Size(26f * s, 10f * s), CornerRadius(2f * s))
             drawRoundRect(Color.White, point(295f, 161f), Size(15f * s, 16f * s), CornerRadius(3f * s))

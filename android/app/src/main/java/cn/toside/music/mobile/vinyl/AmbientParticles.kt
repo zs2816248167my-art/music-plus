@@ -29,104 +29,104 @@ internal fun createAmbientStars(seed: Int, count: Int): List<AmbientStar> {
         val v = random.nextFloat()
         val w = random.nextFloat()
         val scatter = (random.nextFloat() + random.nextFloat() + random.nextFloat() - 1.5f)
-        val ribbon = index % 10 < 7
-        val arm = index % 2
+        val ben_di_ribbon = index % 10 < 7
+        val chang_bi = index % 2
         val x = u * 1.65f
-        val y = if (ribbon) -.40f * u + sin(u * 3.1f + arm * .9f) * .22f +
-            (arm - .5f) * .10f + scatter * (.025f + v * .10f)
+        val y = if (ben_di_ribbon) -.40f * u + sin(u * 3.1f + chang_bi * .9f) * .22f +
+            (chang_bi - .5f) * .10f + scatter * (.025f + v * .10f)
             else (v - .5f) * 2.3f
-        val z = if (ribbon) cos(u * 2.7f + arm) * .34f + (arm - .5f) * .35f + (w - .5f) * .16f
+        val z = if (ben_di_ribbon) cos(u * 2.7f + chang_bi) * .34f + (chang_bi - .5f) * .35f + (w - .5f) * .16f
             else (w - .5f) * 1.7f
-        val magnitude = random.nextFloat()
-        val size = when { magnitude < .74f -> 0; magnitude < .96f -> 1; else -> 2 }
-        val tint = random.nextInt(4)
-        val brightness = if (random.nextFloat() < .66f) 0 else 1
-        val direction = random.nextFloat() * (2f * PI.toFloat())
-        val speed = .012f + random.nextFloat() * .025f
-        AmbientStar(x, y, z, size * 8 + tint * 2 + brightness,
-            cos(direction) * speed, sin(direction) * speed, (random.nextFloat() - .5f) * .018f)
+        val ben_di_magnitude = random.nextFloat()
+        val chi_cun = when { ben_di_magnitude < .74f -> 0; ben_di_magnitude < .96f -> 1; else -> 2 }
+        val zhuo_se = random.nextInt(4)
+        val liang_du = if (random.nextFloat() < .66f) 0 else 1
+        val fang_xiang = random.nextFloat() * (2f * PI.toFloat())
+        val su_du = .012f + random.nextFloat() * .025f
+        AmbientStar(x, y, z, chi_cun * 8 + zhuo_se * 2 + liang_du,
+            cos(fang_xiang) * su_du, sin(fang_xiang) * su_du, (random.nextFloat() - .5f) * .018f)
     }
 }
 
 /** Shared camera and caller-owned point buffers: no per-star allocations or trig per frame. */
-internal fun projectAmbientStars(stars: List<AmbientStar>, width: Float, height: Float,
-    yaw: Float, pitch: Float, points: Array<FloatArray>, used: IntArray, elapsedSeconds: Double = 0.0,
+internal fun projectAmbientStars(xing_chen_lie_biao: List<AmbientStar>, width: Float, height: Float,
+    yaw: Float, pitch: Float, dian_lie_biao: Array<FloatArray>, ben_di_used: IntArray, elapsedSeconds: Double = 0.0,
     fx: ReactiveVisuals = ReactiveVisuals(), audio: AudioMotion = AudioMotion()) {
-    used.fill(0)
+    ben_di_used.fill(0)
     if (width <= 0f || height <= 0f || !yaw.isFinite() || !pitch.isFinite()) return
-    val cy = cos(yaw); val sy = sin(yaw); val cp = cos(pitch); val sp = sin(pitch)
+    val ben_di_cy = cos(yaw); val sy = sin(yaw); val cp = cos(pitch); val sp = sin(pitch)
     val unit = minOf(width, height)
-    val focal = unit * (3.2f - fx.depth * 2f)
-    val time = if (elapsedSeconds.isFinite()) elapsedSeconds else 0.0
-    val sway = sin(time * .45).toFloat() * .65f
-    val twist = fx.twist * (.25f + sin(time * .07).toFloat() * .15f)
-    val expansion = 1f + fx.scatter * .85f + audio.beat * fx.intensity * fx.bassWeight * .045f
+    val ben_di_focal = unit * (3.2f - fx.depth * 2f)
+    val shi_jian = if (elapsedSeconds.isFinite()) elapsedSeconds else 0.0
+    val ben_di_sway = sin(shi_jian * .45).toFloat() * .65f
+    val twist = fx.twist * (.25f + sin(shi_jian * .07).toFloat() * .15f)
+    val ben_di_expansion = 1f + fx.scatter * .85f + audio.beat * fx.intensity * fx.bassWeight * .045f
     fun drift(position: Float, velocity: Float, extent: Float): Float {
-        val span = extent * 2.0
-        return (((position + velocity * time + extent) % span + span) % span - extent).toFloat()
+        val kua_du = extent * 2.0
+        return (((position + velocity * shi_jian + extent) % kua_du + kua_du) % kua_du - extent).toFloat()
     }
-    for (star in stars) {
-        val x = (drift(star.x, star.velocityX, 1.8f) + star.velocityY * sway + star.z * twist) * width * .38f * expansion
-        val y = (drift(star.y, star.velocityY, 1.3f) + star.velocityX * sway + star.x * twist * .3f + star.velocityY * fx.scatter * 12f) * height * .68f * expansion
+    for (star in xing_chen_lie_biao) {
+        val x = (drift(star.x, star.velocityX, 1.8f) + star.velocityY * ben_di_sway + star.z * twist) * width * .38f * ben_di_expansion
+        val y = (drift(star.y, star.velocityY, 1.3f) + star.velocityX * ben_di_sway + star.x * twist * .3f + star.velocityY * fx.scatter * 12f) * height * .68f * ben_di_expansion
         val z = drift(star.z, star.velocityZ, 1f) * unit * (.5f + fx.depth * 1.5f)
-        val rx = x * cy + z * sy
-        val rz = z * cy - x * sy
-        val ry = y * cp - rz * sp
-        val depth = y * sp + rz * cp
-        if (focal + depth < focal * .25f) continue
-        val perspective = focal / (focal + depth)
-        val px = width * .5f + rx * perspective
-        val py = height * .48f + ry * perspective
-        if (px < -4f || px > width + 4f || py < -4f || py > height + 4f) continue
+        val ben_di_rx = x * ben_di_cy + z * sy
+        val ben_di_rz = z * ben_di_cy - x * sy
+        val ben_di_ry = y * cp - ben_di_rz * sp
+        val depth = y * sp + ben_di_rz * cp
+        if (ben_di_focal + depth < ben_di_focal * .25f) continue
+        val tou_shi = ben_di_focal / (ben_di_focal + depth)
+        val xiang_su = width * .5f + ben_di_rx * tou_shi
+        val ben_di_py = height * .48f + ben_di_ry * tou_shi
+        if (xiang_su < -4f || xiang_su > width + 4f || ben_di_py < -4f || ben_di_py > height + 4f) continue
         val bucket = star.bucket
-        val offset = used[bucket]
-        points[bucket][offset] = px
-        points[bucket][offset + 1] = py
-        used[bucket] = offset + 2
+        val pian_yi = ben_di_used[bucket]
+        dian_lie_biao[bucket][pian_yi] = xiang_su
+        dian_lie_biao[bucket][pian_yi + 1] = ben_di_py
+        ben_di_used[bucket] = pian_yi + 2
     }
 }
 
-internal fun ambientStarBuffers(stars: List<AmbientStar>): Array<FloatArray> {
-    val sizes = IntArray(STAR_BUCKETS)
-    for (star in stars) sizes[star.bucket] += 2
-    return Array(STAR_BUCKETS) { FloatArray(sizes[it]) }
+internal fun ambientStarBuffers(xing_chen_lie_biao: List<AmbientStar>): Array<FloatArray> {
+    val ben_di_sizes = IntArray(STAR_BUCKETS)
+    for (star in xing_chen_lie_biao) ben_di_sizes[star.bucket] += 2
+    return Array(STAR_BUCKETS) { FloatArray(ben_di_sizes[it]) }
 }
 
 @Composable
 internal fun AmbientParticles(trackId: String, count: Int, phase: State<Double>, drag: LyricStageDrag,
     audio: State<AudioMotion>, fx: ReactiveVisuals, reactive: Boolean) {
     if (count == 0 || !fx.starRiver) return
-    val stars = remember(trackId, count) { createAmbientStars(trackId.hashCode(), count) }
+    val xing_chen_lie_biao = remember(trackId, count) { createAmbientStars(trackId.hashCode(), count) }
     Box(Modifier.fillMaxSize().clipToBounds().clearAndSetSemantics { }.drawWithCache {
-        val points = ambientStarBuffers(stars)
-        val used = IntArray(STAR_BUCKETS)
-        val colors = intArrayOf(0xFF6F889F.toInt(), 0xFF92A4BB.toInt(), 0xFF9FBAC8.toInt(), 0xFFBCD0DD.toInt())
-        val paints = Array(STAR_BUCKETS) { bucket -> Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            val base = androidx.compose.ui.graphics.Color(colors[(bucket % 8) / 2])
-            color = stageColor(base, fx.colorTension).toArgb()
+        val dian_lie_biao = ambientStarBuffers(xing_chen_lie_biao)
+        val ben_di_used = IntArray(STAR_BUCKETS)
+        val yan_se_lie_biao = intArrayOf(0xFF6F889F.toInt(), 0xFF92A4BB.toInt(), 0xFF9FBAC8.toInt(), 0xFFBCD0DD.toInt())
+        val ben_di_paints = Array(STAR_BUCKETS) { bucket -> Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val ji_chu = androidx.compose.ui.graphics.Color(yan_se_lie_biao[(bucket % 8) / 2])
+            color = stageColor(ji_chu, fx.colorTension).toArgb()
             strokeCap = Paint.Cap.ROUND
             strokeWidth = (when (bucket / 8) { 0 -> .50.dp.toPx(); 1 -> .80.dp.toPx(); else -> 1.10.dp.toPx() }) * fx.particleSize
         } }
-        val glows = Array(STAR_BUCKETS) { bucket -> Paint(paints[bucket]).apply { strokeWidth *= 4f } }
+        val ben_di_glows = Array(STAR_BUCKETS) { bucket -> Paint(ben_di_paints[bucket]).apply { strokeWidth *= 4f } }
         onDrawBehind {
-            val time = phase.value
-            val sound = if (reactive) audio.value else AudioMotion()
-            val camera = stageCamera(sound, fx, reactive)
+            val shi_jian = phase.value
+            val ben_di_sound = if (reactive) audio.value else AudioMotion()
+            val xiang_ji = stageCamera(ben_di_sound, fx, reactive)
             // Independent seeded velocities drift through the shared camera without per-frame randomness.
-            val yaw = ((drag.rotation.yaw + camera.yaw) * PI / 180.0 + sin(time * .025) * .045).toFloat()
-            val pitch = ((drag.rotation.pitch + camera.pitch) * PI / 180.0 + sin(time * .019) * .025).toFloat()
-            projectAmbientStars(stars, size.width, size.height, yaw, pitch, points, used, time, fx, sound)
+            val yaw = ((drag.rotation.yaw + xiang_ji.yaw) * PI / 180.0 + sin(shi_jian * .025) * .045).toFloat()
+            val pitch = ((drag.rotation.pitch + xiang_ji.pitch) * PI / 180.0 + sin(shi_jian * .019) * .025).toFloat()
+            projectAmbientStars(xing_chen_lie_biao, size.width, size.height, yaw, pitch, dian_lie_biao, ben_di_used, shi_jian, fx, ben_di_sound)
             drawIntoCanvas { canvas ->
                 for (bucket in 0 until STAR_BUCKETS) {
-                    val twinkle = .96f + sin(time * .19 + bucket * 1.7).toFloat() * .035f
-                    val accent = 1f + (sound.treble * fx.trebleWeight * .15f + sound.beat * fx.bassWeight * .35f) * fx.intensity
-                    paints[bucket].alpha = ((if (bucket % 2 == 0) 105 else 185) * twinkle * accent * (1f - fx.backgroundDim * .75f)).roundToInt().coerceIn(0, 255)
-                    if (used[bucket] > 0) {
+                    val ben_di_twinkle = .96f + sin(shi_jian * .19 + bucket * 1.7).toFloat() * .035f
+                    val ben_di_accent = 1f + (ben_di_sound.treble * fx.trebleWeight * .15f + ben_di_sound.beat * fx.bassWeight * .35f) * fx.intensity
+                    ben_di_paints[bucket].alpha = ((if (bucket % 2 == 0) 105 else 185) * ben_di_twinkle * ben_di_accent * (1f - fx.backgroundDim * .75f)).roundToInt().coerceIn(0, 255)
+                    if (ben_di_used[bucket] > 0) {
                         if (fx.particleGlow && fx.bloom > 0f) {
-                            glows[bucket].alpha = (paints[bucket].alpha * .18f * fx.bloom).roundToInt().coerceIn(0, 255)
-                            canvas.nativeCanvas.drawPoints(points[bucket], 0, used[bucket], glows[bucket])
+                            ben_di_glows[bucket].alpha = (ben_di_paints[bucket].alpha * .18f * fx.bloom).roundToInt().coerceIn(0, 255)
+                            canvas.nativeCanvas.drawPoints(dian_lie_biao[bucket], 0, ben_di_used[bucket], ben_di_glows[bucket])
                         }
-                        canvas.nativeCanvas.drawPoints(points[bucket], 0, used[bucket], paints[bucket])
+                        canvas.nativeCanvas.drawPoints(dian_lie_biao[bucket], 0, ben_di_used[bucket], ben_di_paints[bucket])
                     }
                 }
             }

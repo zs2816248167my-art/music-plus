@@ -30,9 +30,9 @@ internal fun PlayerWallpaper(state: VinylPlayerState) {
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        val context = LocalContext.current
-        val imageLoader = remember(context) {
-            ImageLoader.Builder(context.applicationContext)
+        val shang_xia_wen = LocalContext.current
+        val imageLoader = remember(shang_xia_wen) {
+            ImageLoader.Builder(shang_xia_wen.applicationContext)
                 .components { add(GifDecoder.Factory()) }
                 .build()
         }

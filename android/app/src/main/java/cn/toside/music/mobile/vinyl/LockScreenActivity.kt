@@ -16,11 +16,11 @@ import androidx.compose.runtime.mutableStateOf
 /** An isolated surface above keyguard. Closing it always returns to the system lock screen. */
 class LockScreenActivity : AppCompatActivity() {
     private var content: ComposeView? = null
-    private val insets = mutableStateOf(floatArrayOf(0f, 0f, 0f, 0f))
-    private val clock = VinylRotationClock()
+    private val nei_bian_ju = mutableStateOf(floatArrayOf(0f, 0f, 0f, 0f))
+    private val shi_zhong = VinylRotationClock()
     // Some ROMs omit USER_PRESENT when biometric/trust unlock occludes keyguard.
     // Poll only while this small surface is resumed; never while the display sleeps.
-    private val checkKeyguard = object : Runnable {
+    private val check_keyguard = object : Runnable {
         override fun run() {
             if (!LockScreenController.isLocked()) { finish(); return }
             window.decorView.postDelayed(this, 500)
@@ -51,12 +51,12 @@ class LockScreenActivity : AppCompatActivity() {
         super.onResume()
         if (!LockScreenController.eligible()) { finish(); return }
         showContent()
-        window.decorView.removeCallbacks(checkKeyguard)
-        window.decorView.post(checkKeyguard)
+        window.decorView.removeCallbacks(check_keyguard)
+        window.decorView.post(check_keyguard)
     }
 
     override fun onPause() {
-        window.decorView.removeCallbacks(checkKeyguard)
+        window.decorView.removeCallbacks(check_keyguard)
         super.onPause()
     }
 
@@ -67,16 +67,16 @@ class LockScreenActivity : AppCompatActivity() {
         val view = ComposeView(this)
         content = view
         view.setContent {
-            val bars = insets.value
-            val state = LockScreenController.state.value.copy(topInset = bars[0], bottomInset = bars[1],
-                startInset = bars[2], endInset = bars[3])
-            PageTypographyScope(state) { LockScreenPlayer(state, clock, LockScreenController::dismiss) }
+            val pin_pu_tiao = nei_bian_ju.value
+            val state = LockScreenController.state.value.copy(topInset = pin_pu_tiao[0], bottomInset = pin_pu_tiao[1],
+                startInset = pin_pu_tiao[2], endInset = pin_pu_tiao[3])
+            PageTypographyScope(state) { LockScreenPlayer(state, shi_zhong, LockScreenController::dismiss) }
         }
         setContentView(view)
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, value ->
-            val bars = value.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val pin_pu_tiao = value.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val density = resources.displayMetrics.density
-            insets.value = floatArrayOf(bars.top / density, bars.bottom / density, bars.left / density, bars.right / density)
+            nei_bian_ju.value = floatArrayOf(pin_pu_tiao.top / density, pin_pu_tiao.bottom / density, pin_pu_tiao.left / density, pin_pu_tiao.right / density)
             value
         }
         ViewCompat.requestApplyInsets(view)

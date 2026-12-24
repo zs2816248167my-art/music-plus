@@ -20,16 +20,16 @@ internal fun lyricFontFamily(value: String): FontFamily = when (value) {
     else -> FontFamily.SansSerif
 }
 
-private var previewsRegistered = false
+private var previews_registered = false
 
 /** RN setting cards and Compose lyrics use the exact same bundled font files. */
 @Synchronized
 internal fun registerLyricPreviewFonts(context: Context) {
-    if (previewsRegistered) return
+    if (previews_registered) return
     ReactFontManager.getInstance().apply {
         addCustomFont(context, "LyricWenKai", R.font.lyric_wenkai)
         addCustomFont(context, "LyricXiaoWei", R.font.lyric_xiaowei)
         addCustomFont(context, "LyricHuangYou", R.font.lyric_huangyou)
     }
-    previewsRegistered = true
+    previews_registered = true
 }
