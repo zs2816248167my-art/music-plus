@@ -2,6 +2,8 @@ import { memo, useEffect, useRef } from 'react'
 import { Download, Heart, MessageCircle, MoreHorizontal, Pause, Play, ThumbsDown, Trash2 } from 'lucide-react'
 import type { Track } from '../../../shared/ipcTypes'
 import { fmt, sourceName } from '../utils'
+import { chu_fa_xin_xing_li_zi } from '../motion/dian_ji_fan_kui'
+import { jian_shao_dong_xiao } from '../motion/li_ti_qing_xie'
 import CoverImage from './CoverImage'
 
 interface TrackRowProps {
@@ -64,10 +66,27 @@ function TrackRow({
     if (xuan_ting_ding_shi_qi.current !== undefined) window.clearTimeout(xuan_ting_ding_shi_qi.current)
     xuan_ting_ding_shi_qi.current = undefined
   }
+  const sao_guang = (hang: HTMLElement | null) => {
+    if (!hang || jian_shao_dong_xiao()) return
+    hang.classList.remove('just-clicked')
+    void hang.offsetWidth
+    hang.classList.add('just-clicked')
+  }
   return (
-    <div className={`track track-row ${yi_ji_huo ? 'active' : ''}`} data-selected={yi_xuan_zhong || yi_ji_huo ? 'true' : 'false'} onMouseEnter={yu_yue_yu_re} onMouseLeave={qu_xiao_yu_re} onDoubleClick={chu_fa_shuang_ji}>
-      <button className="track-play icon-btn" disabled={yi_jin_yong} onPointerDown={() => chu_fa_yu_re?.()} onClick={chu_fa_bo_fang} aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}>
-        {zheng_zai_bo_fang ? <Pause size={16} /> : <Play size={16} />}
+    <div className={`track track-row ${yi_ji_huo ? 'active' : ''}`} data-selected={yi_xuan_zhong || yi_ji_huo ? 'true' : 'false'} onMouseEnter={yu_yue_yu_re} onMouseLeave={qu_xiao_yu_re} onDoubleClick={(shi_jian) => {
+      if (chu_fa_shuang_ji) sao_guang(shi_jian.currentTarget)
+      chu_fa_shuang_ji?.()
+    }} onAnimationEnd={(shi_jian) => {
+      if (shi_jian.animationName === 'track-sweep') shi_jian.currentTarget.classList.remove('just-clicked')
+    }}>
+      <button className="track-play icon-btn" disabled={yi_jin_yong} onPointerDown={() => chu_fa_yu_re?.()} onClick={(shi_jian) => {
+        sao_guang(shi_jian.currentTarget.parentElement)
+        chu_fa_bo_fang()
+      }} aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}>
+        {zheng_zai_bo_fang ? <>
+          <span className="eq-bars" aria-hidden="true"><i /><i /><i /><i /></span>
+          <Pause size={16} />
+        </> : <Play size={16} />}
       </button>
       <div className="cover tiny track-cover">
         <CoverImage src={qu_mu.img} alt={`${qu_mu.name} 封面`} proxyImage={dai_li_feng_mian} />
@@ -83,7 +102,10 @@ function TrackRow({
       <span className="duration track-duration">{qu_mu.interval || fmt(0)}</span>
       <div className="track-actions">
       {bu_gan_xing_qu && <button className="icon-btn" title="不感兴趣，减少类似推荐" aria-label="不感兴趣，减少类似推荐" onClick={bu_gan_xing_qu}><ThumbsDown size={15} /></button>}
-      {chu_fa_shou_cang && <button className={`icon-btn ${yi_xi_huan ? 'active' : ''}`} data-selected={yi_xi_huan} title={yi_xi_huan ? '取消喜欢' : '喜欢'} aria-label={yi_xi_huan ? '取消喜欢' : '喜欢'} onClick={chu_fa_shou_cang}><Heart size={16} fill={yi_xi_huan ? 'currentColor' : 'none'} /></button>}
+      {chu_fa_shou_cang && <button className={`icon-btn ${yi_xi_huan ? 'active' : ''}`} data-selected={yi_xi_huan} title={yi_xi_huan ? '取消喜欢' : '喜欢'} aria-label={yi_xi_huan ? '取消喜欢' : '喜欢'} onClick={(shi_jian) => {
+        if (!yi_xi_huan) chu_fa_xin_xing_li_zi(shi_jian.currentTarget)
+        chu_fa_shou_cang()
+      }}><Heart size={16} fill={yi_xi_huan ? 'currentColor' : 'none'} /></button>}
       {chu_fa_xia_zai && <button className="icon-btn" title="下载" aria-label="下载" onClick={chu_fa_xia_zai}><Download size={15} /></button>}
       {da_kai_ping_lun && <button className="icon-btn" title="评论" aria-label="评论" onClick={da_kai_ping_lun}><MessageCircle size={15} /></button>}
       {jia_ru_ge_dan && ge_dan_lie_biao && ge_dan_lie_biao.length > 0 && (

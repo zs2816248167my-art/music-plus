@@ -1,3 +1,4 @@
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { ChevronLeft, ChevronRight, Search, RefreshCw } from 'lucide-react'
 import type { OnlineMusicSource, PlaylistCard, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
@@ -160,7 +161,7 @@ export default function SearchPage({
           {ge_dan_lie_biao.map((ge_dan_xiang) => (
             <button
               type="button"
-              className="playlist-card"
+              className="playlist-card tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })}
               key={`${ge_dan_xiang.source}:${ge_dan_xiang.id}`}
               onClick={() => da_kai_ge_dan(ge_dan_xiang)}
             >

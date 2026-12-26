@@ -338,3 +338,25 @@
   - 根目录（Android TS）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **328/328 全通过**（含新增 `tools/test-account-sync-cleanup.cjs`）；
   - Android 原生（`android/`）：`.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（退出码 `0`）。
 - **尚未执行**：本轮修改尚未提交 Git、未重新打包 Windows 安装版/便携版或 Android Release/Debug APK（按需随时构建发布）。
+
+### 20. Windows 桌面端「空间音乐舞台」3D 立体与高互动视觉升级（Antigravity + Codex，2026-12-26）
+- **协同方式**：Antigravity 负责联合架构评审、主控决策（零重型依赖 60fps 路线）、共享类型与持久化契约扩展、零冲突双路派单、逐文件代码审查与合入、`App.tsx` 总装集成、像素级视觉精修、测试补充、Electron 真机实拍验收与本机更新；Codex CLI 承担只读设计评审及两路零冲突并行编码（Worker 1：主界面 3D 动效底座 + 3D CoverFlow 舞台 + 13 个组件/页面/样式；Worker 2：沉浸式 3D 黑胶舞台 + 64 柱实时环形声波 + 星空视差联动 + CSS 重整）。仅改动 `desktop/`，零改动 `src/`、`shared/`、`server/`，零新增 npm 依赖。
+- **核心视觉与 3D 互动改造**：
+  1. **3D 动效与点击反馈底座（`desktop/src/renderer/ui/motion/{li_ti_qing_xie,dian_ji_fan_kui,yin_pin_lv_dong}.ts`、`styles/dong_xiao.css`）**：
+     - 统一 3D 视差倾斜引擎（`rAF` 节流写入 CSS 变量 `--tilt-rx/--tilt-ry/--glare-x/--glare-y`，零 React 重渲染）+ 全息镜面反光与 `translateZ` 分层浮起；
+     - 全局事件委托精准落点涟漪、收藏红心 10~12 颗抛物线爆裂粒子（WAAPI）、磁吸主播放按钮与冲击波光环、物理弹簧按压回弹；
+     - 共享单 `rAF` 音频律动调度器（播放停止后 400ms 平滑衰减归零并进入低频休眠，空载近乎 0 CPU）。
+  2. **主界面 3D 立体舞台与 5 套立体玻璃主题（`CoverFlow3D.tsx`、`MiniSpectrumCanvas.tsx`、`tokens.css`、`app.css`、`Sidebar.tsx`、`TopBar.tsx`、`PlayerBar.tsx`、`TrackRow.tsx`、`DetailView.tsx`、`RecommendPage.tsx`、`DiscoverPage.tsx`、`ChartsPage.tsx`、`PlaylistPage.tsx`、`SearchPage.tsx`、`SettingsPage.tsx`、`App.tsx`）**：
+     - 推荐页顶部新增可鼠标拖拽惯性切换、横向/Shift 滚轮切换、键盘方向键与点击聚焦的 **3D CoverFlow 立体唱片画廊**（带地面倒影、中心霓虹流光描边与「3D 舞台 / 网格海报」一键切换）；推荐歌单、发现歌单、排行榜头图、歌单详情封面及主题卡全面接入 3D 倾斜与光追高光；
+     - 强化 4 套既有主题（浅灰绯红/深邃暗黑/极光蓝/暖金黑胶）的立体玻璃与流光质感，新增第 5 套超炫深色主题 **「霓虹深空」(`cyber`)**，顶栏支持 5 主题一键循环切换；
+     - 侧边栏升级液态滑动高亮指示胶囊与播放态旋转光晕；歌曲列表播放行叠加 4 柱实时跳动迷你 EQ 音柱与点击横向扫光（严守 `VirtualTrackList` 行高零改动）；底栏升级浮空圆角磨砂玻璃岛 + 32 段对称实时音频流光频谱 + 切歌封面 3D 翻转 + 封面动态提取主色氛围流光（`--aura-rgb`）；
+     - 设置页新增 5 列 3D 主题预览卡、「视觉动效等级（炫酷全开 / 均衡流畅 / 极简节能）」及「3D 立体效果」「音频实时律动与封面流光」独立开关，兼容 `prefers-reduced-motion`；持久化与云同步扩展支持 `'cyber'` 与新设置字段（未知主题仍回退 `'light'`）。
+  3. **沉浸式 3D 黑胶舞台与实时环形声波（`desktop/src/renderer/ui/immersive/{AudioRingCanvas,VinylDisc,ImmersivePlayer}.tsx`、`immersive.css`）**：
+     - 重构 `VinylDisc` 为真 3D 立体黑胶舞台（盘缘立体厚度、动态全息拉丝沟槽高光、悬浮投影、鼠标悬停与拖拽 3D 自由观摩 + 阻尼回正并与背景 3D 星河共享视差联动）；旋转改由 ref 直接操作 DOM `transform` 消灭 60fps React 重渲染；
+     - 新增 3D 双面翻转「信息卡」交互（700ms 弹簧 `rotateY(180deg)` 翻至磨砂玻璃 B 面展示歌曲详情与听歌统计，翻面时唱臂自动抬起避让）；
+     - 新增 `AudioRingCanvas` 环绕 3D 黑胶绘制 64 柱对称实时频谱光束与鼓点光环（按布局尺寸 `ResizeObserver` 防倾斜闪屏，静音指数衰减绝不伪造鼓点）；保留全部 `no-drag` 与返回热区红线。
+- **已实测通过（2026-12-26）**：
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（Vite 1.46s）通过、`npm test` **61/61 全通过**（含新增 `desktop/test/desktop-visual-motion.test.mjs` 4 项测试覆盖 3D 倾斜、CoverFlow 环绕布局、频谱平滑及 `cyber` 主题/动效持久化同步）。
+  - **Electron 真机视觉与交互实拍验收**：1280×800 实际拉起 Electron 渲染窗口完成浅灰绯红 3D CoverFlow、顶栏一键切换霓虹深空 `cyber`、CoverFlow 切卡、5 主题与动效设置页、沉浸式 3D 黑胶正面与 B 面信息卡翻转、以及左上角返回键退回主界面的全流程自动化断言（0 运行时业务报错）与逐帧视觉精修复拍确认。
+  - **本机同步更新**：执行 `npm run pack:win` 成功更新本机桌面快捷方式指向的 `desktop/release/win-unpacked/MUSIC++.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 校验一致（用户数据零损）。
+- **尚未验证 / 留待后续**：尚未在真机连续播放真实音频下肉眼点测 32 段底栏频谱与 64 柱沉浸声波环的实时跃动曲线，尚未推送至 GitHub 远端或发布新版 Release（可按需随时打包发布或推进 Android 端同步升级）。

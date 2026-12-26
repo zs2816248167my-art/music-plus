@@ -1,3 +1,4 @@
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { ArrowLeft, Heart, Play, Search, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { PlaylistDetailResult, SearchResult, Track } from '../../../shared/ipcTypes'
@@ -85,7 +86,7 @@ export default function DetailView({
         <ArrowLeft size={15} /> 返回
       </button>
       <div className="detail-head detail-hero">
-        <div className="detail-cover">
+        <div className="detail-cover tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })}>
           <CoverImage src={feng_mian_di_zhi} alt={`${xiang_qing_biao_ti}封面`} proxyImage={dai_li_tu_pian} />
         </div>
         <div className="detail-copy detail-meta">

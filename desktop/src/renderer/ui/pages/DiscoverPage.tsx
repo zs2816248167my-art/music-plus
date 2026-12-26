@@ -1,3 +1,4 @@
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { useState } from 'react'
 import { ChevronDown, Play, RefreshCw } from 'lucide-react'
 import type { OnlineMusicSource, PlaylistCard, PlaylistTagGroup, PlaylistTagItem } from '../../../shared/ipcTypes'
@@ -151,7 +152,7 @@ export default function DiscoverPage({
           <div className="card-grid">
             {ge_dan_lie_biao.map((ge_dan_xiang) => (
               <button
-                className="playlist-card"
+                className="playlist-card tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })}
                 key={`${ge_dan_xiang.source}:${ge_dan_xiang.id}`}
                 onClick={() => da_kai_ge_dan(ge_dan_xiang)}
                 onMouseEnter={() => yu_qu_ge_dan_xiang_qing?.(ge_dan_xiang)}

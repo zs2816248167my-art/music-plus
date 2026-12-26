@@ -87,6 +87,10 @@ const sheng_cheng_mo_ren_zhuang_tai = (): Store => ({
     playQuality: '320k',
     autoSwitchSource: true,
     serverUrl: 'http://localhost:3000',
+    motionIntensity: 'ultra',
+    enable3DEffects: true,
+    enableAudioReactiveUi: true,
+    recommendHeroMode: 'coverflow',
   },
   theme: 'light',
   fontSize: 16,
@@ -226,7 +230,7 @@ export class JsonStorage {
         (shu_ru_zhuang_tai.userApis ?? []).some(yin_yuan_xiang => yin_yuan_xiang.id === shu_ru_zhuang_tai.selectedApiId))
         ? shu_ru_zhuang_tai.selectedApiId
         : BUILTIN_USER_API_ID
-    const yun_xu_zhu_ti_ji_he = new Set(['midnight', 'aurora', 'vinyl', 'light'])
+    const yun_xu_zhu_ti_ji_he = new Set(['midnight', 'aurora', 'vinyl', 'light', 'cyber'])
     const you_xiao_zhu_ti =
       typeof shu_ru_zhuang_tai.theme === 'string' && yun_xu_zhu_ti_ji_he.has(shu_ru_zhuang_tai.theme)
         ? shu_ru_zhuang_tai.theme

@@ -2,10 +2,16 @@ import { useEffect, useState } from 'react'
 import { Clock3, FolderPlus, Heart, ListMusic, Maximize2, MessageCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-react'
 import type { AudioQuality, PlayMode, Track } from '../../../shared/ipcTypes'
 import { fmt } from '../utils'
+import { desktopAudioAnalyzer, type DesktopAudioAnalyzer } from '../immersive/audioAnalyzer'
+import { chuang_jian_ci_xi_shi_jian, chu_fa_bo_fang_chong_ji_bo, chu_fa_xin_xing_li_zi } from '../motion/dian_ji_fan_kui'
+import MiniSpectrumCanvas from './MiniSpectrumCanvas'
 import CoverImage from './CoverImage'
 import { usePlaybackClock } from '../playbackClock'
 
 export interface PlayerBarProps {
+  analyzer?: DesktopAudioAnalyzer
+  enableAudioReactiveUi?: boolean
+  enable3DEffects?: boolean
   track: Track | null
   playing: boolean
   volume: number
@@ -56,6 +62,9 @@ const mo_shi_wen_an_ying_she: Record<PlayMode, string> = {
 const bo_fang_mo_shi_lie_biao: PlayMode[] = ['list', 'shuffle', 'order', 'single', 'stop']
 
 export default function PlayerBar({
+  analyzer: fen_xi_qi = desktopAudioAnalyzer,
+  enableAudioReactiveUi: yin_pin_lv_dong = true,
+  enable3DEffects: li_ti = true,
   track: dang_qian_qu_mu,
   playing: zheng_zai_bo_fang,
   volume: yin_liang_zhi,
@@ -112,7 +121,8 @@ export default function PlayerBar({
   }
 
   return (
-    <footer className="app-player">
+    <footer className="app-player" data-3d={li_ti ? 'on' : 'off'}>
+      <MiniSpectrumCanvas analyzer={fen_xi_qi} playing={zheng_zai_bo_fang} enabled={yin_pin_lv_dong} />
       <div
         className={`player-progress ${xuan_ting_jin_du_tiao || tuo_zhuai_shi_jian !== null ? 'is-hover' : ''}`}
         onMouseEnter={() => she_zhi_xuan_ting_jin_du_tiao(true)}
@@ -143,7 +153,9 @@ export default function PlayerBar({
 
       <div className="player-now">
         <button
-          className="player-cover"
+          key={dang_qian_qu_mu?.id}
+          className={`player-cover ${dang_qian_qu_mu && li_ti ? 'is-flipping' : ''}`}
+          onAnimationEnd={(shi_jian) => shi_jian.currentTarget.classList.remove('is-flipping')}
           onClick={dian_ji_ge_ci}
           title="展开沉浸式星空歌词 (L)"
           aria-label="展开沉浸式星空歌词"
@@ -192,7 +204,10 @@ export default function PlayerBar({
               data-selected={shi_fou_xi_huan}
               aria-label={shi_fou_xi_huan ? '取消喜欢' : '喜欢'}
               title={shi_fou_xi_huan ? '取消喜欢' : '喜欢'}
-              onClick={dian_ji_xi_huan}
+              onClick={(shi_jian) => {
+                if (!shi_fou_xi_huan && dian_ji_xi_huan) chu_fa_xin_xing_li_zi(shi_jian.currentTarget)
+                dian_ji_xi_huan?.()
+              }}
             >
               <Heart size={16} fill={shi_fou_xi_huan ? 'currentColor' : 'none'} />
             </button>
@@ -219,10 +234,14 @@ export default function PlayerBar({
           <SkipBack size={18} />
         </button>
         <button
-          className="icon-btn play-main"
+          className={`icon-btn play-main fx-magnetic ${zheng_zai_bo_fang && yin_pin_lv_dong ? 'is-playing' : ''}`}
+          {...chuang_jian_ci_xi_shi_jian()}
           aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}
           title={zheng_zai_bo_fang ? '暂停 (Space)' : '播放 (Space)'}
-          onClick={qie_huan_bo_fang_zhuang_tai}
+          onClick={(shi_jian) => {
+            chu_fa_bo_fang_chong_ji_bo(shi_jian.currentTarget)
+            qie_huan_bo_fang_zhuang_tai?.()
+          }}
         >
           {zheng_zai_bo_fang ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         </button>

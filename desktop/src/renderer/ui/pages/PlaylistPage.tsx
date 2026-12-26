@@ -1,3 +1,4 @@
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { Download, ListFilter, Play, Search, Trash2, Upload } from 'lucide-react'
 import type { Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
@@ -104,11 +105,11 @@ export default function PlaylistPage({
     <div>
       <div className="detail-hero">
         {shang_chuan_feng_mian ? (
-          <button type="button" className="detail-hero-cover" onClick={shang_chuan_feng_mian} aria-label="更换歌单封面">
+          <button type="button" className="detail-hero-cover tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })} onClick={shang_chuan_feng_mian} aria-label="更换歌单封面">
             {feng_mian_jie_dian}
           </button>
         ) : (
-          <div className="detail-hero-cover">{feng_mian_jie_dian}</div>
+          <div className="detail-hero-cover tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })}>{feng_mian_jie_dian}</div>
         )}
         <div className="detail-meta">
           <span className="muted">本地歌单</span>

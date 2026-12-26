@@ -3,7 +3,7 @@ import type { JsonStorage, Store } from './storage'
 import { isBuiltinUserApiId } from './userApiSandbox'
 export { DEFAULT_IMMERSIVE_CONFIG, DEFAULT_REACTIVE_VISUALS } from './storage'
 
-const YUN_XU_ZHU_TI_JI = new Set(['midnight', 'aurora', 'vinyl', 'light'])
+const YUN_XU_ZHU_TI_JI = new Set(['midnight', 'aurora', 'vinyl', 'light', 'cyber'])
 const BAO_LIU_GE_DAN_ID_JI = new Set(['default', 'love', 'temp'])
 const BEN_DI_DU_ZHAN_SHE_ZHI_JIAN = [
   'serverUrl',

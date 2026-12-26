@@ -1,3 +1,4 @@
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { Play, RefreshCw, Trophy } from 'lucide-react'
 import type { ChartInfo, OnlineMusicSource, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
@@ -113,7 +114,7 @@ export default function ChartsPage({
           {xuan_zhong_bang_dan ? (
             <>
               <div className="charts-hero">
-                <div className="charts-hero-cover">
+                <div className="charts-hero-cover tilt-3d" {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5 })}>
                   <CoverImage src={tou_tu_feng_mian} alt={xuan_zhong_bang_dan.name} proxyImage={dai_li_tu_pian} />
                 </div>
                 <div className="charts-hero-meta">

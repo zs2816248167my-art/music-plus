@@ -1,5 +1,5 @@
 import { ChevronDown, Expand, Heart, ListMusic, Lock, MessageCircle, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Unlock, Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { AudioQuality, ImmersiveConfig, LyricResult, PlayMode, Track, TrackListeningSummary } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
 import type { DesktopAudioAnalyzer } from './audioAnalyzer'
@@ -27,6 +27,7 @@ export interface ImmersivePlayerProps {
   sleepTimerRemainingSec: number | null
   sleepAfterCurrent: boolean
   immersive: ImmersiveConfig
+  enable3DEffects?: boolean
   analyzer: DesktopAudioAnalyzer
   trackSummary: TrackListeningSummary | null
   onClose: () => void
@@ -71,6 +72,29 @@ const mo_shi_wen_an_ying_she: Record<PlayMode, string> = {
   stop: '播完停止',
 }
 
+const bo_fang_an_niu_fan_kui = (an_niu: HTMLButtonElement, shi_xi_huan: boolean) => {
+  if (an_niu.closest('[data-motion="minimal"], [data-3d="off"]') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  if (shi_xi_huan) {
+    an_niu.querySelector('svg')?.animate(
+      [1, 1.42, 0.9, 1.16, 1].map((bi_li) => ({ transform: `scale(${bi_li})` })),
+      { duration: 460, easing: 'ease-out' },
+    )
+  }
+  const shu_liang = shi_xi_huan ? 8 : 1
+  for (let suo_yin = 0; suo_yin < shu_liang; suo_yin += 1) {
+    const guang_dian = document.createElement('i')
+    guang_dian.className = shi_xi_huan ? 'dock-spark' : 'dock-pulse'
+    guang_dian.setAttribute('aria-hidden', 'true')
+    guang_dian.style.setProperty('--spark-angle', `${suo_yin * 45}deg`)
+    const qing_li = () => guang_dian.remove()
+    guang_dian.addEventListener('animationend', qing_li, { once: true })
+    guang_dian.addEventListener('animationcancel', qing_li, { once: true })
+    an_niu.appendChild(guang_dian)
+  }
+}
+
 export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
   const { currentTime: dang_qian_shi_jian, duration: zong_shi_chang } = usePlaybackClock()
   const [dang_qian_shi_tu, she_zhi_dang_qian_shi_tu] = useState<'disc' | 'lyrics'>('disc')
@@ -79,7 +103,26 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
   const [kong_jian_ke_jian, she_zhi_kong_jian_ke_jian] = useState(true)
   const [tuo_zhuai_shi_jian, she_zhi_tuo_zhuai_shi_jian] = useState<number | null>(null)
   const [zhu_se_diao, she_zhi_zhu_se_diao] = useState(shu_xing.immersive.lyricColor)
-  const [tuo_zhuai_xuan_zhuan, she_zhi_tuo_zhuai_xuan_zhuan] = useState<LyricRotation>({ pitch: 0, yaw: 0 })
+  const qie_huan_zhi_ge_ci = useCallback(() => she_zhi_dang_qian_shi_tu('lyrics'), [])
+  const qi_yong_li_ti = shu_xing.enable3DEffects ?? true
+  const yun_xu_te_xiao = qi_yong_li_ti && shu_xing.immersive.visualEffectsEnabled
+
+  // 星空逐帧读取同一对象，歌词惯性与唱片回正可以同时进行。
+  const xing_kong_zi_tai = useRef<LyricRotation>({ pitch: 0, yaw: 0 })
+  const ge_ci_zi_tai = useRef<LyricRotation>({ pitch: 0, yaw: 0 })
+  const chang_pian_zi_tai = useRef<LyricRotation>({ pitch: 0, yaw: 0 })
+  const he_bing_zi_tai = useCallback(() => {
+    xing_kong_zi_tai.current.pitch = ge_ci_zi_tai.current.pitch + chang_pian_zi_tai.current.pitch * 0.38
+    xing_kong_zi_tai.current.yaw = ge_ci_zi_tai.current.yaw + chang_pian_zi_tai.current.yaw * 0.38
+  }, [])
+  const geng_xin_ge_ci = useCallback((zi_tai: LyricRotation) => {
+    ge_ci_zi_tai.current = zi_tai
+    he_bing_zi_tai()
+  }, [he_bing_zi_tai])
+  const geng_xin_chang_pian = useCallback((zi_tai: LyricRotation) => {
+    chang_pian_zi_tai.current = zi_tai
+    he_bing_zi_tai()
+  }, [he_bing_zi_tai])
   const kong_jian_ding_shi_qi_yin_yong = useRef<number | undefined>()
   const kong_jian_xuan_ting_yin_yong = useRef(false)
 
@@ -153,6 +196,8 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
   return (
     <div
       className={`immersive-player ${kong_jian_ke_jian || chou_ti_yi_da_kai ? 'controls-visible' : 'controls-hidden'} ${dang_qian_shi_tu === 'lyrics' ? 'lyrics-focus' : ''}`}
+      data-3d={yun_xu_te_xiao ? undefined : 'off'}
+      style={{ '--immersive-hue': zhu_se_diao } as CSSProperties}
       onMouseMove={() => she_zhi_kong_jian_ke_jian(true)}
     >
       <StarfieldCanvas
@@ -161,7 +206,7 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
         analyzer={shu_xing.analyzer}
         playing={shu_xing.playing}
         dominantHue={zhu_se_diao}
-        dragRotation={tuo_zhuai_xuan_zhuan}
+        dragRotation={yun_xu_te_xiao ? xing_kong_zi_tai.current : undefined}
       />
 
       <header
@@ -183,10 +228,11 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
           <span>{shu_xing.track?.singer || '沉浸式空间播放器'}</span>
         </div>
         <div className="immersive-top-actions">
-          <div className="view-switch">
+          <div className="view-switch" data-view={dang_qian_shi_tu}>
             <button
               type="button"
               className={dang_qian_shi_tu === 'disc' ? 'active' : ''}
+              aria-pressed={dang_qian_shi_tu === 'disc'}
               onClick={() => she_zhi_dang_qian_shi_tu('disc')}
             >
               唱片
@@ -194,6 +240,7 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
             <button
               type="button"
               className={dang_qian_shi_tu === 'lyrics' ? 'active' : ''}
+              aria-pressed={dang_qian_shi_tu === 'lyrics'}
               onClick={() => she_zhi_dang_qian_shi_tu('lyrics')}
             >
               歌词
@@ -230,8 +277,14 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
               <VinylDisc
                 track={shu_xing.track}
                 playing={shu_xing.playing}
-                onToggleMode={() => she_zhi_dang_qian_shi_tu('lyrics')}
+                onToggleMode={qie_huan_zhi_ge_ci}
                 proxyImage={shu_xing.proxyImage}
+                analyzer={shu_xing.analyzer}
+                immersive={shu_xing.immersive}
+                dominantHue={zhu_se_diao}
+                trackSummary={shu_xing.trackSummary}
+                enable3DEffects={qi_yong_li_ti}
+                onStageTiltChange={geng_xin_chang_pian}
               />
             </section>
             <section className="immersive-lyrics-pane">
@@ -246,7 +299,7 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
                 onSeek={shu_xing.onSeek}
                 onTogglePlay={shu_xing.onTogglePlay}
                 onInteraction={() => she_zhi_kong_jian_ke_jian(true)}
-                onRotationChange={she_zhi_tuo_zhuai_xuan_zhuan}
+                onRotationChange={geng_xin_ge_ci}
               />
             </section>
           </div>
@@ -262,7 +315,7 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
             onSeek={shu_xing.onSeek}
             onTogglePlay={shu_xing.onTogglePlay}
             onInteraction={() => she_zhi_kong_jian_ke_jian(true)}
-            onRotationChange={she_zhi_tuo_zhuai_xuan_zhuan}
+            onRotationChange={geng_xin_ge_ci}
           />
         )}
       </main>
@@ -334,7 +387,10 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
             type="button"
             className="play-button"
             aria-label={shu_xing.playing ? '暂停' : '播放'}
-            onClick={shu_xing.onTogglePlay}
+            onClick={(shi_jian) => {
+              shu_xing.onTogglePlay()
+              bo_fang_an_niu_fan_kui(shi_jian.currentTarget, false)
+            }}
           >
             {shu_xing.playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}
           </button>
@@ -352,7 +408,11 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
             className={`icon-btn ${shu_xing.favorite ? 'is-favorite' : ''}`}
             aria-label={shu_xing.favorite ? '取消喜欢' : '喜欢'}
             title={shu_xing.favorite ? '取消喜欢' : '喜欢'}
-            onClick={shu_xing.onToggleFavorite}
+            aria-pressed={shu_xing.favorite}
+            onClick={(shi_jian) => {
+              shu_xing.onToggleFavorite()
+              bo_fang_an_niu_fan_kui(shi_jian.currentTarget, true)
+            }}
           >
             <Heart size={18} fill={shu_xing.favorite ? 'currentColor' : 'none'} />
           </button>

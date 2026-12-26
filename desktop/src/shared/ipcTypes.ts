@@ -7,6 +7,8 @@ export type AudioQuality = '128k' | '320k' | 'flac' | 'flac24bit'
 export interface MusicCacheOptions { refresh?: boolean }
 export type PlayMode = 'list' | 'shuffle' | 'order' | 'single' | 'stop'
 export type ParticleQuality = 'auto' | 'low' | 'high' | 'off'
+export type DesktopTheme = 'light' | 'midnight' | 'aurora' | 'vinyl' | 'cyber'
+export type MotionIntensity = 'ultra' | 'balanced' | 'minimal'
 
 export interface TrackQuality {
   type: string
@@ -352,6 +354,10 @@ export interface DesktopSetting {
   listeningStatsEnabled?: boolean
   disabledBuiltinApiIds?: string[]
   builtinApiEnabled?: boolean
+  motionIntensity?: MotionIntensity
+  enable3DEffects?: boolean
+  enableAudioReactiveUi?: boolean
+  recommendHeroMode?: 'coverflow' | 'grid'
   [key: string]: unknown
 }
 
@@ -370,7 +376,7 @@ export interface DesktopState {
   userApis: UserApiRecord[]
   selectedApiId: string | null
   setting: DesktopSetting
-  theme: 'midnight' | 'aurora' | 'vinyl' | 'light' | string
+  theme: DesktopTheme | string
   fontSize: number
   accountSession: {
     user?: { id?: string; username?: string; displayName?: string; email?: string | null }

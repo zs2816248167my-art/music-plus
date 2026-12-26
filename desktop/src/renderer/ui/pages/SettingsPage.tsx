@@ -1,13 +1,14 @@
 import { Download, FolderOpen, Keyboard, Moon, Palette, Save, Sun } from 'lucide-react'
-import type { AudioQuality, DesktopSetting, ShortcutStatus } from '../../../shared/ipcTypes'
+import type { AudioQuality, DesktopSetting, DesktopTheme, MotionIntensity, ShortcutStatus } from '../../../shared/ipcTypes'
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 
 export interface SettingsPageProps {
-  theme: 'light' | 'midnight' | 'aurora' | 'vinyl' | string
+  theme: DesktopTheme | string
   fontSize: number
   setting: DesktopSetting
   shortcuts: ShortcutStatus
   version: string
-  onThemeChange: (theme: 'light' | 'midnight' | 'aurora' | 'vinyl') => void
+  onThemeChange: (theme: DesktopTheme) => void
   onFontSizeChange: (size: number) => void
   onQualityChange: (quality: AudioQuality) => void
   onPatchSetting: (values: Partial<DesktopSetting>) => void
@@ -17,16 +18,23 @@ export interface SettingsPageProps {
 }
 
 const zhu_ti_xuan_xiang_lie_biao: Array<{
-  bian_shi: 'light' | 'midnight' | 'aurora' | 'vinyl'
+  bian_shi: DesktopTheme
   ming_cheng: string
   tu_biao: typeof Sun
   bei_jing_se: string
   qiang_diao_se: string
 }> = [
   { bian_shi: 'light', ming_cheng: '浅灰绯红', tu_biao: Sun, bei_jing_se: '#f5f6f8', qiang_diao_se: '#ec4141' },
+  { bian_shi: 'cyber', ming_cheng: '霓虹深空', tu_biao: Palette, bei_jing_se: 'linear-gradient(135deg, #080a14 35%, #412073, #a855f7)', qiang_diao_se: '#38e8ff' },
   { bian_shi: 'midnight', ming_cheng: '深邃暗黑', tu_biao: Moon, bei_jing_se: '#111217', qiang_diao_se: '#ec4141' },
   { bian_shi: 'aurora', ming_cheng: '极光蓝', tu_biao: Palette, bei_jing_se: '#0a151b', qiang_diao_se: '#56c7de' },
   { bian_shi: 'vinyl', ming_cheng: '暖金黑胶', tu_biao: Palette, bei_jing_se: '#17130f', qiang_diao_se: '#d7ae62' },
+]
+
+const dong_xiao_deng_ji: Array<{ zhi: MotionIntensity; ming_cheng: string }> = [
+  { zhi: 'ultra', ming_cheng: '炫酷全开' },
+  { zhi: 'balanced', ming_cheng: '均衡流畅' },
+  { zhi: 'minimal', ming_cheng: '极简节能' },
 ]
 
 export default function SettingsPage({
@@ -60,7 +68,8 @@ export default function SettingsPage({
             return (
               <button
                 type="button"
-                className="theme-card"
+                className="theme-card tilt-3d"
+                {...chuang_jian_qing_xie_shi_jian({ maxDeg: 6 })}
                 data-selected={dang_qian_zhu_ti === zhu_ti_xiang.bian_shi}
                 aria-pressed={dang_qian_zhu_ti === zhu_ti_xiang.bian_shi}
                 key={zhu_ti_xiang.bian_shi}
@@ -86,6 +95,33 @@ export default function SettingsPage({
               onChange={(shi_jian) => bian_geng_zi_hao(Number(shi_jian.target.value))}
             />
             <span>{zi_hao_da_xiao}px</span>
+          </label>
+        </div>
+      </div>
+      <div className="setting-row">
+        <h3>视觉动效与 3D 体验</h3>
+        <div className="toolbar setting-controls">
+          <div className="segmented" role="group" aria-label="动效等级">
+            {dong_xiao_deng_ji.map((xiang) => {
+              const xuan_zhong = (zhuo_mian_she_zhi.motionIntensity ?? 'ultra') === xiang.zhi
+              return (
+                <button type="button" key={xiang.zhi} aria-pressed={xuan_zhong} data-selected={xuan_zhong}
+                  onClick={() => geng_xin_she_zhi({ motionIntensity: xiang.zhi })}
+                >{xiang.ming_cheng}</button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="toolbar setting-controls">
+          <label className="pill-btn">
+            <input type="checkbox" role="switch" checked={zhuo_mian_she_zhi.enable3DEffects ?? true}
+              onChange={(shi_jian) => geng_xin_she_zhi({ enable3DEffects: shi_jian.target.checked })} />
+            3D 立体效果（CoverFlow 舞台与卡片倾角）
+          </label>
+          <label className="pill-btn">
+            <input type="checkbox" role="switch" checked={zhuo_mian_she_zhi.enableAudioReactiveUi ?? true}
+              onChange={(shi_jian) => geng_xin_she_zhi({ enableAudioReactiveUi: shi_jian.target.checked })} />
+            音频实时律动与封面流光
           </label>
         </div>
       </div>

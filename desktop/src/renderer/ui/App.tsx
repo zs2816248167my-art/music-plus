@@ -39,6 +39,7 @@ import SongInfoModal from './components/SongInfoModal'
 import Toast, { type ToastItem, type ToastKind } from './components/Toast'
 import TopBar from './components/TopBar'
 import { desktopAudioAnalyzer } from './immersive/audioAnalyzer'
+import { extractDominantHue } from './immersive/starfieldEngine'
 import ImmersivePlayer from './immersive/ImmersivePlayer'
 import AccountPage from './pages/AccountPage'
 import ApisPage from './pages/ApisPage'
@@ -158,6 +159,10 @@ const mo_ren_zhuang_tai: DesktopState = {
     volume: 0.85,
     muted: false,
     listeningStatsEnabled: true,
+    motionIntensity: 'ultra',
+    enable3DEffects: true,
+    enableAudioReactiveUi: true,
+    recommendHeroMode: 'coverflow',
   },
   theme: 'light',
   fontSize: 14,
@@ -201,6 +206,20 @@ const bo_fang_mo_shi_biao_qian_biao: Record<PlayMode, string> = {
   order: '顺序播放',
   single: '单曲循环',
   stop: '播完停止',
+}
+const zhu_ti_zhong_wen_biao: Record<string, string> = {
+  light: '浅灰绯红',
+  cyber: '霓虹深空',
+  midnight: '深邃暗黑',
+  aurora: '极光蓝',
+  vinyl: '暖金黑胶',
+}
+const jie_xi_hex_dao_rgb_wen_ben = (se_zhi: string): string | null => {
+  const jing_jian = se_zhi.replace('#', '').trim()
+  const wan_zheng = jing_jian.length === 3 ? jing_jian.split('').map((zi_fu) => zi_fu + zi_fu).join('') : jing_jian
+  if (!/^[0-9a-fA-F]{6}$/.test(wan_zheng)) return null
+  const shu_zhi = Number.parseInt(wan_zheng, 16)
+  return `${(shu_zhi >> 16) & 255}, ${(shu_zhi >> 8) & 255}, ${shu_zhi & 255}`
 }
 const yin_zhi_lie_biao: AudioQuality[] = ['128k', '320k', 'flac', 'flac24bit']
 const bo_fang_bei_su_lie_biao = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -461,11 +480,19 @@ export default function app() {
     she_zhi_nav_li_shi((shang_yi) => (shang_yi.index < shang_yi.stack.length - 1 ? { ...shang_yi, index: shang_yi.index + 1 } : shang_yi))
   }, [])
 
-  // 主题与字号同步
+  // 主题、动效档位、3D 开关与字号同步
+  const dong_xiao_deng_ji = zhuang_tai.setting.motionIntensity ?? 'ultra'
+  const qi_yong_3d_xiao_guo = zhuang_tai.setting.enable3DEffects !== false
+  const qi_yong_yin_pin_lv_dong = zhuang_tai.setting.enableAudioReactiveUi !== false
+
   useEffect(() => {
-    document.documentElement.dataset.theme = zhuang_tai.theme || 'light'
-    document.documentElement.style.fontSize = `${Math.max(12, Math.min(20, zhuang_tai.fontSize || 14))}px`
-  }, [zhuang_tai.theme, zhuang_tai.fontSize])
+    const gen_yuan_su = document.documentElement
+    gen_yuan_su.dataset.theme = zhuang_tai.theme || 'light'
+    gen_yuan_su.dataset.motion = dong_xiao_deng_ji
+    gen_yuan_su.dataset['3d'] = qi_yong_3d_xiao_guo ? 'on' : 'off'
+    gen_yuan_su.dataset.audioUi = qi_yong_yin_pin_lv_dong ? 'on' : 'off'
+    gen_yuan_su.style.fontSize = `${Math.max(12, Math.min(20, zhuang_tai.fontSize || 14))}px`
+  }, [zhuang_tai.theme, zhuang_tai.fontSize, dong_xiao_deng_ji, qi_yong_3d_xiao_guo, qi_yong_yin_pin_lv_dong])
 
   // 音量与倍速同步双槽位
   const yin_liang = zhuang_tai.setting.volume ?? 0.85
@@ -1416,13 +1443,45 @@ export default function app() {
     1: gou_jian_yin_pin_chu_li_qi(1),
   }), [jie_suan_ting_ge_shi_jian, bo_fang_bu_chang, tui_song_ti_shi])
 
+  // 封面动态氛围主色提取（仅在切歌或开关变化时异步执行一次，绝不高频重渲染）
+  useEffect(() => {
+    const gen_yuan_su = document.documentElement
+    if (!qi_yong_yin_pin_lv_dong || dong_xiao_deng_ji === 'minimal' || !dang_qian_qu_mu?.img) {
+      gen_yuan_su.style.removeProperty('--aura-rgb')
+      return
+    }
+    let reng_ran_you_xiao = true
+    void (async () => {
+      try {
+        const dai_li_di_zhi = await dai_li_image(dang_qian_qu_mu.img || '').catch(() => dang_qian_qu_mu.img || '')
+        const zhu_se = await extractDominantHue(dai_li_di_zhi, '')
+        const rgb_wen_ben = zhu_se ? jie_xi_hex_dao_rgb_wen_ben(zhu_se) : null
+        if (reng_ran_you_xiao) {
+          if (rgb_wen_ben) gen_yuan_su.style.setProperty('--aura-rgb', rgb_wen_ben)
+          else gen_yuan_su.style.removeProperty('--aura-rgb')
+        }
+      } catch {
+        if (reng_ran_you_xiao) gen_yuan_su.style.removeProperty('--aura-rgb')
+      }
+    })()
+    return () => {
+      reng_ran_you_xiao = false
+    }
+  }, [dang_qian_qu_mu?.img, dai_li_image, qi_yong_yin_pin_lv_dong, dong_xiao_deng_ji, zhuang_tai.theme])
+
+  const ye_mian_zhuan_chang_jian = xiang_qing
+    ? `detail:${xiang_qing.title}`
+    : `${lu_you.page}:${'playlistId' in lu_you ? (lu_you.playlistId ?? '') : ''}:${'libraryTab' in lu_you ? (lu_you.libraryTab ?? '') : ''}`
+
   return (
     <div className={`app-frame ${show_chen_jin ? 'immersive-active' : ''}`}>
+      {qi_yong_yin_pin_lv_dong && <div className="app-ambient-aura" aria-hidden="true" />}
       {/* 双 <audio> 槽位（带 crossOrigin="anonymous" 支持 Web Audio 真实 FFT 频谱与 12ms 秒切） */}
       <audio ref={(yuan_su) => { yin_pin_shuang_cao_yin_yong.current[0] = yuan_su }} crossOrigin="anonymous" preload="auto" {...yin_pin_chu_li_qi[0]} />
       <audio ref={(yuan_su) => { yin_pin_shuang_cao_yin_yong.current[1] = yuan_su }} crossOrigin="anonymous" preload="auto" {...yin_pin_chu_li_qi[1]} />
 
       <Sidebar
+        playing={shi_fou_bo_fang_zhong}
         page={ce_bian_lan_huo_yue_ye_mian}
         onNavigate={(mu_biao) => {
           if (mu_biao === 'recent') dao_hang({ page: 'library', libraryTab: 'recent' })
@@ -1460,7 +1519,7 @@ export default function app() {
           canBack={Boolean(xiang_qing) || nav_li_shi.index > 0}
           canForward={!xiang_qing && nav_li_shi.index < nav_li_shi.stack.length - 1}
           theme={zhuang_tai.theme}
-          onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi(`已切换主题`, 'info', 1600) }}
+          onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'info', 1600) }}
           accountLabel={dang_qian_zhang_hao_ming_cheng || '登录 / 同步'}
           onAccountClick={() => dao_hang({ page: 'account' })}
           onSettingsClick={() => dao_hang({ page: 'settings' })}
@@ -1472,6 +1531,7 @@ export default function app() {
         />
 
         <main className="app-content">
+          <div className="page-stage-enter" key={ye_mian_zhuan_chang_jian}>
           {xiang_qing ? (
             <DetailView
               title={xiang_qing.title}
@@ -1500,6 +1560,9 @@ export default function app() {
             />
           ) : lu_you.page === 'recommend' ? (
             <RecommendPage
+              heroMode={zhuang_tai.setting.recommendHeroMode ?? 'coverflow'}
+              onHeroModeChange={(mo_shi) => void geng_xin_she_zhi({ recommendHeroMode: mo_shi })}
+              enable3DEffects={qi_yong_3d_xiao_guo}
               source={lai_yuan}
               result={tui_jian}
               loading={tui_jian_loading}
@@ -1840,7 +1903,7 @@ export default function app() {
               setting={zhuang_tai.setting}
               shortcuts={ben_di_shortcuts}
               version={ben_di_version}
-              onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi('已更新界面主题', 'success', 1600) }}
+              onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'success', 1600) }}
               onFontSizeChange={(da_xiao) => void chi_jiu_hua_she_zhi('fontSize', da_xiao)}
               onQualityChange={(bo_fang_yin_zhi) => { void geng_xin_she_zhi({ playQuality: bo_fang_yin_zhi }); tui_song_ti_shi(`默认音质已设为 ${bo_fang_yin_zhi.toUpperCase()}`, 'success') }}
               onPatchSetting={(zhi_ji_he) => void geng_xin_she_zhi(zhi_ji_he)}
@@ -1859,11 +1922,15 @@ export default function app() {
               })}
             />
           )}
+          </div>
         </main>
       </div>
 
       {/* 底部全宽固定播放控制栏 */}
       <PlayerBar
+        analyzer={desktopAudioAnalyzer}
+        enableAudioReactiveUi={qi_yong_yin_pin_lv_dong}
+        enable3DEffects={qi_yong_3d_xiao_guo}
         track={dang_qian_qu_mu}
         playing={shi_fou_bo_fang_zhong}
         volume={yin_liang}
@@ -1912,6 +1979,7 @@ export default function app() {
         sleepTimerRemainingSec={shui_mian_remaining_miao}
         sleepAfterCurrent={shui_mian_hou_dang_qian}
         immersive={zhuang_tai.immersive ?? DEFAULT_IMMERSIVE}
+        enable3DEffects={qi_yong_3d_xiao_guo}
         analyzer={desktopAudioAnalyzer}
         trackSummary={qu_mu_summary}
         onClose={() => she_zhi_show_chen_jin(false)}

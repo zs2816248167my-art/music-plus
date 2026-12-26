@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { an_zhuang_quan_ju_lian_yi } from '../motion/dian_ji_fan_kui'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AudioLines, BarChart3, ChevronDown, ChevronRight, Cloud, Disc3, FolderDown, Heart, Home, ListMusic, Plus, Radio, Settings, Upload, Clock3 } from 'lucide-react'
 import type { Track } from '../../../shared/ipcTypes'
 import CoverImage from './CoverImage'
@@ -6,6 +7,7 @@ import CoverImage from './CoverImage'
 export type SidebarPage = 'recommend' | 'discover' | 'charts' | 'report' | 'love' | 'recent' | 'library' | 'apis' | 'account' | 'settings'
 export interface SidebarPlaylist { id: string; name: string; cover?: string; count?: number }
 export interface SidebarProps {
+  playing?: boolean
   page: SidebarPage
   onNavigate: (page: SidebarPage) => void
   playlists?: SidebarPlaylist[]
@@ -38,6 +40,7 @@ const dao_hang_fen_zu: Array<{ label: string; items: Array<{ id: SidebarPage; la
 ]
 
 export default function Sidebar({
+  playing: bo_fang_zhong,
   page: dang_qian_ye_mian,
   onNavigate: chu_fa_tiao_zhuan,
   playlists: ge_dan_lie_biao = [],
@@ -49,10 +52,32 @@ export default function Sidebar({
 }: SidebarProps) {
   const [yi_zhan_kai, she_zhi_yi_zhan_kai] = useState(true)
 
+  const dao_hang = useRef<HTMLDivElement>(null)
+  const zhi_shi_qi = useRef<HTMLDivElement>(null)
+  useEffect(() => an_zhuang_quan_ju_lian_yi(), [])
+  useLayoutEffect(() => {
+    const rong_qi = dao_hang.current
+    const jiao_nang = zhi_shi_qi.current
+    if (!rong_qi || !jiao_nang) return
+    const ji_huo_xiang = rong_qi.querySelector<HTMLElement>('.nav-item.active')
+    jiao_nang.hidden = !ji_huo_xiang
+    if (!ji_huo_xiang) return
+    const ce_liang = () => {
+      jiao_nang.style.transform = `translateY(${ji_huo_xiang.offsetTop}px)`
+      jiao_nang.style.height = ji_huo_xiang.offsetHeight + 'px'
+    }
+    ce_liang()
+    const guan_cha = new ResizeObserver(ce_liang)
+    guan_cha.observe(rong_qi)
+    guan_cha.observe(ji_huo_xiang)
+    rong_qi.querySelectorAll('.nav-group').forEach((fen_zu) => guan_cha.observe(fen_zu))
+    return () => guan_cha.disconnect()
+  }, [dang_qian_ye_mian, xuan_zhong_ge_dan_id, yi_zhan_kai, ge_dan_lie_biao.length])
+
   return (
     <aside className="app-sidebar">
       <div className="brand-lockup">
-        <div className="brand-mark">
+        <div className={`brand-mark ${bo_fang_zhong ? 'is-playing' : ''}`}>
           <Disc3 size={17} />
         </div>
         <div className="brand-name">
@@ -61,87 +86,90 @@ export default function Sidebar({
         </div>
       </div>
 
-      {dao_hang_fen_zu.map((fen_zu) => (
-        <div className="nav-group" key={fen_zu.label}>
-          <p className="nav-label">{fen_zu.label}</p>
-          {fen_zu.items.map((dao_hang_xiang) => {
-            const TuBiao = dao_hang_xiang.icon
-            const yi_ji_huo = dang_qian_ye_mian === dao_hang_xiang.id && !xuan_zhong_ge_dan_id
-            return (
-              <button
-                className={`nav-item ${yi_ji_huo ? 'active' : ''}`}
-                data-selected={yi_ji_huo}
-                key={dao_hang_xiang.id}
-                onClick={() => chu_fa_tiao_zhuan(dao_hang_xiang.id)}
-              >
-                <TuBiao size={16} />
-                <span>{dao_hang_xiang.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      ))}
-
-      <div className="nav-group">
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 4,
-            padding: '0 4px 6px 10px',
-          }}
-        >
-          <button
-            className="nav-label"
-            style={{ margin: 0, padding: 0, border: 0, background: 'transparent', whiteSpace: 'nowrap' }}
-            onClick={() => she_zhi_yi_zhan_kai((dang_qian_zhi) => !dang_qian_zhi)}
-          >
-            {yi_zhan_kai ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-            <span>创建的歌单{ge_dan_lie_biao.length ? ` (${ge_dan_lie_biao.length})` : ''}</span>
-          </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-            <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="新建歌单" title="新建歌单" onClick={chuang_jian_ge_dan}>
-              <Plus size={14} />
-            </button>
-            <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="导入歌单" title="通过链接/ID 导入歌单" onClick={dao_ru_ge_dan}>
-              <Upload size={13} />
-            </button>
+      <div className="sidebar-nav-shell" ref={dao_hang}>
+        <div className="sidebar-indicator" ref={zhi_shi_qi} aria-hidden="true" />
+        {dao_hang_fen_zu.map((fen_zu) => (
+          <div className="nav-group" key={fen_zu.label}>
+            <p className="nav-label">{fen_zu.label}</p>
+            {fen_zu.items.map((dao_hang_xiang) => {
+              const TuBiao = dao_hang_xiang.icon
+              const yi_ji_huo = dang_qian_ye_mian === dao_hang_xiang.id && !xuan_zhong_ge_dan_id
+              return (
+                <button
+                  className={`nav-item ${yi_ji_huo ? 'active' : ''}`}
+                  data-selected={yi_ji_huo}
+                  key={dao_hang_xiang.id}
+                  onClick={() => chu_fa_tiao_zhuan(dao_hang_xiang.id)}
+                >
+                  <TuBiao size={16} />
+                  <span>{dao_hang_xiang.label}</span>
+                </button>
+              )
+            })}
           </div>
-        </div>
-        {yi_zhan_kai &&
-          ge_dan_lie_biao.map((ge_dan) => {
-            const yi_ji_huo = xuan_zhong_ge_dan_id === ge_dan.id
-            return (
-              <button
-                className={`nav-item ${yi_ji_huo ? 'active' : ''}`}
-                data-selected={yi_ji_huo}
-                key={ge_dan.id}
-                onClick={() => xuan_ze_ge_dan?.(ge_dan.id)}
-              >
-                <span className="sidebar-thumb">
-                  {ge_dan.cover ? <CoverImage src={ge_dan.cover} alt="" proxyImage={dai_li_feng_mian} /> : <ListMusic size={13} />}
-                </span>
-                <span>{ge_dan.name}</span>
-                {ge_dan.count !== undefined && <small className="nav-count">{ge_dan.count}</small>}
-              </button>
-            )
-          })}
-      </div>
+        ))}
 
-      <div className="sidebar-bottom">
-        <button className={`nav-item ${dang_qian_ye_mian === 'apis' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'apis'} onClick={() => chu_fa_tiao_zhuan('apis')}>
-          <AudioLines size={16} />
-          <span>自定义音源</span>
-        </button>
-        <button className={`nav-item ${dang_qian_ye_mian === 'account' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'account'} onClick={() => chu_fa_tiao_zhuan('account')}>
-          <Cloud size={16} />
-          <span>账号与同步</span>
-        </button>
-        <button className={`nav-item ${dang_qian_ye_mian === 'settings' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'settings'} onClick={() => chu_fa_tiao_zhuan('settings')}>
-          <Settings size={16} />
-          <span>设置</span>
-        </button>
+        <div className="nav-group">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 4,
+              padding: '0 4px 6px 10px',
+            }}
+          >
+            <button
+              className="nav-label"
+              style={{ margin: 0, padding: 0, border: 0, background: 'transparent', whiteSpace: 'nowrap' }}
+              onClick={() => she_zhi_yi_zhan_kai((dang_qian_zhi) => !dang_qian_zhi)}
+            >
+              {yi_zhan_kai ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              <span>创建的歌单{ge_dan_lie_biao.length ? ` (${ge_dan_lie_biao.length})` : ''}</span>
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+              <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="新建歌单" title="新建歌单" onClick={chuang_jian_ge_dan}>
+                <Plus size={14} />
+              </button>
+              <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="导入歌单" title="通过链接/ID 导入歌单" onClick={dao_ru_ge_dan}>
+                <Upload size={13} />
+              </button>
+            </div>
+          </div>
+          {yi_zhan_kai &&
+            ge_dan_lie_biao.map((ge_dan) => {
+              const yi_ji_huo = xuan_zhong_ge_dan_id === ge_dan.id
+              return (
+                <button
+                  className={`nav-item ${yi_ji_huo ? 'active' : ''}`}
+                  data-selected={yi_ji_huo}
+                  key={ge_dan.id}
+                  onClick={() => xuan_ze_ge_dan?.(ge_dan.id)}
+                >
+                  <span className="sidebar-thumb">
+                    {ge_dan.cover ? <CoverImage src={ge_dan.cover} alt="" proxyImage={dai_li_feng_mian} /> : <ListMusic size={13} />}
+                  </span>
+                  <span>{ge_dan.name}</span>
+                  {ge_dan.count !== undefined && <small className="nav-count">{ge_dan.count}</small>}
+                </button>
+              )
+            })}
+        </div>
+
+        <div className="sidebar-bottom">
+          <button className={`nav-item ${dang_qian_ye_mian === 'apis' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'apis'} onClick={() => chu_fa_tiao_zhuan('apis')}>
+            <AudioLines size={16} />
+            <span>自定义音源</span>
+          </button>
+          <button className={`nav-item ${dang_qian_ye_mian === 'account' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'account'} onClick={() => chu_fa_tiao_zhuan('account')}>
+            <Cloud size={16} />
+            <span>账号与同步</span>
+          </button>
+          <button className={`nav-item ${dang_qian_ye_mian === 'settings' ? 'active' : ''}`} data-selected={dang_qian_ye_mian === 'settings'} onClick={() => chu_fa_tiao_zhuan('settings')}>
+            <Settings size={16} />
+            <span>设置</span>
+          </button>
+        </div>
       </div>
     </aside>
   )

@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Minus, Maximize2, Minimize2, Moon, Search, Settings, Sun, X } from 'lucide-react'
-import type { OnlineMusicSource, UserApiRecord } from '../../../shared/ipcTypes'
+import { ChevronLeft, ChevronRight, Minus, Maximize2, Minimize2, Disc3, Moon, Sparkles, Waves, Search, Settings, Sun, X } from 'lucide-react'
+import type { DesktopTheme, OnlineMusicSource, UserApiRecord } from '../../../shared/ipcTypes'
 import { sourceName, sources } from '../utils'
+
+const zhu_ti_lie_biao: Array<{ bian_shi: DesktopTheme; ming_cheng: string; tu_biao: typeof Sun }> = [
+  { bian_shi: 'light', ming_cheng: '浅灰绯红', tu_biao: Sun },
+  { bian_shi: 'cyber', ming_cheng: '霓虹深空', tu_biao: Sparkles },
+  { bian_shi: 'midnight', ming_cheng: '深邃暗黑', tu_biao: Moon },
+  { bian_shi: 'aurora', ming_cheng: '极光蓝', tu_biao: Waves },
+  { bian_shi: 'vinyl', ming_cheng: '暖金黑胶', tu_biao: Disc3 },
+]
 
 export interface TopBarProps {
   query?: string
@@ -20,7 +28,7 @@ export interface TopBarProps {
   canBack?: boolean
   canForward?: boolean
   theme?: string
-  onThemeChange?: (theme: 'light' | 'midnight' | 'aurora' | 'vinyl') => void
+  onThemeChange?: (theme: DesktopTheme) => void
   accountLabel?: string
   onAccountClick?: () => void
   onSettingsClick?: () => void
@@ -92,6 +100,11 @@ export default function TopBar({
     she_zhi_yi_ju_jiao(false)
   }
 
+  const wei_zhi = Math.max(0, zhu_ti_lie_biao.findIndex((xiang) => xiang.bian_shi === zhu_ti))
+  const dang_qian = zhu_ti_lie_biao[wei_zhi]
+  const xia_yi_ge = zhu_ti_lie_biao[(wei_zhi + 1) % zhu_ti_lie_biao.length]
+  const ti_shi = `当前：${dang_qian.ming_cheng}，切换到${xia_yi_ge.ming_cheng}`
+  const Zhu_ti_tu_biao = dang_qian.tu_biao
   const yun_xing_zhuang_tai = yin_yuan_zhuang_tai?.runtime?.status === 'error' ? 'error' : 'ready'
 
   return (
@@ -108,7 +121,7 @@ export default function TopBar({
       <div className="topbar-search no-drag" ref={sou_suo_kuang_yin_yong}>
         <Search className="topbar-search-icon" size={15} />
         <input
-          className="input"
+          className="input no-drag"
           value={cha_xun_ci}
           placeholder={`搜索歌曲、歌手或歌单 · ${sourceName(dang_qian_yin_yuan)}`}
           onFocus={() => she_zhi_yi_ju_jiao(true)}
@@ -188,11 +201,11 @@ export default function TopBar({
 
       <button type="button"
         className="icon-btn no-drag"
-        onClick={() => qie_huan_zhu_ti?.(zhu_ti === 'light' ? 'midnight' : 'light')}
-        aria-label="切换浅色或深色主题"
-        title={zhu_ti === 'light' ? '切换到深邃暗黑' : '切换到浅灰绯红'}
+        onClick={() => qie_huan_zhu_ti?.(xia_yi_ge.bian_shi)}
+        aria-label={ti_shi}
+        title={ti_shi}
       >
-        {zhu_ti === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+        <Zhu_ti_tu_biao className="theme-spin" key={zhu_ti} size={16} />
       </button>
 
       <button type="button" className="pill-btn no-drag" onClick={dian_ji_zhang_hao} title="账号与云同步">

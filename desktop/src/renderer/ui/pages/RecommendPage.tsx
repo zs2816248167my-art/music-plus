@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import CoverFlow3D from '../components/CoverFlow3D'
+import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { Calendar, Compass, Heart, Play, Radio, RefreshCw, Sparkles } from 'lucide-react'
 import type { OnlineMusicSource, RecommendResult, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
@@ -8,6 +11,9 @@ import VirtualTrackList from '../components/VirtualTrackList'
 import { sources } from '../utils'
 
 export interface RecommendPageProps {
+  heroMode?: 'coverflow' | 'grid'
+  onHeroModeChange?: (mode: 'coverflow' | 'grid') => void
+  enable3DEffects?: boolean
   source: OnlineMusicSource
   result?: RecommendResult | null
   loading?: boolean
@@ -55,6 +61,9 @@ const feng_ge_ming_cheng_ying_she: Record<string, string> = {
 }
 
 export default function RecommendPage({
+  heroMode: wai_bu_mo_shi,
+  onHeroModeChange: qie_huan_mo_shi,
+  enable3DEffects: li_ti = true,
   source: dang_qian_ping_tai,
   result: tui_jian_jie_guo,
   loading: jia_zai_zhong = false,
@@ -81,6 +90,8 @@ export default function RecommendPage({
   onDislike: biao_ji_bu_xi_huan,
   proxyImage: dai_li_tu_pian,
 }: RecommendPageProps) {
+  const [ben_di_mo_shi, she_zhi_mo_shi] = useState(wai_bu_mo_shi ?? 'coverflow')
+  const mo_shi = qie_huan_mo_shi && wai_bu_mo_shi ? wai_bu_mo_shi : ben_di_mo_shi
   if (cuo_wu_xin_xi) return <StateView kind="error" description={cuo_wu_xin_xi} onRetry={() => shua_xin_tui_jian()} />
 
   const shou_xuan_yu_zhong_wen_an = tui_jian_jie_guo?.topLanguage
@@ -160,12 +171,22 @@ export default function RecommendPage({
 
   return (
     <div>
-      <div className="section-head">
+      <div className="section-head recommend-head">
         <div>
           <h1>为我推荐</h1>
           <p>根据真实播放与收藏整理的每日推荐与精选歌单</p>
         </div>
         <div className="toolbar">
+          <div className="segmented" role="group" aria-label="主推展示方式">
+            {(['coverflow', 'grid'] as const).map((xiang) => (
+              <button key={xiang} type="button" aria-pressed={mo_shi === xiang} className={mo_shi === xiang ? 'active' : ''}
+                onClick={() => {
+                  she_zhi_mo_shi(xiang)
+                  qie_huan_mo_shi?.(xiang)
+                }}
+              >{xiang === 'coverflow' ? '3D 舞台' : '网格海报'}</button>
+            ))}
+          </div>
           <div className="segmented">
             {sources.map((ping_tai_xiang) => (
               <button
@@ -197,34 +218,54 @@ export default function RecommendPage({
         </>
       ) : (
         <>
-          <div className="hero-grid">
-            {zhu_tui_ka_pian_lie_biao.map((ka_pian) => {
-              const Ka_pian_tu_biao = ka_pian.tu_biao
-              return (
-                <button
-                  className={`hero-card ${ka_pian.bian_shi === 'fm' && man_you_fm_mo_shi ? 'fm-active' : ''}`}
-                  key={ka_pian.bian_shi}
-                  onClick={ka_pian.dian_ji_hui_diao}
-                >
-                  <div className="hero-card-bg">
-                    <CoverImage src={ka_pian.feng_mian} alt={ka_pian.biao_ti} proxyImage={dai_li_tu_pian} />
-                  </div>
-                  <span className="hero-card-badge">
-                    <Ka_pian_tu_biao size={12} /> {ka_pian.hui_zhang}
-                  </span>
-                  <div className="hero-card-content">
-                    <div style={{ minWidth: 0 }}>
-                      <h3>{ka_pian.biao_ti}</h3>
-                      <p>{ka_pian.fu_biao_ti}</p>
+          {mo_shi === 'coverflow' ? (
+            <CoverFlow3D
+              proxyImage={dai_li_tu_pian}
+              enable3D={li_ti}
+              items={[
+                ...zhu_tui_ka_pian_lie_biao.map((ka_pian) => ({
+                  id: ka_pian.bian_shi, badge: ka_pian.hui_zhang, icon: ka_pian.tu_biao,
+                  title: ka_pian.biao_ti, subtitle: ka_pian.fu_biao_ti, cover: ka_pian.feng_mian,
+                  active: ka_pian.bian_shi === 'fm' && man_you_fm_mo_shi, onClick: ka_pian.dian_ji_hui_diao,
+                })),
+                ...tui_jian_jie_guo.playlists.slice(0, 2).map((ge_dan) => ({
+                  id: ge_dan.source + ':' + ge_dan.id, badge: '推荐歌单', title: ge_dan.name,
+                  subtitle: ge_dan.author || '精选歌单', cover: ge_dan.cover,
+                  onClick: () => da_kai_ge_dan?.(ge_dan.id, ge_dan.source),
+                })),
+              ]}
+            />
+          ) : (
+            <div className="hero-grid">
+              {zhu_tui_ka_pian_lie_biao.map((ka_pian) => {
+                const Ka_pian_tu_biao = ka_pian.tu_biao
+                return (
+                  <button
+                    {...chuang_jian_qing_xie_shi_jian({ disabled: !li_ti })}
+                    className={`hero-card ${li_ti ? 'tilt-3d' : ''} ${ka_pian.bian_shi === 'fm' && man_you_fm_mo_shi ? 'fm-active' : ''}`}
+                    key={ka_pian.bian_shi}
+                    onClick={ka_pian.dian_ji_hui_diao}
+                  >
+                    <div className="hero-card-bg">
+                      <CoverImage src={ka_pian.feng_mian} alt={ka_pian.biao_ti} proxyImage={dai_li_tu_pian} />
                     </div>
-                    <span className="hero-play-btn">
-                      <Play size={15} fill="currentColor" />
+                    <span className="hero-card-badge tilt-layer-mid">
+                      <Ka_pian_tu_biao size={12} /> {ka_pian.hui_zhang}
                     </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+                    <div className="hero-card-content tilt-layer-top">
+                      <div style={{ minWidth: 0 }}>
+                        <h3>{ka_pian.biao_ti}</h3>
+                        <p>{ka_pian.fu_biao_ti}</p>
+                      </div>
+                      <span className="hero-play-btn">
+                        <Play size={15} fill="currentColor" />
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <div className="section-head" style={{ marginTop: 28 }}>
             <h2>推荐歌单</h2>
@@ -232,7 +273,8 @@ export default function RecommendPage({
           <div className="card-grid">
             {tui_jian_jie_guo.playlists.map((ge_dan_xiang) => (
               <button
-                className="playlist-card"
+                className={li_ti ? 'playlist-card tilt-3d' : 'playlist-card'}
+                {...chuang_jian_qing_xie_shi_jian({ maxDeg: 5, disabled: !li_ti })}
                 key={`${ge_dan_xiang.source}:${ge_dan_xiang.id}`}
                 onClick={() => da_kai_ge_dan?.(ge_dan_xiang.id, ge_dan_xiang.source)}
                 onMouseEnter={() => yu_qu_ge_dan_xiang_qing?.(ge_dan_xiang.id, ge_dan_xiang.source)}
