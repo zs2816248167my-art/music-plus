@@ -3,9 +3,15 @@ import type { AudioMotionFrame, DesktopAudioAnalyzer } from '../immersive/audioA
 
 type Lv_dong_zhen = Omit<AudioMotionFrame, 'beat'>
 
+export interface Shi_jue_zhen_xin_xi {
+  frameId: number
+  nowMs: number
+  deltaSec: number
+}
+
 const cai_yang_pei_zhi: ReactiveVisualsConfig = {
   intensity: 0.85, depth: 0.2, coverResolution: 512, cinema: 0.5, cinemaEnabled: true,
-  particleGlow: false, outlineHighlight: false, starRiver: true, particleSize: 1, speed: 1,
+  particleGlow: true, meteorsEnabled: true, outlineHighlight: false, starRiver: true, particleSize: 1, speed: 1,
   twist: 0, colorTension: 1.1, bloom: 0.62, scatter: 0, backgroundDim: 0.2,
   terrainEnabled: false, terrainHeight: 0.55, terrainDepth: 0.6, terrainOffset: 0.78,
   spectrumEnabled: true, kickAuto: true, kickSensitivity: 1, kickLowHz: 45, kickHighHz: 170,
@@ -20,26 +26,79 @@ export function ping_hua_pin_pu_zhen(mu_biao: ArrayLike<number>, shang_yi: Float
   })
 }
 
-const ding_yue_ji_he = new Set<(shi_ke: number) => boolean>()
-const cai_yang_huan_cun = new Map<DesktopAudioAnalyzer, AudioMotionFrame>()
-let zhen_hao: number | undefined
-let ding_shi_qi: number | undefined
+const shi_jue_hui_diao_ji = new Set<(zhen: Shi_jue_zhen_xin_xi) => boolean>()
+let shi_jue_zhen_hao = 0
+let shang_ci_zhen_shi_ke: number | null = null
+let shi_jue_raf_id: number | undefined
 
-function huan_xing() {
-  window.clearTimeout(ding_shi_qi)
-  if (zhen_hao === undefined && ding_yue_ji_he.size) zhen_hao = requestAnimationFrame(diao_du)
+function zhi_xing_shi_jue_zhen(shi_ke: number) {
+  shi_jue_raf_id = undefined
+  if (!shi_jue_hui_diao_ji.size) {
+    shang_ci_zhen_shi_ke = null
+    return
+  }
+  const jian_ge_miao =
+    shang_ci_zhen_shi_ke === null
+      ? 1 / 60
+      : Math.min(0.05, Math.max(0, (shi_ke - shang_ci_zhen_shi_ke) / 1000))
+  shang_ci_zhen_shi_ke = shi_ke
+  shi_jue_zhen_hao += 1
+  const zhen_xin_xi: Shi_jue_zhen_xin_xi = {
+    frameId: shi_jue_zhen_hao,
+    nowMs: shi_ke,
+    deltaSec: jian_ge_miao,
+  }
+  let xu_yao_ji_xu = false
+  for (const hui_diao of shi_jue_hui_diao_ji) {
+    if (hui_diao(zhen_xin_xi)) xu_yao_ji_xu = true
+  }
+  if (xu_yao_ji_xu && shi_jue_hui_diao_ji.size) {
+    shi_jue_raf_id = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
+  } else {
+    shang_ci_zhen_shi_ke = null
+  }
 }
 
-function diao_du(shi_ke: number) {
-  let xu_yao_lian_xu = false
-  for (const ding_yue of ding_yue_ji_he) {
-    if (ding_yue(shi_ke)) xu_yao_lian_xu = true
+export function huan_xing_shi_jue_zhen(): void {
+  if (typeof window === 'undefined' || !shi_jue_hui_diao_ji.size) return
+  if (shi_jue_raf_id === undefined) {
+    shi_jue_raf_id = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
   }
-  cai_yang_huan_cun.clear()
-  zhen_hao = undefined
-  if (!ding_yue_ji_he.size) return
-  if (xu_yao_lian_xu) huan_xing()
-  else ding_shi_qi = window.setTimeout(huan_xing, 250)
+}
+
+export function zhu_ce_shi_jue_zhen(hui_diao: (zhen: Shi_jue_zhen_xin_xi) => boolean): () => void {
+  shi_jue_hui_diao_ji.add(hui_diao)
+  huan_xing_shi_jue_zhen()
+  return () => {
+    shi_jue_hui_diao_ji.delete(hui_diao)
+    if (!shi_jue_hui_diao_ji.size && shi_jue_raf_id !== undefined) {
+      window.cancelAnimationFrame(shi_jue_raf_id)
+      shi_jue_raf_id = undefined
+      shang_ci_zhen_shi_ke = null
+    }
+  }
+}
+
+const ding_yue_ji_he = new Set<(zhen: Shi_jue_zhen_xin_xi) => boolean>()
+let xiu_mian_ding_shi_qi: number | undefined
+let qu_xiao_tong_yi_ding_yue: (() => void) | undefined
+
+function que_bao_yin_pin_diao_du() {
+  if (qu_xiao_tong_yi_ding_yue || !ding_yue_ji_he.size) return
+  qu_xiao_tong_yi_ding_yue = zhu_ce_shi_jue_zhen((zhen) => {
+    let xu_yao_lian_xu = false
+    for (const ding_yue of ding_yue_ji_he) {
+      if (ding_yue(zhen)) xu_yao_lian_xu = true
+    }
+    if (!xu_yao_lian_xu && ding_yue_ji_he.size && typeof window !== 'undefined') {
+      window.clearTimeout(xiu_mian_ding_shi_qi)
+      xiu_mian_ding_shi_qi = window.setTimeout(() => {
+        xiu_mian_ding_shi_qi = undefined
+        if (ding_yue_ji_he.size) huan_xing_shi_jue_zhen()
+      }, 250)
+    }
+    return xu_yao_lian_xu
+  })
 }
 
 export function ding_yue_yin_pin_lv_dong(
@@ -49,18 +108,20 @@ export function ding_yue_yin_pin_lv_dong(
 ): () => void {
   let shang_yi: Lv_dong_zhen | undefined
   let ting_zhi_shi_ke: number | undefined
-  const ding_yue = (shi_ke: number) => {
+  const ding_yue = (zhen: Shi_jue_zhen_xin_xi) => {
     if (zheng_zai_bo_fang()) {
       ting_zhi_shi_ke = undefined
-      const cai_yang = cai_yang_huan_cun.get(fen_xi_qi) ?? fen_xi_qi.sample(cai_yang_pei_zhi, true)
-      cai_yang_huan_cun.set(fen_xi_qi, cai_yang)
-      shang_yi = { ...cai_yang, spectrum: ping_hua_pin_pu_zhen(cai_yang.spectrum, shang_yi?.spectrum ?? new Float32Array(32)) }
+      const cai_yang = fen_xi_qi.sampleForFrame(zhen.frameId, zhen.nowMs, cai_yang_pei_zhi, true)
+      shang_yi = {
+        ...cai_yang,
+        spectrum: ping_hua_pin_pu_zhen(cai_yang.spectrum, shang_yi?.spectrum ?? new Float32Array(32)),
+      }
       hui_diao(shang_yi)
       return true
     }
     if (!shang_yi) return false
-    ting_zhi_shi_ke ??= shi_ke
-    const sheng_yu = Math.max(0, 1 - (shi_ke - ting_zhi_shi_ke) / 400) ** 2
+    ting_zhi_shi_ke ??= zhen.nowMs
+    const sheng_yu = Math.max(0, 1 - (zhen.nowMs - ting_zhi_shi_ke) / 400) ** 2
     hui_diao({
       spectrum: shang_yi.spectrum.map((zhi) => zhi * sheng_yu),
       bass: shang_yi.bass * sheng_yu,
@@ -73,12 +134,16 @@ export function ding_yue_yin_pin_lv_dong(
     return sheng_yu > 0
   }
   ding_yue_ji_he.add(ding_yue)
-  huan_xing()
+  que_bao_yin_pin_diao_du()
+  window.clearTimeout(xiu_mian_ding_shi_qi)
+  xiu_mian_ding_shi_qi = undefined
+  huan_xing_shi_jue_zhen()
   return () => {
     ding_yue_ji_he.delete(ding_yue)
     if (ding_yue_ji_he.size) return
-    if (zhen_hao !== undefined) cancelAnimationFrame(zhen_hao)
-    zhen_hao = undefined
-    window.clearTimeout(ding_shi_qi)
+    qu_xiao_tong_yi_ding_yue?.()
+    qu_xiao_tong_yi_ding_yue = undefined
+    window.clearTimeout(xiu_mian_ding_shi_qi)
+    xiu_mian_ding_shi_qi = undefined
   }
 }

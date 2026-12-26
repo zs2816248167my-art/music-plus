@@ -119,7 +119,7 @@ internal fun decodeVinylPlayerState(map: ReadableMap): VinylPlayerState {
             midWeight = du_qu_shi_jue_shu_zhi("midWeight", 0.65f, 0.00f, 2.00f),
             trebleWeight = du_qu_shi_jue_shu_zhi("trebleWeight", 0.45f, 0.00f, 2.00f),
             cinemaEnabled = du_qu_shi_jue_bu_er("cinemaEnabled", true),
-            particleGlow = du_qu_shi_jue_bu_er("particleGlow", false),
+            particleGlow = du_qu_shi_jue_bu_er("particleGlow", true),
             outlineHighlight = du_qu_shi_jue_bu_er("outlineHighlight", false),
             starRiver = du_qu_shi_jue_bu_er("starRiver", true),
             terrainEnabled = du_qu_shi_jue_bu_er("terrainEnabled", false),

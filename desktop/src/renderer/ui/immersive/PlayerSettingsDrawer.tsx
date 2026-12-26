@@ -302,9 +302,9 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
                   shu_xing.onUpdateImmersive({ particleQuality: shi_jian.target.value as ImmersiveConfig['particleQuality'] })
                 }
               >
-                <option value="auto">自动 · 3600</option>
-                <option value="low">低 · 1200</option>
-                <option value="high">高 · 6400</option>
+                <option value="auto">自动 · 18000 (推荐)</option>
+                <option value="low">低 · 6000</option>
+                <option value="high">高 · 48000</option>
                 <option value="off">关闭</option>
               </select>
             </label>
@@ -334,10 +334,27 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
                     )}
                     {fen_zu_jian === 'particles' && (
                       <>
+                        <Kai_guan_hang
+                          biao_qian="星河与银河盘"
+                          dang_qian_zhi={shi_jue_can_shu.starRiver}
+                          bian_geng_hui_diao={(xin_zhi) => geng_xin_shi_jue_can_shu({ starRiver: xin_zhi })}
+                        />
+                        <Kai_guan_hang
+                          biao_qian="物理星晕与溢光"
+                          dang_qian_zhi={shi_jue_can_shu.particleGlow}
+                          bian_geng_hui_diao={(xin_zhi) => geng_xin_shi_jue_can_shu({ particleGlow: xin_zhi })}
+                        />
+                        <Kai_guan_hang
+                          biao_qian="偶发流星"
+                          dang_qian_zhi={shi_jue_can_shu.meteorsEnabled ?? true}
+                          bian_geng_hui_diao={(xin_zhi) => geng_xin_shi_jue_can_shu({ meteorsEnabled: xin_zhi })}
+                        />
                         {xuan_ran_hua_kuai('粒子大小', 'particleSize', 0.5, 2)}
                         {xuan_ran_hua_kuai('速度', 'speed', 0, 2)}
                         {xuan_ran_hua_kuai('扭转', 'twist', -1, 1)}
-                        {xuan_ran_hua_kuai('溢光', 'bloom', 0, 1)}
+                        {xuan_ran_hua_kuai('溢光', 'bloom', 0, 1.5)}
+                        {xuan_ran_hua_kuai('离散', 'scatter', 0, 1)}
+                        {xuan_ran_hua_kuai('色彩张力', 'colorTension', 0, 2)}
                       </>
                     )}
                     {fen_zu_jian === 'terrain' && (
@@ -378,9 +395,14 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
                     intensity: 0.85,
                     depth: 0.2,
                     backgroundDim: 0.2,
+                    starRiver: true,
+                    particleGlow: true,
+                    meteorsEnabled: true,
                     particleSize: 1,
                     speed: 1,
                     twist: 0,
+                    scatter: 0,
+                    colorTension: 1.1,
                     bloom: 0.62,
                     terrainHeight: 0.55,
                     terrainDepth: 0.6,

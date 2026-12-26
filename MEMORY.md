@@ -360,3 +360,23 @@
   - **Electron 真机视觉与交互实拍验收**：1280×800 实际拉起 Electron 渲染窗口完成浅灰绯红 3D CoverFlow、顶栏一键切换霓虹深空 `cyber`、CoverFlow 切卡、5 主题与动效设置页、沉浸式 3D 黑胶正面与 B 面信息卡翻转、以及左上角返回键退回主界面的全流程自动化断言（0 运行时业务报错）与逐帧视觉精修复拍确认。
   - **本机同步更新**：执行 `npm run pack:win` 成功更新本机桌面快捷方式指向的 `desktop/release/win-unpacked/MUSIC++.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 校验一致（用户数据零损）。
 - **尚未验证 / 留待后续**：尚未在真机连续播放真实音频下肉眼点测 32 段底栏频谱与 64 柱沉浸声波环的实时跃动曲线，尚未推送至 GitHub 远端或发布新版 Release（可按需随时打包发布或推进 Android 端同步升级）。
+
+### 21. 双端歌词沉浸页「深空摄影写实派」原生 GPU 星空粒子引擎升级与卡顿根治（Antigravity + Codex，2026-12-27）
+- **协同方式**：Antigravity 与 Codex CLI（只读审查 + 数值复现）联合诊断旧版星空空洞、虚假及卡顿的根本原因，由 Antigravity 统筹方案落地、双端原生 GPU 管线完整编码（零新增 npm/Gradle 依赖）、桌面与 Android 双端实拍像素级调校、自动化测试、本机桌面版更新及模拟器视觉验收。
+- **根因诊断结论（经数值复现证实）**：
+  1. 旧版桌面 Canvas 2D 每帧 `arc()` + 3 处独立 `rAF` 重复调用 `DesktopAudioAnalyzer.sample()`，导致单帧内 `beatImpulse` 被三次衰减且覆盖共享频谱数组，叠加 `backdrop-filter: blur(22px)`、`shadowBlur`、`text-shadow` 动画及底层 `MiniSpectrumCanvas` 后台空跑造成卡顿；
+  2. 旧版线性平移回卷漂移导致星系在 15 秒内从 55.0% 集中度溃散到 21.4%，60 秒损失近半视野星辰；
+  3. Android 原生 Compose `Canvas` 单线程遍历绘制叠加 `AudioMotion` 每帧装箱 `FloatArray` 触发频繁 GC。
+- **Windows 桌面端核心改造（`desktop/`）**：
+  - **统一时钟、音频去重与外围卡顿清理**：`desktop/src/renderer/ui/motion/yin_pin_lv_dong.ts` 升级为单一主 `rAF` `VisualFrameClock`（所有订阅者休眠后真正 0fps）；`audioAnalyzer.ts` 新增 `sampleForFrame` 帧级去重、双缓冲快照与 2048-pt 原始 FFT 低频能量 + 正向谱通量 Kick 检测；沉浸页展开时自动暂停底栏 `MiniSpectrumCanvas` 与主窗体动画；`AudioRingCanvas.tsx` 用 256×256 离屏预烘焙光环替换 `shadowBlur` 并限制 DPR ≤ 1.5；`ImmersivePlayer.tsx` 拆分关闭态外层守卫；`immersive.css` 分级收敛 `backdrop-filter`（低/关 0px、自动 8px、高 12px、控件隐藏 0px）并替换重 `text-shadow` 动画。
+  - **原生 WebGL2 深空摄影写实引擎**：新增 `desktop/src/renderer/ui/immersive/starfieldShaders.ts`、`starfieldWebGL.ts` 与升级 `starfieldEngine.ts`、`StarfieldCanvas.tsx`，支持 `RGBA16F` HDR 管线（兼容自动降级 `RGBA8`）+ 3 级 Selective Bloom + ACES Filmic 色调映射 + 后置羽化歌词阅读保护区 + 防色带抖动；采用前缀稳定分层星系（46% 360° 远景星壳 + 47% 斜向三旋臂银河 + 7% 疏散星协 + 16 颗 28° 望远镜衍射主星 + 120 块 3D 体积星云/暗尘广告牌 + 36 颗前景微尘 + 4 槽位物理流星 + 3 槽位鼓点引力波涟漪 + 48×32 音频地形）；默认开启 `particleGlow: true`、`meteorsEnabled: true`，GPU 粒子档位升级为 `低 6,000 / 自动 18,000（默认）/ 高 48,000 / 关闭 0`；保留 WebGL 不可用时的离屏预烘焙 Canvas 2D 降级路径（≤1200 颗、零 `arc()`）及 `AdaptiveQualityGuard` 自适应护航；设置抽屉（`PlayerSettingsDrawer.tsx`）同步补全星河/星晕/流星开关与离散/色温/泛光调节。
+- **Android 端核心改造（`android/` + `src/`）**：
+  - **原生 OpenGL ES 3.0 + `TextureView` 独立渲染线程**：新增 `android/app/src/main/java/cn/toside/music/mobile/vinyl/CosmicStarfieldModel.kt`、`CosmicStarfieldShaders.kt`、`CosmicStarfieldRenderer.kt`，复刻桌面端深空摄影写实美学（竖屏窄宽高比短边归一化防云团堆灰 + 银河光带聚焦 + 暗尘裂隙 + 12 颗衍射主星 + 物理流星 + 1/4 分辨率单级 Bloom + ACES + 动态歌词阅读保护区）；独立 `CosmicGlThread` 渲染线程零 60fps Compose 重组、基于 `EGL14.eglQuerySurface` 获取物理表面尺寸防初始截断、锁屏自动限 30fps、静止真正 0fps 休眠，并保留 GLES 不可用时自动无缝回退至 Compose `AmbientParticles`；GPU 粒子档位升级为 `低 2,500 / 自动 8,000（默认）/ 高 18,000 / 关闭 0`（完全保留旧 `resolveAmbientPolicy` 契约与既有测试兼容）。
+  - **零 GC 音频律动与默认配置对齐**：`AudioMotion.kt` 新增 `FloatArrayReadOnlyList` 与双缓冲 `FloatArray(32)` 消除逐帧装箱；`ReactiveVisuals.kt`、`VinylPlayerStateDecoder.kt`、`src/utils/reactiveVisuals.ts` 默认开启 `particleGlow = true`；`AmbientParticles.kt` 修复回退路径星系永不溃散；`PlayerScreen.kt` 与 `LockScreenPlayer.kt` 接入 `CosmicStarfieldHost` 并消除双重 `backgroundDim` 压暗。
+- **已实测通过（2026-12-27）**：
+  - **Windows 桌面端测试与构建**：`desktop/` `npm run typecheck` 通过、`npm run build`（Vite 1.52s）通过、`npm test` **64/64 全通过**（含新增 `desktop/test/desktop-cosmic-starfield.test.mjs`）；
+  - **Electron 真机 GPU 实拍验收**：1280×800 实跑 Electron 33 渲染窗，实测 `backend: "webgl2-hdr"`、`isSoftwareRenderer: false`、0 业务/着色器错误；默认自动 18,000 颗连续 80 帧 3D 拖拽实测 `avgFrameMs: 16.68ms` / `p95FrameMs: 16.90ms`（稳锁 60 FPS）、`avgJsMs: 0.114ms`、`drawCalls: 13`；高画质 48,000 颗 `avgJsMs: 0.083ms`、`drawCalls: 16`，静止 0fps 休眠与左上角返回键断言全通过；4 张实拍截图逐帧复核确认极黑深空、暗尘银河、宝石点星与尖锐十字星芒效果达标；
+  - **本机桌面版同步更新**：执行 `npm run pack:win` 成功更新本机 `desktop/release/win-unpacked/MUSIC++.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `DB35D46B8BCD94A9499DDE7BEE06DF52AEC87FFEC7C32FF61AECD1D4B770FD8C`（用户数据零损）；
+  - **Android 端测试与构建**：根目录 `npm run typecheck`、`npm run lint`（0 错误 0 警告）、`npm test` **328/328 全通过**；`android/` `.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（73 项全通过，含新增 `CosmicStarfieldModelTest.kt` 4 项）；`npm run pack:android:debug` 构建通用 Debug APK 成功（`build/apk/music-plus-v2.0.3-debug-universal.apk`，SHA-256：`00071457A53B7E8CC1CD7120C36AADD8EBFCEAC9565EA119A616ED33850C56A2`）；
+  - **Android Studio 模拟器真机实拍验收**：在 `MusicPlus_API37`（1080×2400 420dpi）安装并运行 `VinylPreviewActivity`，logcat 零 `CosmicGL` / `AndroidRuntime:E` 错误，实测 `dumpsys gfxinfo` GPU 中位耗时 `6~8ms`，唱片页与纯歌词页全屏无缝渲染深空银河、暗尘裂隙与衍射主星。
+- **尚未验证 / 留待后续**：尚未在真机 Android 手机连续播放真实音频下实测长时间续航/发热与真实 FFT 频谱律动效果，尚未推送至 GitHub 远端或发布新版 Release。

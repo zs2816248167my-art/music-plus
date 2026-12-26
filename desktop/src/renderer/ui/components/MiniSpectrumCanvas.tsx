@@ -6,10 +6,11 @@ interface MiniSpectrumCanvasProps {
   analyzer?: DesktopAudioAnalyzer
   playing: boolean
   enabled?: boolean
+  paused?: boolean
 }
 
 export function MiniSpectrumCanvas({
-  analyzer: fen_xi_qi, playing: bo_fang_zhong, enabled: qi_yong = true,
+  analyzer: fen_xi_qi, playing: bo_fang_zhong, enabled: qi_yong = true, paused: zan_ting = false,
 }: MiniSpectrumCanvasProps) {
   const hua_bu = useRef<HTMLCanvasElement>(null)
   const bo_fang_zhuang_tai = useRef(bo_fang_zhong)
@@ -18,7 +19,10 @@ export function MiniSpectrumCanvas({
   useEffect(() => {
     const jie_dian = hua_bu.current
     const hua_bi = jie_dian?.getContext('2d')
-    if (!jie_dian || !hua_bi || !fen_xi_qi || !qi_yong) return
+    if (!jie_dian || !hua_bi || !fen_xi_qi || !qi_yong || zan_ting) {
+      if (jie_dian && hua_bi && zan_ting) hua_bi.clearRect(0, 0, jie_dian.width, jie_dian.height)
+      return
+    }
     const gen_jie_dian = document.documentElement
     const xi_tong_pian_hao = window.matchMedia('(prefers-reduced-motion: reduce)')
     let qu_xiao: (() => void) | undefined
@@ -69,7 +73,7 @@ export function MiniSpectrumCanvas({
       zhu_ti_guan_cha.disconnect()
       xi_tong_pian_hao.removeEventListener('change', geng_xin)
     }
-  }, [fen_xi_qi, qi_yong])
+  }, [fen_xi_qi, qi_yong, zan_ting])
 
   return qi_yong && fen_xi_qi
     ? <canvas className="mini-spectrum" data-playing={bo_fang_zhong} ref={hua_bu} aria-hidden="true" />

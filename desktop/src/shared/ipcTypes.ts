@@ -70,6 +70,7 @@ export interface ReactiveVisualsConfig {
   cinema: number
   cinemaEnabled: boolean
   particleGlow: boolean
+  meteorsEnabled?: boolean
   outlineHighlight: boolean
   starRiver: boolean
   particleSize: number

@@ -122,7 +122,7 @@ export default function PlayerBar({
 
   return (
     <footer className="app-player" data-3d={li_ti ? 'on' : 'off'}>
-      <MiniSpectrumCanvas analyzer={fen_xi_qi} playing={zheng_zai_bo_fang} enabled={yin_pin_lv_dong} />
+      <MiniSpectrumCanvas analyzer={fen_xi_qi} playing={zheng_zai_bo_fang} enabled={yin_pin_lv_dong} paused={ge_ci_yi_zhan_kai} />
       <div
         className={`player-progress ${xuan_ting_jin_du_tiao || tuo_zhuai_shi_jian !== null ? 'is-hover' : ''}`}
         onMouseEnter={() => she_zhi_xuan_ting_jin_du_tiao(true)}

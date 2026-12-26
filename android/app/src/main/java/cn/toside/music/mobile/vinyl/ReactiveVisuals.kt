@@ -4,7 +4,7 @@ package cn.toside.music.mobile.vinyl
 data class ReactiveVisuals(
     val intensity: Float = .85f, val depth: Float = .2f, val coverResolution: Int = 512,
     val cinema: Float = .5f, val cinemaEnabled: Boolean = true,
-    val particleGlow: Boolean = false, val outlineHighlight: Boolean = false, val starRiver: Boolean = true,
+    val particleGlow: Boolean = true, val outlineHighlight: Boolean = false, val starRiver: Boolean = true,
     val particleSize: Float = 1f, val speed: Float = 1f, val twist: Float = 0f,
     val colorTension: Float = 1.1f, val bloom: Float = .62f, val scatter: Float = 0f, val backgroundDim: Float = .2f,
     val terrainEnabled: Boolean = false, val terrainHeight: Float = .55f, val terrainDepth: Float = .6f, val terrainOffset: Float = .78f,

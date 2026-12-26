@@ -10,6 +10,7 @@ import VinylDisc from './VinylDisc'
 import './immersive.css'
 import { extractDominantHue, type LyricRotation } from './starfieldEngine'
 import { usePlaybackClock } from '../playbackClock'
+import { huan_xing_shi_jue_zhen } from '../motion/yin_pin_lv_dong'
 
 export interface ImmersivePlayerProps {
   open: boolean
@@ -96,6 +97,11 @@ const bo_fang_an_niu_fan_kui = (an_niu: HTMLButtonElement, shi_xi_huan: boolean)
 }
 
 export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
+  if (!shu_xing.open) return null
+  return <ImmersivePlayerContent {...shu_xing} />
+}
+
+function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
   const { currentTime: dang_qian_shi_jian, duration: zong_shi_chang } = usePlaybackClock()
   const [dang_qian_shi_tu, she_zhi_dang_qian_shi_tu] = useState<'disc' | 'lyrics'>('disc')
   const [chou_ti_yi_da_kai, she_zhi_chou_ti_yi_da_kai] = useState(false)
@@ -114,6 +120,7 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
   const he_bing_zi_tai = useCallback(() => {
     xing_kong_zi_tai.current.pitch = ge_ci_zi_tai.current.pitch + chang_pian_zi_tai.current.pitch * 0.38
     xing_kong_zi_tai.current.yaw = ge_ci_zi_tai.current.yaw + chang_pian_zi_tai.current.yaw * 0.38
+    huan_xing_shi_jue_zhen()
   }, [])
   const geng_xin_ge_ci = useCallback((zi_tai: LyricRotation) => {
     ge_ci_zi_tai.current = zi_tai
@@ -178,8 +185,6 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
     }
   }
 
-  if (!shu_xing.open) return null
-
   const xian_shi_shi_jian = tuo_zhuai_shi_jian ?? dang_qian_shi_jian
   const jin_du_bai_fen_bi = zong_shi_chang > 0 ? Math.min(100, Math.max(0, (xian_shi_shi_jian / zong_shi_chang) * 100)) : 0
   const Mo_shi_tu_biao = mo_shi_tu_biao_ying_she[shu_xing.playMode] ?? Repeat
@@ -197,6 +202,9 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
     <div
       className={`immersive-player ${kong_jian_ke_jian || chou_ti_yi_da_kai ? 'controls-visible' : 'controls-hidden'} ${dang_qian_shi_tu === 'lyrics' ? 'lyrics-focus' : ''}`}
       data-3d={yun_xu_te_xiao ? undefined : 'off'}
+      data-star-quality={shu_xing.immersive.particleQuality}
+      data-view-mode={dang_qian_shi_tu}
+      data-lyric-mode={shu_xing.immersive.lyricDisplayMode}
       style={{ '--immersive-hue': zhu_se_diao } as CSSProperties}
       onMouseMove={() => she_zhi_kong_jian_ke_jian(true)}
     >

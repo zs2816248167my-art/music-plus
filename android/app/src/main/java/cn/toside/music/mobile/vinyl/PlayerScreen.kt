@@ -67,70 +67,94 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
     }
     val switchPage = { onAction("lyrics", if (state.lyricsVisible) 0.0 else 1.0) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(VinylPalette.Top, VinylPalette.Middle, VinylPalette.Bottom)))) {
-        if (zi_ding_yi_bi_zhi) PlayerWallpaper(state)
-        else {
-            AmbientBackground(state.isPlaying && visualConfig.visualEffectsEnabled, Color(lyricColorArgb(state.lyricColor)), policy.colorMotion)
-            AmbientParticles(state.trackId, policy.particleCount, xiang_wei, tuo_zhuai, yin_pin, ben_di_fx, policy.starPulse && state.isPlaying)
-        }
-        // Dim only the scenery; lyric text and playback controls keep their contrast.
-        if (visualConfig.visualEffectsEnabled && ben_di_fx.backgroundDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ben_di_fx.backgroundDim * .5f)))
-        if (policy.colorMotion) ReactiveSoundscape(yin_pin, xiang_wei, ben_di_fx, Color(lyricColorArgb(state.lyricColor)))
-        BoxWithConstraints(Modifier.fillMaxSize().padding(start = state.startInset.dp, end = state.endInset.dp,
-            top = state.topInset.dp, bottom = state.bottomInset.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val landscape = maxWidth > maxHeight
-            val mi_du = LocalDensity.current
-            var dockHeight by remember(landscape) { mutableStateOf(if (landscape) 112.dp else 232.dp) }
-            LaunchedEffect(landscape, chromeVisible, chromeLocked, interactionVersion, tuo_zhuai.browsing, tuo_zhuai.dragging) {
-                if (landscape && chromeVisible && !chromeLocked && !tuo_zhuai.browsing && !tuo_zhuai.dragging) {
-                    delay(3_000)
-                    chromeVisible = false
-                    if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=timeout")
-                }
+            val yue_du_qu = when {
+                state.lyricsVisible && state.lyricDisplayMode == "single" -> CosmicReadRegion.FullLyricsSingle
+                state.lyricsVisible -> CosmicReadRegion.FullLyricsMultiple
+                landscape -> CosmicReadRegion.LandscapeRecord
+                else -> CosmicReadRegion.PortraitRecord
             }
-            Box(Modifier.fillMaxSize().pointerInput(state.lyricsVisible, chromeVisible) {
-                detectTapGestures {
-                    if (chromeVisible) {
-                        showChrome()
-                        switchPage()
-                    } else showChrome()
+            if (zi_ding_yi_bi_zhi) {
+                PlayerWallpaper(state)
+                if (visualConfig.visualEffectsEnabled && ben_di_fx.backgroundDim > 0f) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ben_di_fx.backgroundDim * .5f)))
                 }
-            }.semantics {
-                onClick(if (chromeVisible) if (state.lyricsVisible) "切换到唱片" else "切换到歌词" else "显示播放控制") {
-                    if (chromeVisible) switchPage() else showChrome()
-                    true
-                }
-            }) {
-                PlayerModeTransition(state.lyricsVisible, policy.colorMotion, Modifier.fillMaxSize()) { lyrics, current ->
-                    val bodyAction: PlayerAction = { action, value -> if (current) { showChrome(); onAction(action, value) } }
-                    val wu_tai_tap: () -> Unit = if (chromeVisible) {
-                        { if (current) bodyAction("lyrics", if (lyrics) 0.0 else 1.0) }
-                    } else {
-                        { if (current) showChrome() }
+            } else {
+                CosmicStarfieldHost(
+                    trackId = state.trackId,
+                    visualConfig = visualConfig,
+                    environment = ben_di_environment,
+                    stageVisible = state.hasTrack,
+                    playing = state.isPlaying,
+                    lyricColor = Color(lyricColorArgb(state.lyricColor)),
+                    phase = xiang_wei,
+                    drag = tuo_zhuai,
+                    audio = yin_pin,
+                    fx = ben_di_fx,
+                    policy = policy,
+                    readRegion = yue_du_qu,
+                    lockScreen = false,
+                )
+            }
+            if (policy.colorMotion) ReactiveSoundscape(yin_pin, xiang_wei, ben_di_fx, Color(lyricColorArgb(state.lyricColor)))
+            BoxWithConstraints(Modifier.fillMaxSize().padding(start = state.startInset.dp, end = state.endInset.dp,
+                top = state.topInset.dp, bottom = state.bottomInset.dp)) {
+                val innerLandscape = maxWidth > maxHeight
+                val mi_du = LocalDensity.current
+                var dockHeight by remember(innerLandscape) { mutableStateOf(if (innerLandscape) 112.dp else 232.dp) }
+                LaunchedEffect(innerLandscape, chromeVisible, chromeLocked, interactionVersion, tuo_zhuai.browsing, tuo_zhuai.dragging) {
+                    if (innerLandscape && chromeVisible && !chromeLocked && !tuo_zhuai.browsing && !tuo_zhuai.dragging) {
+                        delay(3_000)
+                        chromeVisible = false
+                        if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=timeout")
                     }
-                    val zheng_wen_tuo_zhuai = if (lyrics) ge_ci_tuo_zhuai else record_tuo_zhuai
-                    if (lyrics) {
-                        Box(Modifier.fillMaxSize()) {
-                            ImmersiveLyricStage(state, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
-                                Modifier.fillMaxSize(), yin_pin, ge_ci_xiang_wei,
-                                onTap = wu_tai_tap,
-                                overlayInsets = if (chromeVisible) PaddingValues(top = 56.dp, bottom = dockHeight) else PaddingValues(),
-                                pulseEnabled = mai_chong && current, onInteraction = showChrome,
-                                onSeek = { bodyAction("seekLyric", it) })
-                            if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
-                                dockHeight = with(mi_du) { it.height.toDp() }
-                            }) {
-                                ImmersivePlaybackDock(state, landscape, onAction = bodyAction, onBlankTap = hide_chrome)
-                            }
+                }
+                Box(Modifier.fillMaxSize().pointerInput(state.lyricsVisible, chromeVisible) {
+                    detectTapGestures {
+                        if (chromeVisible) {
+                            showChrome()
+                            switchPage()
+                        } else showChrome()
+                    }
+                }.semantics {
+                    onClick(if (chromeVisible) if (state.lyricsVisible) "切换到唱片" else "切换到歌词" else "显示播放控制") {
+                        if (chromeVisible) switchPage() else showChrome()
+                        true
+                    }
+                }) {
+                    PlayerModeTransition(state.lyricsVisible, policy.colorMotion, Modifier.fillMaxSize()) { lyrics, current ->
+                        val bodyAction: PlayerAction = { action, value -> if (current) { showChrome(); onAction(action, value) } }
+                        val wu_tai_tap: () -> Unit = if (chromeVisible) {
+                            { if (current) bodyAction("lyrics", if (lyrics) 0.0 else 1.0) }
+                        } else {
+                            { if (current) showChrome() }
                         }
-                    } else Box(Modifier.fillMaxSize().padding(top = if (landscape) 0.dp else 56.dp)) {
-                        RecordPage(state, clock, feng_mian, landscape, chromeVisible, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
-                            mai_chong && current, yin_pin, ge_ci_xiang_wei, bodyAction, hide_chrome, wu_tai_tap, showChrome)
+                        val zheng_wen_tuo_zhuai = if (lyrics) ge_ci_tuo_zhuai else record_tuo_zhuai
+                        if (lyrics) {
+                            Box(Modifier.fillMaxSize()) {
+                                ImmersiveLyricStage(state, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
+                                    Modifier.fillMaxSize(), yin_pin, ge_ci_xiang_wei,
+                                    onTap = wu_tai_tap,
+                                    overlayInsets = if (chromeVisible) PaddingValues(top = 56.dp, bottom = dockHeight) else PaddingValues(),
+                                    pulseEnabled = mai_chong && current, onInteraction = showChrome,
+                                    onSeek = { bodyAction("seekLyric", it) })
+                                if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                                    dockHeight = with(mi_du) { it.height.toDp() }
+                                }) {
+                                    ImmersivePlaybackDock(state, innerLandscape, onAction = bodyAction, onBlankTap = hide_chrome)
+                                }
+                            }
+                        } else Box(Modifier.fillMaxSize().padding(top = if (innerLandscape) 0.dp else 56.dp)) {
+                            RecordPage(state, clock, feng_mian, innerLandscape, chromeVisible, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
+                                mai_chong && current, yin_pin, ge_ci_xiang_wei, bodyAction, hide_chrome, wu_tai_tap, showChrome)
+                        }
                     }
-                }
-                if (chromeVisible) Box(Modifier.align(Alignment.TopCenter)) {
-                    PlayerTopNavigation(state, { action, value -> showChrome(); onAction(action, value) },
-                        showTitle = !landscape || state.lyricsVisible, landscape = landscape, locked = chromeLocked,
-                        onToggleLock = { chromeLocked = !chromeLocked; showChrome() })
+                    if (chromeVisible) Box(Modifier.align(Alignment.TopCenter)) {
+                        PlayerTopNavigation(state, { action, value -> showChrome(); onAction(action, value) },
+                            showTitle = !innerLandscape || state.lyricsVisible, landscape = innerLandscape, locked = chromeLocked,
+                            onToggleLock = { chromeLocked = !chromeLocked; showChrome() })
+                    }
                 }
             }
         }

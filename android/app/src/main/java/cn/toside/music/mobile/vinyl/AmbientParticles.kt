@@ -54,21 +54,21 @@ internal fun projectAmbientStars(xing_chen_lie_biao: List<AmbientStar>, width: F
     fx: ReactiveVisuals = ReactiveVisuals(), audio: AudioMotion = AudioMotion()) {
     ben_di_used.fill(0)
     if (width <= 0f || height <= 0f || !yaw.isFinite() || !pitch.isFinite()) return
-    val ben_di_cy = cos(yaw); val sy = sin(yaw); val cp = cos(pitch); val sp = sin(pitch)
+    val shi_jian = if (elapsedSeconds.isFinite()) elapsedSeconds else 0.0
+    val zong_yaw = yaw + (shi_jian * 0.012).toFloat()
+    val ben_di_cy = cos(zong_yaw); val sy = sin(zong_yaw); val cp = cos(pitch); val sp = sin(pitch)
     val unit = minOf(width, height)
     val ben_di_focal = unit * (3.2f - fx.depth * 2f)
-    val shi_jian = if (elapsedSeconds.isFinite()) elapsedSeconds else 0.0
-    val ben_di_sway = sin(shi_jian * .45).toFloat() * .65f
+    val ben_di_sway = sin(shi_jian * .45).toFloat() * .42f
     val twist = fx.twist * (.25f + sin(shi_jian * .07).toFloat() * .15f)
-    val ben_di_expansion = 1f + fx.scatter * .85f + audio.beat * fx.intensity * fx.bassWeight * .045f
-    fun drift(position: Float, velocity: Float, extent: Float): Float {
-        val kua_du = extent * 2.0
-        return (((position + velocity * shi_jian + extent) % kua_du + kua_du) % kua_du - extent).toFloat()
-    }
+    val ben_di_expansion = 1f + fx.scatter * .55f + audio.beat * fx.intensity * fx.bassWeight * .035f
+    // 采用整体慢旋 + 有界微小本动，彻底根治旧版线性取模漂移导致星带 15 秒散架消散。
     for (star in xing_chen_lie_biao) {
-        val x = (drift(star.x, star.velocityX, 1.8f) + star.velocityY * ben_di_sway + star.z * twist) * width * .38f * ben_di_expansion
-        val y = (drift(star.y, star.velocityY, 1.3f) + star.velocityX * ben_di_sway + star.x * twist * .3f + star.velocityY * fx.scatter * 12f) * height * .68f * ben_di_expansion
-        val z = drift(star.z, star.velocityZ, 1f) * unit * (.5f + fx.depth * 1.5f)
+        val wei_x = sin(shi_jian * 0.32 + star.velocityX * 80.0).toFloat() * 0.035f
+        val wei_y = cos(shi_jian * 0.28 + star.velocityY * 80.0).toFloat() * 0.035f
+        val x = (star.x + wei_x + star.velocityY * ben_di_sway + star.z * twist) * width * .38f * ben_di_expansion
+        val y = (star.y + wei_y + star.velocityX * ben_di_sway + star.x * twist * .3f + star.velocityY * fx.scatter * 8f) * height * .68f * ben_di_expansion
+        val z = star.z * unit * (.5f + fx.depth * 1.5f)
         val ben_di_rx = x * ben_di_cy + z * sy
         val ben_di_rz = z * ben_di_cy - x * sy
         val ben_di_ry = y * cp - ben_di_rz * sp

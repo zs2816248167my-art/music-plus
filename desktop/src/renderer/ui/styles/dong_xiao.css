@@ -278,6 +278,17 @@
   background: radial-gradient(ellipse at 50% 60%, rgba(var(--aura-rgb), .16), transparent 55%);
   animation: aura-drift 18s ease-in-out alternate infinite;
 }
+/* 沉浸式全屏星空激活时彻底暂停被遮挡的底层氛围与控件动画，减少 GPU 合成浪费。 */
+.app-frame.immersive-active .app-ambient-aura,
+.app-frame.immersive-active .app-ambient-aura::before,
+.app-frame.immersive-active .mini-spectrum,
+.app-frame.immersive-active .coverflow-slot::after,
+.app-frame.immersive-active .eq-bars i,
+.app-frame.immersive-active .brand-mark.is-playing::before,
+.app-frame.immersive-active .play-main.is-playing::before {
+  animation-play-state: paused !important;
+  visibility: hidden;
+}
 .page-stage-enter { animation: page-rise 380ms var(--ease); }
 @keyframes glass-enter { from { opacity: 0; transform: translateY(6px) scale(.97); } }
 @keyframes edge-breathe { to { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 14px var(--glow-accent); } }

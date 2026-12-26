@@ -5,7 +5,7 @@ export const reactiveVisualDefaults = {
   coverResolution: 512,
   cinema: 0.5,
   cinemaEnabled: true,
-  particleGlow: false,
+  particleGlow: true,
   outlineHighlight: false,
   starRiver: true,
   particleSize: 1,

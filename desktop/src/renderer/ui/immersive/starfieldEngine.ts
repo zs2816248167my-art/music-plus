@@ -4,6 +4,32 @@ import type { AudioMotionFrame } from './audioAnalyzer'
 export const STAR_BUCKETS = 24
 export const MAX_AMBIENT_STARS = 6400
 
+export const GPU_STAR_COUNTS: Record<ParticleQuality, number> = {
+  off: 0,
+  low: 6000,
+  auto: 18000,
+  high: 48000,
+}
+
+export const HERO_STAR_COUNT = 16
+export const NEBULA_CLOUD_COUNT = 120
+export const BOKEH_DUST_COUNT = 36
+export const MAX_GRAVITY_WAVES = 3
+export const MAX_METEORS = 4
+export const TERRAIN_HISTORY_ROWS = 48
+export const SPECTRUM_BAND_COUNT = 32
+
+/** 主星 VBO 单顶点浮点步长：pos(3) + color(3) + magSize(1) + twinklePhase(1) + orbitParam(1) + groupType(1) */
+export const STAR_VERTEX_STRIDE = 10
+/** 主恒星（带衍射星芒）单实例步长：pos(3) + color(3) + size(1) + phase(1) */
+export const HERO_STAR_STRIDE = 8
+/** 3D 体积星云尘埃云团单实例步长：pos(3) + color(3) + radius(1) + density(1) + seed(1) + isDarkDust(1) */
+export const NEBULA_CLOUD_STRIDE = 10
+/** 前景虚焦散景微尘单实例步长：pos(3) + color(3) + radius(1) + phase(1) */
+export const BOKEH_DUST_STRIDE = 8
+/** 物理流星单实例步长：headX, headY, dirX, dirY, length, width, alpha, tempMix */
+export const METEOR_INSTANCE_STRIDE = 8
+
 export interface AmbientStar {
   x: number
   y: number
@@ -31,6 +57,56 @@ export interface LyricSpin {
   yawSpeed: number
 }
 
+export interface CosmicGalaxyData {
+  seed: number
+  maxStars: number
+  stars: Float32Array
+  heroStars: Float32Array
+  heroCount: number
+  clouds: Float32Array
+  cloudCount: number
+  bokeh: Float32Array
+  bokehCount: number
+}
+
+export interface GravityWaveSlot {
+  active: boolean
+  originX: number
+  originY: number
+  age: number
+  amplitude: number
+  speed: number
+  width: number
+}
+
+export interface MeteorSlot {
+  active: boolean
+  startX: number
+  startY: number
+  vx: number
+  vy: number
+  age: number
+  duration: number
+  length: number
+  width: number
+  tempMix: number
+}
+
+export interface CosmicMotionSnapshot {
+  phase: number
+  nebulaBreath: number
+  clusterGlow: number
+  sparkleExcite: number
+  kickPulse: number
+  cameraYaw: number
+  cameraPitch: number
+  cameraScale: number
+  accentRgb: readonly [number, number, number]
+  waveUniforms: Float32Array
+  meteorInstances: Float32Array
+  activeMeteorCount: number
+}
+
 const xian_zhi_fan_wei = (shu_zhi: number, zui_xiao_zhi: number, zui_da_zhi: number) =>
   Math.max(zui_xiao_zhi, Math.min(zui_da_zhi, shu_zhi))
 
@@ -44,6 +120,9 @@ const sheng_cheng_wei_sui_ji_shu = (zhong_zi: number) => {
     return ((hun_he_zhi ^ (hun_he_zhi >>> 14)) >>> 0) / 4294967296
   }
 }
+
+const sheng_cheng_gao_si = (sui_ji: () => number) =>
+  (sui_ji() + sui_ji() + sui_ji() + sui_ji() - 2) * 0.72
 
 export const hashSeed = (wen_ben: string) => {
   let ha_xi_zhi = 2166136261
@@ -60,6 +139,737 @@ export const starCountForQuality = (hua_zhi_deng_ji: ParticleQuality) => {
   if (hua_zhi_deng_ji === 'high') return MAX_AMBIENT_STARS
   return 3600
 }
+
+export const gpuStarCountForQuality = (hua_zhi_deng_ji: ParticleQuality): number =>
+  GPU_STAR_COUNTS[hua_zhi_deng_ji] ?? GPU_STAR_COUNTS.auto
+
+/** 按粒子画质档位与像素预算计算有效 DPR，防止 4K/2x DPR 下片元带宽过载。 */
+export const computeEffectiveDpr = (
+  she_bei_dpr: number,
+  css_kuan_du: number,
+  css_gao_du: number,
+  hua_zhi_deng_ji: ParticleQuality,
+  zi_shi_ying_bi_li = 1,
+): number => {
+  const an_quan_dpr = Number.isFinite(she_bei_dpr) && she_bei_dpr > 0 ? she_bei_dpr : 1
+  const dang_wei_dpr_shang_xian =
+    hua_zhi_deng_ji === 'high' ? 1.5 : hua_zhi_deng_ji === 'auto' ? 1.25 : 1.0
+  const zui_da_xiang_su =
+    hua_zhi_deng_ji === 'high'
+      ? 4_200_000
+      : hua_zhi_deng_ji === 'auto'
+        ? 2_600_000
+        : 1_600_000
+  const mian_ji = Math.max(1, css_kuan_du * css_gao_du)
+  const xiang_su_dpr_shang_xian = Math.sqrt(zui_da_xiang_su / mian_ji)
+  const ji_chu_dpr = Math.min(an_quan_dpr, dang_wei_dpr_shang_xian, xiang_su_dpr_shang_xian)
+  return xian_zhi_fan_wei(ji_chu_dpr * xian_zhi_fan_wei(zi_shi_ying_bi_li, 0.55, 1), 0.55, 1.5)
+}
+
+/** 真实黑体光谱 O/B/A/F/G/K/M 恒星色温映射（返回线性近似 0~1 RGB）。 */
+const hei_ti_se_wen_rgb = (wen_du_yin_zi: number): [number, number, number] => {
+  const t = xian_zhi_fan_wei(wen_du_yin_zi, 0, 1)
+  if (t < 0.14) {
+    // O / B 型高温蓝白巨星
+    const k = t / 0.14
+    return [0.62 + k * 0.18, 0.76 + k * 0.12, 1.0]
+  }
+  if (t < 0.44) {
+    // A / F 型冰白主序星
+    const k = (t - 0.14) / 0.3
+    return [0.80 + k * 0.18, 0.88 + k * 0.09, 1.0 - k * 0.04]
+  }
+  if (t < 0.72) {
+    // G 型暖白淡金（太阳型）
+    const k = (t - 0.44) / 0.28
+    return [0.98 + k * 0.02, 0.97 - k * 0.06, 0.96 - k * 0.17]
+  }
+  if (t < 0.9) {
+    // K 型琥珀暖星
+    const k = (t - 0.72) / 0.18
+    return [1.0, 0.91 - k * 0.13, 0.79 - k * 0.23]
+  }
+  // M 型柔和橙红巨星
+  const k = (t - 0.9) / 0.1
+  return [1.0, 0.78 - k * 0.16, 0.56 - k * 0.16]
+}
+
+const xuan_zhuan_yin_he_mian = (
+  x: number,
+  y: number,
+  z: number,
+  qing_jiao_z: number,
+  qing_jiao_x: number,
+): [number, number, number] => {
+  const cz = Math.cos(qing_jiao_z)
+  const sz = Math.sin(qing_jiao_z)
+  const cx = Math.cos(qing_jiao_x)
+  const sx = Math.sin(qing_jiao_x)
+  const x1 = x * cz - y * sz
+  const y1 = x * sz + y * cz
+  const y2 = y1 * cx - z * sx
+  const z2 = y1 * sx + z * cx
+  return [x1, y2, z2]
+}
+
+/**
+ * 生成永不消散的深空摄影写实级星系数据（GPU 静态 VBO）：
+ * - 前缀切片保结构：前 6000 / 18000 / 48000 颗均保持完全一致的天球、银河旋臂与星团比例；
+ * - 3 旋臂对数螺线斜向银河盘 + 12 个疏散星团 + 360° 全天远景微星海；
+ * - 独立产出 16 颗超亮衍射主星、120 块 3D 体积星云/暗尘云团、36 颗前景虚焦散景尘埃。
+ */
+export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_STAR_COUNTS.high): CosmicGalaxyData => {
+  const sui_ji = sheng_cheng_wei_sui_ji_shu(zhong_zi ^ 0x5f3759df)
+  const an_quan_shu_liang = xian_zhi_fan_wei(Math.floor(zui_da_xing_shu), 0, GPU_STAR_COUNTS.high)
+  const xing_chen_huan_cun = new Float32Array(an_quan_shu_liang * STAR_VERTEX_STRIDE)
+
+  // 斜向银河平面倾角：横贯视口对角线（深空摄影经典构图，避免正对靶心盘面感）。
+  const yin_he_qing_jiao_z = -0.49 + (sui_ji() - 0.5) * 0.1
+  const yin_he_qing_jiao_x = 1.18 + (sui_ji() - 0.5) * 0.08
+  const xuan_bi_shu = 3
+  const luo_xuan_chang_shu_a = 0.18
+  const luo_xuan_chang_shu_b = 0.44
+
+  // 沿银河旋臂预先锚定 10 个柔和疏散星协（更大更松散，杜绝一坨坨雪球堆感）。
+  const xing_tuan_zhong_xin: Array<{ x: number; y: number; z: number; ban_jing: number; wen_du_pian_yi: number }> = []
+  for (let tuan_suo_yin = 0; tuan_suo_yin < 10; tuan_suo_yin += 1) {
+    const bi_hao = tuan_suo_yin % xuan_bi_shu
+    const ban_jing_bi = 0.22 + (tuan_suo_yin / 10) * 0.78 + (sui_ji() - 0.5) * 0.1
+    const r = xian_zhi_fan_wei(ban_jing_bi, 0.18, 1.55) * 1.52
+    const theta = Math.log(Math.max(0.06, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b + (bi_hao * Math.PI * 2) / xuan_bi_shu
+    const [tx, ty, tz] = xuan_zhuan_yin_he_mian(
+      Math.cos(theta) * r,
+      (sui_ji() - 0.5) * 0.18,
+      Math.sin(theta) * r,
+      yin_he_qing_jiao_z,
+      yin_he_qing_jiao_x,
+    )
+    xing_tuan_zhong_xin.push({
+      x: tx,
+      y: ty,
+      z: tz,
+      ban_jing: 0.28 + sui_ji() * 0.26,
+      wen_du_pian_yi: tuan_suo_yin % 3 === 0 ? 0.14 : 0.52,
+    })
+  }
+
+  for (let suo_yin = 0; suo_yin < an_quan_shu_liang; suo_yin += 1) {
+    const lei_bie_roll = sui_ji()
+    let sx = 0
+    let sy = 0
+    let sz = 0
+    let wen_du = 0.42
+    let qun_zu = 0 // 0=远景星海, 1=银河旋臂, 2=疏散星团
+    let gui_dao_can_shu = 0
+
+    if (lei_bie_roll < 0.46) {
+      // L1 远景全天微星海（球壳分布，360° 拖拽绝无空白）
+      qun_zu = 0
+      const u = sui_ji() * 2 - 1
+      const phi = sui_ji() * Math.PI * 2
+      const sin_theta = Math.sqrt(Math.max(0, 1 - u * u))
+      const qiu_ban_jing = 2.45 + sui_ji() * 2.25
+      sx = sin_theta * Math.cos(phi) * qiu_ban_jing
+      sy = u * qiu_ban_jing
+      sz = sin_theta * Math.sin(phi) * qiu_ban_jing
+      wen_du = Math.pow(sui_ji(), 0.9)
+      gui_dao_can_shu = 0.16 + sui_ji() * 0.24
+    } else if (lei_bie_roll < 0.93) {
+      // L3 斜向银河细密星沙主带（连续对数旋臂 + 银道纵深星流，深空长曝光质感）
+      qun_zu = 1
+      const bi_hao = suo_yin % xuan_bi_shu
+      const jing_xiang_u = Math.pow(sui_ji(), 0.72)
+      const r = 0.08 + jing_xiang_u * 2.55
+      const luo_xuan_jiao =
+        Math.log(Math.max(0.06, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b +
+        (bi_hao * Math.PI * 2) / xuan_bi_shu
+      const bi_kuan_li_san = sheng_cheng_gao_si(sui_ji) * (0.34 + r * 0.24)
+      const jing_xiang_li_san = sheng_cheng_gao_si(sui_ji) * 0.22
+      const zui_zhong_r = Math.max(0.04, r + jing_xiang_li_san)
+      const zui_zhong_jiao = luo_xuan_jiao + bi_kuan_li_san
+      // 核球厚、外盘薄的高斯盘厚分布
+      const pan_hou = (0.075 + 0.22 * Math.exp(-zui_zhong_r * 1.1)) * (1 + sui_ji() * 0.45)
+      const ben_di_x = Math.cos(zui_zhong_jiao) * zui_zhong_r
+      const ben_di_y = sheng_cheng_gao_si(sui_ji) * pan_hou
+      const ben_di_z = Math.sin(zui_zhong_jiao) * zui_zhong_r
+      ;[sx, sy, sz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
+      // 银核偏暖金，旋臂富集蓝白年轻星
+      const he_xin_quan_zhong = Math.exp(-zui_zhong_r * 1.35)
+      wen_du = xian_zhi_fan_wei(sui_ji() * 0.76 + he_xin_quan_zhong * 0.28, 0.02, 0.98)
+      gui_dao_can_shu = 0.45 + Math.exp(-zui_zhong_r * 0.6) * 0.55
+    } else {
+      // L3+ 局部柔和疏散星协（7% 占比，自然疏密不结球）
+      qun_zu = 2
+      const tuan = xing_tuan_zhong_xin[Math.floor(sui_ji() * xing_tuan_zhong_xin.length)]
+      sx = tuan.x + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
+      sy = tuan.y + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing * 0.75
+      sz = tuan.z + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
+      wen_du = xian_zhi_fan_wei(tuan.wen_du_pian_yi + (sui_ji() - 0.45) * 0.45, 0.01, 0.95)
+      gui_dao_can_shu = 0.68 + sui_ji() * 0.32
+    }
+
+    // 截断幂律星等分布：大量针尖微星汇成银河星沙，少数宝石级中亮星点亮层次。
+    const mi_lv_u = sui_ji()
+    const xing_deng_qiang_du =
+      qun_zu === 0
+        ? 0.16 + Math.pow(mi_lv_u, 4.1) * 1.05
+        : qun_zu === 2
+          ? 0.24 + Math.pow(mi_lv_u, 3.3) * 1.25
+          : 0.18 + Math.pow(mi_lv_u, 3.7) * 1.18
+    const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(wen_du)
+    const shan_shuo_xiang_wei = sui_ji() * Math.PI * 2
+
+    const ji_zhi = suo_yin * STAR_VERTEX_STRIDE
+    xing_chen_huan_cun[ji_zhi] = sx
+    xing_chen_huan_cun[ji_zhi + 1] = sy
+    xing_chen_huan_cun[ji_zhi + 2] = sz
+    xing_chen_huan_cun[ji_zhi + 3] = r_se
+    xing_chen_huan_cun[ji_zhi + 4] = g_se
+    xing_chen_huan_cun[ji_zhi + 5] = b_se
+    xing_chen_huan_cun[ji_zhi + 6] = xing_deng_qiang_du
+    xing_chen_huan_cun[ji_zhi + 7] = shan_shuo_xiang_wei
+    xing_chen_huan_cun[ji_zhi + 8] = gui_dao_can_shu
+    xing_chen_huan_cun[ji_zhi + 9] = qun_zu
+  }
+
+  // L4 16 颗超亮光学衍射主星（避开屏幕正中密集歌词带）
+  const zhu_xing_huan_cun = new Float32Array(HERO_STAR_COUNT * HERO_STAR_STRIDE)
+  for (let suo_yin = 0; suo_yin < HERO_STAR_COUNT; suo_yin += 1) {
+    let hx = 0
+    let hy = 0
+    let hz = 0
+    for (let chang_shi = 0; chang_shi < 8; chang_shi += 1) {
+      const fang_wei = (suo_yin / HERO_STAR_COUNT) * Math.PI * 2 + (sui_ji() - 0.5) * 0.42
+      const yang_jiao = (sui_ji() - 0.5) * 1.28
+      const ju_li = 1.65 + sui_ji() * 1.55
+      hx = Math.cos(yang_jiao) * Math.cos(fang_wei) * ju_li
+      hy = Math.sin(yang_jiao) * ju_li * 0.78
+      hz = Math.cos(yang_jiao) * Math.sin(fang_wei) * ju_li
+      // 尽量避开最正中央 (|x|<0.45 && |y|<0.28)
+      if (Math.abs(hx) > 0.45 || Math.abs(hy) > 0.28) break
+    }
+    const wen_du = suo_yin % 4 === 0 ? 0.08 + sui_ji() * 0.14 : suo_yin % 4 === 1 ? 0.28 + sui_ji() * 0.18 : 0.62 + sui_ji() * 0.24
+    const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(wen_du)
+    const ji_zhi = suo_yin * HERO_STAR_STRIDE
+    zhu_xing_huan_cun[ji_zhi] = hx
+    zhu_xing_huan_cun[ji_zhi + 1] = hy
+    zhu_xing_huan_cun[ji_zhi + 2] = hz
+    zhu_xing_huan_cun[ji_zhi + 3] = r_se
+    zhu_xing_huan_cun[ji_zhi + 4] = g_se
+    zhu_xing_huan_cun[ji_zhi + 5] = b_se
+    zhu_xing_huan_cun[ji_zhi + 6] = 0.72 + Math.pow(sui_ji(), 1.4) * 0.68
+    zhu_xing_huan_cun[ji_zhi + 7] = sui_ji() * Math.PI * 2
+  }
+
+  // L2+ 120 块 3D 体积星云与暗尘云团 Billboards（沿倾斜银河旋臂排布，拖拽 3D 真立体视差）
+  const xing_yun_huan_cun = new Float32Array(NEBULA_CLOUD_COUNT * NEBULA_CLOUD_STRIDE)
+  for (let suo_yin = 0; suo_yin < NEBULA_CLOUD_COUNT; suo_yin += 1) {
+    const bi_hao = suo_yin % xuan_bi_shu
+    const r = 0.16 + Math.pow(sui_ji(), 0.85) * 2.05
+    const jiao =
+      Math.log(Math.max(0.08, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b +
+      (bi_hao * Math.PI * 2) / xuan_bi_shu +
+      sheng_cheng_gao_si(sui_ji) * 0.24
+    const shi_an_chen = suo_yin % 10 < 3 // 30% 暗尘遮蔽云，70% 柔光发射/反射星云
+    const ben_di_x = Math.cos(jiao) * r
+    const ben_di_y = sheng_cheng_gao_si(sui_ji) * (shi_an_chen ? 0.07 : 0.15)
+    const ben_di_z = Math.sin(jiao) * r
+    const [cx, cy, cz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
+    let cr = 0.18
+    let cg = 0.34
+    let cb = 0.56
+    if (shi_an_chen) {
+      cr = 0.015
+      cg = 0.02
+      cb = 0.04
+    } else if (r < 0.72) {
+      // 银河核球微暖星尘云
+      cr = 0.44 + sui_ji() * 0.14
+      cg = 0.38 + sui_ji() * 0.12
+      cb = 0.34 + sui_ji() * 0.12
+    } else if (suo_yin % 5 === 0) {
+      // 极克制 HII 玫瑰青紫电离星云点缀
+      cr = 0.38 + sui_ji() * 0.14
+      cg = 0.24 + sui_ji() * 0.1
+      cb = 0.52 + sui_ji() * 0.16
+    } else {
+      // 反射蓝青星云
+      cr = 0.16 + sui_ji() * 0.1
+      cg = 0.30 + sui_ji() * 0.14
+      cb = 0.54 + sui_ji() * 0.18
+    }
+    const ji_zhi = suo_yin * NEBULA_CLOUD_STRIDE
+    xing_yun_huan_cun[ji_zhi] = cx
+    xing_yun_huan_cun[ji_zhi + 1] = cy
+    xing_yun_huan_cun[ji_zhi + 2] = cz
+    xing_yun_huan_cun[ji_zhi + 3] = cr
+    xing_yun_huan_cun[ji_zhi + 4] = cg
+    xing_yun_huan_cun[ji_zhi + 5] = cb
+    xing_yun_huan_cun[ji_zhi + 6] = shi_an_chen ? 0.38 + sui_ji() * 0.34 : 0.42 + sui_ji() * 0.46
+    xing_yun_huan_cun[ji_zhi + 7] = shi_an_chen ? 0.26 + sui_ji() * 0.22 : 0.055 + sui_ji() * 0.075
+    xing_yun_huan_cun[ji_zhi + 8] = sui_ji()
+    xing_yun_huan_cun[ji_zhi + 9] = shi_an_chen ? 1 : 0
+  }
+
+  // L5 36 颗前景近距虚焦散景微尘（强视差、近大远小）
+  const san_jing_huan_cun = new Float32Array(BOKEH_DUST_COUNT * BOKEH_DUST_STRIDE)
+  for (let suo_yin = 0; suo_yin < BOKEH_DUST_COUNT; suo_yin += 1) {
+    const bx = (sui_ji() * 2 - 1) * 2.15
+    const by = (sui_ji() * 2 - 1) * 1.35
+    const bz = -0.35 + sui_ji() * 1.35
+    const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(0.15 + sui_ji() * 0.65)
+    const ji_zhi = suo_yin * BOKEH_DUST_STRIDE
+    san_jing_huan_cun[ji_zhi] = bx
+    san_jing_huan_cun[ji_zhi + 1] = by
+    san_jing_huan_cun[ji_zhi + 2] = bz
+    san_jing_huan_cun[ji_zhi + 3] = r_se
+    san_jing_huan_cun[ji_zhi + 4] = g_se
+    san_jing_huan_cun[ji_zhi + 5] = b_se
+    san_jing_huan_cun[ji_zhi + 6] = 0.55 + sui_ji() * 0.95
+    san_jing_huan_cun[ji_zhi + 7] = sui_ji() * Math.PI * 2
+  }
+
+  return {
+    seed: zhong_zi >>> 0,
+    maxStars: an_quan_shu_liang,
+    stars: xing_chen_huan_cun,
+    heroStars: zhu_xing_huan_cun,
+    heroCount: HERO_STAR_COUNT,
+    clouds: xing_yun_huan_cun,
+    cloudCount: NEBULA_CLOUD_COUNT,
+    bokeh: san_jing_huan_cun,
+    bokehCount: BOKEH_DUST_COUNT,
+  }
+}
+
+/** 将封面提取主色归一化到深空摄影高级色域（防纯黑、纯白或过曝荧光脏色）。 */
+export const normalizeCosmicAccentRgb = (yan_se_wen_ben: string): [number, number, number] => {
+  const qu_jing = (yan_se_wen_ben || '').replace('#', '').trim()
+  const wan_zheng = qu_jing.length === 3 ? qu_jing.split('').map((zi) => zi + zi).join('') : qu_jing
+  const jie_xi = Number.parseInt(wan_zheng, 16)
+  if (!Number.isFinite(jie_xi)) return [0.36, 0.58, 0.78]
+  const r = ((jie_xi >> 16) & 255) / 255
+  const g = ((jie_xi >> 8) & 255) / 255
+  const b = (jie_xi & 255) / 255
+
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  let h = 0
+  let s = 0
+  const l = (max + min) * 0.5
+  const d = max - min
+  if (d > 1e-4) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h /= 6
+  } else {
+    // 无彩色封面默认赋予极克制的深空冷青蓝。
+    return [0.35, 0.54, 0.76]
+  }
+
+  const gui_yi_s = xian_zhi_fan_wei(s, 0.28, 0.68)
+  const gui_yi_l = xian_zhi_fan_wei(l, 0.36, 0.64)
+  const q = gui_yi_l < 0.5 ? gui_yi_l * (1 + gui_yi_s) : gui_yi_l + gui_yi_s - gui_yi_l * gui_yi_s
+  const p = 2 * gui_yi_l - q
+  const hue2rgb = (t_in: number) => {
+    let t = t_in
+    if (t < 0) t += 1
+    if (t > 1) t -= 1
+    if (t < 1 / 6) return p + (q - p) * 6 * t
+    if (t < 0.5) return q
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+    return p
+  }
+  return [hue2rgb(h + 1 / 3), hue2rgb(h), hue2rgb(h - 1 / 3)]
+}
+
+const zhi_shu_ping_hua = (dang_qian: number, mu_biao: number, jian_ge_miao: number, shi_jian_chang_shu: number) => {
+  const xi_shu = 1 - Math.exp(-Math.max(0, jian_ge_miao) / Math.max(0.005, shi_jian_chang_shu))
+  return dang_qian + (mu_biao - dang_qian) * xi_shu
+}
+
+/** 帧率无关的宇宙音乐运动、引力波涟漪与物理流星控制器。 */
+export class CosmicMotionController {
+  private xiang_wei = 0
+  private xing_yun_hu_xi = 0
+  private xing_tuan_hui_guang = 0
+  private wei_chen_ji_fa = 0
+  private gu_dian_mai_chong = 0
+  private xiang_ji_yaw = 0
+  private xiang_ji_pitch = 0
+  private xiang_ji_scale = 1
+  private mu_biao_se_rgb: [number, number, number] = [0.36, 0.58, 0.78]
+  private dang_qian_se_rgb: [number, number, number] = [0.36, 0.58, 0.78]
+  private shang_ci_bo_wen_shi_ke = -10
+  private shang_ci_liu_xing_shi_ke = 0
+  private xia_ci_liu_xing_jian_ge = 16
+  private sui_ji = sheng_cheng_wei_sui_ji_shu(0x20261227)
+
+  readonly bo_wen_chi: GravityWaveSlot[] = Array.from({ length: MAX_GRAVITY_WAVES }, () => ({
+    active: false,
+    originX: 0,
+    originY: 0,
+    age: 0,
+    amplitude: 0,
+    speed: 0.75,
+    width: 0.22,
+  }))
+  readonly liu_xing_chi: MeteorSlot[] = Array.from({ length: MAX_METEORS }, () => ({
+    active: false,
+    startX: 0,
+    startY: 0,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    duration: 0.85,
+    length: 0.2,
+    width: 2.2,
+    tempMix: 0.2,
+  }))
+
+  private readonly bo_wen_uniforms = new Float32Array(MAX_GRAVITY_WAVES * 4)
+  private readonly liu_xing_shili = new Float32Array(MAX_METEORS * METEOR_INSTANCE_STRIDE)
+
+  /** 48 帧 × 32 频段环形历史音频缓冲，供 GPU 音域地形使用。 */
+  readonly di_xing_li_shi = new Uint8Array(SPECTRUM_BAND_COUNT * TERRAIN_HISTORY_ROWS)
+  di_xing_xie_ru_hang = 0
+  private di_xing_cai_yang_lei_ji = 0
+
+  setSeed(zhong_zi: number) {
+    this.sui_ji = sheng_cheng_wei_sui_ji_shu((zhong_zi ^ 0x9e3779b9) >>> 0)
+    this.xiang_wei = 0
+    this.shang_ci_bo_wen_shi_ke = -10
+    this.shang_ci_liu_xing_shi_ke = 0
+    this.xia_ci_liu_xing_jian_ge = 12 + this.sui_ji() * 14
+    for (const bo_wen of this.bo_wen_chi) bo_wen.active = false
+    for (const liu_xing of this.liu_xing_chi) liu_xing.active = false
+    this.di_xing_li_shi.fill(0)
+    this.di_xing_xie_ru_hang = 0
+    this.di_xing_cai_yang_lei_ji = 0
+  }
+
+  setTargetAccent(yan_se_wen_ben: string, li_ji_sheng_xiao = false) {
+    const gui_yi = normalizeCosmicAccentRgb(yan_se_wen_ben)
+    this.mu_biao_se_rgb = gui_yi
+    if (li_ji_sheng_xiao) {
+      this.dang_qian_se_rgb = [gui_yi[0], gui_yi[1], gui_yi[2]]
+    }
+  }
+
+  private chu_fa_yin_li_bo(qiang_du: number) {
+    const kong_cao = this.bo_wen_chi.find((cao) => !cao.active) ?? this.bo_wen_chi[0]
+    kong_cao.active = true
+    kong_cao.originX = (this.sui_ji() - 0.5) * 0.55
+    kong_cao.originY = (this.sui_ji() - 0.5) * 0.35
+    kong_cao.age = 0
+    kong_cao.amplitude = xian_zhi_fan_wei(qiang_du, 0.25, 1)
+    kong_cao.speed = 0.68 + this.sui_ji() * 0.28
+    kong_cao.width = 0.16 + this.sui_ji() * 0.08
+  }
+
+  private chu_fa_liu_xing(shi_tu_mo_shi: 'disc' | 'lyrics') {
+    const kong_cao = this.liu_xing_chi.find((cao) => !cao.active)
+    if (!kong_cao) return
+    // 流星优先从画面上缘或侧上方优雅斜掠，尽量避开正中歌词阅读核心区。
+    const zuo_xiang_you = this.sui_ji() > 0.35
+    const qi_x =
+      shi_tu_mo_shi === 'disc'
+        ? (zuo_xiang_you ? -0.92 + this.sui_ji() * 0.8 : 0.45 + this.sui_ji() * 0.55)
+        : (zuo_xiang_you ? -0.95 + this.sui_ji() * 1.15 : -0.2 + this.sui_ji() * 1.15)
+    const qi_y = 0.42 + this.sui_ji() * 0.52
+    const jiao_du = zuo_xiang_you
+      ? -0.38 - this.sui_ji() * 0.34
+      : Math.PI + 0.38 + this.sui_ji() * 0.34
+    const su_lv = 1.05 + this.sui_ji() * 0.65
+    kong_cao.active = true
+    kong_cao.startX = qi_x
+    kong_cao.startY = qi_y
+    kong_cao.vx = Math.cos(jiao_du) * su_lv
+    kong_cao.vy = Math.sin(jiao_du) * su_lv
+    kong_cao.age = 0
+    kong_cao.duration = 0.58 + this.sui_ji() * 0.52
+    kong_cao.length = 0.16 + this.sui_ji() * 0.18
+    kong_cao.width = 1.6 + this.sui_ji() * 1.1
+    kong_cao.tempMix = this.sui_ji() * 0.55
+  }
+
+  step(
+    jian_ge_miao: number,
+    yin_pin_zhen: AudioMotionFrame,
+    shi_jue_pei_zhi: ReactiveVisualsConfig,
+    can_shu: {
+      playing: boolean
+      backgroundMotion: boolean
+      visualEffectsEnabled: boolean
+      starPulseEnabled: boolean
+      viewMode: 'disc' | 'lyrics'
+    },
+  ): CosmicMotionSnapshot {
+    const dt = xian_zhi_fan_wei(Number.isFinite(jian_ge_miao) ? jian_ge_miao : 0, 0, 0.05)
+    const yun_xu_dong_hua = can_shu.visualEffectsEnabled
+    const yin_pin_xiang_ying = yun_xu_dong_hua && can_shu.playing && can_shu.starPulseEnabled && yin_pin_zhen.active
+    const qiang_du = xian_zhi_fan_wei(shi_jue_pei_zhi.intensity, 0, 2)
+
+    if (can_shu.playing && can_shu.backgroundMotion && yun_xu_dong_hua) {
+      this.xiang_wei += dt * xian_zhi_fan_wei(shi_jue_pei_zhi.speed, 0, 3)
+    }
+
+    // 封面主色 1.8 秒柔滑过渡
+    for (let c = 0; c < 3; c += 1) {
+      this.dang_qian_se_rgb[c] = zhi_shu_ping_hua(this.dang_qian_se_rgb[c], this.mu_biao_se_rgb[c], dt, 0.72)
+    }
+
+    const mu_biao_di = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.bass * shi_jue_pei_zhi.bassWeight * qiang_du, 0, 1.4) : 0
+    const mu_biao_zhong = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.mid * shi_jue_pei_zhi.midWeight * qiang_du, 0, 1.4) : 0
+    const mu_biao_gao = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.treble * shi_jue_pei_zhi.trebleWeight * qiang_du, 0, 1.4) : 0
+    const mu_biao_kick = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.beatImpulse * shi_jue_pei_zhi.bassWeight * qiang_du, 0, 1.5) : 0
+
+    this.xing_yun_hu_xi = zhi_shu_ping_hua(this.xing_yun_hu_xi, mu_biao_di, dt, mu_biao_di > this.xing_yun_hu_xi ? 0.48 : 1.45)
+    this.xing_tuan_hui_guang = zhi_shu_ping_hua(this.xing_tuan_hui_guang, mu_biao_zhong, dt, mu_biao_zhong > this.xing_tuan_hui_guang ? 0.08 : 0.45)
+    this.wei_chen_ji_fa = zhi_shu_ping_hua(this.wei_chen_ji_fa, mu_biao_gao, dt, mu_biao_gao > this.wei_chen_ji_fa ? 0.035 : 0.26)
+    this.gu_dian_mai_chong = zhi_shu_ping_hua(this.gu_dian_mai_chong, mu_biao_kick, dt, mu_biao_kick > this.gu_dian_mai_chong ? 0.018 : 0.22)
+
+    const mu_biao_xiang_ji = computeStageCamera(yin_pin_zhen, shi_jue_pei_zhi, yin_pin_xiang_ying)
+    this.xiang_ji_yaw = zhi_shu_ping_hua(this.xiang_ji_yaw, mu_biao_xiang_ji.yaw, dt, 0.52)
+    this.xiang_ji_pitch = zhi_shu_ping_hua(this.xiang_ji_pitch, mu_biao_xiang_ji.pitch, dt, 0.52)
+    this.xiang_ji_scale = zhi_shu_ping_hua(this.xiang_ji_scale, mu_biao_xiang_ji.scale, dt, 0.36)
+
+    // 强 Kick 触发径向引力波（冷却 >= 0.42s，克制高级）
+    if (yin_pin_xiang_ying && mu_biao_kick > 0.34 && this.xiang_wei - this.shang_ci_bo_wen_shi_ke > 0.42) {
+      this.shang_ci_bo_wen_shi_ke = this.xiang_wei
+      this.chu_fa_yin_li_bo(mu_biao_kick * 0.82)
+    }
+
+    for (let i = 0; i < MAX_GRAVITY_WAVES; i += 1) {
+      const cao = this.bo_wen_chi[i]
+      if (cao.active) {
+        cao.age += dt
+        const shuai_jian = Math.exp(-cao.age * 1.55)
+        if (cao.age > 2.6 || shuai_jian < 0.01) {
+          cao.active = false
+        }
+      }
+      const ji_zhi = i * 4
+      if (cao.active) {
+        this.bo_wen_uniforms[ji_zhi] = cao.originX
+        this.bo_wen_uniforms[ji_zhi + 1] = cao.originY
+        this.bo_wen_uniforms[ji_zhi + 2] = cao.age * cao.speed
+        this.bo_wen_uniforms[ji_zhi + 3] = cao.amplitude * Math.exp(-cao.age * 1.55)
+      } else {
+        this.bo_wen_uniforms[ji_zhi] = 0
+        this.bo_wen_uniforms[ji_zhi + 1] = 0
+        this.bo_wen_uniforms[ji_zhi + 2] = 0
+        this.bo_wen_uniforms[ji_zhi + 3] = 0
+      }
+    }
+
+    // 物理流星调度（默认开启，可由 meteorsEnabled 关闭）
+    const yun_xu_liu_xing =
+      yun_xu_dong_hua &&
+      can_shu.playing &&
+      can_shu.backgroundMotion &&
+      shi_jue_pei_zhi.starRiver &&
+      shi_jue_pei_zhi.meteorsEnabled !== false
+    if (yun_xu_liu_xing) {
+      const ju_shang_ci = this.xiang_wei - this.shang_ci_liu_xing_shi_ke
+      const gao_chao_ji_lv = mu_biao_kick > 0.48 && ju_shang_ci > 4.8 && this.sui_ji() < dt * 0.42
+      if (ju_shang_ci >= this.xia_ci_liu_xing_jian_ge || gao_chao_ji_lv) {
+        this.shang_ci_liu_xing_shi_ke = this.xiang_wei
+        this.xia_ci_liu_xing_jian_ge = 18 + this.sui_ji() * 22
+        this.chu_fa_liu_xing(can_shu.viewMode)
+      }
+    }
+
+    let huo_yue_liu_xing_shu = 0
+    for (let i = 0; i < MAX_METEORS; i += 1) {
+      const liu_xing = this.liu_xing_chi[i]
+      if (!liu_xing.active) continue
+      liu_xing.age += dt
+      const jin_du = liu_xing.age / liu_xing.duration
+      if (jin_du >= 1) {
+        liu_xing.active = false
+        continue
+      }
+      const x = liu_xing.startX + liu_xing.vx * liu_xing.age
+      const y = liu_xing.startY + liu_xing.vy * liu_xing.age
+      const su_du_mo = Math.hypot(liu_xing.vx, liu_xing.vy) || 1
+      const bao_luo = Math.sin(jin_du * Math.PI) * (1 - jin_du * 0.25)
+      const ji_zhi = huo_yue_liu_xing_shu * METEOR_INSTANCE_STRIDE
+      this.liu_xing_shili[ji_zhi] = x
+      this.liu_xing_shili[ji_zhi + 1] = y
+      this.liu_xing_shili[ji_zhi + 2] = liu_xing.vx / su_du_mo
+      this.liu_xing_shili[ji_zhi + 3] = liu_xing.vy / su_du_mo
+      this.liu_xing_shili[ji_zhi + 4] = liu_xing.length * (0.45 + 0.75 * bao_luo)
+      this.liu_xing_shili[ji_zhi + 5] = liu_xing.width
+      this.liu_xing_shili[ji_zhi + 6] = bao_luo
+      this.liu_xing_shili[ji_zhi + 7] = liu_xing.tempMix
+      huo_yue_liu_xing_shu += 1
+    }
+
+    // 48 帧环形音域地形历史采样（约 30Hz 推进一行，形成柔顺山脉推进感）
+    if (shi_jue_pei_zhi.terrainEnabled && yun_xu_dong_hua) {
+      this.di_xing_cai_yang_lei_ji += dt
+      if (this.di_xing_cai_yang_lei_ji >= 1 / 30) {
+        this.di_xing_cai_yang_lei_ji %= 1 / 30
+        this.di_xing_xie_ru_hang = (this.di_xing_xie_ru_hang + 1) % TERRAIN_HISTORY_ROWS
+        const hang_pian_yi = this.di_xing_xie_ru_hang * SPECTRUM_BAND_COUNT
+        for (let b = 0; b < SPECTRUM_BAND_COUNT; b += 1) {
+          const quan_zhong =
+            b < 11 ? shi_jue_pei_zhi.bassWeight : b < 25 ? shi_jue_pei_zhi.midWeight : shi_jue_pei_zhi.trebleWeight
+          const pin_duan_zhi = can_shu.playing && yin_pin_zhen.active ? (yin_pin_zhen.spectrum[b] || 0) * quan_zhong : 0
+          this.di_xing_li_shi[hang_pian_yi + b] = Math.round(xian_zhi_fan_wei(pin_duan_zhi / 1.5, 0, 1) * 255)
+        }
+      }
+    }
+
+    // 极小残留自动归零，确保静止休眠可触发
+    if (!yin_pin_xiang_ying) {
+      if (this.xing_yun_hu_xi < 0.002) this.xing_yun_hu_xi = 0
+      if (this.xing_tuan_hui_guang < 0.002) this.xing_tuan_hui_guang = 0
+      if (this.wei_chen_ji_fa < 0.002) this.wei_chen_ji_fa = 0
+      if (this.gu_dian_mai_chong < 0.002) this.gu_dian_mai_chong = 0
+      if (Math.abs(this.xiang_ji_yaw) < 0.01) this.xiang_ji_yaw = 0
+      if (Math.abs(this.xiang_ji_pitch) < 0.01) this.xiang_ji_pitch = 0
+      if (Math.abs(this.xiang_ji_scale - 1) < 0.0005) this.xiang_ji_scale = 1
+    }
+
+    return {
+      phase: this.xiang_wei,
+      nebulaBreath: this.xing_yun_hu_xi,
+      clusterGlow: this.xing_tuan_hui_guang,
+      sparkleExcite: this.wei_chen_ji_fa,
+      kickPulse: this.gu_dian_mai_chong,
+      cameraYaw: this.xiang_ji_yaw,
+      cameraPitch: this.xiang_ji_pitch,
+      cameraScale: this.xiang_ji_scale,
+      accentRgb: this.dang_qian_se_rgb,
+      waveUniforms: this.bo_wen_uniforms,
+      meteorInstances: this.liu_xing_shili,
+      activeMeteorCount: huo_yue_liu_xing_shu,
+    }
+  }
+
+  isSettled(): boolean {
+    if (this.xing_yun_hu_xi > 0 || this.xing_tuan_hui_guang > 0 || this.wei_chen_ji_fa > 0 || this.gu_dian_mai_chong > 0) {
+      return false
+    }
+    if (this.xiang_ji_yaw !== 0 || this.xiang_ji_pitch !== 0 || this.xiang_ji_scale !== 1) return false
+    for (let c = 0; c < 3; c += 1) {
+      if (Math.abs(this.dang_qian_se_rgb[c] - this.mu_biao_se_rgb[c]) > 0.004) return false
+    }
+    for (const bo_wen of this.bo_wen_chi) if (bo_wen.active) return false
+    for (const liu_xing of this.liu_xing_chi) if (liu_xing.active) return false
+    return true
+  }
+}
+
+/** 自适应帧时守护：连续 2s 掉帧平滑降级，连续 10s 稳态充裕再回升，带 6s 冷却防震荡。 */
+export class AdaptiveQualityGuard {
+  private deng_ji = 0 // 0=满配, 1=降星云频率, 2=减Bloom层级, 3=降像素比例, 4=减前景与远星前缀
+  private readonly yang_ben = new Float32Array(60)
+  private xie_ru_suo_yin = 0
+  private you_xiao_shu = 0
+  private chao_biao_qi_shi = 0
+  private chong_yu_qi_shi = 0
+  private shang_ci_qie_huan = -Infinity
+
+  get level(): number {
+    return this.deng_ji
+  }
+
+  get dprScale(): number {
+    if (this.deng_ji >= 4) return 0.72
+    if (this.deng_ji >= 3) return 0.84
+    return 1
+  }
+
+  get starFraction(): number {
+    if (this.deng_ji >= 4) return 0.65
+    return 1
+  }
+
+  get bloomPasses(): number {
+    if (this.deng_ji >= 3) return 1
+    if (this.deng_ji >= 2) return 2
+    return 3
+  }
+
+  get nebulaHzScale(): number {
+    if (this.deng_ji >= 2) return 0.45
+    if (this.deng_ji >= 1) return 0.65
+    return 1
+  }
+
+  reset() {
+    this.deng_ji = 0
+    this.xie_ru_suo_yin = 0
+    this.you_xiao_shu = 0
+    this.chao_biao_qi_shi = 0
+    this.chong_yu_qi_shi = 0
+    this.shang_ci_qie_huan = -Infinity
+  }
+
+  recordFrame(zhen_jian_ge_hao_miao: number, shi_ke_hao_miao: number): { avgMs: number; p95Ms: number; level: number } {
+    if (!Number.isFinite(zhen_jian_ge_hao_miao) || zhen_jian_ge_hao_miao <= 0 || zhen_jian_ge_hao_miao > 250) {
+      return { avgMs: 16.6, p95Ms: 16.6, level: this.deng_ji }
+    }
+    this.yang_ben[this.xie_ru_suo_yin] = zhen_jian_ge_hao_miao
+    this.xie_ru_suo_yin = (this.xie_ru_suo_yin + 1) % this.yang_ben.length
+    if (this.you_xiao_shu < this.yang_ben.length) this.you_xiao_shu += 1
+
+    let he = 0
+    let diao_zhen_shu = 0
+    const pai_xu = new Array<number>(this.you_xiao_shu)
+    for (let i = 0; i < this.you_xiao_shu; i += 1) {
+      const v = this.yang_ben[i]
+      he += v
+      pai_xu[i] = v
+      if (v > 22.5) diao_zhen_shu += 1
+    }
+    pai_xu.sort((a, b) => a - b)
+    const avgMs = he / Math.max(1, this.you_xiao_shu)
+    const p95Ms = pai_xu[Math.min(pai_xu.length - 1, Math.floor(pai_xu.length * 0.95))] ?? avgMs
+
+    if (this.you_xiao_shu >= 30) {
+      const guo_zai = p95Ms > 23.5 || diao_zhen_shu / this.you_xiao_shu > 0.08
+      const chong_yu = avgMs < 13.5 && p95Ms < 17.5
+      if (guo_zai) {
+        this.chong_yu_qi_shi = 0
+        if (!this.chao_biao_qi_shi) this.chao_biao_qi_shi = shi_ke_hao_miao
+        if (
+          shi_ke_hao_miao - this.chao_biao_qi_shi >= 2000 &&
+          shi_ke_hao_miao - this.shang_ci_qie_huan >= 6000 &&
+          this.deng_ji < 4
+        ) {
+          this.deng_ji += 1
+          this.shang_ci_qie_huan = shi_ke_hao_miao
+          this.chao_biao_qi_shi = shi_ke_hao_miao
+        }
+      } else if (chong_yu) {
+        this.chao_biao_qi_shi = 0
+        if (!this.chong_yu_qi_shi) this.chong_yu_qi_shi = shi_ke_hao_miao
+        if (
+          shi_ke_hao_miao - this.chong_yu_qi_shi >= 10000 &&
+          shi_ke_hao_miao - this.shang_ci_qie_huan >= 6000 &&
+          this.deng_ji > 0
+        ) {
+          this.deng_ji -= 1
+          this.shang_ci_qie_huan = shi_ke_hao_miao
+          this.chong_yu_qi_shi = shi_ke_hao_miao
+        }
+      } else {
+        this.chao_biao_qi_shi = 0
+        this.chong_yu_qi_shi = 0
+      }
+    }
+
+    return { avgMs, p95Ms, level: this.deng_ji }
+  }
+}
+
+/* ==================== 以下保留原有 CPU 降级与兼容契约导出 ==================== */
 
 export const createAmbientStars = (zhong_zi: number, shu_liang: number): AmbientStar[] => {
   const sui_ji_han_shu = sheng_cheng_wei_sui_ji_shu(zhong_zi)
@@ -109,6 +919,7 @@ export const ambientStarBuffers = (xing_chen_lie_biao: AmbientStar[]) => {
   return Array.from({ length: STAR_BUCKETS }, (_zhan_wei, suo_yin) => new Float32Array(fen_tong_rong_liang[suo_yin]))
 }
 
+/** 轻量 2D 兜底投影：改用有界整体慢旋 + 微幅呼吸，彻底消除星带随时间散架。 */
 export const projectAmbientStars = (
   xing_chen_lie_biao: AmbientStar[],
   hua_bu_kuan_du: number,
@@ -130,38 +941,40 @@ export const projectAmbientStars = (
   ) {
     return
   }
-  const pian_hang_yu_xian = Math.cos(pian_hang_hu_du)
-  const pian_hang_zheng_xian = Math.sin(pian_hang_hu_du)
+  const an_quan_shi_jian = Number.isFinite(yi_shi_miao_shu) ? yi_shi_miao_shu : 0
+  const zong_pian_hang = pian_hang_hu_du + an_quan_shi_jian * 0.012
+  const pian_hang_yu_xian = Math.cos(zong_pian_hang)
+  const pian_hang_zheng_xian = Math.sin(zong_pian_hang)
   const fu_yang_yu_xian = Math.cos(fu_yang_hu_du)
   const fu_yang_zheng_xian = Math.sin(fu_yang_hu_du)
   const ji_zhun_chi_cun = Math.min(hua_bu_kuan_du, hua_bu_gao_du)
   const jiao_ju = ji_zhun_chi_cun * (3.2 - shi_jue_pei_zhi.depth * 2)
-  const an_quan_shi_jian = Number.isFinite(yi_shi_miao_shu) ? yi_shi_miao_shu : 0
-  const yao_bai_liang = Math.sin(an_quan_shi_jian * 0.45) * 0.65
+  const yao_bai_liang = Math.sin(an_quan_shi_jian * 0.45) * 0.42
   const niu_zhuan_liang = shi_jue_pei_zhi.twist * (0.25 + Math.sin(an_quan_shi_jian * 0.07) * 0.15)
   const kuo_zhang_xi_shu =
     1 +
-    shi_jue_pei_zhi.scatter * 0.85 +
-    yin_pin_zhen.beatImpulse * shi_jue_pei_zhi.intensity * shi_jue_pei_zhi.bassWeight * 0.045
+    shi_jue_pei_zhi.scatter * 0.55 +
+    yin_pin_zhen.beatImpulse * shi_jue_pei_zhi.intensity * shi_jue_pei_zhi.bassWeight * 0.035
+
   for (let suo_yin = 0; suo_yin < xing_chen_lie_biao.length; suo_yin += 1) {
     const xing_chen = xing_chen_lie_biao[suo_yin]
-    const pian_yi_x = (((xing_chen.x + xing_chen.velocityX * an_quan_shi_jian + 1.8) % 3.6 + 3.6) % 3.6 - 1.8)
-    const pian_yi_y = (((xing_chen.y + xing_chen.velocityY * an_quan_shi_jian + 1.3) % 2.6 + 2.6) % 2.6 - 1.3)
-    const pian_yi_z = (((xing_chen.z + xing_chen.velocityZ * an_quan_shi_jian + 1) % 2 + 2) % 2 - 1)
+    const wei_rao_x = Math.sin(an_quan_shi_jian * 0.32 + xing_chen.velocityX * 80) * 0.035
+    const wei_rao_y = Math.cos(an_quan_shi_jian * 0.28 + xing_chen.velocityY * 80) * 0.035
     const kong_jian_x =
-      (pian_yi_x + xing_chen.velocityY * yao_bai_liang + xing_chen.z * niu_zhuan_liang) *
+      (xing_chen.x + wei_rao_x + xing_chen.velocityY * yao_bai_liang + xing_chen.z * niu_zhuan_liang) *
       hua_bu_kuan_du *
       0.38 *
       kuo_zhang_xi_shu
     const kong_jian_y =
-      (pian_yi_y +
+      (xing_chen.y +
+        wei_rao_y +
         xing_chen.velocityX * yao_bai_liang +
         xing_chen.x * niu_zhuan_liang * 0.3 +
-        xing_chen.velocityY * shi_jue_pei_zhi.scatter * 12) *
+        xing_chen.velocityY * shi_jue_pei_zhi.scatter * 8) *
       hua_bu_gao_du *
       0.68 *
       kuo_zhang_xi_shu
-    const kong_jian_z = pian_yi_z * ji_zhun_chi_cun * (0.5 + shi_jue_pei_zhi.depth * 1.5)
+    const kong_jian_z = xing_chen.z * ji_zhun_chi_cun * (0.5 + shi_jue_pei_zhi.depth * 1.5)
     const xuan_zhuan_x = kong_jian_x * pian_hang_yu_xian + kong_jian_z * pian_hang_zheng_xian
     const xuan_zhuan_z = kong_jian_z * pian_hang_yu_xian - kong_jian_x * pian_hang_zheng_xian
     const xuan_zhuan_y = kong_jian_y * fu_yang_yu_xian - xuan_zhuan_z * fu_yang_zheng_xian
@@ -206,18 +1019,18 @@ export const computeStageCamera = (
   const gui_dao_pian_hang = yin_pin_zhen.mid - yin_pin_zhen.bass * 0.5
   const fu_yang_jiao =
     (gui_dao_fu_yang * zong_he_neng_liang * 2 -
-      gu_dian_fen_liang * 1.6 -
-      yin_pin_zhen.bass * shi_jue_pei_zhi.bassWeight * 0.35) *
+      gu_dian_fen_liang * 1.4 -
+      yin_pin_zhen.bass * shi_jue_pei_zhi.bassWeight * 0.3) *
     yun_jing_qiang_du
   return {
-    scale: 1 + (gu_dian_fen_liang * 0.018 + zong_he_neng_liang * 0.006) * yun_jing_qiang_du,
+    scale: 1 + (gu_dian_fen_liang * 0.015 + zong_he_neng_liang * 0.005) * yun_jing_qiang_du,
     pitch: fu_yang_jiao,
     yaw:
-      (gui_dao_pian_hang * zong_he_neng_liang * 3.8 +
+      (gui_dao_pian_hang * zong_he_neng_liang * 3.4 +
         yin_pin_zhen.mid * shi_jue_pei_zhi.midWeight -
         yin_pin_zhen.treble * shi_jue_pei_zhi.trebleWeight) *
       yun_jing_qiang_du *
-      1.3,
+      1.2,
   }
 }
 
@@ -260,8 +1073,16 @@ export const advanceLyricSpin = (guan_xing_zhuang_tai: LyricSpin, jian_ge_miao_s
   }
 }
 
+const zhu_se_huan_cun = new Map<string, string>()
+
 export const extractDominantHue = async (tu_pian_di_zhi: string, mo_ren_yan_se = '#A8F6FF'): Promise<string> => {
   if (!tu_pian_di_zhi || typeof Image === 'undefined') return mo_ren_yan_se
+  const yi_huan_cun = zhu_se_huan_cun.get(tu_pian_di_zhi)
+  if (yi_huan_cun) {
+    zhu_se_huan_cun.delete(tu_pian_di_zhi)
+    zhu_se_huan_cun.set(tu_pian_di_zhi, yi_huan_cun)
+    return yi_huan_cun
+  }
   try {
     const tu_pian_dui_xiang = new Image()
     tu_pian_dui_xiang.crossOrigin = 'anonymous'
@@ -291,9 +1112,15 @@ export const extractDominantHue = async (tu_pian_di_zhi: string, mo_ren_yan_se =
       quan_zhong_zong_he += gong_xian_quan_zhong
     }
     if (!quan_zhong_zong_he) return mo_ren_yan_se
-    return `#${[hong_se_lei_ji, lv_se_lei_ji, lan_se_lei_ji]
+    const jie_guo = `#${[hong_se_lei_ji, lv_se_lei_ji, lan_se_lei_ji]
       .map((tong_dao_zhi) => Math.round(tong_dao_zhi / quan_zhong_zong_he).toString(16).padStart(2, '0'))
       .join('')}`
+    if (zhu_se_huan_cun.size >= 64) {
+      const zui_zao = zhu_se_huan_cun.keys().next().value
+      if (zui_zao) zhu_se_huan_cun.delete(zui_zao)
+    }
+    zhu_se_huan_cun.set(tu_pian_di_zhi, jie_guo)
+    return jie_guo
   } catch {
     return mo_ren_yan_se
   }
