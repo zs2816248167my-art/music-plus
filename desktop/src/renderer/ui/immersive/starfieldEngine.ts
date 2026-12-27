@@ -223,24 +223,22 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
   const an_quan_shu_liang = xian_zhi_fan_wei(Math.floor(zui_da_xing_shu), 0, GPU_STAR_COUNTS.high)
   const xing_chen_huan_cun = new Float32Array(an_quan_shu_liang * STAR_VERTEX_STRIDE)
 
-  // 斜向银河平面倾角：横贯视口对角线（深空摄影经典构图，避免正对靶心盘面感）。
-  const yin_he_qing_jiao_z = -0.49 + (sui_ji() - 0.5) * 0.1
-  const yin_he_qing_jiao_x = 1.18 + (sui_ji() - 0.5) * 0.08
+  // 360° 环绕立体银道面倾角：与 NEBULA_FRAG 精确对齐，零角度漂移。
+  const yin_he_qing_jiao_z = -0.46
+  const yin_he_qing_jiao_x = 0.24
   const xuan_bi_shu = 3
-  const luo_xuan_chang_shu_a = 0.18
-  const luo_xuan_chang_shu_b = 0.44
 
-  // 沿银河旋臂预先锚定 10 个柔和疏散星协（更大更松散，杜绝一坨坨雪球堆感）。
+  // 沿完整 360° 全天球不同方位角与纵深锚定 12 个三维疏散星协（前/左/后/右及银道上下方均有分布）。
   const xing_tuan_zhong_xin: Array<{ x: number; y: number; z: number; ban_jing: number; wen_du_pian_yi: number }> = []
-  for (let tuan_suo_yin = 0; tuan_suo_yin < 10; tuan_suo_yin += 1) {
-    const bi_hao = tuan_suo_yin % xuan_bi_shu
-    const ban_jing_bi = 0.22 + (tuan_suo_yin / 10) * 0.78 + (sui_ji() - 0.5) * 0.1
-    const r = xian_zhi_fan_wei(ban_jing_bi, 0.18, 1.55) * 1.52
-    const theta = Math.log(Math.max(0.06, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b + (bi_hao * Math.PI * 2) / xuan_bi_shu
+  for (let tuan_suo_yin = 0; tuan_suo_yin < 12; tuan_suo_yin += 1) {
+    const jing_du = (tuan_suo_yin / 12) * Math.PI * 2 + (sui_ji() - 0.5) * 0.32
+    const wei_du = (sui_ji() - 0.5) * 0.85
+    const ban_jing_shen_du = 2.0 + sui_ji() * 2.2
+    const cos_w = Math.cos(wei_du)
     const [tx, ty, tz] = xuan_zhuan_yin_he_mian(
-      Math.cos(theta) * r,
-      (sui_ji() - 0.5) * 0.18,
-      Math.sin(theta) * r,
+      Math.cos(jing_du) * cos_w * ban_jing_shen_du,
+      Math.sin(wei_du) * ban_jing_shen_du,
+      Math.sin(jing_du) * cos_w * ban_jing_shen_du,
       yin_he_qing_jiao_z,
       yin_he_qing_jiao_x,
     )
@@ -248,8 +246,8 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
       x: tx,
       y: ty,
       z: tz,
-      ban_jing: 0.28 + sui_ji() * 0.26,
-      wen_du_pian_yi: tuan_suo_yin % 3 === 0 ? 0.14 : 0.52,
+      ban_jing: 0.34 + sui_ji() * 0.32,
+      wen_du_pian_yi: tuan_suo_yin % 3 === 0 ? 0.14 : tuan_suo_yin % 3 === 1 ? 0.48 : 0.72,
     })
   }
 
@@ -259,50 +257,48 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     let sy = 0
     let sz = 0
     let wen_du = 0.42
-    let qun_zu = 0 // 0=远景星海, 1=银河旋臂, 2=疏散星团
+    let qun_zu = 0 // 0=全天立体星海, 1=360°环绕立体银河大圆, 2=全天3D疏散星团
     let gui_dao_can_shu = 0
 
     if (lei_bie_roll < 0.46) {
-      // L1 远景全天微星海（球壳分布，360° 拖拽绝无空白）
+      // L1 全天 360° 多层立体球体星海（覆盖 4π 球面立体角与多层纵深，转向任意角度绝无空白与平面感）
       qun_zu = 0
       const u = sui_ji() * 2 - 1
       const phi = sui_ji() * Math.PI * 2
       const sin_theta = Math.sqrt(Math.max(0, 1 - u * u))
-      const qiu_ban_jing = 2.45 + sui_ji() * 2.25
+      // 立方根倾向混合多层径向深度，近中远星体产生真实 3D 视差
+      const qiu_ban_jing = 1.45 + Math.pow(sui_ji(), 0.62) * 4.35
       sx = sin_theta * Math.cos(phi) * qiu_ban_jing
       sy = u * qiu_ban_jing
       sz = sin_theta * Math.sin(phi) * qiu_ban_jing
       wen_du = Math.pow(sui_ji(), 0.9)
-      gui_dao_can_shu = 0.16 + sui_ji() * 0.24
+      gui_dao_can_shu = 0.16 + sui_ji() * 0.28
     } else if (lei_bie_roll < 0.93) {
-      // L3 斜向银河细密星沙主带（连续对数旋臂 + 银道纵深星流，深空长曝光质感）
+      // L3 360° 完整环绕天球的立体银河大圆带（多层纵深旋臂波 + 立体银晕厚度，拒绝单面扁平薄饼）
       qun_zu = 1
       const bi_hao = suo_yin % xuan_bi_shu
-      const jing_xiang_u = Math.pow(sui_ji(), 0.72)
-      const r = 0.08 + jing_xiang_u * 2.55
-      const luo_xuan_jiao =
-        Math.log(Math.max(0.06, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b +
-        (bi_hao * Math.PI * 2) / xuan_bi_shu
-      const bi_kuan_li_san = sheng_cheng_gao_si(sui_ji) * (0.34 + r * 0.24)
-      const jing_xiang_li_san = sheng_cheng_gao_si(sui_ji) * 0.22
-      const zui_zhong_r = Math.max(0.04, r + jing_xiang_li_san)
-      const zui_zhong_jiao = luo_xuan_jiao + bi_kuan_li_san
-      // 核球厚、外盘薄的高斯盘厚分布
-      const pan_hou = (0.075 + 0.22 * Math.exp(-zui_zhong_r * 1.1)) * (1 + sui_ji() * 0.45)
-      const ben_di_x = Math.cos(zui_zhong_jiao) * zui_zhong_r
-      const ben_di_y = sheng_cheng_gao_si(sui_ji) * pan_hou
-      const ben_di_z = Math.sin(zui_zhong_jiao) * zui_zhong_r
+      const jing_du = sui_ji() * Math.PI * 2
+      const bo_dong = Math.sin(jing_du * xuan_bi_shu + bi_hao * 2.094) * 0.11
+      const shi_yin_ji = sui_ji() < 0.72
+      const wei_du_kuan = shi_yin_ji ? 0.17 : 0.44
+      const wei_du = xian_zhi_fan_wei(sheng_cheng_gao_si(sui_ji) * wei_du_kuan + bo_dong, -1.35, 1.35)
+      // 立体径向纵深：近臂 1.75 ~ 远臂 5.05，旋转时呈现极具沉浸感的 3D 银河纵深错动
+      const ceng_shen_du = 1.75 + Math.pow(sui_ji(), 0.78) * 3.3 + Math.cos(jing_du * 2 + bi_hao) * 0.24
+      const cos_w = Math.cos(wei_du)
+      const ben_di_x = Math.cos(jing_du) * cos_w * ceng_shen_du
+      const ben_di_y = Math.sin(wei_du) * ceng_shen_du
+      const ben_di_z = Math.sin(jing_du) * cos_w * ceng_shen_du
       ;[sx, sy, sz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
-      // 银核偏暖金，旋臂富集蓝白年轻星
-      const he_xin_quan_zhong = Math.exp(-zui_zhong_r * 1.35)
-      wen_du = xian_zhi_fan_wei(sui_ji() * 0.76 + he_xin_quan_zhong * 0.28, 0.02, 0.98)
-      gui_dao_can_shu = 0.45 + Math.exp(-zui_zhong_r * 0.6) * 0.55
+      // 正面银核方向（+Z 附近）偏暖金，两侧与反银心富集清冽蓝白/冰白星辰
+      const he_xin_quan_zhong = Math.max(0, Math.sin(jing_du)) * Math.exp(-wei_du * wei_du * 4.5)
+      wen_du = xian_zhi_fan_wei(sui_ji() * 0.74 + he_xin_quan_zhong * 0.3, 0.02, 0.98)
+      gui_dao_can_shu = 0.42 + (1 - Math.abs(wei_du) / 1.4) * 0.58
     } else {
-      // L3+ 局部柔和疏散星协（7% 占比，自然疏密不结球）
+      // L3+ 全天 3D 疏散星协（7% 占比，360° 处处有立体星团景观）
       qun_zu = 2
       const tuan = xing_tuan_zhong_xin[Math.floor(sui_ji() * xing_tuan_zhong_xin.length)]
       sx = tuan.x + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
-      sy = tuan.y + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing * 0.75
+      sy = tuan.y + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing * 0.85
       sz = tuan.z + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
       wen_du = xian_zhi_fan_wei(tuan.wen_du_pian_yi + (sui_ji() - 0.45) * 0.45, 0.01, 0.95)
       gui_dao_can_shu = 0.68 + sui_ji() * 0.32
@@ -312,10 +308,10 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     const mi_lv_u = sui_ji()
     const xing_deng_qiang_du =
       qun_zu === 0
-        ? 0.16 + Math.pow(mi_lv_u, 4.1) * 1.05
+        ? 0.2 + Math.pow(mi_lv_u, 3.85) * 1.12
         : qun_zu === 2
-          ? 0.24 + Math.pow(mi_lv_u, 3.3) * 1.25
-          : 0.18 + Math.pow(mi_lv_u, 3.7) * 1.18
+          ? 0.26 + Math.pow(mi_lv_u, 3.2) * 1.28
+          : 0.2 + Math.pow(mi_lv_u, 3.55) * 1.22
     const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(wen_du)
     const shan_shuo_xiang_wei = sui_ji() * Math.PI * 2
 
@@ -332,22 +328,17 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     xing_chen_huan_cun[ji_zhi + 9] = qun_zu
   }
 
-  // L4 16 颗超亮光学衍射主星（避开屏幕正中密集歌词带）
+  // L4 16 颗全天球 Fibonacci 黄金螺旋分布光学衍射主星（360° 任意朝向皆有璀璨星芒）
   const zhu_xing_huan_cun = new Float32Array(HERO_STAR_COUNT * HERO_STAR_STRIDE)
+  const huang_jin_jiao = Math.PI * (3 - Math.sqrt(5))
   for (let suo_yin = 0; suo_yin < HERO_STAR_COUNT; suo_yin += 1) {
-    let hx = 0
-    let hy = 0
-    let hz = 0
-    for (let chang_shi = 0; chang_shi < 8; chang_shi += 1) {
-      const fang_wei = (suo_yin / HERO_STAR_COUNT) * Math.PI * 2 + (sui_ji() - 0.5) * 0.42
-      const yang_jiao = (sui_ji() - 0.5) * 1.28
-      const ju_li = 1.65 + sui_ji() * 1.55
-      hx = Math.cos(yang_jiao) * Math.cos(fang_wei) * ju_li
-      hy = Math.sin(yang_jiao) * ju_li * 0.78
-      hz = Math.cos(yang_jiao) * Math.sin(fang_wei) * ju_li
-      // 尽量避开最正中央 (|x|<0.45 && |y|<0.28)
-      if (Math.abs(hx) > 0.45 || Math.abs(hy) > 0.28) break
-    }
+    const y_gui = 1 - ((suo_yin + 0.5) / HERO_STAR_COUNT) * 2
+    const ban_jing_xz = Math.sqrt(Math.max(0, 1 - y_gui * y_gui))
+    const fang_wei = suo_yin * huang_jin_jiao + (sui_ji() - 0.5) * 0.28
+    const ju_li = 2.35 + sui_ji() * 1.75
+    const hx = Math.cos(fang_wei) * ban_jing_xz * ju_li
+    const hy = y_gui * ju_li
+    const hz = Math.sin(fang_wei) * ban_jing_xz * ju_li
     const wen_du = suo_yin % 4 === 0 ? 0.08 + sui_ji() * 0.14 : suo_yin % 4 === 1 ? 0.28 + sui_ji() * 0.18 : 0.62 + sui_ji() * 0.24
     const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(wen_du)
     const ji_zhi = suo_yin * HERO_STAR_STRIDE
@@ -361,20 +352,22 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     zhu_xing_huan_cun[ji_zhi + 7] = sui_ji() * Math.PI * 2
   }
 
-  // L2+ 120 块 3D 体积星云与暗尘云团 Billboards（沿倾斜银河旋臂排布，拖拽 3D 真立体视差）
+  // L2+ 120 块 360° 环绕 3D 体积星云与暗尘云团（沿完整全天银道与侧翼纵深分布，真立体三维视差）
   const xing_yun_huan_cun = new Float32Array(NEBULA_CLOUD_COUNT * NEBULA_CLOUD_STRIDE)
   for (let suo_yin = 0; suo_yin < NEBULA_CLOUD_COUNT; suo_yin += 1) {
-    const bi_hao = suo_yin % xuan_bi_shu
-    const r = 0.16 + Math.pow(sui_ji(), 0.85) * 2.05
-    const jiao =
-      Math.log(Math.max(0.08, r) / luo_xuan_chang_shu_a) / luo_xuan_chang_shu_b +
-      (bi_hao * Math.PI * 2) / xuan_bi_shu +
-      sheng_cheng_gao_si(sui_ji) * 0.24
-    const shi_an_chen = suo_yin % 10 < 3 // 30% 暗尘遮蔽云，70% 柔光发射/反射星云
-    const ben_di_x = Math.cos(jiao) * r
-    const ben_di_y = sheng_cheng_gao_si(sui_ji) * (shi_an_chen ? 0.07 : 0.15)
-    const ben_di_z = Math.sin(jiao) * r
-    const [cx, cy, cz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
+    const jing_du = (suo_yin / NEBULA_CLOUD_COUNT) * Math.PI * 2 + (sui_ji() - 0.5) * 0.18
+    const shi_an_chen = suo_yin % 10 < 3
+    const wei_du = sheng_cheng_gao_si(sui_ji) * (shi_an_chen ? 0.11 : 0.26)
+    const ju_li = 2.15 + sui_ji() * 2.45
+    const cos_w = Math.cos(wei_du)
+    const [cx, cy, cz] = xuan_zhuan_yin_he_mian(
+      Math.cos(jing_du) * cos_w * ju_li,
+      Math.sin(wei_du) * ju_li,
+      Math.sin(jing_du) * cos_w * ju_li,
+      yin_he_qing_jiao_z,
+      yin_he_qing_jiao_x,
+    )
+    const yin_he_zheng_mian = Math.max(0, Math.sin(jing_du))
     let cr = 0.18
     let cg = 0.34
     let cb = 0.56
@@ -382,21 +375,18 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
       cr = 0.015
       cg = 0.02
       cb = 0.04
-    } else if (r < 0.72) {
-      // 银河核球微暖星尘云
+    } else if (yin_he_zheng_mian > 0.55) {
       cr = 0.44 + sui_ji() * 0.14
       cg = 0.38 + sui_ji() * 0.12
       cb = 0.34 + sui_ji() * 0.12
     } else if (suo_yin % 5 === 0) {
-      // 极克制 HII 玫瑰青紫电离星云点缀
-      cr = 0.38 + sui_ji() * 0.14
-      cg = 0.24 + sui_ji() * 0.1
+      cr = 0.36 + sui_ji() * 0.14
+      cg = 0.22 + sui_ji() * 0.1
       cb = 0.52 + sui_ji() * 0.16
     } else {
-      // 反射蓝青星云
       cr = 0.16 + sui_ji() * 0.1
-      cg = 0.30 + sui_ji() * 0.14
-      cb = 0.54 + sui_ji() * 0.18
+      cg = 0.31 + sui_ji() * 0.14
+      cb = 0.56 + sui_ji() * 0.18
     }
     const ji_zhi = suo_yin * NEBULA_CLOUD_STRIDE
     xing_yun_huan_cun[ji_zhi] = cx
@@ -405,18 +395,22 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     xing_yun_huan_cun[ji_zhi + 3] = cr
     xing_yun_huan_cun[ji_zhi + 4] = cg
     xing_yun_huan_cun[ji_zhi + 5] = cb
-    xing_yun_huan_cun[ji_zhi + 6] = shi_an_chen ? 0.38 + sui_ji() * 0.34 : 0.42 + sui_ji() * 0.46
-    xing_yun_huan_cun[ji_zhi + 7] = shi_an_chen ? 0.26 + sui_ji() * 0.22 : 0.055 + sui_ji() * 0.075
+    xing_yun_huan_cun[ji_zhi + 6] = shi_an_chen ? 0.52 + sui_ji() * 0.42 : 0.58 + sui_ji() * 0.56
+    xing_yun_huan_cun[ji_zhi + 7] = shi_an_chen ? 0.25 + sui_ji() * 0.2 : 0.055 + sui_ji() * 0.075
     xing_yun_huan_cun[ji_zhi + 8] = sui_ji()
     xing_yun_huan_cun[ji_zhi + 9] = shi_an_chen ? 1 : 0
   }
 
-  // L5 36 颗前景近距虚焦散景微尘（强视差、近大远小）
+  // L5 36 颗全空间 360° 近景立体散景微尘（包围在相机周围球壳中，旋转时从四周掠过）
   const san_jing_huan_cun = new Float32Array(BOKEH_DUST_COUNT * BOKEH_DUST_STRIDE)
   for (let suo_yin = 0; suo_yin < BOKEH_DUST_COUNT; suo_yin += 1) {
-    const bx = (sui_ji() * 2 - 1) * 2.15
-    const by = (sui_ji() * 2 - 1) * 1.35
-    const bz = -0.35 + sui_ji() * 1.35
+    const u = sui_ji() * 2 - 1
+    const phi = sui_ji() * Math.PI * 2
+    const sin_t = Math.sqrt(Math.max(0, 1 - u * u))
+    const rad = 0.95 + sui_ji() * 1.45
+    const bx = sin_t * Math.cos(phi) * rad
+    const by = u * rad
+    const bz = sin_t * Math.sin(phi) * rad
     const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(0.15 + sui_ji() * 0.65)
     const ji_zhi = suo_yin * BOKEH_DUST_STRIDE
     san_jing_huan_cun[ji_zhi] = bx
@@ -1034,42 +1028,48 @@ export const computeStageCamera = (
   }
 }
 
+export const wrapLyricAngle = (jiao_du: number): number => {
+  if (!Number.isFinite(jiao_du)) return 0
+  return ((((jiao_du + 180) % 360) + 360) % 360) - 180
+}
+
+/** 360° 全向自由旋转（与 Android 端 LyricPerspectiveController 对齐，解除角度限制）。 */
 export const rotateLyric = (
   dang_qian_xuan_zhuan: LyricRotation,
   shui_ping_wei_yi: number,
   chui_zhi_wei_yi: number,
-): LyricRotation => ({
-  yaw: xian_zhi_fan_wei(dang_qian_xuan_zhuan.yaw + shui_ping_wei_yi * 0.32, -68, 68),
-  pitch: xian_zhi_fan_wei(dang_qian_xuan_zhuan.pitch - chui_zhi_wei_yi * 0.32, -42, 42),
-})
+): LyricRotation => {
+  if (!Number.isFinite(shui_ping_wei_yi) || !Number.isFinite(chui_zhi_wei_yi)) return dang_qian_xuan_zhuan
+  return {
+    yaw: wrapLyricAngle(dang_qian_xuan_zhuan.yaw + shui_ping_wei_yi * 0.28),
+    pitch: wrapLyricAngle(dang_qian_xuan_zhuan.pitch - chui_zhi_wei_yi * 0.24),
+  }
+}
 
 export const lyricReleaseSpin = (
   dang_qian_xuan_zhuan: LyricRotation,
-  shui_ping_su_du: number,
-  chui_zhi_su_du: number,
+  shui_ping_su_du_px_per_sec: number,
+  chui_zhi_su_du_px_per_sec: number,
 ): LyricSpin => ({
   rotation: { ...dang_qian_xuan_zhuan },
-  yawSpeed: xian_zhi_fan_wei(shui_ping_su_du * 0.018, -1.2, 1.2),
-  pitchSpeed: xian_zhi_fan_wei(-chui_zhi_su_du * 0.018, -1.2, 1.2),
+  // 接受与刷新率无关的像素/秒速度（px/s），60Hz/120Hz 滑行距离完全一致
+  yawSpeed: Number.isFinite(shui_ping_su_du_px_per_sec) ? xian_zhi_fan_wei(shui_ping_su_du_px_per_sec * 0.16, -360, 360) : 0,
+  pitchSpeed: Number.isFinite(chui_zhi_su_du_px_per_sec) ? xian_zhi_fan_wei(-chui_zhi_su_du_px_per_sec * 0.14, -300, 300) : 0,
 })
 
+/** 360° 自由惯性滑行，按 0.90/帧阻尼自然减速停在目标方位角，不再强行弹回 0°。 */
 export const advanceLyricSpin = (guan_xing_zhuang_tai: LyricSpin, jian_ge_miao_shu: number): LyricSpin => {
-  const bu_chang = xian_zhi_fan_wei(jian_ge_miao_shu, 0, 0.05)
-  const zu_ni_xi_shu = Math.pow(0.08, bu_chang)
+  const bu_chang = xian_zhi_fan_wei(Number.isFinite(jian_ge_miao_shu) ? jian_ge_miao_shu : 0, 0, 0.08)
+  const zu_ni_xi_shu = Math.pow(0.9, bu_chang * 60)
   const xia_yi_pian_hang_su_du = guan_xing_zhuang_tai.yawSpeed * zu_ni_xi_shu
   const xia_yi_fu_yang_su_du = guan_xing_zhuang_tai.pitchSpeed * zu_ni_xi_shu
-  const xia_yi_xuan_zhuan = rotateLyric(
-    guan_xing_zhuang_tai.rotation,
-    (xia_yi_pian_hang_su_du * bu_chang * 60) / 0.32,
-    (-xia_yi_fu_yang_su_du * bu_chang * 60) / 0.32,
-  )
   return {
     rotation: {
-      yaw: Math.abs(xia_yi_pian_hang_su_du) < 0.001 ? xia_yi_xuan_zhuan.yaw * 0.92 : xia_yi_xuan_zhuan.yaw,
-      pitch: Math.abs(xia_yi_fu_yang_su_du) < 0.001 ? xia_yi_xuan_zhuan.pitch * 0.92 : xia_yi_xuan_zhuan.pitch,
+      yaw: wrapLyricAngle(guan_xing_zhuang_tai.rotation.yaw + guan_xing_zhuang_tai.yawSpeed * bu_chang),
+      pitch: wrapLyricAngle(guan_xing_zhuang_tai.rotation.pitch + guan_xing_zhuang_tai.pitchSpeed * bu_chang),
     },
-    yawSpeed: Math.abs(xia_yi_pian_hang_su_du) < 0.0015 ? 0 : xia_yi_pian_hang_su_du,
-    pitchSpeed: Math.abs(xia_yi_fu_yang_su_du) < 0.0015 ? 0 : xia_yi_fu_yang_su_du,
+    yawSpeed: Math.abs(xia_yi_pian_hang_su_du) < 0.6 ? 0 : xia_yi_pian_hang_su_du,
+    pitchSpeed: Math.abs(xia_yi_fu_yang_su_du) < 0.6 ? 0 : xia_yi_fu_yang_su_du,
   }
 }
 

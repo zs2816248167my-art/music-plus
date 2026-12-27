@@ -46,16 +46,17 @@ float sampleFbm(vec2 p) {
 void main() {
     vec2 ndc = vUv * 2.0 - 1.0;
     float aspect = uResolution.x / max(1.0, uResolution.y);
-    float shortScale = min(aspect, 1.0);
-    vec2 viewXy = vec2(ndc.x * aspect, ndc.y) / max(0.58, shortScale);
-    vec3 dir = normalize(vec3(viewXy * 0.72, 1.25));
+    float fitX = max(aspect, 0.74);
+    float focal = 1.52;
+    vec3 dir = normalize(vec3(ndc.x * fitX / focal, ndc.y / focal, 1.0));
 
-    float cy = cos(uYaw * 0.55);
-    float sy = sin(uYaw * 0.55);
-    float cp = cos(uPitch * 0.55);
-    float sp = sin(uPitch * 0.55);
-    vec3 d1 = vec3(dir.x * cy + dir.z * sy, dir.y, dir.z * cy - dir.x * sy);
-    vec3 ray = vec3(d1.x, d1.y * cp - d1.z * sp, d1.y * sp + d1.z * cp);
+    // 与恒星严格互逆的 360° 原点全景相机旋转 R^T
+    float cp = cos(uPitch);
+    float sp = sin(uPitch);
+    vec3 d1 = vec3(dir.x, dir.y * cp + dir.z * sp, -dir.y * sp + dir.z * cp);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    vec3 worldRay = vec3(d1.x * cy - d1.z * sy, d1.y, d1.x * sy + d1.z * cy);
 
     float radial = length(ndc * vec2(0.88, 1.0));
     vec3 deepSky = mix(vec3(0.0014, 0.0028, 0.0072), vec3(0.0003, 0.0007, 0.0020), smoothstep(0.0, 1.35, radial));
@@ -66,27 +67,35 @@ void main() {
         return;
     }
 
-    float tilt = aspect < 0.85 ? -0.78 : -0.49;
-    float ct = cos(tilt);
-    float st = sin(tilt);
-    vec2 galCoord = vec2(ray.x * ct - ray.y * st, ray.x * st + ray.y * ct);
-    float bandLat = galCoord.y;
-    float bandLon = galCoord.x * 0.85 + ray.z * 0.32;
+    float tiltX = 0.24;
+    float tiltZ = -0.52;
+    float cxT = cos(tiltX); float sxT = sin(tiltX);
+    float czT = cos(tiltZ); float szT = sin(tiltZ);
+    vec3 rT1 = vec3(worldRay.x, worldRay.y * cxT + worldRay.z * sxT, -worldRay.y * sxT + worldRay.z * cxT);
+    vec3 galRay = normalize(vec3(rT1.x * czT + rT1.y * szT, -rT1.x * szT + rT1.y * czT, rT1.z));
 
-    vec2 flow = vec2(uTime * 0.0032, -uTime * 0.0016);
-    vec2 uvBase = vec2(bandLon * 0.36, bandLat * 0.72) + flow;
-    float warp1 = sampleFbm(uvBase * 0.55 + vec2(0.31, 0.74));
-    float cloudDensity = sampleFbm(uvBase * 0.85 + vec2(warp1 - 0.5, -warp1 + 0.5) * 0.20);
-    float fineMist = sampleFbm(uvBase * 1.75 + vec2(0.18, -0.29));
+    float bandLat = asin(clamp(galRay.y, -1.0, 1.0));
+    vec2 flow = vec2(uTime * 0.0024, -uTime * 0.0012);
+    vec2 uvA = galRay.xz * 0.72 + vec2(galRay.y * 0.35, -galRay.y * 0.28) + flow;
+    vec2 uvB = vec2(galRay.x - galRay.z, galRay.y * 1.35) * 0.58 - flow * 0.7;
+    float warp1 = sampleFbm(uvA * 0.65 + vec2(0.31, 0.74));
+    float cloudDensity = mix(
+        sampleFbm(uvA * 1.05 + vec2(warp1 - 0.5, -warp1 + 0.5) * 0.20),
+        sampleFbm(uvB * 1.15 + vec2(-warp1 + 0.5, warp1 - 0.5) * 0.18),
+        0.45
+    );
+    float fineMist = sampleFbm(uvA * 2.1 + uvB * 0.9 + vec2(0.18, -0.29));
 
-    float bandEnvelope = exp(-bandLat * bandLat * 18.5);
-    float outerHalo = exp(-bandLat * bandLat * 5.6);
-    float coreFocus = exp(-(bandLon + 0.06) * (bandLon + 0.06) * 2.8) * exp(-bandLat * bandLat * 22.0);
+    float bandEnvelope = exp(-bandLat * bandLat * 12.5);
+    float outerHalo = exp(-bandLat * bandLat * 4.2);
+    float coreDir = max(0.0, galRay.z * 0.94 - galRay.x * 0.34);
+    float coreFocus = pow(coreDir, 3.2) * exp(-bandLat * bandLat * 16.0);
+    float antiCore = pow(max(0.0, -galRay.z), 1.6) * exp(-bandLat * bandLat * 10.0);
 
-    float riftNoise = sampleFbm(vec2(bandLon * 0.65, bandLat * 1.55) + vec2(warp1 * 0.16, -0.22));
-    float riftMask = exp(-pow((bandLat + (warp1 - 0.5) * 0.13) * 9.0, 2.0));
+    float riftNoise = sampleFbm(uvA * 1.35 + vec2(warp1 * 0.18, bandLat * 1.2));
+    float riftMask = exp(-pow((bandLat + (warp1 - 0.5) * 0.13) * 8.4, 2.0));
     float opticalDepth = clamp((riftNoise - 0.34) * 4.4, 0.0, 2.2) * riftMask;
-    float dustTransmission = exp(-opticalDepth * 2.0);
+    float dustTransmission = exp(-opticalDepth * 1.95);
 
     float accentMix = clamp(0.15 + (uColorTension - 0.5) * 0.11, 0.10, 0.26);
     vec3 outerBlue = mix(vec3(0.007, 0.019, 0.056), uAccentRgb * 0.085, accentMix);
@@ -94,13 +103,13 @@ void main() {
     vec3 coreWarm = mix(vec3(0.115, 0.084, 0.058), uAccentRgb * 0.11 + vec3(0.065, 0.048, 0.032), accentMix * 0.5);
     vec3 h2Tint = mix(vec3(0.072, 0.024, 0.068), uAccentRgb * 0.10, 0.40);
 
-    float mistShape = smoothstep(0.36, 0.90, cloudDensity * 0.72 + fineMist * 0.28);
+    float mistShape = smoothstep(0.34, 0.90, cloudDensity * 0.72 + fineMist * 0.28);
     float breath = 1.0 + uNebulaBreath * 0.18;
     vec3 nebulaEmit = vec3(0.0);
-    nebulaEmit += outerBlue * outerHalo * smoothstep(0.38, 0.92, cloudDensity) * 0.26;
-    nebulaEmit += armCyan * bandEnvelope * mistShape * 0.44;
-    nebulaEmit += h2Tint * bandEnvelope * smoothstep(0.58, 0.92, fineMist * cloudDensity * 1.85) * 0.20;
-    nebulaEmit += coreWarm * coreFocus * (0.42 + 0.58 * cloudDensity) * 0.54;
+    nebulaEmit += outerBlue * outerHalo * smoothstep(0.36, 0.92, cloudDensity) * 0.28;
+    nebulaEmit += armCyan * bandEnvelope * mistShape * (0.44 + antiCore * 0.16);
+    nebulaEmit += h2Tint * bandEnvelope * smoothstep(0.56, 0.92, fineMist * cloudDensity * 1.85) * 0.22;
+    nebulaEmit += coreWarm * coreFocus * (0.42 + 0.58 * cloudDensity) * 0.58;
     nebulaEmit *= breath;
 
     vec3 dustEdgeGlow = vec3(0.036, 0.022, 0.014) * smoothstep(0.35, 1.1, opticalDepth) * (1.0 - dustTransmission) * bandEnvelope * 0.16;
@@ -156,8 +165,8 @@ void main() {
     vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
     vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-    float focal = 2.65 - uDepth * 0.95;
-    float zDist = cam.z + focal + 1.15;
+    float focal = 1.52 - uDepth * 0.22;
+    float zDist = cam.z;
     if (zDist < 0.35) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
@@ -165,7 +174,7 @@ void main() {
 
     float aspect = uResolution.x / max(1.0, uResolution.y);
     float persp = (focal / zDist) * uScale;
-    float fitX = max(aspect, 0.78);
+    float fitX = max(aspect, 0.74);
     float shortFit = min(1.0, aspect);
     vec2 centerNdc = vec2(cam.x * persp / fitX, cam.y * persp);
     float radNdc = aRadius * persp * 0.52 * shortFit;
@@ -175,7 +184,7 @@ void main() {
     vLocal = aQuadPos;
     float accentMix = clamp(0.16 + (uColorTension - 0.5) * 0.14, 0.10, 0.30);
     vColor = aIsDark > 0.5 ? aColor : mix(aColor, uAccentRgb * 0.58, accentMix) * (1.0 + uNebulaBreath * 0.16);
-    vDensity = aDensity * smoothstep(0.35, 1.1, zDist) * smoothstep(6.2, 2.2, zDist);
+    vDensity = aDensity * smoothstep(0.35, 1.1, zDist) * (1.0 - smoothstep(2.2, 7.8, length(p)));
     vSeed = aSeed;
     vIsDark = aIsDark;
 }
@@ -269,17 +278,15 @@ void main() {
         p *= 1.0 + uScatter * (aGroup < 0.5 ? 0.25 : 0.62);
     }
 
-    float yawEff = aGroup < 0.5 ? uYaw * 0.72 : uYaw;
-    float pitchEff = aGroup < 0.5 ? uPitch * 0.72 : uPitch;
-    float cy = cos(yawEff);
-    float sy = sin(yawEff);
-    float cp = cos(pitchEff);
-    float sp = sin(pitchEff);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float cp = cos(uPitch);
+    float sp = sin(uPitch);
     vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
     vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-    float focal = 2.65 - uDepth * 0.95;
-    float zDist = cam.z + focal + 1.15;
+    float focal = 1.52 - uDepth * 0.22;
+    float zDist = cam.z;
     if (zDist < 0.22) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = 0.0;
@@ -322,14 +329,15 @@ void main() {
         audioBoost = 1.0 + (clusterBoost + sparkleGate * uSparkleExcite * 0.24 + waveGlow + uKickPulse * 0.07) * uIntensity;
     }
 
-    float depthAtten = clamp(1.45 / max(0.65, zDist), 0.55, 1.45);
-    float baseDp = (0.64 + pow(aMag, 1.72) * 2.45) * uParticleSize * (0.74 + depthAtten * 0.26);
+    float depthAtten = clamp(2.4 / max(0.7, zDist), 0.52, 1.55);
+    float baseDp = (0.68 + pow(aMag, 1.66) * 2.52) * uParticleSize * (0.68 + depthAtten * 0.32);
     float pointPx = clamp(baseDp * uDensity, 1.05, min(uMaxPointSize, 14.0 * uDensity));
 
     float accentMix = clamp((uColorTension - 0.8) * 0.14, 0.0, 0.20);
     vec3 vivid = mix(vec3(dot(aColor, vec3(0.299, 0.587, 0.114))), aColor, 1.32);
     vColor = clamp(mix(vivid, mix(vivid, uAccentRgb * 1.25, 0.48), accentMix), 0.0, 1.25);
-    vBrightness = aMag * twinkle * audioBoost * smoothstep(5.9, 1.6, zDist);
+    float sphereVis = smoothstep(0.22, 0.72, zDist) * (1.0 - smoothstep(1.8, 8.6, length(p)));
+    vBrightness = aMag * twinkle * audioBoost * (0.45 + 0.72 * sphereVis);
 
     gl_Position = vec4(ndc, 0.0, 1.0);
     gl_PointSize = pointPx;
@@ -397,8 +405,8 @@ void main() {
     vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
     vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-    float focal = 2.65 - uDepth * 0.95;
-    float zDist = cam.z + focal + 1.15;
+    float focal = 1.52 - uDepth * 0.22;
+    float zDist = cam.z;
     if (zDist < 0.35) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
@@ -406,19 +414,19 @@ void main() {
 
     float aspect = uResolution.x / max(1.0, uResolution.y);
     float persp = (focal / zDist) * uScale;
-    float fitX = max(aspect, 0.72);
+    float fitX = max(aspect, 0.74);
     vec2 centerNdc = vec2(cam.x * persp / fitX, cam.y * persp);
 
     float twinkle = 1.0 + sin(uTime * 1.35 + aPhase) * 0.11 + sin(uTime * 3.1 + aPhase * 2.3) * 0.04;
     float kickBoost = uStarPulse > 0.5 ? (1.0 + uKickPulse * 0.32 * uIntensity) : 1.0;
 
-    float quadHalf = (0.058 + aSize * 0.066) * clamp(uParticleSize, 0.5, 1.65) * kickBoost;
+    float quadHalf = (0.056 + aSize * 0.062) * clamp(uParticleSize, 0.5, 1.65) * kickBoost * clamp(2.6 / max(1.0, zDist), 0.72, 1.32);
     float radY = quadHalf * min(1.0, aspect * 1.35);
     vec2 offset = vec2(aQuadPos.x * radY / aspect, aQuadPos.y * radY);
     gl_Position = vec4(centerNdc + offset, 0.0, 1.0);
     vLocal = aQuadPos;
     vColor = aColor;
-    vIntensity = (1.10 + aSize * 0.82) * twinkle * kickBoost * smoothstep(5.4, 1.6, zDist);
+    vIntensity = (1.10 + aSize * 0.82) * twinkle * kickBoost * smoothstep(0.35, 1.0, zDist) * (1.0 - smoothstep(1.8, 7.2, length(p)));
 }
 """
 
@@ -490,16 +498,16 @@ void main() {
         cos(uTime * 0.14 + aPhase * 1.3) * 0.11,
         sin(uTime * 0.11 + aPhase * 0.7) * 0.16
     );
-    float cy = cos(uYaw * 1.35);
-    float sy = sin(uYaw * 1.35);
-    float cp = cos(uPitch * 1.35);
-    float sp = sin(uPitch * 1.35);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float cp = cos(uPitch);
+    float sp = sin(uPitch);
     vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
     vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-    float focal = 2.2 - uDepth * 0.85;
-    float zDist = cam.z + focal + 0.55;
-    if (zDist < 0.35) {
+    float focal = 1.52 - uDepth * 0.22;
+    float zDist = cam.z;
+    if (zDist < 0.28) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
     }
@@ -509,14 +517,14 @@ void main() {
     float fitX = max(aspect, 0.74);
     float shortFit = min(1.0, aspect);
     vec2 centerNdc = vec2(cam.x * persp / fitX, cam.y * persp);
-    float radNdc = (0.008 + aRadius * 0.013) * clamp(persp, 0.45, 2.0) * clamp(uParticleSize, 0.5, 1.5) * shortFit;
+    float radNdc = (0.008 + aRadius * 0.014) * clamp(persp, 0.45, 2.2) * clamp(uParticleSize, 0.5, 1.5) * shortFit;
     vec2 offset = vec2(aQuadPos.x * radNdc / aspect, aQuadPos.y * radNdc);
     float sparkle = uStarPulse > 0.5 ? (1.0 + uSparkleExcite * uIntensity * 0.75 * (0.5 + 0.5 * sin(uTime * 2.8 + aPhase))) : 1.0;
 
     gl_Position = vec4(centerNdc + offset, 0.0, 1.0);
     vLocal = aQuadPos;
     vColor = mix(aColor, uAccentRgb * 1.2, 0.28);
-    vAlpha = (0.04 + 0.055 * smoothstep(2.6, 0.65, zDist)) * sparkle * smoothstep(0.35, 0.75, zDist);
+    vAlpha = (0.045 + 0.06 * (1.0 - smoothstep(0.65, 2.8, zDist))) * sparkle * smoothstep(0.28, 0.72, zDist);
 }
 """
 

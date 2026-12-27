@@ -55,17 +55,19 @@ float sampleFbm(vec2 p) {
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
   float aspect = uResolution.x / max(1.0, uResolution.y);
-  vec3 dir = normalize(vec3(ndc.x * aspect * 0.72, ndc.y * 0.72, 1.25));
+  // 与恒星/云团顶点着色器严格互逆的原点 360° 全景透视射线
+  float focal = 1.52;
+  vec3 dir = normalize(vec3(ndc.x * aspect / focal, ndc.y / focal, 1.0));
 
-  // 相机视差旋转（星云层采用柔和深空视差）
-  float cy = cos(uYaw * 0.55);
-  float sy = sin(uYaw * 0.55);
-  float cp = cos(uPitch * 0.55);
-  float sp = sin(uPitch * 0.55);
-  vec3 d1 = vec3(dir.x * cy + dir.z * sy, dir.y, dir.z * cy - dir.x * sy);
-  vec3 ray = vec3(d1.x, d1.y * cp - d1.z * sp, d1.y * sp + d1.z * cp);
+  // 精确逆相机旋转 R^T：先逆 Pitch(-uPitch)，再逆 Yaw(-uYaw)，与 3D 恒星 100% 锁死同步
+  float cp = cos(uPitch);
+  float sp = sin(uPitch);
+  vec3 d1 = vec3(dir.x, dir.y * cp + dir.z * sp, -dir.y * sp + dir.z * cp);
+  float cy = cos(uYaw);
+  float sy = sin(uYaw);
+  vec3 worldRay = vec3(d1.x * cy - d1.z * sy, d1.y, d1.x * sy + d1.z * cy);
 
-  // 极深邃天鹅绒蓝黑宇宙底色（让绝大多数深空区域真正深邃静谧，烘托银河与宝石星辰）
+  // 极深邃天鹅绒蓝黑宇宙底色
   float radial = length(ndc * vec2(0.85, 1.0));
   vec3 deepSky = mix(vec3(0.0022, 0.0042, 0.0095), vec3(0.0005, 0.0010, 0.0028), smoothstep(0.0, 1.35, radial));
 
@@ -75,49 +77,55 @@ void main() {
     return;
   }
 
-  // 倾斜银道面坐标投影
-  float tilt = -0.49;
-  float ct = cos(tilt);
-  float st = sin(tilt);
-  vec2 galCoord = vec2(ray.x * ct - ray.y * st, ray.x * st + ray.y * ct);
-  float bandLat = galCoord.y;
-  float bandLon = galCoord.x * 0.85 + ray.z * 0.32;
+  // 与星系生成完全一致的倾斜银道面逆变换（先逆 X 倾角，再逆 Z 倾角）
+  float tiltX = 0.24;
+  float tiltZ = -0.46;
+  float cxT = cos(tiltX); float sxT = sin(tiltX);
+  float czT = cos(tiltZ); float szT = sin(tiltZ);
+  vec3 rT1 = vec3(worldRay.x, worldRay.y * cxT + worldRay.z * sxT, -worldRay.y * sxT + worldRay.z * cxT);
+  vec3 galRay = normalize(vec3(rT1.x * czT + rT1.y * szT, -rT1.x * szT + rT1.y * czT, rT1.z));
 
-  // 克制柔和的星际云雾采样（大幅降低扭曲防止大理石纹感，呈现长曝光天体云雾）
-  vec2 flow = vec2(uTime * 0.0032, -uTime * 0.0016);
-  vec2 uvBase = vec2(bandLon * 0.32, bandLat * 0.65) + flow;
-  float warp1 = sampleFbm(uvBase * 0.55 + vec2(0.31, 0.74));
-  float cloudDensity = sampleFbm(uvBase * 0.85 + vec2(warp1 - 0.5, -warp1 + 0.5) * 0.22);
-  float fineMist = sampleFbm(uvBase * 1.75 + vec2(0.18, -0.29));
+  // 球面精确银纬（沿 360° 大圆处处等宽无畸变）+ 无接缝三平面球面云雾坐标
+  float bandLat = asin(clamp(galRay.y, -1.0, 1.0));
+  vec2 flow = vec2(uTime * 0.0024, -uTime * 0.0012);
+  vec2 uvA = galRay.xz * 0.72 + vec2(galRay.y * 0.35, -galRay.y * 0.28) + flow;
+  vec2 uvB = vec2(galRay.x - galRay.z, galRay.y * 1.35) * 0.58 - flow * 0.7;
+  float warp1 = sampleFbm(uvA * 0.65 + vec2(0.31, 0.74));
+  float cloudDensity = mix(
+    sampleFbm(uvA * 1.05 + vec2(warp1 - 0.5, -warp1 + 0.5) * 0.22),
+    sampleFbm(uvB * 1.15 + vec2(-warp1 + 0.5, warp1 - 0.5) * 0.18),
+    0.45
+  );
+  float fineMist = sampleFbm(uvA * 2.1 + uvB * 0.9 + vec2(0.18, -0.29));
 
-  // 聚焦斜向银河光带轮廓：四周迅速沉入深黑太空，中轴透出朦胧星光与银核暖意
-  float bandEnvelope = exp(-bandLat * bandLat * 14.5);
-  float outerHalo = exp(-bandLat * bandLat * 4.2);
-  float coreFocus = exp(-(bandLon + 0.08) * (bandLon + 0.08) * 2.4) * exp(-bandLat * bandLat * 18.0);
+  // 360° 完整环绕银河带包络：正面(+Z)偏暖金银核，两侧(±X)与背面(-Z)延展清冽星云光带
+  float bandEnvelope = exp(-bandLat * bandLat * 10.5);
+  float outerHalo = exp(-bandLat * bandLat * 3.4);
+  float coreDir = max(0.0, galRay.z * 0.94 - galRay.x * 0.34);
+  float coreFocus = pow(coreDir, 3.2) * exp(-bandLat * bandLat * 14.0);
+  float antiCore = pow(max(0.0, -galRay.z), 1.6) * exp(-bandLat * bandLat * 9.0);
 
-  // 暗尘裂隙（Dark Dust Rift）：清晰雕刻银河中轴星际暗尘缝隙
-  float riftNoise = sampleFbm(vec2(bandLon * 0.62, bandLat * 1.45) + vec2(warp1 * 0.16, -0.22));
-  float riftMask = exp(-pow((bandLat + (warp1 - 0.5) * 0.14) * 8.2, 2.0));
-  float opticalDepth = clamp((riftNoise - 0.36) * 4.2, 0.0, 2.1) * riftMask;
-  float dustTransmission = exp(-opticalDepth * 1.9);
+  // 暗尘裂隙（360° 沿银道无缝延续）
+  float riftNoise = sampleFbm(uvA * 1.35 + vec2(warp1 * 0.18, bandLat * 1.2));
+  float riftMask = exp(-pow((bandLat + (warp1 - 0.5) * 0.14) * 7.8, 2.0));
+  float opticalDepth = clamp((riftNoise - 0.35) * 4.2, 0.0, 2.1) * riftMask;
+  float dustTransmission = exp(-opticalDepth * 1.85);
 
-  // 深空摄影线性色板（严格压低暗部能量，线性空间下保持清澈深邃，绝不灰蒙蒙）
   float accentMix = clamp(0.15 + (uColorTension - 0.5) * 0.11, 0.10, 0.26);
   vec3 outerBlue = mix(vec3(0.012, 0.028, 0.068), uAccentRgb * 0.11, accentMix);
-  vec3 armCyan = mix(vec3(0.032, 0.072, 0.135), uAccentRgb * 0.18, accentMix * 1.1);
+  vec3 armCyan = mix(vec3(0.032, 0.072, 0.138), uAccentRgb * 0.18, accentMix * 1.1);
   vec3 coreWarm = mix(vec3(0.165, 0.128, 0.095), uAccentRgb * 0.16 + vec3(0.09, 0.07, 0.05), accentMix * 0.5);
-  vec3 h2Tint = mix(vec3(0.095, 0.036, 0.088), uAccentRgb * 0.14, 0.42);
+  vec3 h2Tint = mix(vec3(0.095, 0.038, 0.092), uAccentRgb * 0.14, 0.42);
 
-  float mistShape = smoothstep(0.32, 0.88, cloudDensity * 0.72 + fineMist * 0.28);
+  float mistShape = smoothstep(0.30, 0.88, cloudDensity * 0.72 + fineMist * 0.28);
   float breath = 1.0 + uNebulaBreath * 0.18;
   vec3 nebulaEmit = vec3(0.0);
-  nebulaEmit += outerBlue * outerHalo * smoothstep(0.34, 0.90, cloudDensity) * 0.36;
-  nebulaEmit += armCyan * bandEnvelope * mistShape * 0.62;
-  nebulaEmit += h2Tint * bandEnvelope * smoothstep(0.56, 0.92, fineMist * cloudDensity * 1.85) * 0.26;
-  nebulaEmit += coreWarm * coreFocus * (0.45 + 0.55 * cloudDensity) * 0.75;
+  nebulaEmit += outerBlue * outerHalo * smoothstep(0.32, 0.90, cloudDensity) * 0.38;
+  nebulaEmit += armCyan * bandEnvelope * mistShape * (0.58 + antiCore * 0.22);
+  nebulaEmit += h2Tint * bandEnvelope * smoothstep(0.54, 0.92, fineMist * cloudDensity * 1.85) * 0.28;
+  nebulaEmit += coreWarm * coreFocus * (0.45 + 0.55 * cloudDensity) * 0.82;
   nebulaEmit *= breath;
 
-  // Beer-Lambert 暗尘遮蔽 + 极微弱暗尘边缘透射琥珀光
   vec3 dustEdgeGlow = vec3(0.048, 0.032, 0.022) * smoothstep(0.35, 1.1, opticalDepth) * (1.0 - dustTransmission) * bandEnvelope * 0.22;
   vec3 finalCol = deepSky + nebulaEmit * dustTransmission + dustEdgeGlow;
 
@@ -172,8 +180,9 @@ void main() {
   vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
   vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-  float focal = 2.65 - uDepth * 0.95;
-  float zDist = cam.z + focal + 1.15;
+  // 原点全景相机透视投影（360° 任意朝向恒定视锥）
+  float focal = 1.52 - uDepth * 0.22;
+  float zDist = cam.z;
   if (zDist < 0.35) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -189,7 +198,7 @@ void main() {
   vLocal = aQuadPos;
   float accentMix = clamp(0.16 + (uColorTension - 0.5) * 0.14, 0.10, 0.30);
   vColor = aIsDark > 0.5 ? aColor : mix(aColor, uAccentRgb * 0.65, accentMix) * (1.0 + uNebulaBreath * 0.18);
-  vDensity = aDensity * smoothstep(0.35, 1.1, zDist) * smoothstep(6.2, 2.2, zDist);
+  vDensity = aDensity * smoothstep(0.35, 1.1, zDist) * (1.0 - smoothstep(2.2, 7.8, length(p)));
   vSeed = aSeed;
   vIsDark = aIsDark;
 }
@@ -293,18 +302,16 @@ void main() {
     p *= sScale;
   }
 
-  // 相机旋转与三维视差投影（远景微星海采用稍小平移视差，保持宏大天球感）
-  float yawEff = aGroup < 0.5 ? uYaw * 0.72 : uYaw;
-  float pitchEff = aGroup < 0.5 ? uPitch * 0.72 : uPitch;
-  float cy = cos(yawEff);
-  float sy = sin(yawEff);
-  float cp = cos(pitchEff);
-  float sp = sin(pitchEff);
+  // 统一原点 360° 全景相机矩阵（远中近全层严格同步旋转，立体视差来自真实 3D 空间径向深度）
+  float cy = cos(uYaw);
+  float sy = sin(uYaw);
+  float cp = cos(uPitch);
+  float sp = sin(uPitch);
   vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
   vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-  float focal = 2.65 - uDepth * 0.95;
-  float zDist = cam.z + focal + 1.15;
+  float focal = 1.52 - uDepth * 0.22;
+  float zDist = cam.z;
   if (zDist < 0.22) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
@@ -351,16 +358,17 @@ void main() {
     audioBoost = 1.0 + (clusterBoost + trebleSpark + waveGlow + uKickPulse * 0.07) * uIntensity;
   }
 
-  // 远景恒星锐利针尖成像 + 亮星宝石级微光
-  float depthAtten = clamp(1.45 / max(0.65, zDist), 0.55, 1.45);
-  float baseCssPx = (0.72 + pow(aMag, 1.65) * 2.9) * uParticleSize * (0.74 + depthAtten * 0.26);
+  // 远景恒星锐利针尖成像 + 近星更亮更大呈现真实 3D 纵深层次
+  float depthAtten = clamp(2.4 / max(0.7, zDist), 0.52, 1.55);
+  float baseCssPx = (0.76 + pow(aMag, 1.6) * 2.95) * uParticleSize * (0.68 + depthAtten * 0.32);
   float pointPx = clamp(baseCssPx * uDpr, 1.05, min(uMaxPointSize, 16.0 * uDpr));
 
   float accentMix = clamp((uColorTension - 0.8) * 0.14, 0.0, 0.20);
   // 轻微增强黑体色温饱和度，让蓝白/淡金/琥珀星辰在深黑夜空中如宝石般通透
   vec3 vividStar = mix(vec3(dot(aColor, vec3(0.299, 0.587, 0.114))), aColor, 1.32);
   vColor = clamp(mix(vividStar, mix(vividStar, uAccentRgb * 1.25, 0.48), accentMix), 0.0, 1.25);
-  vBrightness = aMag * twinkle * audioBoost * smoothstep(5.9, 1.6, zDist);
+  float sphereVis = smoothstep(0.22, 0.72, zDist) * (1.0 - smoothstep(1.8, 8.6, length(p)));
+  vBrightness = aMag * twinkle * audioBoost * (0.45 + 0.72 * sphereVis);
   vSizePx = pointPx;
 
   gl_Position = vec4(ndc, 0.0, 1.0);
@@ -433,8 +441,8 @@ void main() {
   vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
   vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-  float focal = 2.65 - uDepth * 0.95;
-  float zDist = cam.z + focal + 1.15;
+  float focal = 1.52 - uDepth * 0.22;
+  float zDist = cam.z;
   if (zDist < 0.35) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -447,14 +455,14 @@ void main() {
   float twinkle = 1.0 + sin(uTime * 1.35 + aPhase) * 0.11 + sin(uTime * 3.1 + aPhase * 2.3) * 0.04;
   float kickBoost = uStarPulse > 0.5 ? (1.0 + uKickPulse * 0.32 * uIntensity) : 1.0;
 
-  // 主星光学精灵尺寸按视口最小边缩放，保证 1080p/4K 精致克制
-  float quadHalf = (0.048 + aSize * 0.056) * clamp(uParticleSize, 0.5, 1.65) * kickBoost;
+  // 主星光学精灵尺寸按视口最小边与真实深度缩放
+  float quadHalf = (0.046 + aSize * 0.052) * clamp(uParticleSize, 0.5, 1.65) * kickBoost * clamp(2.6 / max(1.0, zDist), 0.72, 1.32);
   vec2 offset = vec2(aQuadPos.x * quadHalf / aspect, aQuadPos.y * quadHalf);
 
   gl_Position = vec4(centerNdc + offset, 0.0, 1.0);
   vLocal = aQuadPos;
   vColor = aColor;
-  vIntensity = (0.95 + aSize * 0.72) * twinkle * kickBoost * smoothstep(5.4, 1.6, zDist);
+  vIntensity = (0.95 + aSize * 0.72) * twinkle * kickBoost * smoothstep(0.35, 1.0, zDist) * (1.0 - smoothstep(1.8, 7.2, length(p)));
 }
 `
 
@@ -530,16 +538,16 @@ void main() {
     sin(uTime * 0.11 + aPhase * 0.7) * 0.16
   );
 
-  float cy = cos(uYaw * 1.35);
-  float sy = sin(uYaw * 1.35);
-  float cp = cos(uPitch * 1.35);
-  float sp = sin(uPitch * 1.35);
+  float cy = cos(uYaw);
+  float sy = sin(uYaw);
+  float cp = cos(uPitch);
+  float sp = sin(uPitch);
   vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy);
   vec3 cam = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
 
-  float focal = 2.2 - uDepth * 0.85;
-  float zDist = cam.z + focal + 0.55;
-  if (zDist < 0.35) {
+  float focal = 1.52 - uDepth * 0.22;
+  float zDist = cam.z;
+  if (zDist < 0.28) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
@@ -547,7 +555,7 @@ void main() {
   float aspect = uResolution.x / max(1.0, uResolution.y);
   float persp = (focal / zDist) * uScale;
   vec2 centerNdc = vec2(cam.x * persp / aspect, cam.y * persp);
-  float radNdc = (0.008 + aRadius * 0.014) * clamp(persp, 0.45, 2.0) * clamp(uParticleSize, 0.5, 1.5);
+  float radNdc = (0.008 + aRadius * 0.015) * clamp(persp, 0.45, 2.2) * clamp(uParticleSize, 0.5, 1.5);
   vec2 offset = vec2(aQuadPos.x * radNdc / aspect, aQuadPos.y * radNdc);
 
   float sparkle = uStarPulse > 0.5 ? (1.0 + uSparkleExcite * uIntensity * 0.75 * (0.5 + 0.5 * sin(uTime * 2.8 + aPhase))) : 1.0;
@@ -555,7 +563,7 @@ void main() {
   gl_Position = vec4(centerNdc + offset, 0.0, 1.0);
   vLocal = aQuadPos;
   vColor = mix(aColor, uAccentRgb * 1.2, 0.28);
-  vAlpha = (0.04 + 0.055 * smoothstep(2.6, 0.65, zDist)) * sparkle * smoothstep(0.35, 0.75, zDist);
+  vAlpha = (0.045 + 0.06 * (1.0 - smoothstep(0.65, 2.8, zDist))) * sparkle * smoothstep(0.28, 0.72, zDist);
 }
 `
 

@@ -398,3 +398,21 @@
   - **Electron 真机四轮逐帧实拍与自动化断言验收（1280×800）**：0 控制台错误/警告；浅灰绯红首页、净化列表行（`beforeOpacity="0"` → `activeOpacity="1"`、`activePointerEvents="auto"`）、霓虹深空 `cyber` 主题、黑胶+Apple Music 左对齐双语歌词分栏、滚轮浏览中央星光基准线（零压字）、全屏纯歌词、空歌词星轨卡片、返回键关闭（`closedOk: true`、`appRegion: "no-drag"`）及底栏进度条内缩（`leftInset: 19, rightInset: 19, topOffset: 2`）全部实拍通过；
   - **本机桌面版同步更新**：执行 `npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/MUSIC++.exe` 至最新版并校验 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损。
 - **尚未验证 / 留待后续**：尚未推进 Android 端歌词排版与底栏同步精修，尚未推送至 GitHub 远端或发布新版 Release（可按需继续推进）。
+
+### 23. 双端歌词沉浸页「360° 真立体全景宇宙星空」与桌面端无界 360° 自由旋转重构（Antigravity + Codex，2026-12-27）
+- **根因定位**：
+  1. 旧版桌面端 `rotateLyric` 将视角死锁在 `yaw ∈ [-68°, 68°]`、`pitch ∈ [-42°, 42°]`，且松手后 `advanceLyricSpin` 强行 `* 0.92` 弹回 `0°`，无法 360° 旋转观赏；
+  2. 双端旧版 `CosmicStarfield` 将相机放在原点外侧（`zDist = cam.z + focal + 1.15`）观察前方一块薄饼状银河盘，且叠加了 `smoothstep(5.9, 1.6, zDist)` 将半径 `2.45~4.70` 的 360° 远景星壳后半球全部裁黑、前半球裁切，并给星云/远星乘以不同倍率（`0.55 / 0.72 / 1.35`），导致旋转 90°~180° 时星空呈现平面贴纸感且两侧与背面几乎无星点。
+- **核心重构（Antigravity 主控编码实拍 + Codex CLI 3D 数学与 diff 只读深度审查）**：
+  1. **原点 360° 全景相机与三维球体宇宙分布（`desktop/src/renderer/ui/immersive/{starfieldEngine.ts,starfieldShaders.ts,StarfieldCanvas.tsx}`、`android/app/src/main/java/cn/toside/music/mobile/vinyl/{CosmicStarfieldModel.kt,CosmicStarfieldShaders.kt}`）**：
+     - 相机置于三维宇宙原点 `(0, 0, 0)`，星云底图、120/64 块 3D 体积星云/暗尘云团、48,000/18,000 颗恒星、16/12 颗 Fibonacci 黄金螺旋全天衍射主星与 36/24 颗近景环绕散景微尘全部共享严格互逆的相机旋转矩阵 $R=R_x(\text{pitch})R_y(\text{yaw})$ 与 $R^{-1}=R^T$（Codex 数值往返最大误差 $2.22\times 10^{-16}$）；
+     - 46% 全天多层球体星海（`r ∈ [1.45, 5.80]`）+ 47% 360° 完整环绕天球的立体银河大圆带（多层纵深 `r ∈ [1.75, 5.05]`）+ 7% 全天 12 个 3D 疏散星团，配合 `NEBULA_FRAG` 无接缝 3D 球面银道坐标（`asin(galRay.y)` + 三平面连续 FBM）与精确对齐的银道倾角，彻底消灭平面化、±180° 接缝与侧面/背面空洞；修复 GLSL ES 3.00 反向 `smoothstep` 未定义行为为 `1.0 - smoothstep(lo, hi, x)`。
+  2. **桌面端歌词与星空 360° 无界自由旋转 + 同步回正（`starfieldEngine.ts`、`SpatialLyrics.tsx`、`ImmersivePlayer.tsx`、`immersive.css`）**：
+     - 对齐 Android 端 `LyricPerspectiveController.kt`，新增 `wrapLyricAngle` 解除角度上限，支持水平/垂直 360° 无界旋转；按真实时间差计算 `px/s` 速度（60Hz/120Hz 滑行距离一致，停顿 >90ms 不误滑行），甩转后自然减速停稳在任意 360° 方位角；
+     - 移除 `.spatial-lyrics-stage` 的 CSS `transition` 杜绝末帧跨 ±180° 反向绕圈；偏离 >2° 浮现「回正视角」悬浮胶囊（支持点击或双击空白），以同源 420ms rAF 缓动同步驱动歌词与星空最短路径回正。
+- **已实测通过（2026-12-27）**：
+  - 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm test` **65/65 全通过**（新增 360° 6 方位含 180° 背面左右侧星点饱满度、跨 ±180° 环绕与 60Hz/120Hz 滑行一致性断言）；
+  - Android 原生（`android/`）：`.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（74/74 全通过，含新增 `galaxyCovers360DegreesWithoutFlatPlaneOrSideGaps`）；
+  - **Electron 真实 WebGL2 HDR GPU 四向实拍验收**：实拍 `0° / 131° / -97° / 35°` 四个完整方位截图，实测 `backend: "webgl2-hdr"`、`avgFrameMs: 16.68ms`、`p95FrameMs: 16.9ms`（稳锁 60 FPS）、`drawCalls: 12`、0 运行时错误，实图确认背面与两侧星点饱满、银河带 360° 环绕连续、回正胶囊一键复位；
+  - **本机同步更新**：执行 `npm run pack:win` 同步更新 `desktop/release/win-unpacked/MUSIC++.exe` 并校验 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损。
+- **尚未验证 / 留待后续**：Android 端本次 360° 立体宇宙改动尚未重新打包 Debug APK 在模拟器上实拍 180° 旋转画面，尚未推送至 GitHub 远端。

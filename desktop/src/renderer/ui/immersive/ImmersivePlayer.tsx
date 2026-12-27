@@ -233,6 +233,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
         playing={shu_xing.playing}
         dominantHue={zhu_se_diao}
         dragRotation={yun_xu_te_xiao ? xing_kong_zi_tai.current : undefined}
+        viewMode={dang_qian_shi_tu}
       />
 
       <header

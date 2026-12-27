@@ -397,7 +397,7 @@ export default function StarfieldCanvas({
           const spin = dong_tai_zhuang_tai.phase * 0.011
           const cs = Math.cos(spin)
           const sn = Math.sin(spin)
-          const focal = 2.65 - shi_jue_can_shu.depth * 0.95
+          const focal = 1.52 - shi_jue_can_shu.depth * 0.22
           hui_tu_2d.globalCompositeOperation = 'lighter'
           for (let i = 0; i < dou_di_shu; i += 1) {
             const b = i * STAR_VERTEX_STRIDE
@@ -408,9 +408,8 @@ export default function StarfieldCanvas({
             const r1z = rz * cy - rx * sy
             const cmy = ry * cp - r1z * sp
             const cmz = ry * sp + r1z * cp
-            const zDist = cmz + focal + 1.15
-            if (zDist < 0.35) continue
-            const persp = focal / zDist
+            if (cmz < 0.28) continue
+            const persp = focal / cmz
             const px = mu_biao_kuan * 0.5 + r1x * persp * mu_biao_gao * 0.5
             const py = mu_biao_gao * 0.5 - cmy * persp * mu_biao_gao * 0.5
             if (px < -12 || px > mu_biao_kuan + 12 || py < -12 || py > mu_biao_gao + 12) continue

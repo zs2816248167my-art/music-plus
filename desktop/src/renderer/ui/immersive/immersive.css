@@ -647,8 +647,45 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 180ms ease;
   transform-style: preserve-3d;
+  backface-visibility: visible;
+}
+
+.spatial-reset-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(6, 12, 24, 0.72);
+  backdrop-filter: blur(10px);
+  color: #edf5ff;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+  transition: transform 200ms var(--spring), background 180ms ease;
+}
+
+.spatial-reset-pill:hover {
+  transform: translateX(-50%) translateY(-1px);
+  background: rgba(16, 28, 48, 0.85);
+}
+
+.spatial-reset-pill small {
+  color: color-mix(in srgb, var(--immersive-hue, #a8f6ff) 78%, white);
+  font-variant-numeric: tabular-nums;
+}
+
+.immersive-player:is([data-star-quality="low"], [data-star-quality="off"]) .spatial-reset-pill {
+  backdrop-filter: none;
+  background: rgba(8, 13, 24, 0.92);
 }
 
 .spatial-lyrics[data-layout="split"] .spatial-lyrics-stage {

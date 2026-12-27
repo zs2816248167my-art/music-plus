@@ -162,26 +162,27 @@ internal fun createCosmicGalaxyModel(seed: Int, maxStars: Int = GPU_STAR_HIGH): 
     val shu_liang = maxStars.coerceIn(0, GPU_STAR_HIGH)
     val xing_chen = FloatArray(shu_liang * COSMIC_STAR_STRIDE)
 
-    val qing_z = -0.49f + (sui_ji.nextFloat() - 0.5f) * 0.10f
-    val qing_x = 1.18f + (sui_ji.nextFloat() - 0.5f) * 0.08f
+    // 360° 环绕立体银道面倾角：与 CosmicStarfieldShaders.NEBULA_FRAG 精确对齐。
+    val qing_z = -0.52f
+    val qing_x = 0.24f
     val xuan_bi_shu = 3
-    val a = 0.18f
-    val b = 0.44f
 
-    val xing_xie_shu = 10
+    // 沿完整 360° 全天球不同方位角与纵深锚定 12 个三维疏散星协
+    val xing_xie_shu = 12
     val xie_x = FloatArray(xing_xie_shu)
     val xie_y = FloatArray(xing_xie_shu)
     val xie_z = FloatArray(xing_xie_shu)
     val xie_r = FloatArray(xing_xie_shu)
     val xie_t = FloatArray(xing_xie_shu)
     for (i in 0 until xing_xie_shu) {
-        val bi = i % xuan_bi_shu
-        val r = (0.22f + (i / xing_xie_shu.toFloat()) * 0.78f + (sui_ji.nextFloat() - 0.5f) * 0.10f).coerceIn(0.18f, 1.55f) * 1.52f
-        val theta = ln(max(0.06f, r) / a) / b + (bi * 2f * PI.toFloat()) / xuan_bi_shu
-        val pos = xuan_zhuan_yin_he(cos(theta) * r, (sui_ji.nextFloat() - 0.5f) * 0.18f, sin(theta) * r, qing_z, qing_x)
+        val jing_du = (i.toFloat() / xing_xie_shu) * 2f * PI.toFloat() + (sui_ji.nextFloat() - 0.5f) * 0.32f
+        val wei_du = (sui_ji.nextFloat() - 0.5f) * 0.85f
+        val shen_du = 2.0f + sui_ji.nextFloat() * 2.2f
+        val cos_w = cos(wei_du)
+        val pos = xuan_zhuan_yin_he(cos(jing_du) * cos_w * shen_du, sin(wei_du) * shen_du, sin(jing_du) * cos_w * shen_du, qing_z, qing_x)
         xie_x[i] = pos[0]; xie_y[i] = pos[1]; xie_z[i] = pos[2]
-        xie_r[i] = 0.28f + sui_ji.nextFloat() * 0.26f
-        xie_t[i] = if (i % 3 == 0) 0.14f else 0.52f
+        xie_r[i] = 0.34f + sui_ji.nextFloat() * 0.32f
+        xie_t[i] = when (i % 3) { 0 -> 0.14f; 1 -> 0.48f; else -> 0.72f }
     }
 
     for (i in 0 until shu_liang) {
@@ -192,34 +193,43 @@ internal fun createCosmicGalaxyModel(seed: Int, maxStars: Int = GPU_STAR_HIGH): 
         val gui_dao: Float
 
         if (roll < 0.46f) {
+            // 全天 360° 多层立体球体星海
             qun_zu = 0f
             val u = sui_ji.nextFloat() * 2f - 1f
             val phi = sui_ji.nextFloat() * 2f * PI.toFloat()
             val sin_t = sqrt(max(0f, 1f - u * u))
-            val rad = 2.45f + sui_ji.nextFloat() * 2.25f
+            val rad = 1.45f + sui_ji.nextFloat().pow(0.62f) * 4.35f
             sx = sin_t * cos(phi) * rad
             sy = u * rad
             sz = sin_t * sin(phi) * rad
             wen_du = sui_ji.nextFloat().pow(0.9f)
-            gui_dao = 0.16f + sui_ji.nextFloat() * 0.24f
+            gui_dao = 0.16f + sui_ji.nextFloat() * 0.28f
         } else if (roll < 0.93f) {
+            // 360° 完整环绕天球的立体银河大圆星带
             qun_zu = 1f
             val bi = i % xuan_bi_shu
-            val r = 0.08f + sui_ji.nextFloat().pow(0.72f) * 2.55f
-            val theta = ln(max(0.06f, r) / a) / b + (bi * 2f * PI.toFloat()) / xuan_bi_shu
-            val r2 = max(0.04f, r + sui_ji.nextGaussianApprox() * 0.22f)
-            val ang2 = theta + sui_ji.nextGaussianApprox() * (0.34f + r * 0.24f)
-            val pan_hou = (0.075f + 0.22f * exp(-r2 * 1.1f)) * (1f + sui_ji.nextFloat() * 0.45f)
-            val pos = xuan_zhuan_yin_he(cos(ang2) * r2, sui_ji.nextGaussianApprox() * pan_hou, sin(ang2) * r2, qing_z, qing_x)
+            val jing_du = sui_ji.nextFloat() * 2f * PI.toFloat()
+            val bo_dong = sin(jing_du * xuan_bi_shu + bi * 2.094f) * 0.11f
+            val wei_kuan = if (sui_ji.nextFloat() < 0.72f) 0.17f else 0.44f
+            val wei_du = (sui_ji.nextGaussianApprox() * wei_kuan + bo_dong).coerceIn(-1.35f, 1.35f)
+            val ceng_shen_du = 1.75f + sui_ji.nextFloat().pow(0.78f) * 3.30f + cos(jing_du * 2f + bi) * 0.24f
+            val cos_w = cos(wei_du)
+            val pos = xuan_zhuan_yin_he(
+                cos(jing_du) * cos_w * ceng_shen_du,
+                sin(wei_du) * ceng_shen_du,
+                sin(jing_du) * cos_w * ceng_shen_du,
+                qing_z,
+                qing_x,
+            )
             sx = pos[0]; sy = pos[1]; sz = pos[2]
-            val he_xin = exp(-r2 * 1.35f)
-            wen_du = (sui_ji.nextFloat() * 0.76f + he_xin * 0.28f).coerceIn(0.02f, 0.98f)
-            gui_dao = 0.45f + exp(-r2 * 0.6f) * 0.55f
+            val he_xin = max(0f, sin(jing_du)) * exp(-wei_du * wei_du * 4.5f)
+            wen_du = (sui_ji.nextFloat() * 0.74f + he_xin * 0.30f).coerceIn(0.02f, 0.98f)
+            gui_dao = 0.42f + (1f - abs(wei_du) / 1.4f) * 0.58f
         } else {
             qun_zu = 2f
             val idx = (sui_ji.nextFloat() * xing_xie_shu).toInt().coerceIn(0, xing_xie_shu - 1)
             sx = xie_x[idx] + sui_ji.nextGaussianApprox() * xie_r[idx]
-            sy = xie_y[idx] + sui_ji.nextGaussianApprox() * xie_r[idx] * 0.75f
+            sy = xie_y[idx] + sui_ji.nextGaussianApprox() * xie_r[idx] * 0.85f
             sz = xie_z[idx] + sui_ji.nextGaussianApprox() * xie_r[idx]
             wen_du = (xie_t[idx] + (sui_ji.nextFloat() - 0.45f) * 0.45f).coerceIn(0.01f, 0.95f)
             gui_dao = 0.68f + sui_ji.nextFloat() * 0.32f
@@ -227,9 +237,9 @@ internal fun createCosmicGalaxyModel(seed: Int, maxStars: Int = GPU_STAR_HIGH): 
 
         val uMag = sui_ji.nextFloat()
         val mag = when (qun_zu.toInt()) {
-            0 -> 0.16f + uMag.pow(4.1f) * 1.05f
-            2 -> 0.24f + uMag.pow(3.3f) * 1.25f
-            else -> 0.18f + uMag.pow(3.7f) * 1.18f
+            0 -> 0.20f + uMag.pow(3.85f) * 1.12f
+            2 -> 0.26f + uMag.pow(3.20f) * 1.28f
+            else -> 0.20f + uMag.pow(3.55f) * 1.22f
         }
         val rgb = blackbodyStarRgb(wen_du)
         val ji_zhi = i * COSMIC_STAR_STRIDE
@@ -245,19 +255,17 @@ internal fun createCosmicGalaxyModel(seed: Int, maxStars: Int = GPU_STAR_HIGH): 
         xing_chen[ji_zhi + 9] = qun_zu
     }
 
-    // 12 颗超亮光学十字衍射主星
+    // 12 颗全天球 Fibonacci 黄金螺旋分布光学十字衍射主星
     val zhu_xing = FloatArray(COSMIC_HERO_COUNT * COSMIC_HERO_STRIDE)
+    val huang_jin_jiao = PI.toFloat() * (3f - sqrt(5f))
     for (i in 0 until COSMIC_HERO_COUNT) {
-        var hx = 0f; var hy = 0f; var hz = 0f
-        for (tryIdx in 0 until 8) {
-            val fang_wei = (i.toFloat() / COSMIC_HERO_COUNT) * 2f * PI.toFloat() + (sui_ji.nextFloat() - 0.5f) * 0.45f
-            val yang = (sui_ji.nextFloat() - 0.5f) * 1.28f
-            val dist = 1.65f + sui_ji.nextFloat() * 1.50f
-            hx = cos(yang) * cos(fang_wei) * dist
-            hy = sin(yang) * dist * 0.82f
-            hz = cos(yang) * sin(fang_wei) * dist
-            if (abs(hx) > 0.45f || abs(hy) > 0.28f) break
-        }
+        val y_gui = 1f - ((i + 0.5f) / COSMIC_HERO_COUNT) * 2f
+        val ban_jing_xz = sqrt(max(0f, 1f - y_gui * y_gui))
+        val fang_wei = i * huang_jin_jiao + (sui_ji.nextFloat() - 0.5f) * 0.28f
+        val dist = 2.35f + sui_ji.nextFloat() * 1.75f
+        val hx = cos(fang_wei) * ban_jing_xz * dist
+        val hy = y_gui * dist
+        val hz = sin(fang_wei) * ban_jing_xz * dist
         val wen_du = when (i % 4) {
             0 -> 0.08f + sui_ji.nextFloat() * 0.14f
             1 -> 0.28f + sui_ji.nextFloat() * 0.18f
@@ -271,38 +279,44 @@ internal fun createCosmicGalaxyModel(seed: Int, maxStars: Int = GPU_STAR_HIGH): 
         zhu_xing[base + 7] = sui_ji.nextFloat() * 2f * PI.toFloat()
     }
 
-    // 64 块 3D 体积星云/暗尘云团
+    // 64 块 360° 环绕 3D 体积星云/暗尘云团
     val xing_yun = FloatArray(COSMIC_CLOUD_COUNT * COSMIC_CLOUD_STRIDE)
     for (i in 0 until COSMIC_CLOUD_COUNT) {
-        val bi = i % xuan_bi_shu
-        val r = 0.16f + sui_ji.nextFloat().pow(0.85f) * 2.05f
-        val jiao = ln(max(0.08f, r) / a) / b + (bi * 2f * PI.toFloat()) / xuan_bi_shu + sui_ji.nextGaussianApprox() * 0.24f
+        val jing_du = (i.toFloat() / COSMIC_CLOUD_COUNT) * 2f * PI.toFloat() + (sui_ji.nextFloat() - 0.5f) * 0.22f
         val shi_an = i % 10 < 3
-        val pos = xuan_zhuan_yin_he(cos(jiao) * r, sui_ji.nextGaussianApprox() * (if (shi_an) 0.07f else 0.15f), sin(jiao) * r, qing_z, qing_x)
+        val wei_du = sui_ji.nextGaussianApprox() * (if (shi_an) 0.11f else 0.26f)
+        val ju_li = 2.15f + sui_ji.nextFloat() * 2.45f
+        val cos_w = cos(wei_du)
+        val pos = xuan_zhuan_yin_he(cos(jing_du) * cos_w * ju_li, sin(wei_du) * ju_li, sin(jing_du) * cos_w * ju_li, qing_z, qing_x)
+        val zheng_mian = max(0f, sin(jing_du))
         val cr: Float; val cg: Float; val cb: Float
         when {
             shi_an -> { cr = 0.002f; cg = 0.003f; cb = 0.008f }
-            r < 0.72f -> { cr = 0.42f + sui_ji.nextFloat() * 0.12f; cg = 0.35f + sui_ji.nextFloat() * 0.10f; cb = 0.30f + sui_ji.nextFloat() * 0.10f }
+            zheng_mian > 0.55f -> { cr = 0.42f + sui_ji.nextFloat() * 0.12f; cg = 0.35f + sui_ji.nextFloat() * 0.10f; cb = 0.30f + sui_ji.nextFloat() * 0.10f }
             i % 5 == 0 -> { cr = 0.34f + sui_ji.nextFloat() * 0.12f; cg = 0.20f + sui_ji.nextFloat() * 0.08f; cb = 0.48f + sui_ji.nextFloat() * 0.14f }
-            else -> { cr = 0.14f + sui_ji.nextFloat() * 0.09f; cg = 0.28f + sui_ji.nextFloat() * 0.12f; cb = 0.50f + sui_ji.nextFloat() * 0.16f }
+            else -> { cr = 0.14f + sui_ji.nextFloat() * 0.09f; cg = 0.28f + sui_ji.nextFloat() * 0.12f; cb = 0.52f + sui_ji.nextFloat() * 0.16f }
         }
         val base = i * COSMIC_CLOUD_STRIDE
         xing_yun[base] = pos[0]; xing_yun[base + 1] = pos[1]; xing_yun[base + 2] = pos[2]
         xing_yun[base + 3] = cr; xing_yun[base + 4] = cg; xing_yun[base + 5] = cb
-        xing_yun[base + 6] = if (shi_an) 0.38f + sui_ji.nextFloat() * 0.34f else 0.42f + sui_ji.nextFloat() * 0.46f
-        xing_yun[base + 7] = if (shi_an) 0.26f + sui_ji.nextFloat() * 0.22f else 0.055f + sui_ji.nextFloat() * 0.075f
+        xing_yun[base + 6] = if (shi_an) 0.52f + sui_ji.nextFloat() * 0.40f else 0.58f + sui_ji.nextFloat() * 0.52f
+        xing_yun[base + 7] = if (shi_an) 0.25f + sui_ji.nextFloat() * 0.20f else 0.055f + sui_ji.nextFloat() * 0.075f
         xing_yun[base + 8] = sui_ji.nextFloat()
         xing_yun[base + 9] = if (shi_an) 1f else 0f
     }
 
-    // 24 颗前景晶莹星尘
+    // 24 颗全空间 360° 前景近距立体散景微尘
     val san_jing = FloatArray(COSMIC_BOKEH_COUNT * COSMIC_BOKEH_STRIDE)
     for (i in 0 until COSMIC_BOKEH_COUNT) {
+        val u = sui_ji.nextFloat() * 2f - 1f
+        val phi = sui_ji.nextFloat() * 2f * PI.toFloat()
+        val sin_t = sqrt(max(0f, 1f - u * u))
+        val rad = 0.95f + sui_ji.nextFloat() * 1.45f
         val rgb = blackbodyStarRgb(0.15f + sui_ji.nextFloat() * 0.65f)
         val base = i * COSMIC_BOKEH_STRIDE
-        san_jing[base] = (sui_ji.nextFloat() * 2f - 1f) * 2.0f
-        san_jing[base + 1] = (sui_ji.nextFloat() * 2f - 1f) * 1.4f
-        san_jing[base + 2] = -0.35f + sui_ji.nextFloat() * 1.35f
+        san_jing[base] = sin_t * cos(phi) * rad
+        san_jing[base + 1] = u * rad
+        san_jing[base + 2] = sin_t * sin(phi) * rad
         san_jing[base + 3] = rgb[0]; san_jing[base + 4] = rgb[1]; san_jing[base + 5] = rgb[2]
         san_jing[base + 6] = 0.55f + sui_ji.nextFloat() * 0.90f
         san_jing[base + 7] = sui_ji.nextFloat() * 2f * PI.toFloat()

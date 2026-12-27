@@ -178,3 +178,71 @@ test('CosmicMotionController 60Hz/120Hz 包络一致、默认开启星晕与流�
   }
   assert.ok(guard.level >= 1, '持续 30ms 掉帧 2s 以上应平滑降级')
 })
+
+test('360° 全景立体星系：0°/90°/180°/270°/±90° 任意朝向左右两侧星点饱满，且歌词旋转无界 360° 滑行', () => {
+  const engine = jia_zai_ts('../src/renderer/ui/immersive/starfieldEngine.ts')
+  const g18 = engine.createCosmicGalaxyData(20261227, 18000)
+
+  // 用与 STARS_VERT 完全一致的原点全景相机矩阵验证 6 个方向（含 180° 背面及左右两侧视野）
+  const countInView = (yawDeg, pitchDeg) => {
+    const yaw = (yawDeg * Math.PI) / 180
+    const pitch = (pitchDeg * Math.PI) / 180
+    const cy = Math.cos(yaw), sy = Math.sin(yaw)
+    const cp = Math.cos(pitch), sp = Math.sin(pitch)
+    const focal = 1.52 - 0.2 * 0.22
+    const aspect = 16 / 10
+    let total = 0, left = 0, right = 0
+    for (let i = 0; i < 18000; i += 1) {
+      const b = i * engine.STAR_VERTEX_STRIDE
+      const px = g18.stars[b], py = g18.stars[b + 1], pz = g18.stars[b + 2]
+      const r1x = px * cy + pz * sy
+      const r1z = pz * cy - px * sy
+      const camY = py * cp - r1z * sp
+      const camZ = py * sp + r1z * cp
+      if (camZ < 0.22) continue
+      const persp = focal / camZ
+      const ndcX = (r1x * persp) / aspect
+      const ndcY = camY * persp
+      if (Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1) {
+        total += 1
+        if (ndcX < -0.35) left += 1
+        if (ndcX > 0.35) right += 1
+      }
+    }
+    return { total, left, right }
+  }
+
+  for (const [yaw, pitch, minTotal, minSide] of [
+    [0, 0, 1600, 450],
+    [90, 0, 1600, 450],
+    [180, 0, 1600, 450],
+    [270, 0, 1600, 450],
+    [0, 85, 1000, 280],
+    [180, -70, 1000, 280],
+  ]) {
+    const v = countInView(yaw, pitch)
+    assert.ok(v.total >= minTotal, `视角(${yaw}°,${pitch}°)屏内星数应>=${minTotal}，实际=${v.total}`)
+    assert.ok(v.left >= minSide, `视角(${yaw}°,${pitch}°)左侧星数应>=${minSide}，实际=${v.left}`)
+    assert.ok(v.right >= minSide, `视角(${yaw}°,${pitch}°)右侧星数应>=${minSide}，实际=${v.right}`)
+  }
+
+  // 验证 360° 无界旋转与自由停稳（不再锁死在 ±68° 或强行弹回 0°）
+  let rot = { yaw: 0, pitch: 0 }
+  for (let i = 0; i < 10; i += 1) rot = engine.rotateLyric(rot, 60, 0) // +168°
+  assert.ok(rot.yaw > 120, `连续横拖应可突破 120°，实际=${rot.yaw}`)
+  rot = engine.rotateLyric(rot, 100, 0) // 跨越 +180° 自动无缝环绕到负半周
+  assert.ok(rot.yaw < -120, `跨越 180° 应环绕至负半周，实际=${rot.yaw}`)
+
+  let spin60 = engine.lyricReleaseSpin({ yaw: 140, pitch: 25 }, 720, 0)
+  for (let i = 0; i < 240; i += 1) spin60 = engine.advanceLyricSpin(spin60, 1 / 60)
+  assert.equal(spin60.yawSpeed, 0)
+  assert.ok(Math.abs(spin60.rotation.yaw) > 90, `惯性减速后应停留在目标方位而非弹回 0°，实际=${spin60.rotation.yaw}`)
+
+  let spin120 = engine.lyricReleaseSpin({ yaw: 140, pitch: 25 }, 720, 0)
+  for (let i = 0; i < 480; i += 1) spin120 = engine.advanceLyricSpin(spin120, 1 / 120)
+  assert.equal(spin120.yawSpeed, 0)
+  assert.ok(
+    Math.abs(engine.wrapLyricAngle(spin60.rotation.yaw - spin120.rotation.yaw)) < 2.5,
+    `60Hz 与 120Hz 滑行终点应一致：60Hz=${spin60.rotation.yaw}, 120Hz=${spin120.rotation.yaw}`,
+  )
+})
