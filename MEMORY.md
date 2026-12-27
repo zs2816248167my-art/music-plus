@@ -477,3 +477,23 @@
 - **本机同步更新**：已执行 `cd desktop && npm run pack:win` 成功原位更新本机桌面快捷方式 `Auralis 星聆.lnk` 指向的 `desktop/release/win-unpacked/Auralis.exe`，更新前后用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `D4CF531115ED47159271ED2893A9BB067E616D936593E2A5961B8B04230E10DD`（零损）。
 - **已提交留痕**：Commit `911c7e04` 已提交至本地 `main` 分支（尚未推送远端）。
 
+### 27. Windows 桌面端下载歌曲自动同步至「本地音乐」修复（Antigravity + Codex，2026-12-28）
+- **根因定位（Antigravity + Codex CLI 只读联合排查）**：
+  1. `desktop/src/main/downloadService.ts` 在下载流落盘完成（`status: 'completed'`）后仅更新 `downloads` 记录，从未将已下载文件同步写入 `storage.localTracks`；
+  2. `desktop/src/renderer/ui/App.tsx` 仅监听 `downloads:progress` 刷新下载列表，缺少 `localTracks` 实时更新通道；
+  3. 历史已完成下载记录（如本机已落盘的 `影子 - 唐艾萱.mp3`）与删除下载文件时（`remove(id, true)`）均未与 `localTracks` 联动。同时核实 Android 端 `src/screens/Home/Views/Mylist/Library.tsx` 已在「已下载歌曲」独立页签展示并支持直接播放下载曲目，无此缺口。
+- **核心修复（Antigravity 编码 + Codex CLI `read-only` diff 审查闭环）**：
+  1. **下载完成与本地曲库联动（`desktop/src/shared/ipcTypes.ts`、`desktop/src/main/downloadService.ts`）**：
+     - `DownloadRecord` 新增可选标记 `syncedToLocal?: boolean`；
+     - 下载完成落盘后自动构造完整 `source: 'local'` 曲目（保留原曲目歌名、歌手、专辑名、封面 `img`、时长 `interval`、歌词 `lrc` 与 `meta`）写入 `localTracks` 头部（按 `resolve` + Windows 忽略大小写路径去重）并标记 `syncedToLocal: true`；
+     - `DownloadService` 初始化时一次性自动回填历史 `status === 'completed'` 且磁盘文件存在、未标记 `syncedToLocal` 的记录，确保老用户已有下载无需重下即可在「本地音乐」直接显示，且用户手动从「本地音乐」移除后重启不会再被强制回填；
+     - `remove(id, true)` 删除磁盘文件后自动同步清理 `localTracks` 对应条目避免死链，仅删记录（`deleteFile=false`）则保留本地曲目；
+     - 新增 `onLocalTracksChange` 订阅接口与并发删除保护（下载 `finish` 时若任务已被移除则清理残损文件不写入本地曲库）。
+  2. **实时 IPC 推送与 UI 适配（`desktop/src/main/ipc.ts`、`desktop/src/preload/index.ts`、`desktop/src/renderer/ui/App.tsx`、`desktop/src/renderer/ui/pages/LibraryPage.tsx`）**：
+     - 注册 `local:updated` 事件向渲染层实时推送最新 `localTracks`（并按 Codex 审查意见对 `downloads:progress` 与 `local:updated` 补齐 `isDestroyed()` 窗口/WebContents 销毁防护）；
+     - 统一 `local:importFiles` 的 Windows 路径大小写规范化去重逻辑；
+     - `LibraryPage` 本地音乐页签隐藏冗余下载按钮并更新空态提示文案。
+- **已实测通过（2026-12-28）**：
+  - `desktop/`：`npm run typecheck` 通过、`npm run build`（Vite 1.82s）通过、`npm test` **71/71 全通过**（在 `desktop/test/desktop-main-hardening.test.mjs` 新增事件驱动回归测试，覆盖下载完成自动入库与元数据保留、`onLocalTracksChange` 实时推送、`remove(id, false/true)` 保留与联动清理、历史已完成一次性回填、缺失文件跳过、Windows 大小写去重及手动移除后不再回填）；
+  - **本机同步更新**：执行 `cd desktop && npm run pack:win` 同步更新本机桌面快捷方式指向的最新 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `43E94799C6DF7C1E336CF969AD2536D034C1F97258D03A434F7ACCAC57A78C71`（用户数据零损）。
+

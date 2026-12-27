@@ -1,6 +1,6 @@
 import { app, dialog, ipcMain, shell } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import { readFile, rm } from 'node:fs/promises'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import type { BrowserWindow } from 'electron'
@@ -16,9 +16,19 @@ import { computeListeningReport, computeTrackSummary } from './listeningStats'
 
 const yin_pin_kuo_zhan_ming = new Set(['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.wma'])
 
+const gui_fan_ben_di_lu_jing_jian = (wen_jian_lu_jing: string): string => {
+  const jue_dui_lu_jing = resolve(wen_jian_lu_jing)
+  return process.platform === 'win32' ? jue_dui_lu_jing.toLowerCase() : jue_dui_lu_jing
+}
+
 const zheng_li_cuo_wu = (cuo_wu: unknown): Error => new Error(cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu))
 
-export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: AudioProxy, huo_qu_chuang_kou: () => BrowserWindow | null, yong_hu_jie_kou_bian_liang_manager = new UserApiManager(), yin_yue_bian_liang_service = new MusicService(cun_chu, yong_hu_jie_kou_bian_liang_manager, dai_li), huo_qu_kuai_jie_jian_zhuang_tai: () => { playPause: boolean; next: boolean; previous: boolean } = () => ({ playPause: false, next: false, previous: false }), xia_zai_bian_liang_service = new DownloadService(cun_chu, yin_yue_bian_liang_service, ji_lu_lie_biao => huo_qu_chuang_kou()?.webContents.send('downloads:progress', ji_lu_lie_biao))): void {
+export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: AudioProxy, huo_qu_chuang_kou: () => BrowserWindow | null, yong_hu_jie_kou_bian_liang_manager = new UserApiManager(), yin_yue_bian_liang_service = new MusicService(cun_chu, yong_hu_jie_kou_bian_liang_manager, dai_li), huo_qu_kuai_jie_jian_zhuang_tai: () => { playPause: boolean; next: boolean; previous: boolean } = () => ({ playPause: false, next: false, previous: false }), xia_zai_bian_liang_service = new DownloadService(cun_chu, yin_yue_bian_liang_service, ji_lu_lie_biao => {
+  const dang_qian_chuang_kou = huo_qu_chuang_kou()
+  if (dang_qian_chuang_kou && !dang_qian_chuang_kou.isDestroyed() && !dang_qian_chuang_kou.webContents.isDestroyed()) {
+    dang_qian_chuang_kou.webContents.send('downloads:progress', ji_lu_lie_biao)
+  }
+})): void {
   const zhu_ce_chu_li_qi = (tong_dao: string, hui_diao: (...can_shu: any[]) => any): void => {
     ipcMain.handle(tong_dao, async (nei_bu_shi_jian_3, ...can_shu) => {
       try { return await hui_diao(...can_shu) } catch (cuo_wu) { throw zheng_li_cuo_wu(cuo_wu) }
@@ -53,6 +63,13 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
     return undefined
   })
   zhu_ce_chu_li_qi('music:proxyImage', (di_zhi: string) => dai_li.wrapImage(di_zhi))
+
+  xia_zai_bian_liang_service.onLocalTracksChange(qu_mu_lie_biao => {
+    const dang_qian_chuang_kou = huo_qu_chuang_kou()
+    if (dang_qian_chuang_kou && !dang_qian_chuang_kou.isDestroyed() && !dang_qian_chuang_kou.webContents.isDestroyed()) {
+      dang_qian_chuang_kou.webContents.send('local:updated', qu_mu_lie_biao)
+    }
+  })
 
   zhu_ce_chu_li_qi('downloads:list', () => xia_zai_bian_liang_service.list())
   zhu_ce_chu_li_qi('downloads:start', (qu_mu: Track, yin_zhi?: string) => xia_zai_bian_liang_service.start(qu_mu, yin_zhi as any))
@@ -95,8 +112,16 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
       const ge_ming = pi_pei?.[2]?.trim() ?? biao_ti
       return { id: `local:${randomUUID()}`, source: 'local', name: ge_ming, singer: ge_shou, filePath: wen_jian_lu_jing, ext: extname(wen_jian_lu_jing).slice(1).toLowerCase() } as Track
     })
-    const lu_jing_suo_yin = new Map(dang_qian_zhuang_tai.localTracks.filter(qu_mu => qu_mu.filePath).map(qu_mu => [qu_mu.filePath, qu_mu]))
-    for (const qu_mu of dao_ru_qu_mu) lu_jing_suo_yin.set(qu_mu.filePath!, qu_mu)
+    const lu_jing_suo_yin = new Map(
+      dang_qian_zhuang_tai.localTracks
+        .filter(qu_mu => qu_mu.filePath)
+        .map(qu_mu => [gui_fan_ben_di_lu_jing_jian(qu_mu.filePath!), qu_mu]),
+    )
+    for (const qu_mu of dao_ru_qu_mu) {
+      const lu_jing_jian = gui_fan_ben_di_lu_jing_jian(qu_mu.filePath!)
+      const yi_you_qu_mu = lu_jing_suo_yin.get(lu_jing_jian)
+      lu_jing_suo_yin.set(lu_jing_jian, yi_you_qu_mu ? { ...yi_you_qu_mu, filePath: qu_mu.filePath } : qu_mu)
+    }
     const qu_mu_lie_biao = [...lu_jing_suo_yin.values()]
     cun_chu.set('localTracks', qu_mu_lie_biao)
     tong_bu.schedule()

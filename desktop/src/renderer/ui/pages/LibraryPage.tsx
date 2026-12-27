@@ -81,7 +81,7 @@ export default function LibraryPage(shu_xing: LibraryPageProps) {
       onPlay={() => bo_fang_qu_mu(qu_mu)}
       onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
       onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
-      onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
+      onDownload={dang_qian_ye_qian !== 'local' && qu_mu.source !== 'local' && xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
       onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}
       onArtistClick={dian_ji_ge_shou}
       onMore={geng_duo_cao_zuo ? () => geng_duo_cao_zuo(qu_mu) : undefined}
@@ -136,7 +136,7 @@ export default function LibraryPage(shu_xing: LibraryPageProps) {
             </button>
           </div>
           {ben_di_qu_mu_lie_biao.length === 0 ? (
-            <StateView title="还没有本地音乐" description="导入音频文件后即可在此播放。" />
+            <StateView title="还没有本地音乐" description="下载歌曲或导入音频文件后即可在此播放。" />
           ) : (
             <VirtualTrackList
               items={ben_di_qu_mu_lie_biao}

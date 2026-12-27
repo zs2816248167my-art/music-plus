@@ -162,6 +162,7 @@ export interface DownloadRecord {
   progress: number
   createdAt: number
   error?: string
+  syncedToLocal?: boolean
 }
 
 export interface PlaylistTagItem { id: string; name: string }
@@ -440,6 +441,7 @@ export interface MusicPlusApi {
   local: {
     importFiles(): Promise<Track[]>
     removeTrack(id: string): Promise<Track[]>
+    onUpdated(callback: (tracks: Track[]) => void): () => void
   }
   downloads: {
     list(): Promise<DownloadRecord[]>

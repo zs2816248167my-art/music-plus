@@ -273,3 +273,164 @@ test('AccountSync 未知主题回退 light、清理云端已删自建歌单孤�
     rmSync(lin_shi_mu_lu, { recursive: true, force: true })
   }
 })
+
+test('DownloadService 下载完成自动同步本地曲库、支持历史回填与删文件联动清理', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-dl-local-sync-'))
+  const xia_zai_mu_lu = join(lin_shi_mu_lu, 'downloads')
+  const cun_chu = new JsonStorage(join(lin_shi_mu_lu, 'store'))
+  cun_chu.set('setting', { ...cun_chu.get().setting, downloadDir: xia_zai_mu_lu })
+
+  const yuan_shi_fetch = globalThis.fetch
+  globalThis.fetch = async () =>
+    new Response(Buffer.alloc(4096, 3), {
+      status: 200,
+      headers: { 'content-type': 'audio/mpeg', 'content-length': '4096' },
+    })
+
+  try {
+    const ben_di_tui_song_ji_lu = []
+    const yin_yue_fu_wu = {
+      resolve: async () => ({
+        rawUrl: 'https://dl.stream.qqmusic.qq.com/shadow.mp3',
+        url: 'https://dl.stream.qqmusic.qq.com/shadow.mp3',
+        source: 'wy',
+        quality: '320k',
+      }),
+    }
+    const xia_zai_qi = new DownloadService(cun_chu, yin_yue_fu_wu)
+    const jie_bang = xia_zai_qi.onLocalTracksChange((qu_mu_lie_biao) => ben_di_tui_song_ji_lu.push(qu_mu_lie_biao))
+    const deng_dai_xia_zai_wan_cheng = (ren_wu_biao_shi, chao_shi_hao_miao = 3000) =>
+      new Promise((wan_cheng, ju_jue) => {
+        const jian_cha = (ji_lu_lie_biao) => {
+          const mu_biao = ji_lu_lie_biao.find((xiang) => xiang.id === ren_wu_biao_shi)
+          if (mu_biao && mu_biao.status !== 'downloading') {
+            clearTimeout(ding_shi_qi)
+            qu_xiao_jian_ting()
+            wan_cheng(mu_biao)
+          }
+        }
+        const ding_shi_qi = setTimeout(() => {
+          qu_xiao_jian_ting()
+          ju_jue(new Error(`等待下载任务 ${ren_wu_biao_shi} 超时`))
+        }, chao_shi_hao_miao)
+        const qu_xiao_jian_ting = xia_zai_qi.onProgress(jian_cha)
+        jian_cha(xia_zai_qi.list())
+      })
+
+    const yuan_qu_mu = {
+      id: 'song-shadow',
+      name: '影子',
+      singer: '唐艾萱',
+      albumName: '同名专辑',
+      img: 'https://p1.music.126.net/demo.jpg',
+      interval: '04:12',
+      lrc: '[00:00.00]测试歌词',
+      source: 'wy',
+    }
+    const ren_wu = await xia_zai_qi.start(yuan_qu_mu, '320k')
+    const wan_cheng_ji_lu = await deng_dai_xia_zai_wan_cheng(ren_wu.id)
+    assert.equal(wan_cheng_ji_lu?.status, 'completed')
+    assert.equal(wan_cheng_ji_lu?.syncedToLocal, true)
+
+    const dang_qian_ben_di = cun_chu.get().localTracks
+    assert.equal(dang_qian_ben_di.length, 1)
+    assert.equal(dang_qian_ben_di[0].source, 'local')
+    assert.equal(dang_qian_ben_di[0].name, '影子')
+    assert.equal(dang_qian_ben_di[0].singer, '唐艾萱')
+    assert.equal(dang_qian_ben_di[0].albumName, '同名专辑')
+    assert.equal(dang_qian_ben_di[0].img, 'https://p1.music.126.net/demo.jpg')
+    assert.equal(dang_qian_ben_di[0].interval, '04:12')
+    assert.equal(dang_qian_ben_di[0].lrc, '[00:00.00]测试歌词')
+    assert.equal(dang_qian_ben_di[0].filePath, wan_cheng_ji_lu.filePath)
+    assert.equal(dang_qian_ben_di[0].ext, 'mp3')
+    assert.equal(ben_di_tui_song_ji_lu.length, 1)
+    assert.equal(ben_di_tui_song_ji_lu[0][0].filePath, wan_cheng_ji_lu.filePath)
+
+    // 仅删除下载记录（deleteFile=false）应保留本地音乐条目
+    const ren_wu_2 = await xia_zai_qi.start({ ...yuan_qu_mu, id: 'song-keep', name: '保留测试' }, '320k')
+    const wan_cheng_2 = await deng_dai_xia_zai_wan_cheng(ren_wu_2.id)
+    assert.equal(cun_chu.get().localTracks.length, 2)
+    await xia_zai_qi.remove(ren_wu_2.id, false)
+    assert.equal(existsSync(wan_cheng_2.filePath), true)
+    assert.equal(cun_chu.get().localTracks.some((xiang) => xiang.filePath === wan_cheng_2.filePath), true)
+
+    // 删除下载并删文件（deleteFile=true）应同步从 localTracks 移除并通知渲染层
+    await xia_zai_qi.remove(ren_wu.id, true)
+    assert.equal(existsSync(wan_cheng_ji_lu.filePath), false)
+    assert.equal(cun_chu.get().localTracks.some((xiang) => xiang.filePath === wan_cheng_ji_lu.filePath), false)
+    assert.equal(ben_di_tui_song_ji_lu[ben_di_tui_song_ji_lu.length - 1].length, 1)
+    jie_bang()
+
+    // 验证历史已完成下载启动一次性回填、缺失文件跳过、Windows 大小写去重、以及手动移除后不再回填
+    const li_shi_wen_jian = join(xia_zai_mu_lu, '历史已下载 - 歌手.mp3')
+    const que_shi_wen_jian = join(xia_zai_mu_lu, '已丢失 - 歌手.mp3')
+    const chong_fu_wen_jian = join(xia_zai_mu_lu, 'CaseTrack.MP3')
+    writeFileSync(li_shi_wen_jian, Buffer.alloc(1024, 6))
+    writeFileSync(chong_fu_wen_jian, Buffer.alloc(1024, 7))
+
+    cun_chu.patch({
+      localTracks: [
+        {
+          id: 'local:existing-case',
+          source: 'local',
+          name: '已存在曲目',
+          singer: '原歌手',
+          filePath: process.platform === 'win32' ? chong_fu_wen_jian.toLowerCase() : chong_fu_wen_jian,
+          ext: 'mp3',
+        },
+      ],
+      downloads: [
+        {
+          id: 'hist-1',
+          track: { id: 'h1', name: '历史已下载', singer: '歌手', source: 'tx', img: 'https://img.example/1.jpg' },
+          filePath: li_shi_wen_jian,
+          quality: '320k',
+          size: 1024,
+          receivedBytes: 1024,
+          status: 'completed',
+          progress: 1,
+          createdAt: 1000,
+        },
+        {
+          id: 'hist-missing',
+          track: { id: 'h2', name: '已丢失', singer: '歌手', source: 'tx' },
+          filePath: que_shi_wen_jian,
+          quality: '320k',
+          size: 1024,
+          receivedBytes: 1024,
+          status: 'completed',
+          progress: 1,
+          createdAt: 900,
+        },
+        {
+          id: 'hist-dup',
+          track: { id: 'h3', name: '重复大小写', singer: '歌手', source: 'tx' },
+          filePath: chong_fu_wen_jian,
+          quality: '320k',
+          size: 1024,
+          receivedBytes: 1024,
+          status: 'completed',
+          progress: 1,
+          createdAt: 800,
+        },
+      ],
+    })
+
+    const chong_qi_xia_zai_qi = new DownloadService(cun_chu, yin_yue_fu_wu)
+    const hui_tian_ben_di = cun_chu.get().localTracks
+    assert.equal(hui_tian_ben_di.length, 2)
+    assert.equal(hui_tian_ben_di[0].name, '历史已下载')
+    assert.equal(hui_tian_ben_di[0].img, 'https://img.example/1.jpg')
+    assert.equal(hui_tian_ben_di.some((xiang) => xiang.filePath === que_shi_wen_jian), false)
+    assert.equal(chong_qi_xia_zai_qi.list().find((xiang) => xiang.id === 'hist-1')?.syncedToLocal, true)
+    assert.equal(chong_qi_xia_zai_qi.list().find((xiang) => xiang.id === 'hist-dup')?.syncedToLocal, true)
+
+    // 模拟用户在本地音乐页手动移除「历史已下载」，重启后不应被再次回填
+    cun_chu.set('localTracks', hui_tian_ben_di.filter((xiang) => xiang.name !== '历史已下载'))
+    new DownloadService(cun_chu, yin_yue_fu_wu)
+    assert.equal(cun_chu.get().localTracks.some((xiang) => xiang.name === '历史已下载'), false)
+  } finally {
+    globalThis.fetch = yuan_shi_fetch
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})

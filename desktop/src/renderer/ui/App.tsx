@@ -549,10 +549,14 @@ export default function app() {
     const jie_bang_xia_zai = window.musicPlus.downloads.onProgress((ji_lu_lie_biao: DownloadRecord[]) => {
       she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, downloads: ji_lu_lie_biao }))
     })
+    const jie_bang_ben_di = window.musicPlus.local.onUpdated?.((qu_mu_lie_biao: Track[]) => {
+      she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, localTracks: qu_mu_lie_biao }))
+    })
     return () => {
       huo_yue = false
       jie_bang_zui_da_hua()
       jie_bang_xia_zai()
+      jie_bang_ben_di?.()
     }
   }, [tui_ge_qu_ti_shi])
 

@@ -33,6 +33,11 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
   local: {
     importFiles: () => ipcRenderer.invoke('local:importFiles'),
     removeTrack: qu_mu_biao_shi_2 => ipcRenderer.invoke('local:removeTrack', qu_mu_biao_shi_2),
+    onUpdated: hui_diao => {
+      const jian_ting_qi = (nei_bu_shi_jian_4: Electron.IpcRendererEvent, qu_mu_lie_biao: Parameters<typeof hui_diao>[0]) => hui_diao(qu_mu_lie_biao)
+      ipcRenderer.on('local:updated', jian_ting_qi)
+      return () => ipcRenderer.removeListener('local:updated', jian_ting_qi)
+    },
   },
   downloads: {
     list: () => ipcRenderer.invoke('downloads:list'),
