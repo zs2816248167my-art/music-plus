@@ -76,212 +76,212 @@ interface NativePlayerProps extends ViewProps {
 }
 const NativeVinylPlayer = requireNativeComponent<NativePlayerProps>('LXVinylPlayer')
 
-export default ({ componentId }: { componentId: string }) => {
-  const lines = useLrcSet()
-  const lyric = useLrcPlay()
-  const playMode = useSettingValue('player.togglePlayMethod')
-  const playbackRate = useSettingValue('player.playbackRate')
-  const immersiveVisualsEnabled = useSettingValue('player.immersiveVisualsEnabled')
-  const storedReactiveVisuals = useSettingValue('player.reactiveVisuals')
-  const reactiveVisuals = useMemo(() => parseReactiveVisuals(storedReactiveVisuals), [storedReactiveVisuals])
-  const particleQuality = useSettingValue('player.particleQuality')
-  const lyricMotionEnabled = useSettingValue('player.lyricMotionEnabled')
-  const lyricPulseEnabled = useSettingValue('player.lyricPulseEnabled')
-  const starPulseEnabled = useSettingValue('player.starPulseEnabled')
-  const lyricDisplayMode = useSettingValue('player.lyricDisplayMode')
-  const lyricColor = useSettingValue('player.lyricColor')
-  const lyricFontSize = useSettingValue('player.lyricFontSize')
-  const lyricFontFamily = normalizeLyricFont(useSettingValue('player.lyricFontFamily'))
-  const pageFontFamily = normalizePageFont(useSettingValue('theme.pageFontFamily'))
-  const pageFontColor = normalizePageColor(useSettingValue('theme.pageFontColor'))
-  const lyricAlign = useSettingValue('player.lyricAlign')
-  const backgroundMotion = useSettingValue('player.backgroundMotion')
-  const respectReducedMotion = useSettingValue('player.respectReducedMotion')
-  const wallpaperPath = useSettingValue('theme.wallpaper.path')
-  const wallpaperKind = useSettingValue('theme.wallpaper.kind')
-  const wallpaperScope = useSettingValue('theme.wallpaper.scope')
-  const [lyricsVisible, setLyricsVisible] = useState(false)
-  const { width, height } = useWindowDimensions()
-  const landscape = width > height
-  const [seekRevision, setSeekRevision] = useState(0)
-  const music = usePlayerMusicInfo()
-  const current = usePlayMusicInfo()
-  const artistPicker = useRef<ArtistPickerRef>(null)
-  const lyricSettings = useRef<PlayerMoreSheetRef>(null)
-  const musicAdd = useRef<MusicAddModalType>(null)
-  const sourcePicker = useRef<MusicToggleModalType>(null)
-  const sourceSelection = useRef(current)
-  const albumRequest = useRef(0)
+export default ({ componentId: zu_jian_biao_shi }: { componentId: string }) => {
+  const hang_lie_biao = useLrcSet()
+  const ge_ci = useLrcPlay()
+  const bo_fang_mo_shi = useSettingValue('player.togglePlayMethod')
+  const bo_fang_bei_su = useSettingValue('player.playbackRate')
+  const bian_liang_immersive_bian_liang_visuals = useSettingValue('player.immersiveVisualsEnabled')
+  const bian_liang_stored_bian_liang_reactive = useSettingValue('player.reactiveVisuals')
+  const bian_liang_reactive_bian_liang_visuals = useMemo(() => parseReactiveVisuals(bian_liang_stored_bian_liang_reactive), [bian_liang_stored_bian_liang_reactive])
+  const bian_liang_particle_yin_zhi = useSettingValue('player.particleQuality')
+  const ge_ci_dong_xiao_yi_qi_yong = useSettingValue('player.lyricMotionEnabled')
+  const ge_ci_bian_liang_pulse_yi_qi_yong = useSettingValue('player.lyricPulseEnabled')
+  const xing_chen_bian_liang_pulse_yi_qi_yong = useSettingValue('player.starPulseEnabled')
+  const ge_ci_bian_liang_display_mo_shi = useSettingValue('player.lyricDisplayMode')
+  const ge_ci_yan_se = useSettingValue('player.lyricColor')
+  const ge_ci_zi_ti_da_xiao = useSettingValue('player.lyricFontSize')
+  const ge_ci_zi_ti_bian_liang_family = normalizeLyricFont(useSettingValue('player.lyricFontFamily'))
+  const ye_ma_zi_ti_bian_liang_family = normalizePageFont(useSettingValue('theme.pageFontFamily'))
+  const ye_ma_zi_ti_yan_se = normalizePageColor(useSettingValue('theme.pageFontColor'))
+  const ge_ci_dui_qi = useSettingValue('player.lyricAlign')
+  const bei_jing_dong_xiao = useSettingValue('player.backgroundMotion')
+  const bian_liang_respect_bian_liang_reduced_dong_xiao = useSettingValue('player.respectReducedMotion')
+  const bi_zhi_lu_jing = useSettingValue('theme.wallpaper.path')
+  const bi_zhi_zhong_lei = useSettingValue('theme.wallpaper.kind')
+  const bi_zhi_zuo_yong_yu = useSettingValue('theme.wallpaper.scope')
+  const [ge_ci_ke_jian, ji_he_ge_ci_ke_jian] = useState(false)
+  const { width: kuan_du, height: gao_du } = useWindowDimensions()
+  const heng_ping = kuan_du > gao_du
+  const [tiao_zhuan_bian_liang_revision, ji_he_tiao_zhuan_bian_liang_revision] = useState(0)
+  const yin_yue = usePlayerMusicInfo()
+  const dang_qian = usePlayMusicInfo()
+  const ge_shou_xuan_ze_qi = useRef<ArtistPickerRef>(null)
+  const ge_ci_she_zhi = useRef<PlayerMoreSheetRef>(null)
+  const yin_yue_tian_jia = useRef<MusicAddModalType>(null)
+  const lai_yuan_xuan_ze_qi = useRef<MusicToggleModalType>(null)
+  const lai_yuan_xuan_qu = useRef(dang_qian)
+  const zhuan_ji_qing_qiu = useRef(0)
   useEffect(() => {
-    const counter = albumRequest
-    counter.current++
-    return () => { counter.current++ }
-  }, [music.id])
-  const song = current.musicInfo && ('progress' in current.musicInfo ? current.musicInfo.metadata.musicInfo : current.musicInfo)
-  const progress = useProgress()
-  const playback = usePlaybackState()
-  const statusText = useStatusText()
-  const topInset = useStatusbarHeight()
-  const [favorite, setFavorite] = useState(false)
-  const hasTrack = !!current.musicInfo
-  const favoriteId = current.musicInfo && ('progress' in current.musicInfo ? current.musicInfo.metadata.musicInfo.id : current.musicInfo.id)
+    const bian_liang_counter = zhuan_ji_qing_qiu
+    bian_liang_counter.current++
+    return () => { bian_liang_counter.current++ }
+  }, [yin_yue.id])
+  const ge_qu = dang_qian.musicInfo && ('progress' in dang_qian.musicInfo ? dang_qian.musicInfo.metadata.musicInfo : dang_qian.musicInfo)
+  const jin_du = useProgress()
+  const bo_fang = usePlaybackState()
+  const zhuang_tai_wen_ben = useStatusText()
+  const ding_bu_bian_liang_inset = useStatusbarHeight()
+  const [shou_cang, ji_he_shou_cang] = useState(false)
+  const you_qu_mu = !!dang_qian.musicInfo
+  const shou_cang_biao_shi = dang_qian.musicInfo && ('progress' in dang_qian.musicInfo ? dang_qian.musicInfo.metadata.musicInfo.id : dang_qian.musicInfo.id)
 
   useEffect(() => {
-    Navigation.mergeOptions(componentId, {
+    Navigation.mergeOptions(zu_jian_biao_shi, {
       layout: { orientation: ['portrait', 'landscape'] },
       statusBar: { style: 'light', backgroundColor: 'transparent' },
-      navigationBar: { visible: !landscape, backgroundColor: '#000000' },
+      navigationBar: { visible: !heng_ping, backgroundColor: '#000000' },
     })
-  }, [componentId, landscape])
+  }, [zu_jian_biao_shi, heng_ping])
 
   useEffect(() => {
     // The original event also handles MediaSession/notification seeks, not just this screen.
-    const onSeek = (position: number) => {
-      if (Number.isFinite(position)) setSeekRevision(revision => revision + 1)
+    const xiang_ying_tiao_zhuan = (wei_zhi: number) => {
+      if (Number.isFinite(wei_zhi)) ji_he_tiao_zhuan_bian_liang_revision(bian_liang_revision => bian_liang_revision + 1)
     }
-    global.app_event.on('seekCompleted', onSeek)
-    return () => { global.app_event.off('seekCompleted', onSeek) }
+    global.app_event.on('seekCompleted', xiang_ying_tiao_zhuan)
+    return () => { global.app_event.off('seekCompleted', xiang_ying_tiao_zhuan) }
   }, [])
 
   useEffect(() => {
-    let active = true
-    const update = () => {
-      void getListMusics(LIST_IDS.LOVE).then(list => {
-        if (active) setFavorite(!!favoriteId && list.some(item => item.id == favoriteId))
+    let ji_huo = true
+    const geng_xin = () => {
+      void getListMusics(LIST_IDS.LOVE).then(lie_biao => {
+        if (ji_huo) ji_he_shou_cang(!!shou_cang_biao_shi && lie_biao.some(tiao_mu => tiao_mu.id == shou_cang_biao_shi))
       })
     }
-    const onListUpdate = (ids: string[]) => { if (ids.includes(LIST_IDS.LOVE)) update() }
-    update()
-    global.app_event.on('myListMusicUpdate', onListUpdate)
-    return () => { active = false; global.app_event.off('myListMusicUpdate', onListUpdate) }
-  }, [favoriteId])
+    const xiang_ying_lie_biao_geng_xin = (biao_shi_zu: string[]) => { if (biao_shi_zu.includes(LIST_IDS.LOVE)) geng_xin() }
+    geng_xin()
+    global.app_event.on('myListMusicUpdate', xiang_ying_lie_biao_geng_xin)
+    return () => { ji_huo = false; global.app_event.off('myListMusicUpdate', xiang_ying_lie_biao_geng_xin) }
+  }, [shou_cang_biao_shi])
 
-  const goHome = useCallback((id?: 'nav_search' | 'nav_songlist' | 'nav_love' | 'nav_setting') => {
-    if (id) setNavActiveId(id)
-    void pop(componentId)
-  }, [componentId])
+  const bian_liang_go_bian_liang_home = useCallback((biao_shi?: 'nav_search' | 'nav_songlist' | 'nav_love' | 'nav_setting') => {
+    if (biao_shi) setNavActiveId(biao_shi)
+    void pop(zu_jian_biao_shi)
+  }, [zu_jian_biao_shi])
 
-  const handlePlayerAction = (action: string, value: number) => {
-    switch (action) {
-      case 'back': goHome(); break
-      case 'lyrics': setLyricsVisible(value == 1); break
+  const chu_li_bo_fang_qi_dong_zuo = (dong_zuo_2: string, shu_zhi: number) => {
+    switch (dong_zuo_2) {
+      case 'back': bian_liang_go_bian_liang_home(); break
+      case 'lyrics': ji_he_ge_ci_ke_jian(shu_zhi == 1); break
       case 'mode':
         {
-          const index = (MUSIC_TOGGLE_MODE_LIST.indexOf(settingState.setting['player.togglePlayMethod']) + 1) % MUSIC_TOGGLE_MODE_LIST.length
-          updateSetting({ 'player.togglePlayMethod': MUSIC_TOGGLE_MODE_LIST[index] })
-          toast(['列表循环', '随机播放', '顺序播放', '单曲循环', '播完停止'][index])
+          const suo_yin_2 = (MUSIC_TOGGLE_MODE_LIST.indexOf(settingState.setting['player.togglePlayMethod']) + 1) % MUSIC_TOGGLE_MODE_LIST.length
+          updateSetting({ 'player.togglePlayMethod': MUSIC_TOGGLE_MODE_LIST[suo_yin_2] })
+          toast(['列表循环', '随机播放', '顺序播放', '单曲循环', '播完停止'][suo_yin_2])
         }
         break
-      case 'comment': if (hasTrack) navigations.pushCommentScreen(componentId); break
-      case 'artist': if (hasTrack) artistPicker.current?.open(); break
+      case 'comment': if (you_qu_mu) navigations.pushCommentScreen(zu_jian_biao_shi); break
+      case 'artist': if (you_qu_mu) ge_shou_xuan_ze_qi.current?.open(); break
       case 'queue': showPlaybackQueue(); break
-      case 'settings': lyricSettings.current?.show(); break
+      case 'settings': ge_ci_she_zhi.current?.show(); break
       case 'source':
-        if (song) {
-          sourceSelection.current = current
-          sourcePicker.current?.show({ musicInfo: song, listId: current.listId ?? '' })
+        if (ge_qu) {
+          lai_yuan_xuan_qu.current = dang_qian
+          lai_yuan_xuan_ze_qi.current?.show({ musicInfo: ge_qu, listId: dang_qian.listId ?? '' })
         }
         break
-      case 'addToPlaylist': if (song) musicAdd.current?.show({ musicInfo: song, listId: current.listId ?? '', isMove: false }); break
-      case 'share': if (song) shareMusic('system', settingState.setting['download.fileName'], song); break
+      case 'addToPlaylist': if (ge_qu) yin_yue_tian_jia.current?.show({ musicInfo: ge_qu, listId: dang_qian.listId ?? '', isMove: false }); break
+      case 'share': if (ge_qu) shareMusic('system', settingState.setting['download.fileName'], ge_qu); break
       case 'album':
-        if (song) {
-          const request = ++albumRequest.current
+        if (ge_qu) {
+          const qing_qiu = ++zhuan_ji_qing_qiu.current
           toast('正在读取专辑资料')
-          void getTrackAlbum(song).then(async album => {
-            if (request == albumRequest.current) return navigations.pushAlbumScreen(componentId, album)
-          }).catch((error: unknown) => { if (request == albumRequest.current) toast(error instanceof Error ? error.message : '专辑打开失败') })
+          void getTrackAlbum(ge_qu).then(async zhuan_ji => {
+            if (qing_qiu == zhuan_ji_qing_qiu.current) return navigations.pushAlbumScreen(zu_jian_biao_shi, zhuan_ji)
+          }).catch((cuo_wu: unknown) => { if (qing_qiu == zhuan_ji_qing_qiu.current) toast(cuo_wu instanceof Error ? cuo_wu.message : '专辑打开失败') })
         }
         break
-      case 'info': if (hasTrack) showPlayerTool('info'); break
-      case 'download': if (hasTrack) showPlayerTool('download'); break
-      case 'toggle': if (hasTrack) togglePlay(); break
-      case 'previous': if (hasTrack) void playPrev(); break
-      case 'next': if (hasTrack) void playNext(); break
+      case 'info': if (you_qu_mu) showPlayerTool('info'); break
+      case 'download': if (you_qu_mu) showPlayerTool('download'); break
+      case 'toggle': if (you_qu_mu) togglePlay(); break
+      case 'previous': if (you_qu_mu) void playPrev(); break
+      case 'next': if (you_qu_mu) void playNext(); break
       case 'seek':
-        if (hasTrack && Number.isFinite(value) && Number.isFinite(progress.maxPlayTime) && progress.maxPlayTime > 0) {
-          global.app_event.setProgress(Math.max(0, Math.min(value, progress.maxPlayTime)))
+        if (you_qu_mu && Number.isFinite(shu_zhi) && Number.isFinite(jin_du.maxPlayTime) && jin_du.maxPlayTime > 0) {
+          global.app_event.setProgress(Math.max(0, Math.min(shu_zhi, jin_du.maxPlayTime)))
         }
         break
       case 'seekLyric':
-        if (hasTrack && Number.isFinite(value) && Number.isFinite(progress.maxPlayTime) &&
-          progress.maxPlayTime > 0 && value >= 0 && value <= progress.maxPlayTime) {
-          global.app_event.seekLyric(value)
+        if (you_qu_mu && Number.isFinite(shu_zhi) && Number.isFinite(jin_du.maxPlayTime) &&
+          jin_du.maxPlayTime > 0 && shu_zhi >= 0 && shu_zhi <= jin_du.maxPlayTime) {
+          global.app_event.seekLyric(shu_zhi)
         }
         break
       case 'favorite':
-        if (hasTrack) { if (favorite) uncollectMusic(); else collectMusic() }
+        if (you_qu_mu) { if (shou_cang) uncollectMusic(); else collectMusic() }
         break
-      case 'search': goHome('nav_search'); break
+      case 'search': bian_liang_go_bian_liang_home('nav_search'); break
       case 'bottomTab':
-        if (value == 0) goHome()
-        else if (value == 1) goHome('nav_search')
-        else if (value == 2) goHome('nav_love')
-        else if (value == 3) goHome('nav_setting')
+        if (shu_zhi == 0) bian_liang_go_bian_liang_home()
+        else if (shu_zhi == 1) bian_liang_go_bian_liang_home('nav_search')
+        else if (shu_zhi == 2) bian_liang_go_bian_liang_home('nav_love')
+        else if (shu_zhi == 3) bian_liang_go_bian_liang_home('nav_setting')
         break
     }
   }
 
-  const nativeLyrics = useMemo(() => {
-    const words = matchLyricWords(lines, music.lxlrc ?? '')
-    return lines.map((line, index) => ({ time: line.time, text: line.text, translation: line.extendedLyrics.join('\n'), words: words[index] }))
-  }, [lines, music.lxlrc])
-  const nativeLyricsPayload = useMemo(() => ({ trackId: music.id ?? '', lines: nativeLyrics }), [music.id, nativeLyrics])
-  const playerState = useMemo<NativePlayerProps['playerState']>(() => ({
-    trackId: music.id ?? '',
-    title: hasTrack ? music.name : '暂无播放歌曲',
-    artist: hasTrack ? music.singer : '从搜索或我的音乐中选择一首歌曲',
-    artwork: hasTrack && music.pic ? music.pic.startsWith('/') ? `file://${music.pic}` : music.pic : null,
+  const bian_liang_native_ge_ci = useMemo(() => {
+    const ci_lie_biao = matchLyricWords(hang_lie_biao, yin_yue.lxlrc ?? '')
+    return hang_lie_biao.map((hang, suo_yin) => ({ time: hang.time, text: hang.text, translation: hang.extendedLyrics.join('\n'), words: ci_lie_biao[suo_yin] }))
+  }, [hang_lie_biao, yin_yue.lxlrc])
+  const bian_liang_native_ge_ci_zai_he = useMemo(() => ({ trackId: yin_yue.id ?? '', lines: bian_liang_native_ge_ci }), [yin_yue.id, bian_liang_native_ge_ci])
+  const bo_fang_qi_zhuang_tai = useMemo<NativePlayerProps['playerState']>(() => ({
+    trackId: yin_yue.id ?? '',
+    title: you_qu_mu ? yin_yue.name : '暂无播放歌曲',
+    artist: you_qu_mu ? yin_yue.singer : '从搜索或我的音乐中选择一首歌曲',
+    artwork: you_qu_mu && yin_yue.pic ? yin_yue.pic.startsWith('/') ? `file://${yin_yue.pic}` : yin_yue.pic : null,
     artworkUserAgent: defaultHeaders['User-Agent'],
-    isPlaying: playback == State.Playing && hasTrack,
-    hasTrack,
-    isStopped: !hasTrack || playback == State.Stopped || playback == State.None,
-    position: progress.nowPlayTime,
-    duration: progress.maxPlayTime,
-    playbackRate,
-    favorite,
-    status: !hasTrack ? '选择歌曲后即可播放' : playback == State.Buffering || playback == State.Connecting ? '缓冲中' : statusText,
-    lyricsVisible,
-    activeLyric: lyric.line,
-    seekRevision,
-    immersiveVisualsEnabled,
-    reactiveVisuals,
-    particleQuality,
-    lyricMotionEnabled,
-    lyricPulseEnabled,
-    starPulseEnabled,
-    lyricDisplayMode,
-    lyricColor,
-    lyricFontSize,
-    lyricFontFamily,
-    pageFontFamily,
-    pageFontColor,
-    lyricAlign,
-    backgroundMotion,
-    respectReducedMotion,
-    wallpaperPath,
-    wallpaperKind,
-    wallpaperScope,
-    playMode,
-    topInset,
+    isPlaying: bo_fang == State.Playing && you_qu_mu,
+    hasTrack: you_qu_mu,
+    isStopped: !you_qu_mu || bo_fang == State.Stopped || bo_fang == State.None,
+    position: jin_du.nowPlayTime,
+    duration: jin_du.maxPlayTime,
+    playbackRate: bo_fang_bei_su,
+    favorite: shou_cang,
+    status: !you_qu_mu ? '选择歌曲后即可播放' : bo_fang == State.Buffering || bo_fang == State.Connecting ? '缓冲中' : zhuang_tai_wen_ben,
+    lyricsVisible: ge_ci_ke_jian,
+    activeLyric: ge_ci.line,
+    seekRevision: tiao_zhuan_bian_liang_revision,
+    immersiveVisualsEnabled: bian_liang_immersive_bian_liang_visuals,
+    reactiveVisuals: bian_liang_reactive_bian_liang_visuals,
+    particleQuality: bian_liang_particle_yin_zhi,
+    lyricMotionEnabled: ge_ci_dong_xiao_yi_qi_yong,
+    lyricPulseEnabled: ge_ci_bian_liang_pulse_yi_qi_yong,
+    starPulseEnabled: xing_chen_bian_liang_pulse_yi_qi_yong,
+    lyricDisplayMode: ge_ci_bian_liang_display_mo_shi,
+    lyricColor: ge_ci_yan_se,
+    lyricFontSize: ge_ci_zi_ti_da_xiao,
+    lyricFontFamily: ge_ci_zi_ti_bian_liang_family,
+    pageFontFamily: ye_ma_zi_ti_bian_liang_family,
+    pageFontColor: ye_ma_zi_ti_yan_se,
+    lyricAlign: ge_ci_dui_qi,
+    backgroundMotion: bei_jing_dong_xiao,
+    respectReducedMotion: bian_liang_respect_bian_liang_reduced_dong_xiao,
+    wallpaperPath: bi_zhi_lu_jing,
+    wallpaperKind: bi_zhi_zhong_lei,
+    wallpaperScope: bi_zhi_zuo_yong_yu,
+    playMode: bo_fang_mo_shi,
+    topInset: ding_bu_bian_liang_inset,
     bottomInset: 0,
-  }), [music, hasTrack, playback, progress, favorite, statusText, topInset, lyricsVisible, lyric.line, seekRevision, playMode, playbackRate, immersiveVisualsEnabled, reactiveVisuals, particleQuality, lyricMotionEnabled, lyricPulseEnabled, starPulseEnabled, lyricDisplayMode, lyricColor, lyricFontSize, lyricFontFamily, pageFontFamily, pageFontColor, lyricAlign, backgroundMotion, respectReducedMotion, wallpaperPath, wallpaperKind, wallpaperScope])
+  }), [yin_yue, you_qu_mu, bo_fang, jin_du, shou_cang, zhuang_tai_wen_ben, ding_bu_bian_liang_inset, ge_ci_ke_jian, ge_ci.line, tiao_zhuan_bian_liang_revision, bo_fang_mo_shi, bo_fang_bei_su, bian_liang_immersive_bian_liang_visuals, bian_liang_reactive_bian_liang_visuals, bian_liang_particle_yin_zhi, ge_ci_dong_xiao_yi_qi_yong, ge_ci_bian_liang_pulse_yi_qi_yong, xing_chen_bian_liang_pulse_yi_qi_yong, ge_ci_bian_liang_display_mo_shi, ge_ci_yan_se, ge_ci_zi_ti_da_xiao, ge_ci_zi_ti_bian_liang_family, ye_ma_zi_ti_bian_liang_family, ye_ma_zi_ti_yan_se, ge_ci_dui_qi, bei_jing_dong_xiao, bian_liang_respect_bian_liang_reduced_dong_xiao, bi_zhi_lu_jing, bi_zhi_zhong_lei, bi_zhi_zuo_yong_yu])
 
   return <>
-    <NativeVinylPlayer style={{ flex: 1 }} lyrics={nativeLyricsPayload} playerState={playerState} onPlayerAction={({ nativeEvent }) => { handlePlayerAction(nativeEvent.action, nativeEvent.value) }} />
-    <ArtistPicker ref={artistPicker} componentId={componentId} music={song} />
-    <MusicAddModal ref={musicAdd} />
-    <MusicToggleModal ref={sourcePicker} previewOnSelect={false} onConfirm={async target => {
+    <NativeVinylPlayer style={{ flex: 1 }} lyrics={bian_liang_native_ge_ci_zai_he} playerState={bo_fang_qi_zhuang_tai} onPlayerAction={({ nativeEvent: bian_liang_native_shi_jian }) => { chu_li_bo_fang_qi_dong_zuo(bian_liang_native_shi_jian.action, bian_liang_native_shi_jian.value) }} />
+    <ArtistPicker ref={ge_shou_xuan_ze_qi} componentId={zu_jian_biao_shi} music={ge_qu} />
+    <MusicAddModal ref={yin_yue_tian_jia} />
+    <MusicToggleModal ref={lai_yuan_xuan_ze_qi} previewOnSelect={false} onConfirm={async mu_biao => {
       try {
-        const changed = await switchCurrentSource(target, sourceSelection.current)
-        if (!changed) toast('当前歌曲已切换，请重新打开换源面板')
+        const yi_bian_geng = await switchCurrentSource(mu_biao, lai_yuan_xuan_qu.current)
+        if (!yi_bian_geng) toast('当前歌曲已切换，请重新打开换源面板')
         return true
       } catch {
         toast('保存音源选择失败，请重试')
         return false
       }
     }} />
-    <PlayerMoreSheet ref={lyricSettings} music={music} hasTrack={hasTrack} favorite={favorite}
-      onAction={action => { handlePlayerAction(action, 0) }} />
+    <PlayerMoreSheet ref={ge_ci_she_zhi} music={yin_yue} hasTrack={you_qu_mu} favorite={shou_cang}
+      onAction={dong_zuo => { chu_li_bo_fang_qi_dong_zuo(dong_zuo, 0) }} />
   </>
 }

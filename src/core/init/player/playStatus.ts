@@ -7,7 +7,7 @@ export default () => {
   // const setVisibleDesktopLyric = useCommit('setVisibleDesktopLyric')
   // const setLockDesktopLyric = useCommit('setLockDesktopLyric')
 
-  const buttons = {
+  const an_niu_zu = {
     empty: true,
     collect: false,
     play: false,
@@ -16,7 +16,7 @@ export default () => {
     lrc: false,
     lockLrc: false,
   }
-  const setButtons = () => {
+  const ji_he_an_niu_zu = () => {
     // setPlayerAction(buttons)
     if (!playerState.playMusicInfo.musicInfo) return
     void updateMetaData(playerState.musicInfo, playerState.isPlay)
@@ -28,17 +28,17 @@ export default () => {
   //   return true
   // }
 
-  const handlePlay = () => {
+  const chu_li_bo_fang = () => {
     // if (buttons.empty) buttons.empty = false
-    if (buttons.play) return
-    buttons.play = true
-    setButtons()
+    if (an_niu_zu.play) return
+    an_niu_zu.play = true
+    ji_he_an_niu_zu()
   }
-  const handlePause = () => {
+  const chu_li_zan_ting = () => {
     // if (buttons.empty) buttons.empty = false
-    if (!buttons.play) return
-    buttons.play = false
-    setButtons()
+    if (!an_niu_zu.play) return
+    an_niu_zu.play = false
+    ji_he_an_niu_zu()
   }
   // const handleStop = () => {
   //   // if (playerState.playMusicInfo.musicInfo != null) return
@@ -64,9 +64,9 @@ export default () => {
   //   buttons.lockLrc = setting.desktopLyric.isLock
   //   setButtons()
   // }
-  global.app_event.on('play', handlePlay)
-  global.app_event.on('pause', handlePause)
-  global.app_event.on('stop', handlePause)
+  global.app_event.on('play', chu_li_bo_fang)
+  global.app_event.on('pause', chu_li_zan_ting)
+  global.app_event.on('stop', chu_li_zan_ting)
   // global.app_event.on('musicToggled', handleSetPlayInfo)
   // window.app_event.on(eventTaskbarNames.setTaskbarThumbnailClip, handleSetTaskbarThumbnailClip)
   // window.app_event.on('myListMusicUpdate', throttleListChange)
@@ -77,6 +77,6 @@ export default () => {
     // buttons.lockLrc = setting.desktopLyric.isLock
     // await updateCollectStatus()
     // if (playMusicInfo.musicInfo != null) buttons.empty = false
-    setButtons()
+    ji_he_an_niu_zu()
   }
 }

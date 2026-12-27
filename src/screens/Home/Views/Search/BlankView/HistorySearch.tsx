@@ -13,67 +13,67 @@ interface HistorySearchProps {
   onSearch: (keyword: string) => void
 }
 
-export default ({ onSearch }: HistorySearchProps) => {
-  const [list, setList] = useState<string[] | null>(null)
-  const t = useI18n()
-  const colors = getDesignTokens(useTheme())
+export default ({ onSearch: xiang_ying_sou_suo }: HistorySearchProps) => {
+  const [lie_biao_2, ji_he_lie_biao] = useState<string[] | null>(null)
+  const fan_yi = useI18n()
+  const yan_se_zu = getDesignTokens(useTheme())
 
   useEffect(() => {
-    let cancelled = false
-    void getSearchHistory().then(list => {
-      if (!cancelled) setList(list)
+    let bian_liang_cancelled = false
+    void getSearchHistory().then(lie_biao => {
+      if (!bian_liang_cancelled) ji_he_lie_biao(lie_biao)
     })
-    return () => { cancelled = true }
+    return () => { bian_liang_cancelled = true }
   }, [])
 
-  const handleClear = () => {
+  const chu_li_qing_kong = () => {
     clearHistoryList()
-    setList([])
+    ji_he_lie_biao([])
   }
-  const handleRemove = (keyword: string) => {
-    if (!list) return
-    const index = list.indexOf(keyword)
-    if (index < 0) return
-    removeHistoryWord(index)
-    setList(list.filter(item => item != keyword))
+  const chu_li_yi_chu = (guan_jian_ci_2: string) => {
+    if (!lie_biao_2) return
+    const suo_yin = lie_biao_2.indexOf(guan_jian_ci_2)
+    if (suo_yin < 0) return
+    removeHistoryWord(suo_yin)
+    ji_he_lie_biao(lie_biao_2.filter(tiao_mu => tiao_mu != guan_jian_ci_2))
   }
 
   return (
     <View>
-      <View style={styles.titleContent}>
-        <Text size={18} style={styles.title}>{t('search_history_search')}</Text>
-        {list?.length ? (
+      <View style={yang_shi.titleContent}>
+        <Text size={18} style={yang_shi.title}>{fan_yi('search_history_search')}</Text>
+        {lie_biao_2?.length ? (
           <Button
-            onPress={handleClear}
-            style={styles.titleBtn}
+            onPress={chu_li_qing_kong}
+            style={yang_shi.titleBtn}
             accessibilityRole="button"
-            accessibilityLabel={t('search_history_clear')}
+            accessibilityLabel={fan_yi('search_history_clear')}
           >
-            <Icon name="eraser" color={colors.muted} size={18} />
+            <Icon name="eraser" color={yan_se_zu.muted} size={18} />
           </Button>
         ) : null}
       </View>
-      <View style={styles.list}>
-        {list?.map(keyword => (
+      <View style={yang_shi.list}>
+        {lie_biao_2?.map(guan_jian_ci => (
           <Button
-            key={keyword}
-            style={{ ...styles.button, borderColor: colors.border }}
-            onPress={() => { onSearch(keyword) }}
-            onLongPress={() => { handleRemove(keyword) }}
+            key={guan_jian_ci}
+            style={{ ...yang_shi.button, borderColor: yan_se_zu.border }}
+            onPress={() => { xiang_ying_sou_suo(guan_jian_ci) }}
+            onLongPress={() => { chu_li_yi_chu(guan_jian_ci) }}
             accessibilityRole="button"
-            accessibilityLabel={keyword}
-            accessibilityHint={t('search_history_remove_hint')}
+            accessibilityLabel={guan_jian_ci}
+            accessibilityHint={fan_yi('search_history_remove_hint')}
           >
-            <Text color={colors.text} size={14} numberOfLines={1} style={styles.keyword}>{keyword}</Text>
+            <Text color={yan_se_zu.text} size={14} numberOfLines={1} style={yang_shi.keyword}>{guan_jian_ci}</Text>
           </Button>
         ))}
       </View>
-      {list && !list.length ? <Text color={colors.muted} size={14} style={styles.empty}>{t('search_history_empty')}</Text> : null}
+      {lie_biao_2 && !lie_biao_2.length ? <Text color={yan_se_zu.muted} size={14} style={yang_shi.empty}>{fan_yi('search_history_empty')}</Text> : null}
     </View>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   titleContent: {
     minHeight: 44,
     flexDirection: 'row',

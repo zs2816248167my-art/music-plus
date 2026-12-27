@@ -11,9 +11,9 @@ import { exitApp, setNavActiveId } from '@/core/common'
 import { BorderWidths } from '@/theme'
 import { useSettingValue } from '@/store/setting/hook'
 
-const NAV_WIDTH = 68
+const dao_hang_kuan_du = 68
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexGrow: 0,
     // flex: 1,
@@ -22,7 +22,7 @@ const styles = createStyle({
     // padding: 10,
     borderRightWidth: BorderWidths.normal,
     paddingBottom: 10,
-    width: NAV_WIDTH,
+    width: dao_hang_kuan_du,
   },
   header: {
     paddingTop: 15,
@@ -64,12 +64,12 @@ const styles = createStyle({
 })
 
 const Header = () => {
-  const theme = useTheme()
-  const statusBarHeight = useStatusbarHeight()
+  const zhu_ti_3 = useTheme()
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
   return (
-    <View style={{ paddingTop: statusBarHeight }}>
-      <View style={styles.header}>
-        <Icon name="album" color={theme['c-primary-dark-100-alpha-300']} size={22} />
+    <View style={{ paddingTop: zhuang_tai_lan_gao_du }}>
+      <View style={yang_shi.header}>
+        <Icon name="album" color={zhu_ti_3['c-primary-dark-100-alpha-300']} size={22} />
       </View>
     </View>
   )
@@ -77,44 +77,44 @@ const Header = () => {
 
 type IdType = InitState['navActiveId'] | 'nav_exit' | 'back_home'
 
-const MenuItem = ({ id, icon, onPress }: {
+const MenuItem = ({ id: biao_shi_2, icon: tu_biao, onPress: xiang_ying_an_xia }: {
   id: IdType
   icon: string
   onPress: (id: IdType) => void
 }) => {
   // const t = useI18n()
-  const activeId = useNavActiveId()
-  const theme = useTheme()
+  const ji_huo_biao_shi = useNavActiveId()
+  const zhu_ti_2 = useTheme()
 
-  return activeId == id
-    ? <View style={styles.menuItem}>
-        <View style={styles.iconContent}>
-          <Icon name={icon} size={20} color={theme['c-primary-font-active']} />
+  return ji_huo_biao_shi == biao_shi_2
+    ? <View style={yang_shi.menuItem}>
+        <View style={yang_shi.iconContent}>
+          <Icon name={tu_biao} size={20} color={zhu_ti_2['c-primary-font-active']} />
         </View>
         {/* <Text style={styles.text} size={14} color={theme['c-primary-font']}>{t(id)}</Text> */}
       </View>
-    : <TouchableOpacity style={styles.menuItem} onPress={() => { onPress(id) }}>
-        <View style={styles.iconContent}>
-          <Icon name={icon} size={20} color={theme['c-font-label']} />
+    : <TouchableOpacity style={yang_shi.menuItem} onPress={() => { xiang_ying_an_xia(biao_shi_2) }}>
+        <View style={yang_shi.iconContent}>
+          <Icon name={tu_biao} size={20} color={zhu_ti_2['c-font-label']} />
         </View>
         {/* <Text style={styles.text} size={14}>{t(id)}</Text> */}
       </TouchableOpacity>
 }
 
 export default memo(() => {
-  const theme = useTheme()
+  const zhu_ti = useTheme()
   // console.log('render drawer nav')
-  const showBackBtn = useSettingValue('common.showBackBtn')
-  const showExitBtn = useSettingValue('common.showExitBtn')
+  const xian_shi_fan_hui_an_niu = useSettingValue('common.showBackBtn')
+  const xian_shi_tui_chu_an_niu = useSettingValue('common.showExitBtn')
 
-  const handlePress = (id: IdType) => {
-    switch (id) {
+  const chu_li_an_xia = (biao_shi: IdType) => {
+    switch (biao_shi) {
       case 'nav_exit':
         void confirmDialog({
           message: global.i18n.t('exit_app_tip'),
           confirmButtonText: global.i18n.t('list_remove_tip_button'),
-        }).then(isExit => {
-          if (!isExit) return
+        }).then(shi_fou_tui_chu => {
+          if (!shi_fou_tui_chu) return
           exitApp('Exit Btn')
         })
         return
@@ -124,22 +124,22 @@ export default memo(() => {
     }
 
     global.app_event.changeMenuVisible(false)
-    setNavActiveId(id)
+    setNavActiveId(biao_shi)
   }
 
   return (
-    <View style={{ ...styles.container, borderRightColor: theme['c-border-background'] }}>
+    <View style={{ ...yang_shi.container, borderRightColor: zhu_ti['c-border-background'] }}>
       <Header />
-      <ScrollView style={styles.menus}>
-        <View style={styles.list}>
-          {NAV_MENUS.map(menu => <MenuItem key={menu.id} id={menu.id} icon={menu.icon} onPress={handlePress} />)}
+      <ScrollView style={yang_shi.menus}>
+        <View style={yang_shi.list}>
+          {NAV_MENUS.map(cai_dan => <MenuItem key={cai_dan.id} id={cai_dan.id} icon={cai_dan.icon} onPress={chu_li_an_xia} />)}
         </View>
       </ScrollView>
       {
-        showBackBtn ? <MenuItem id="back_home" icon="home" onPress={handlePress} /> : null
+        xian_shi_fan_hui_an_niu ? <MenuItem id="back_home" icon="home" onPress={chu_li_an_xia} /> : null
       }
       {
-        showExitBtn ? <MenuItem id="nav_exit" icon="exit2" onPress={handlePress} /> : null
+        xian_shi_tui_chu_an_niu ? <MenuItem id="nav_exit" icon="exit2" onPress={chu_li_an_xia} /> : null
       }
     </View>
   )

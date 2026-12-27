@@ -21,78 +21,78 @@ export declare interface I18n {
   t: (key: keyof Message, val?: TranslateValues) => string
 }
 
-let locale: Langs = 'zh_cn'
+let di_qu_4: Langs = 'zh_cn'
 
-let i18n: I18n
+let bian_liang_i18n: I18n
 
 
-const hookTools = {
+const gou_zi_gong_ju = {
   hooks: [] as Hook[],
-  add(hook: Hook) {
-    this.hooks.push(hook)
+  add(gou_zi_4: Hook) {
+    this.hooks.push(gou_zi_4)
   },
-  remove(hook: Hook) {
-    this.hooks.splice(this.hooks.indexOf(hook), 1)
+  remove(gou_zi_3: Hook) {
+    this.hooks.splice(this.hooks.indexOf(gou_zi_3), 1)
   },
-  update(locale: Parameters<Hook>[0]) {
-    for (const hook of this.hooks) hook(locale)
+  update(di_qu_3: Parameters<Hook>[0]) {
+    for (const gou_zi_2 of this.hooks) gou_zi_2(di_qu_3)
   },
 }
 
 const useI18n = () => {
-  const [locale, updateLocale] = useState(i18n?.locale ?? 'en_us')
+  const [di_qu_2, geng_xin_di_qu] = useState(bian_liang_i18n?.locale ?? 'en_us')
   // console.log('hook run')
   useEffect(() => {
-    const hook: Hook = (locale) => {
-      updateLocale(locale)
+    const gou_zi: Hook = (di_qu) => {
+      geng_xin_di_qu(di_qu)
     }
-    hookTools.add(hook)
-    return () => { hookTools.remove(hook) }
+    gou_zi_gong_ju.add(gou_zi)
+    return () => { gou_zi_gong_ju.remove(gou_zi) }
   }, [])
 
-  return useCallback((key: keyof Message, val?: TranslateValues): string => {
-    return i18n?.getMessage(key, val) ?? ''
+  return useCallback((jian_ming_4: keyof Message, shu_zhi_4?: TranslateValues): string => {
+    return bian_liang_i18n?.getMessage(jian_ming_4, shu_zhi_4) ?? ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale])
+  }, [di_qu_2])
 }
 
-const setLanguage = (lang: Langs) => {
-  i18n.setLanguage(lang)
+const ji_he_bian_liang_language = (yu_yan: Langs) => {
+  bian_liang_i18n.setLanguage(yu_yan)
 }
 
-const createI18n = (_locale: Langs = locale): I18n => {
-  locale = _locale
+const chuang_jian_bian_liang_i18n = (nei_bu_di_qu_2: Langs = di_qu_4): I18n => {
+  di_qu_4 = nei_bu_di_qu_2
 
-  return i18n = {
-    locale,
+  return bian_liang_i18n = {
+    locale: di_qu_4,
     fallbackLocale: 'zh_cn',
     availableLocales: Object.keys(messages) as Langs[],
     messages,
-    message: messages[locale],
-    setLanguage(_locale: Langs) {
-      this.locale = _locale
-      this.message = messages[_locale]
-      hookTools.update(_locale)
+    message: messages[di_qu_4],
+    setLanguage(nei_bu_di_qu: Langs) {
+      this.locale = nei_bu_di_qu
+      this.message = messages[nei_bu_di_qu]
+      gou_zi_gong_ju.update(nei_bu_di_qu)
     },
-    fillMessage(message: string, vals: TranslateValues): string {
-      for (const [key, val] of Object.entries(vals)) {
-        message = message.replace(new RegExp('{' + key + '}', 'g'), String(val))
+    fillMessage(xiao_xi: string, shu_zhi_zu: TranslateValues): string {
+      for (const [jian_ming_3, shu_zhi_3] of Object.entries(shu_zhi_zu)) {
+        xiao_xi = xiao_xi.replace(new RegExp('{' + jian_ming_3 + '}', 'g'), String(shu_zhi_3))
       }
-      return message
+      return xiao_xi
     },
-    getMessage(key: keyof Message, val?: TranslateValues): string {
-      let targetMessage = this.message[key] ?? this.messages[this.fallbackLocale][key] ?? ''
-      return val ? this.fillMessage(targetMessage, val) : targetMessage
+    getMessage(jian_ming_2: keyof Message, shu_zhi_2?: TranslateValues): string {
+      let mu_biao_xiao_xi = this.message[jian_ming_2] ?? this.messages[this.fallbackLocale][jian_ming_2] ?? ''
+      return shu_zhi_2 ? this.fillMessage(mu_biao_xiao_xi, shu_zhi_2) : mu_biao_xiao_xi
     },
-    t(key: keyof Message, val?: TranslateValues): string {
-      return this.getMessage(key, val)
+    t(jian_ming: keyof Message, shu_zhi?: TranslateValues): string {
+      return this.getMessage(jian_ming, shu_zhi)
     },
   }
 }
 
 
 export {
-  setLanguage,
+  ji_he_bian_liang_language as setLanguage,
   useI18n,
-  createI18n,
+  chuang_jian_bian_liang_i18n as createI18n,
 }

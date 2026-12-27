@@ -6,13 +6,13 @@ import registerScreens from './registerScreens'
 import { removeComponentId } from '@/core/common'
 import { onAppLaunched } from './regLaunchedEvent'
 
-let unRegisterEvent: ReturnType<ReturnType<typeof Navigation.events>['registerScreenPoppedListener']>
+let bian_liang_un_zhu_ce_shi_jian: ReturnType<ReturnType<typeof Navigation.events>['registerScreenPoppedListener']>
 
-const init = (callback: () => void | Promise<void>) => {
+const chu_shi_hua = (hui_diao: () => void | Promise<void>) => {
   // Register all screens on launch
   registerScreens()
 
-  if (unRegisterEvent) unRegisterEvent.remove()
+  if (bian_liang_un_zhu_ce_shi_jian) bian_liang_un_zhu_ce_shi_jian.remove()
 
   Navigation.setDefaultOptions({
     // animations: {
@@ -21,12 +21,12 @@ const init = (callback: () => void | Promise<void>) => {
     //   },
     // },
   })
-  unRegisterEvent = Navigation.events().registerScreenPoppedListener(({ componentId }) => {
-    removeComponentId(componentId)
+  bian_liang_un_zhu_ce_shi_jian = Navigation.events().registerScreenPoppedListener(({ componentId: zu_jian_biao_shi }) => {
+    removeComponentId(zu_jian_biao_shi)
   })
   onAppLaunched(() => {
     console.log('Register app launched listener')
-    void callback()
+    void hui_diao()
   })
 }
 
@@ -35,7 +35,7 @@ export * from './event'
 export * from './hooks'
 
 export {
-  init,
+  chu_shi_hua as init,
   screenNames,
   navigations,
 }

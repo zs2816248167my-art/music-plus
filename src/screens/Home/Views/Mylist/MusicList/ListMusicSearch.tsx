@@ -22,108 +22,108 @@ export interface ListMusicSearchType {
   hide: () => void
 }
 
-export const debounceSearchList = debounce((text: string, list: LX.List.ListMusics, callback: (list: LX.List.ListMusics) => void) => {
+export const debounceSearchList = debounce((wen_ben: string, lie_biao_5: LX.List.ListMusics, hui_diao: (list: LX.List.ListMusics) => void) => {
   // console.log(reslutList)
-  callback(searchListMusic(list, text))
+  hui_diao(searchListMusic(lie_biao_5, wen_ben))
 }, 200)
 
 
-export default forwardRef<ListMusicSearchType, ListMusicSearchProps>(({ onScrollToInfo }, ref) => {
-  const searchTipListRef = useRef<SearchTipListType<LX.Music.MusicInfo>>(null)
-  const [visible, setVisible] = useState(false)
-  const currentListIdRef = useRef('')
-  const currentKeywordRef = useRef('')
-  const theme = useTheme()
+export default forwardRef<ListMusicSearchType, ListMusicSearchProps>(({ onScrollToInfo: xiang_ying_gun_dong_mu_biao_xin_xi }, yin_yong) => {
+  const sou_suo_ti_shi_lie_biao_yin_yong = useRef<SearchTipListType<LX.Music.MusicInfo>>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const dang_qian_lie_biao_shi_yin_yong = useRef('')
+  const dang_qian_guan_jian_ci_yin_yong = useRef('')
+  const zhu_ti = useTheme()
 
-  const handleShowList = (keyword: string, height: number) => {
-    searchTipListRef.current?.setHeight(height)
-    currentKeywordRef.current = keyword
-    const id = currentListIdRef.current = listState.activeListId
-    if (keyword) {
-      void getListMusics(id).then(list => {
-        debounceSearchList(keyword, list, (list) => {
-          if (currentListIdRef.current != id) return
-          searchTipListRef.current?.setList(list)
+  const chu_li_xian_shi_lie_biao = (guan_jian_ci_2: string, gao_du_2: number) => {
+    sou_suo_ti_shi_lie_biao_yin_yong.current?.setHeight(gao_du_2)
+    dang_qian_guan_jian_ci_yin_yong.current = guan_jian_ci_2
+    const biao_shi_2 = dang_qian_lie_biao_shi_yin_yong.current = listState.activeListId
+    if (guan_jian_ci_2) {
+      void getListMusics(biao_shi_2).then(lie_biao_4 => {
+        debounceSearchList(guan_jian_ci_2, lie_biao_4, (lie_biao_3) => {
+          if (dang_qian_lie_biao_shi_yin_yong.current != biao_shi_2) return
+          sou_suo_ti_shi_lie_biao_yin_yong.current?.setList(lie_biao_3)
         })
       })
     } else {
-      searchTipListRef.current?.setList([])
+      sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])
     }
   }
 
-  useImperativeHandle(ref, () => ({
-    search(keyword, height) {
-      if (visible) handleShowList(keyword, height)
+  useImperativeHandle(yin_yong, () => ({
+    search(guan_jian_ci, gao_du) {
+      if (ke_jian) chu_li_xian_shi_lie_biao(guan_jian_ci, gao_du)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShowList(keyword, height)
+          chu_li_xian_shi_lie_biao(guan_jian_ci, gao_du)
         })
       }
     },
     hide() {
-      currentKeywordRef.current = ''
-      currentListIdRef.current = ''
-      searchTipListRef.current?.setList([])
+      dang_qian_guan_jian_ci_yin_yong.current = ''
+      dang_qian_lie_biao_shi_yin_yong.current = ''
+      sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])
     },
   }))
 
   useEffect(() => {
-    const updateList = (id: string) => {
-      currentListIdRef.current = id
-      if (!currentKeywordRef.current) return
-      void getListMusics(listState.activeListId).then(list => {
-        debounceSearchList(currentKeywordRef.current, list, (list) => {
-          if (currentListIdRef.current != id) return
-          searchTipListRef.current?.setList(list)
+    const geng_xin_lie_biao = (biao_shi: string) => {
+      dang_qian_lie_biao_shi_yin_yong.current = biao_shi
+      if (!dang_qian_guan_jian_ci_yin_yong.current) return
+      void getListMusics(listState.activeListId).then(lie_biao_2 => {
+        debounceSearchList(dang_qian_guan_jian_ci_yin_yong.current, lie_biao_2, (lie_biao) => {
+          if (dang_qian_lie_biao_shi_yin_yong.current != biao_shi) return
+          sou_suo_ti_shi_lie_biao_yin_yong.current?.setList(lie_biao)
         })
       })
     }
-    const handleChange = (ids: string[]) => {
-      if (!ids.includes(listState.activeListId)) return
-      updateList(listState.activeListId)
+    const chu_li_bian_geng = (biao_shi_zu: string[]) => {
+      if (!biao_shi_zu.includes(listState.activeListId)) return
+      geng_xin_lie_biao(listState.activeListId)
     }
 
-    global.state_event.on('mylistToggled', updateList)
-    global.app_event.on('myListMusicUpdate', handleChange)
+    global.state_event.on('mylistToggled', geng_xin_lie_biao)
+    global.app_event.on('myListMusicUpdate', chu_li_bian_geng)
 
     return () => {
-      global.state_event.off('mylistToggled', updateList)
-      global.app_event.off('myListMusicUpdate', handleChange)
+      global.state_event.off('mylistToggled', geng_xin_lie_biao)
+      global.app_event.off('myListMusicUpdate', chu_li_bian_geng)
     }
   }, [])
 
-  const renderItem = ({ item, index }: { item: LX.Music.MusicInfo, index: number }) => {
+  const xuan_ran_tiao_mu = ({ item: tiao_mu_2, index: suo_yin_2 }: { item: LX.Music.MusicInfo, index: number }) => {
     return (
-      <Button style={styles.item} onPress={() => { onScrollToInfo(item) }} key={index}>
-        <View style={styles.itemName}>
-          <Text numberOfLines={1}>{item.name}</Text>
-          <Text style={styles.subName} numberOfLines={1} size={12} color={theme['c-font-label']}>{item.singer} ({item.meta.albumName})</Text>
+      <Button style={yang_shi.item} onPress={() => { xiang_ying_gun_dong_mu_biao_xin_xi(tiao_mu_2) }} key={suo_yin_2}>
+        <View style={yang_shi.itemName}>
+          <Text numberOfLines={1}>{tiao_mu_2.name}</Text>
+          <Text style={yang_shi.subName} numberOfLines={1} size={12} color={zhu_ti['c-font-label']}>{tiao_mu_2.singer} ({tiao_mu_2.meta.albumName})</Text>
         </View>
-        <Text style={styles.itemSource} size={12} color={theme['c-font-label']}>{item.source}</Text>
+        <Text style={yang_shi.itemSource} size={12} color={zhu_ti['c-font-label']}>{tiao_mu_2.source}</Text>
       </Button>
     )
   }
-  const getkey: SearchTipListProps['keyExtractor'] = item => item.id
-  const getItemLayout: SearchTipListProps['getItemLayout'] = (data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  const huo_qu_jian: SearchTipListProps['keyExtractor'] = tiao_mu => tiao_mu.id
+  const huo_qu_tiao_mu_bu_ju: SearchTipListProps['getItemLayout'] = (shu_ju, suo_yin) => {
+    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * suo_yin, index: suo_yin }
   }
 
   return (
-    visible
+    ke_jian
       ? <SearchTipList
-          ref={searchTipListRef}
-          renderItem={renderItem}
-          onPressBg={() => searchTipListRef.current?.setList([])}
-          keyExtractor={getkey}
-          getItemLayout={getItemLayout}
+          ref={sou_suo_ti_shi_lie_biao_yin_yong}
+          renderItem={xuan_ran_tiao_mu}
+          onPressBg={() => sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])}
+          keyExtractor={huo_qu_jian}
+          getItemLayout={huo_qu_tiao_mu_bu_ju}
         />
       : null
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   item: {
     height: ITEM_HEIGHT,
     flexDirection: 'row',

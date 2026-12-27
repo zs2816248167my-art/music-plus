@@ -7,10 +7,10 @@ import IsShowHistorySearch from './IsShowHistorySearch'
 import { useI18n } from '@/lang'
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
   return (
-    <Section title={t('setting_search')}>
+    <Section title={fan_yi('setting_search')}>
       <IsShowHotSearch />
       <IsShowHistorySearch />
     </Section>

@@ -20,30 +20,30 @@ import { addTempPlayList } from '@/core/player/tempPlayList'
 import { playNext } from '@/core/player/player'
 
 type FlatListProps = _FlatListProps<LX.Music.MusicInfoOnline>
-const ITEM_HEIGHT = scaleSizeH(56)
+const tiao_mu_gao_du = scaleSizeH(56)
 
 
-const Tabs = <T extends LX.OnlineSource>({ list, source, onChangeSource }: {
+const Tabs = <T extends LX.OnlineSource>({ list: lie_biao_2, source: lai_yuan_3, onChangeSource: xiang_ying_bian_geng_lai_yuan }: {
   list: T[]
   source: T | ''
   onChangeSource: (source: T) => void
 }) => {
-  const list_t = useSourceListI18n(list)
-  const theme = useTheme()
-  const scrollViewRef = useRef<ScrollView>(null)
+  const lie_biao_fan_yi = useSourceListI18n(lie_biao_2)
+  const zhu_ti_4 = useTheme()
+  const gun_dong_shi_tu_yin_yong = useRef<ScrollView>(null)
 
   return (
-    <ScrollView ref={scrollViewRef} style={styles.tabContainer} keyboardShouldPersistTaps={'always'} horizontal>
+    <ScrollView ref={gun_dong_shi_tu_yin_yong} style={yang_shi.tabContainer} keyboardShouldPersistTaps={'always'} horizontal>
       {
-        list_t.map(s => (
+        lie_biao_fan_yi.map(wen_ben_3 => (
           <TouchableOpacity
-            style={{ ...styles.tabButton, borderBottomColor: source == s.action ? theme['c-primary-background-active'] : 'transparent' }}
+            style={{ ...yang_shi.tabButton, borderBottomColor: lai_yuan_3 == wen_ben_3.action ? zhu_ti_4['c-primary-background-active'] : 'transparent' }}
             onPress={() => {
-              onChangeSource(s.action as T)
+              xiang_ying_bian_geng_lai_yuan(wen_ben_3.action as T)
             }}
-            key={s.action}
+            key={wen_ben_3.action}
           >
-            <Text style={styles.tabButtonText} color={source == s.action ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
+            <Text style={yang_shi.tabButtonText} color={lai_yuan_3 == wen_ben_3.action ? zhu_ti_4['c-primary-font-active'] : zhu_ti_4['c-font']}>{wen_ben_3.label}</Text>
           </TouchableOpacity>
         ))
       }
@@ -51,160 +51,160 @@ const Tabs = <T extends LX.OnlineSource>({ list, source, onChangeSource }: {
   )
 }
 
-const Empty = ({ loading, error, onReload }: { loading: boolean, error: boolean, onReload: () => void }) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const label = loading
-    ? t('list_loading')
-    : error
-      ? t('list_error')
-      : t('no_item')
+const Empty = ({ loading: jia_zai_zhong, error: cuo_wu, onReload: xiang_ying_chong_zai }: { loading: boolean, error: boolean, onReload: () => void }) => {
+  const zhu_ti_3 = useTheme()
+  const fan_yi_2 = useI18n()
+  const biao_qian = jia_zai_zhong
+    ? fan_yi_2('list_loading')
+    : cuo_wu
+      ? fan_yi_2('list_error')
+      : fan_yi_2('no_item')
   return (
-    <View style={styles.noitem}>
+    <View style={yang_shi.noitem}>
       {
-        error ? (
-          <Text onPress={onReload} color={theme['c-font-label']}>{label}</Text>
+        cuo_wu ? (
+          <Text onPress={xiang_ying_chong_zai} color={zhu_ti_3['c-font-label']}>{biao_qian}</Text>
         ) : (
-          <Text color={theme['c-font-label']}>{label}</Text>
+          <Text color={zhu_ti_3['c-font-label']}>{biao_qian}</Text>
         )
       }
     </View>
   )
 }
 
-const ListItem = memo(({ info, onPlay, onOpenDetail }: {
+const ListItem = memo(({ info: xin_xi_3, onPlay: xiang_ying_bo_fang_2, onOpenDetail: xiang_ying_da_kai_xiang_qing }: {
   info: LX.Music.MusicInfoOnline
   onPlay: (info: LX.Music.MusicInfoOnline) => void
   onOpenDetail: (info: LX.Music.MusicInfoOnline) => void
 }) => {
-  const theme = useTheme()
+  const zhu_ti_2 = useTheme()
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }} onStartShouldSetResponder={() => true}>
+    <View style={{ ...yang_shi.listItem, height: tiao_mu_gao_du }} onStartShouldSetResponder={() => true}>
       {/* <View style={styles.listItemLabel}>
         <Text style={styles.sn} size={13} color={theme['c-300']}>{info.index + 1}</Text>
       </View> */}
-      <View style={styles.listItemInfo}>
-        <Text color={theme['c-font']} size={14} numberOfLines={1}>{info.name}</Text>
-        <View style={styles.listItemAlbum}>
-          <Text color={theme['c-font']} size={12} numberOfLines={1}>
-            {info.singer}
+      <View style={yang_shi.listItemInfo}>
+        <Text color={zhu_ti_2['c-font']} size={14} numberOfLines={1}>{xin_xi_3.name}</Text>
+        <View style={yang_shi.listItemAlbum}>
+          <Text color={zhu_ti_2['c-font']} size={12} numberOfLines={1}>
+            {xin_xi_3.singer}
             {
-              info.meta.albumName ? (
-                <Text color={theme['c-font-label']} size={12} numberOfLines={1}> ({info.meta.albumName})</Text>
+              xin_xi_3.meta.albumName ? (
+                <Text color={zhu_ti_2['c-font-label']} size={12} numberOfLines={1}> ({xin_xi_3.meta.albumName})</Text>
               ) : null
             }
           </Text>
         </View>
       </View>
-      <View style={styles.listItemLabel}>
+      <View style={yang_shi.listItemLabel}>
         {/* <Text style={styles.listItemLabelText} size={13} color={theme['c-300']}>{ info.source }</Text> */}
-        <Text style={styles.listItemLabelText} size={13} color={theme['c-300']}>{info.interval}</Text>
+        <Text style={yang_shi.listItemLabelText} size={13} color={zhu_ti_2['c-300']}>{xin_xi_3.interval}</Text>
       </View>
-      <View style={styles.listItemBtns}>
-        <Button style={styles.listItemBtn} onPress={() => { onOpenDetail(info) }}>
-          <Icon name="share" style={{ color: theme['c-button-font'] }} size={18} />
+      <View style={yang_shi.listItemBtns}>
+        <Button style={yang_shi.listItemBtn} onPress={() => { xiang_ying_da_kai_xiang_qing(xin_xi_3) }}>
+          <Icon name="share" style={{ color: zhu_ti_2['c-button-font'] }} size={18} />
         </Button>
-        <Button style={styles.listItemBtn} onPress={() => { onPlay(info) }}>
-          <Icon name="play" style={{ color: theme['c-button-font'] }} size={18} />
+        <Button style={yang_shi.listItemBtn} onPress={() => { xiang_ying_bo_fang_2(xin_xi_3) }}>
+          <Icon name="play" style={{ color: zhu_ti_2['c-button-font'] }} size={18} />
         </Button>
       </View>
     </View>
   )
-}, (prevProps, nextProps) => {
-  return prevProps.info === nextProps.info
+}, (shang_yi_shu_xing, xia_yi_shu_xing) => {
+  return shang_yi_shu_xing.info === xia_yi_shu_xing.info
 })
 
-const List = ({ source, lists, onPlay }: {
+const List = ({ source: lai_yuan_2, lists: lie_biao_zu_2, onPlay: xiang_ying_bo_fang }: {
   source: LX.OnlineSource | ''
   lists: Partial<Record<LX.OnlineSource, LX.Music.MusicInfoOnline[]>>
   onPlay: (info: LX.Music.MusicInfoOnline) => void
 }) => {
-  const [list, setList] = useState<LX.Music.MusicInfoOnline[]>([])
-  const isFirstRef = useRef(true)
+  const [lie_biao, ji_he_lie_biao] = useState<LX.Music.MusicInfoOnline[]>([])
+  const shi_fou_shou_ge_yin_yong = useRef(true)
   useEffect(() => {
-    if (isFirstRef.current) {
-      setList(lists[source as LX.OnlineSource] ?? [])
-      isFirstRef.current = false
+    if (shi_fou_shou_ge_yin_yong.current) {
+      ji_he_lie_biao(lie_biao_zu_2[lai_yuan_2 as LX.OnlineSource] ?? [])
+      shi_fou_shou_ge_yin_yong.current = false
       return
     }
     requestAnimationFrame(() => {
-      setList(lists[source as LX.OnlineSource] ?? [])
+      ji_he_lie_biao(lie_biao_zu_2[lai_yuan_2 as LX.OnlineSource] ?? [])
     })
-  }, [lists, source])
+  }, [lie_biao_zu_2, lai_yuan_2])
 
-  const openDetail = useCallback((musicInfo: LX.Music.MusicInfoOnline) => {
-    void handleShowMusicSourceDetail(musicInfo)
+  const da_kai_xiang_qing = useCallback((yin_yue_xin_xi_4: LX.Music.MusicInfoOnline) => {
+    void handleShowMusicSourceDetail(yin_yue_xin_xi_4)
   }, [])
 
-  const renderItem = useCallback(({ item }: { item: LX.Music.MusicInfoOnline, index: number }) => {
-    return <ListItem info={item} onPlay={onPlay} onOpenDetail={openDetail} />
-  }, [onPlay, openDetail])
-  const getkey = useCallback<NonNullable<FlatListProps['keyExtractor']>>(item => item.id, [])
-  const getItemLayout = useCallback<NonNullable<FlatListProps['getItemLayout']>>((data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  const xuan_ran_tiao_mu = useCallback(({ item: tiao_mu_2 }: { item: LX.Music.MusicInfoOnline, index: number }) => {
+    return <ListItem info={tiao_mu_2} onPlay={xiang_ying_bo_fang} onOpenDetail={da_kai_xiang_qing} />
+  }, [xiang_ying_bo_fang, da_kai_xiang_qing])
+  const huo_qu_jian = useCallback<NonNullable<FlatListProps['keyExtractor']>>(tiao_mu => tiao_mu.id, [])
+  const huo_qu_tiao_mu_bu_ju = useCallback<NonNullable<FlatListProps['getItemLayout']>>((shu_ju, suo_yin) => {
+    return { length: tiao_mu_gao_du, offset: tiao_mu_gao_du * suo_yin, index: suo_yin }
   }, [])
 
   return (
     <FlatList
-      style={styles.list}
+      style={yang_shi.list}
       maxToRenderPerBatch={4}
       windowSize={8}
       removeClippedSubviews={true}
       initialNumToRender={12}
-      data={list}
-      renderItem={renderItem}
-      keyExtractor={getkey}
-      getItemLayout={getItemLayout}
+      data={lie_biao}
+      renderItem={xuan_ran_tiao_mu}
+      keyExtractor={huo_qu_jian}
+      getItemLayout={huo_qu_tiao_mu_bu_ju}
     />
   )
 }
 
-const SourceDetail = ({ info, onConfirm, toggleSource, allowCurrentSource = false }: { info: LX.Music.MusicInfo, onConfirm: (info: LX.Music.MusicInfoOnline) => void, toggleSource: LX.Music.MusicInfoOnline | null, allowCurrentSource?: boolean }) => {
-  const theme = useTheme()
-  const isHorizontalMode = useHorizontalMode()
-  const t = useI18n()
+const SourceDetail = ({ info: xin_xi_2, onConfirm: xiang_ying_que_ren_2, toggleSource: qie_huan_lai_yuan_2, allowCurrentSource: yun_xu_dang_qian_lai_yuan = false }: { info: LX.Music.MusicInfo, onConfirm: (info: LX.Music.MusicInfoOnline) => void, toggleSource: LX.Music.MusicInfoOnline | null, allowCurrentSource?: boolean }) => {
+  const zhu_ti = useTheme()
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
+  const fan_yi = useI18n()
 
-  return isHorizontalMode ? (
-    <View style={styles.detailContainer}>
-      <View style={styles.detailContainerX}>
-      <View style={styles.detailInfo}>
-        <View style={styles.detailInfoName}>
-          <Text style={styles.detailInfoNameText} color={theme['c-font']} size={13} numberOfLines={2}>
-            {info.name}
+  return shi_fou_heng_xiang_mo_shi ? (
+    <View style={yang_shi.detailContainer}>
+      <View style={yang_shi.detailContainerX}>
+      <View style={yang_shi.detailInfo}>
+        <View style={yang_shi.detailInfoName}>
+          <Text style={yang_shi.detailInfoNameText} color={zhu_ti['c-font']} size={13} numberOfLines={2}>
+            {xin_xi_2.name}
           </Text>
-          <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{info.source}</Text>
-          <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{info.interval}</Text>
+          <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{xin_xi_2.source}</Text>
+          <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{xin_xi_2.interval}</Text>
         </View>
-        <View style={styles.listItemAlbum}>
-          <Text color={theme['c-font']} size={12} numberOfLines={1}>
-            {info.singer}
+        <View style={yang_shi.listItemAlbum}>
+          <Text color={zhu_ti['c-font']} size={12} numberOfLines={1}>
+            {xin_xi_2.singer}
             {
-              info.meta.albumName ? (
-                <Text color={theme['c-font-label']} size={12} numberOfLines={1}> ({info.meta.albumName})</Text>
+              xin_xi_2.meta.albumName ? (
+                <Text color={zhu_ti['c-font-label']} size={12} numberOfLines={1}> ({xin_xi_2.meta.albumName})</Text>
               ) : null
             }
           </Text>
         </View>
       </View>
       {
-        toggleSource ? (
+        qie_huan_lai_yuan_2 ? (
           <>
             <Text>→</Text>
-            <View style={styles.detailInfo}>
-              <View style={styles.detailInfoName}>
-                <Text style={styles.detailInfoNameText} color={theme['c-font']} size={13} numberOfLines={2}>
-                  {toggleSource.name}
+            <View style={yang_shi.detailInfo}>
+              <View style={yang_shi.detailInfoName}>
+                <Text style={yang_shi.detailInfoNameText} color={zhu_ti['c-font']} size={13} numberOfLines={2}>
+                  {qie_huan_lai_yuan_2.name}
                 </Text>
-                <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{toggleSource.source}</Text>
-                <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{toggleSource.interval}</Text>
+                <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{qie_huan_lai_yuan_2.source}</Text>
+                <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{qie_huan_lai_yuan_2.interval}</Text>
               </View>
-              <View style={styles.listItemAlbum}>
-                <Text color={theme['c-font']} size={12} numberOfLines={1}>
-                  {toggleSource.singer}
+              <View style={yang_shi.listItemAlbum}>
+                <Text color={zhu_ti['c-font']} size={12} numberOfLines={1}>
+                  {qie_huan_lai_yuan_2.singer}
                   {
-                    toggleSource.meta.albumName ? (
-                      <Text color={theme['c-font-label']} size={12} numberOfLines={1}> ({toggleSource.meta.albumName})</Text>
+                    qie_huan_lai_yuan_2.meta.albumName ? (
+                      <Text color={zhu_ti['c-font-label']} size={12} numberOfLines={1}> ({qie_huan_lai_yuan_2.meta.albumName})</Text>
                     ) : null
                   }
                 </Text>
@@ -216,54 +216,54 @@ const SourceDetail = ({ info, onConfirm, toggleSource, allowCurrentSource = fals
       </View>
       <Button
         onPress={() => {
-          onConfirm(toggleSource!)
+          xiang_ying_que_ren_2(qie_huan_lai_yuan_2!)
         }}
-        style={{ ...styles.button, backgroundColor: theme['c-button-background'] }}
-        disabled={!toggleSource}
+        style={{ ...yang_shi.button, backgroundColor: zhu_ti['c-button-background'] }}
+        disabled={!qie_huan_lai_yuan_2}
       >
-        <Text color={theme['c-button-font']}>{t('music_toggle__confirm')}</Text>
+        <Text color={zhu_ti['c-button-font']}>{fan_yi('music_toggle__confirm')}</Text>
       </Button>
     </View>
   ) : (
-    <View style={styles.detailContainer}>
-      <View style={styles.detailContainerY}>
-        <View style={styles.detailInfo}>
-          <View style={styles.detailInfoName}>
-            <Text style={styles.detailInfoNameText} color={theme['c-font']} size={14} numberOfLines={2}>
-              {info.name}
+    <View style={yang_shi.detailContainer}>
+      <View style={yang_shi.detailContainerY}>
+        <View style={yang_shi.detailInfo}>
+          <View style={yang_shi.detailInfoName}>
+            <Text style={yang_shi.detailInfoNameText} color={zhu_ti['c-font']} size={14} numberOfLines={2}>
+              {xin_xi_2.name}
             </Text>
-            <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{info.source}</Text>
-            <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{info.interval}</Text>
+            <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{xin_xi_2.source}</Text>
+            <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{xin_xi_2.interval}</Text>
           </View>
-          <View style={styles.listItemAlbum}>
-            <Text color={theme['c-font']} size={12} numberOfLines={1}>
-              {info.singer}
+          <View style={yang_shi.listItemAlbum}>
+            <Text color={zhu_ti['c-font']} size={12} numberOfLines={1}>
+              {xin_xi_2.singer}
               {
-                info.meta.albumName ? (
-                  <Text color={theme['c-font-label']} size={12} numberOfLines={1}> ({info.meta.albumName})</Text>
+                xin_xi_2.meta.albumName ? (
+                  <Text color={zhu_ti['c-font-label']} size={12} numberOfLines={1}> ({xin_xi_2.meta.albumName})</Text>
                 ) : null
               }
             </Text>
           </View>
         </View>
         {
-          toggleSource ? (
+          qie_huan_lai_yuan_2 ? (
             <>
               <Text>↓</Text>
-              <View style={styles.detailInfo}>
-                <View style={styles.detailInfoName}>
-                  <Text style={styles.detailInfoNameText} color={theme['c-font']} size={14} numberOfLines={2}>
-                    {toggleSource.name}
+              <View style={yang_shi.detailInfo}>
+                <View style={yang_shi.detailInfoName}>
+                  <Text style={yang_shi.detailInfoNameText} color={zhu_ti['c-font']} size={14} numberOfLines={2}>
+                    {qie_huan_lai_yuan_2.name}
                   </Text>
-                  <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{toggleSource.source}</Text>
-                  <Text style={styles.detailInfoLabelText} size={12} color={theme['c-primary']}>{toggleSource.interval}</Text>
+                  <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{qie_huan_lai_yuan_2.source}</Text>
+                  <Text style={yang_shi.detailInfoLabelText} size={12} color={zhu_ti['c-primary']}>{qie_huan_lai_yuan_2.interval}</Text>
                 </View>
-                <View style={styles.listItemAlbum}>
-                  <Text color={theme['c-font']} size={12} numberOfLines={1}>
-                    {toggleSource.singer}
+                <View style={yang_shi.listItemAlbum}>
+                  <Text color={zhu_ti['c-font']} size={12} numberOfLines={1}>
+                    {qie_huan_lai_yuan_2.singer}
                     {
-                      toggleSource.meta.albumName ? (
-                        <Text color={theme['c-font-label']} size={12} numberOfLines={1}> ({toggleSource.meta.albumName})</Text>
+                      qie_huan_lai_yuan_2.meta.albumName ? (
+                        <Text color={zhu_ti['c-font-label']} size={12} numberOfLines={1}> ({qie_huan_lai_yuan_2.meta.albumName})</Text>
                       ) : null
                     }
                   </Text>
@@ -275,12 +275,12 @@ const SourceDetail = ({ info, onConfirm, toggleSource, allowCurrentSource = fals
       </View>
       <Button
         onPress={() => {
-          onConfirm(toggleSource!)
+          xiang_ying_que_ren_2(qie_huan_lai_yuan_2!)
         }}
-        style={{ ...styles.button, backgroundColor: theme['c-button-background'] }}
-        disabled={!toggleSource || (!allowCurrentSource && toggleSource.id == info.id)}
+        style={{ ...yang_shi.button, backgroundColor: zhu_ti['c-button-background'] }}
+        disabled={!qie_huan_lai_yuan_2 || (!yun_xu_dang_qian_lai_yuan && qie_huan_lai_yuan_2.id == xin_xi_2.id)}
       >
-        <Text color={theme['c-button-font']}>{t('music_toggle__confirm')}</Text>
+        <Text color={zhu_ti['c-button-font']}>{fan_yi('music_toggle__confirm')}</Text>
       </Button>
     </View>
   )
@@ -294,91 +294,91 @@ interface Props {
   onConfirm?: (musicInfo: LX.Music.MusicInfoOnline) => Promise<boolean>
   previewOnSelect?: boolean
 }
-const initInfo = {}
+const chu_shi_hua_xin_xi = {}
 
-const Modal = forwardRef<ModalType, Props>(({ onConfirm, previewOnSelect = true }, ref) => {
-  const infoRef = useRef<SelectInfo>(initInfo as SelectInfo)
-  const [sourceInfo, setSourceInfo] = useState<{
+const Modal = forwardRef<ModalType, Props>(({ onConfirm: xiang_ying_que_ren, previewOnSelect: bian_liang_preview_xiang_ying_xuan_ze = true }, yin_yong_2) => {
+  const xin_xi_yin_yong = useRef<SelectInfo>(chu_shi_hua_xin_xi as SelectInfo)
+  const [lai_yuan_xin_xi, ji_he_lai_yuan_xin_xi] = useState<{
     sourceInfo: LX.OnlineSource[]
     lists: Partial<Record<LX.OnlineSource, LX.Music.MusicInfoOnline[]>>
     loading: boolean
     error: boolean
   }>({ sourceInfo: [], lists: {}, loading: false, error: false })
-  const [source, setSource] = useState<LX.OnlineSource | ''>('')
-  const dialogRef = useRef<DialogType>(null)
-  const isUnmountedRef = useUnmounted()
-  const [toggleSource, setToggleSource] = useState<LX.Music.MusicInfoOnline | null>(null)
-  const requestVersion = useRef(0)
+  const [lai_yuan, ji_he_lai_yuan] = useState<LX.OnlineSource | ''>('')
+  const dui_hua_kuang_yin_yong = useRef<DialogType>(null)
+  const shi_fou_yi_xie_zai_yin_yong = useUnmounted()
+  const [qie_huan_lai_yuan, ji_he_qie_huan_lai_yuan] = useState<LX.Music.MusicInfoOnline | null>(null)
+  const qing_qiu_ban_ben = useRef(0)
 
-  const handlePlay = useCallback((musicInfo: LX.Music.MusicInfoOnline) => {
-    setToggleSource(musicInfo)
-    if (!previewOnSelect) return
-    const isPlaying = !!playerState.playMusicInfo.musicInfo
-    addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
-    if (isPlaying) void playNext()
-  }, [previewOnSelect])
+  const chu_li_bo_fang = useCallback((yin_yue_xin_xi_3: LX.Music.MusicInfoOnline) => {
+    ji_he_qie_huan_lai_yuan(yin_yue_xin_xi_3)
+    if (!bian_liang_preview_xiang_ying_xuan_ze) return
+    const shi_fou_bo_fang_zhong = !!playerState.playMusicInfo.musicInfo
+    addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: yin_yue_xin_xi_3, isTop: true }])
+    if (shi_fou_bo_fang_zhong) void playNext()
+  }, [bian_liang_preview_xiang_ying_xuan_ze])
 
-  const loadData = useCallback((selectInfo: SelectInfo = infoRef.current) => {
-    const version = ++requestVersion.current
-    setSourceInfo({ sourceInfo: [], lists: {}, loading: true, error: false })
+  const jia_zai_shu_ju = useCallback((xuan_ze_xin_xi: SelectInfo = xin_xi_yin_yong.current) => {
+    const ban_ben = ++qing_qiu_ban_ben.current
+    ji_he_lai_yuan_xin_xi({ sourceInfo: [], lists: {}, loading: true, error: false })
     searchMusic({
-      name: selectInfo.musicInfo.name,
-      singer: selectInfo.musicInfo.singer,
+      name: xuan_ze_xin_xi.musicInfo.name,
+      singer: xuan_ze_xin_xi.musicInfo.singer,
       source: '',
-    }).then((result: Array<{ source: LX.OnlineSource, list: LX.Music.MusicInfoOnline[] }>) => {
-      if (isUnmountedRef.current || version != requestVersion.current) return
-      const tags: LX.OnlineSource[] = []
-      const lists: Partial<Record<LX.OnlineSource, LX.Music.MusicInfoOnline[]>> = {}
-      for (const s of result) {
-        tags.push(s.source)
-        lists[s.source] = s.list.map(s => toNewMusicInfo(s) as LX.Music.MusicInfoOnline)
+    }).then((jie_guo: Array<{ source: LX.OnlineSource, list: LX.Music.MusicInfoOnline[] }>) => {
+      if (shi_fou_yi_xie_zai_yin_yong.current || ban_ben != qing_qiu_ban_ben.current) return
+      const biao_qian_zu: LX.OnlineSource[] = []
+      const lie_biao_zu: Partial<Record<LX.OnlineSource, LX.Music.MusicInfoOnline[]>> = {}
+      for (const wen_ben_2 of jie_guo) {
+        biao_qian_zu.push(wen_ben_2.source)
+        lie_biao_zu[wen_ben_2.source] = wen_ben_2.list.map(wen_ben => toNewMusicInfo(wen_ben) as LX.Music.MusicInfoOnline)
       }
-      setSourceInfo({ sourceInfo: tags, lists, loading: false, error: false })
-      if (tags.length) setSource(tags[0])
+      ji_he_lai_yuan_xin_xi({ sourceInfo: biao_qian_zu, lists: lie_biao_zu, loading: false, error: false })
+      if (biao_qian_zu.length) ji_he_lai_yuan(biao_qian_zu[0])
     }).catch(() => {
-      if (isUnmountedRef.current || version != requestVersion.current) return
-      setSourceInfo({ sourceInfo: [], lists: {}, loading: false, error: true })
+      if (shi_fou_yi_xie_zai_yin_yong.current || ban_ben != qing_qiu_ban_ben.current) return
+      ji_he_lai_yuan_xin_xi({ sourceInfo: [], lists: {}, loading: false, error: true })
     })
-  }, [isUnmountedRef])
-  useImperativeHandle(ref, () => ({
-    show(info) {
-      infoRef.current = info
-      setToggleSource(null)
-      setSource('')
-      loadData(info)
+  }, [shi_fou_yi_xie_zai_yin_yong])
+  useImperativeHandle(yin_yong_2, () => ({
+    show(xin_xi) {
+      xin_xi_yin_yong.current = xin_xi
+      ji_he_qie_huan_lai_yuan(null)
+      ji_he_lai_yuan('')
+      jia_zai_shu_ju(xin_xi)
       requestAnimationFrame(() => {
-        dialogRef.current?.setVisible(true)
+        dui_hua_kuang_yin_yong.current?.setVisible(true)
       })
     },
   }))
 
-  const confirmToggleSource = useCallback(async(musicInfo: LX.Music.MusicInfoOnline) => {
-    const isClose = onConfirm
-      ? await onConfirm(musicInfo)
-      : await handleToggleSource(infoRef.current.listId, infoRef.current.musicInfo, musicInfo)
-    if (isClose) dialogRef.current?.setVisible(false)
-  }, [onConfirm])
+  const que_ren_qie_huan_lai_yuan = useCallback(async(yin_yue_xin_xi_2: LX.Music.MusicInfoOnline) => {
+    const shi_fou_guan_bi = xiang_ying_que_ren
+      ? await xiang_ying_que_ren(yin_yue_xin_xi_2)
+      : await handleToggleSource(xin_xi_yin_yong.current.listId, xin_xi_yin_yong.current.musicInfo, yin_yue_xin_xi_2)
+    if (shi_fou_guan_bi) dui_hua_kuang_yin_yong.current?.setVisible(false)
+  }, [xiang_ying_que_ren])
 
   return (
-    <Dialog ref={dialogRef}>
-      <View style={styles.container}>
+    <Dialog ref={dui_hua_kuang_yin_yong}>
+      <View style={yang_shi.container}>
         {
-          sourceInfo.sourceInfo.length
+          lai_yuan_xin_xi.sourceInfo.length
             ? (<>
                 <Tabs
-                  list={sourceInfo.sourceInfo}
-                  source={source}
-                  onChangeSource={setSource}
+                  list={lai_yuan_xin_xi.sourceInfo}
+                  source={lai_yuan}
+                  onChangeSource={ji_he_lai_yuan}
                 />
                 <List
-                  source={source}
-                  lists={sourceInfo.lists}
-                  onPlay={handlePlay}
+                  source={lai_yuan}
+                  lists={lai_yuan_xin_xi.lists}
+                  onPlay={chu_li_bo_fang}
                 />
               </>)
-            : <Empty loading={sourceInfo.loading} error={sourceInfo.error} onReload={loadData} />
+            : <Empty loading={lai_yuan_xin_xi.loading} error={lai_yuan_xin_xi.error} onReload={jia_zai_shu_ju} />
         }
-        <SourceDetail info={infoRef.current.musicInfo} onConfirm={confirmToggleSource} toggleSource={toggleSource} allowCurrentSource={!!onConfirm} />
+        <SourceDetail info={xin_xi_yin_yong.current.musicInfo} onConfirm={que_ren_qie_huan_lai_yuan} toggleSource={qie_huan_lai_yuan} allowCurrentSource={!!xiang_ying_que_ren} />
       </View>
     </Dialog>
   )
@@ -392,31 +392,31 @@ export interface MusicToggleModalType {
   show: (listInfo: SelectInfo) => void
 }
 
-export default forwardRef<MusicToggleModalType, Props>((props, ref) => {
-  const musicAddModalRef = useRef<ModalType>(null)
-  const [visible, setVisible] = useState(false)
+export default forwardRef<MusicToggleModalType, Props>((shu_xing, yin_yong) => {
+  const yin_yue_tian_jia_dan_chuang_yin_yong = useRef<ModalType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
 
-  useImperativeHandle(ref, () => ({
-    show(musicInfo) {
-      if (visible) musicAddModalRef.current?.show(musicInfo)
+  useImperativeHandle(yin_yong, () => ({
+    show(yin_yue_xin_xi) {
+      if (ke_jian) yin_yue_tian_jia_dan_chuang_yin_yong.current?.show(yin_yue_xin_xi)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          musicAddModalRef.current?.show(musicInfo)
+          yin_yue_tian_jia_dan_chuang_yin_yong.current?.show(yin_yue_xin_xi)
         })
       }
     },
   }))
 
   return (
-    visible
-      ? <Modal ref={musicAddModalRef} {...props} />
+    ke_jian
+      ? <Modal ref={yin_yue_tian_jia_dan_chuang_yin_yong} {...shu_xing} />
       : null
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexGrow: 1,
     flexShrink: 1,

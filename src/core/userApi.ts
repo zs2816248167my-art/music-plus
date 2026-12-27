@@ -4,14 +4,14 @@ import { destroy, loadScript } from '@/utils/nativeModules/userApi'
 import { log as writeLog } from '@/utils/log'
 
 
-export const setUserApi = async(apiId: string) => {
+export const setUserApi = async(jie_kou_biao_shi: string) => {
   global.lx.qualityList = {}
   setUserApiStatus(false, 'initing')
 
-  const target = state.list.find(api => api.id === apiId)
-  if (!target) throw new Error('api not found')
-  const script = await getUserApiScript(target.id)
-  loadScript({ ...target, script })
+  const mu_biao = state.list.find(jie_kou => jie_kou.id === jie_kou_biao_shi)
+  if (!mu_biao) throw new Error('api not found')
+  const jiao_ben_2 = await getUserApiScript(mu_biao.id)
+  loadScript({ ...mu_biao, script: jiao_ben_2 })
 }
 
 export const destroyUserApi = () => {
@@ -19,56 +19,56 @@ export const destroyUserApi = () => {
 }
 
 
-export const setUserApiStatus: typeof action['setStatus'] = (status, message) => {
-  action.setStatus(status, message)
+export const setUserApiStatus: typeof action['setStatus'] = (zhuang_tai, xiao_xi) => {
+  action.setStatus(zhuang_tai, xiao_xi)
 }
 
-export const setUserApiList: typeof action['setUserApiList'] = (list) => {
-  action.setUserApiList(list)
+export const setUserApiList: typeof action['setUserApiList'] = (lie_biao_2) => {
+  action.setUserApiList(lie_biao_2)
 }
 
-export const importUserApi = async(script: string) => {
-  const info = await addUserApi(script)
-  action.addUserApi(info)
+export const importUserApi = async(jiao_ben: string) => {
+  const xin_xi = await addUserApi(jiao_ben)
+  action.addUserApi(xin_xi)
 }
 
-export const removeUserApi = async(ids: string[]) => {
-  const list = await removeUserApiFromStore(ids)
-  action.setUserApiList(list)
+export const removeUserApi = async(biao_shi_zu: string[]) => {
+  const lie_biao = await removeUserApiFromStore(biao_shi_zu)
+  action.setUserApiList(lie_biao)
 }
 
-export const setUserApiAllowShowUpdateAlert = async(id: string, enable: boolean) => {
-  await setUserApiAllowShowUpdateAlertFromStore(id, enable)
-  action.setUserApiAllowShowUpdateAlert(id, enable)
+export const setUserApiAllowShowUpdateAlert = async(biao_shi: string, qi_yong: boolean) => {
+  await setUserApiAllowShowUpdateAlertFromStore(biao_shi, qi_yong)
+  action.setUserApiAllowShowUpdateAlert(biao_shi, qi_yong)
 }
 
 export const log = {
-  r_info(...params: any[]) {
+  r_info(...can_shu_7: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    writeLog.info(...params)
+    writeLog.info(...can_shu_7)
   },
-  r_warn(...params: any[]) {
+  r_warn(...can_shu_6: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    writeLog.warn(...params)
+    writeLog.warn(...can_shu_6)
   },
-  r_error(...params: any[]) {
+  r_error(...can_shu_5: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    writeLog.error(...params)
+    writeLog.error(...can_shu_5)
   },
-  log(...params: any[]) {
+  log(...can_shu_4: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    if (global.lx.isEnableUserApiLog) writeLog.info(...params)
+    if (global.lx.isEnableUserApiLog) writeLog.info(...can_shu_4)
   },
-  info(...params: any[]) {
+  info(...can_shu_3: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    if (global.lx.isEnableUserApiLog) writeLog.info(...params)
+    if (global.lx.isEnableUserApiLog) writeLog.info(...can_shu_3)
   },
-  warn(...params: any[]) {
+  warn(...can_shu_2: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    if (global.lx.isEnableUserApiLog) writeLog.warn(...params)
+    if (global.lx.isEnableUserApiLog) writeLog.warn(...can_shu_2)
   },
-  error(...params: any[]) {
+  error(...can_shu: any[]) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    if (global.lx.isEnableUserApiLog) writeLog.error(...params)
+    if (global.lx.isEnableUserApiLog) writeLog.error(...can_shu)
   },
 }

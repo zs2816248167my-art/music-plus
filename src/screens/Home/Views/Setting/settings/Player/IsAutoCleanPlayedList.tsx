@@ -9,26 +9,26 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const isAutoCleanPlayedList = useSettingValue('player.isAutoCleanPlayedList')
-  const setAutoCleanPlayedList = (isAutoCleanPlayedList: boolean) => {
-    updateSetting({ 'player.isAutoCleanPlayedList': isAutoCleanPlayedList })
+  const fan_yi = useI18n()
+  const shi_fou_zi_dong_qing_li_yi_bo_fang_lie_biao_2 = useSettingValue('player.isAutoCleanPlayedList')
+  const ji_he_zi_dong_qing_li_yi_bo_fang_lie_biao = (shi_fou_zi_dong_qing_li_yi_bo_fang_lie_biao: boolean) => {
+    updateSetting({ 'player.isAutoCleanPlayedList': shi_fou_zi_dong_qing_li_yi_bo_fang_lie_biao })
   }
 
   return (
-    <View style={styles.content}>
+    <View style={yang_shi.content}>
       <CheckBoxItem
-        check={isAutoCleanPlayedList}
-        onChange={setAutoCleanPlayedList}
-        helpDesc={t('setting_play_auto_clean_played_list_tip')}
-        label={t('setting_play_auto_clean_played_list')}
+        check={shi_fou_zi_dong_qing_li_yi_bo_fang_lie_biao_2}
+        onChange={ji_he_zi_dong_qing_li_yi_bo_fang_lie_biao}
+        helpDesc={fan_yi('setting_play_auto_clean_played_list_tip')}
+        label={fan_yi('setting_play_auto_clean_played_list')}
       />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

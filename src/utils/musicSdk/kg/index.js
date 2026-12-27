@@ -15,20 +15,20 @@ const kg = {
   musicSearch,
   hotSearch,
   comment,
-  getMusicUrl(songInfo, type) {
-    return apis('kg').getMusicUrl(songInfo, type)
+  getMusicUrl(ge_qu_xin_xi_4, lei_xing) {
+    return apis('kg').getMusicUrl(ge_qu_xin_xi_4, lei_xing)
   },
-  getLyric(songInfo) {
-    return lyric.getLyric(songInfo)
+  getLyric(ge_qu_xin_xi_3) {
+    return lyric.getLyric(ge_qu_xin_xi_3)
   },
   // getLyric(songInfo) {
   //   return apis('kg').getLyric(songInfo)
   // },
-  getPic(songInfo) {
-    return pic.getPic(songInfo)
+  getPic(ge_qu_xin_xi_2) {
+    return pic.getPic(ge_qu_xin_xi_2)
   },
-  getMusicDetailPageUrl(songInfo) {
-    return `https://www.kugou.com/song/#hash=${songInfo.hash}&album_id=${songInfo.albumId}`
+  getMusicDetailPageUrl(ge_qu_xin_xi) {
+    return `https://www.kugou.com/song/#hash=${ge_qu_xin_xi.hash}&album_id=${ge_qu_xin_xi.albumId}`
   },
   // getPic(songInfo) {
   //   return apis('kg').getPic(songInfo)

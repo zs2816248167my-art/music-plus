@@ -34,7 +34,7 @@ export function inferTrackStyles(ge_qu_xin_xi: Pick<Track, 'name' | 'singer' | '
   const ge_qu_wen_ben = ti_qu_ge_qu_wen_ben(ge_qu_xin_xi)
   const ming_zhong_qu_feng = qu_feng_gui_ze_lie_biao
     .filter(([, pi_pei_gui_ze]) => pi_pei_gui_ze.test(ge_qu_wen_ben))
-    .map(([qu_feng_id]) => qu_feng_id)
+    .map(([qu_feng_biao_shi_2]) => qu_feng_biao_shi_2)
   return ming_zhong_qu_feng.length ? ming_zhong_qu_feng : ['pop']
 }
 
@@ -94,8 +94,8 @@ const qian_kao_bei_ting_ge_shi_jian = (ting_ge_shi_jian: ListeningEvent): Listen
 const huo_qu_you_xiao_ting_ge_miao_shu = (ting_ge_shi_jian: ListeningEvent): number =>
   Math.max(0, Number.isFinite(ting_ge_shi_jian.durationSec) ? ting_ge_shi_jian.durationSec : 0)
 
-export function computeTrackSummary(shi_jian_lie_biao: ListeningEvent[], ge_qu_id: string): TrackListeningSummary {
-  const pi_pei_shi_jian_lie_biao = shi_jian_lie_biao.filter(ting_ge_shi_jian => ting_ge_shi_jian.trackId === ge_qu_id)
+export function computeTrackSummary(shi_jian_lie_biao: ListeningEvent[], ge_qu_biao_shi: string): TrackListeningSummary {
+  const pi_pei_shi_jian_lie_biao = shi_jian_lie_biao.filter(ting_ge_shi_jian => ting_ge_shi_jian.trackId === ge_qu_biao_shi)
   return {
     firstPlayedAt: pi_pei_shi_jian_lie_biao.length
       ? Math.min(...pi_pei_shi_jian_lie_biao.map(ting_ge_shi_jian => ting_ge_shi_jian.playedAt).filter(Number.isFinite))
@@ -158,8 +158,8 @@ export function computeListeningReport(
     }
     const tui_duan_yu_zhong = inferTrackLanguage(ge_qu_jian_yao)
     yu_zhong_ji_shu_ying_she.set(tui_duan_yu_zhong, (yu_zhong_ji_shu_ying_she.get(tui_duan_yu_zhong) ?? 0) + 1)
-    for (const qu_feng_id of inferTrackStyles(ge_qu_jian_yao)) {
-      qu_feng_ji_shu_ying_she.set(qu_feng_id, (qu_feng_ji_shu_ying_she.get(qu_feng_id) ?? 0) + 1)
+    for (const qu_feng_biao_shi of inferTrackStyles(ge_qu_jian_yao)) {
+      qu_feng_ji_shu_ying_she.set(qu_feng_biao_shi, (qu_feng_ji_shu_ying_she.get(qu_feng_biao_shi) ?? 0) + 1)
     }
 
     const ri_qi_jian = sheng_cheng_ri_qi_jian(ting_ge_shi_jian.playedAt)
@@ -187,7 +187,7 @@ export function computeListeningReport(
       hou_xiang[1].playCount - qian_xiang[1].playCount || hou_xiang[1].listenedSeconds - qian_xiang[1].listenedSeconds,
   )[0]
   const bang_shou_yu_zhong_tiao_mu = [...yu_zhong_ji_shu_ying_she.entries()]
-    .filter(([yu_zhong_id]) => yu_zhong_id)
+    .filter(([yu_zhong_biao_shi]) => yu_zhong_biao_shi)
     .sort((qian_xiang, hou_xiang) => hou_xiang[1] - qian_xiang[1])[0]
   const bang_shou_qu_feng_tiao_mu = [...qu_feng_ji_shu_ying_she.entries()].sort(
     (qian_xiang, hou_xiang) => hou_xiang[1] - qian_xiang[1],
@@ -201,13 +201,13 @@ export function computeListeningReport(
   ) {
     const ri_qi_jian = sheng_cheng_ri_qi_jian(ri_qi_you_biao)
     const dang_ri_hang = mei_ri_tong_ji_ying_she.get(ri_qi_jian)
-    const dang_ri_zui_ai_id = dang_ri_hang
+    const dang_ri_zui_bian_liang_ai_biao_shi = dang_ri_hang
       ? [...dang_ri_hang.ge_qu_ji_shu.entries()].sort((qian_xiang, hou_xiang) => hou_xiang[1] - qian_xiang[1])[0]?.[0]
       : undefined
-    const dang_ri_zui_ai_ge_ming = dang_ri_zui_ai_id
+    const dang_ri_zui_ai_ge_ming = dang_ri_zui_bian_liang_ai_biao_shi
       ? fan_wei_nei_shi_jian.find(
           ting_ge_shi_jian =>
-            ting_ge_shi_jian.trackId === dang_ri_zui_ai_id && sheng_cheng_ri_qi_jian(ting_ge_shi_jian.playedAt) === ri_qi_jian,
+            ting_ge_shi_jian.trackId === dang_ri_zui_bian_liang_ai_biao_shi && sheng_cheng_ri_qi_jian(ting_ge_shi_jian.playedAt) === ri_qi_jian,
         )?.name ?? ''
       : ''
     qu_shi_lie_biao.push({

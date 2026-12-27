@@ -13,22 +13,22 @@ export interface InputItemProps extends InputProps {
   onChanged: (text: string) => void
 }
 
-export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
-  const theme = useTheme()
+export default memo(({ value: shu_zhi, label: biao_qian, onChanged: xiang_ying_yi_bian_geng, ...shu_xing }: InputItemProps) => {
+  const zhu_ti = useTheme()
   return (
-    <View style={styles.container}>
-      <Text style={styles.label} size={14}>{label}</Text>
+    <View style={yang_shi.container}>
+      <Text style={yang_shi.label} size={14}>{biao_qian}</Text>
       <Input
-        value={value}
-        onChangeText={onChanged}
-        style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
-        {...props}
+        value={shu_zhi}
+        onChangeText={xiang_ying_yi_bian_geng}
+        style={{ ...yang_shi.input, backgroundColor: zhu_ti['c-primary-input-background'] }}
+        {...shu_xing}
        />
     </View>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   container: {
     // paddingLeft: 25,
     marginBottom: 15,

@@ -110,37 +110,37 @@ internal fun blackbodyStarRgb(wen_du_yin_zi: Float): FloatArray {
 
 /** 将封面或主题主色归一化到深空摄影高级色域，避免纯白/纯黑/荧光脏色。 */
 internal fun normalizeCosmicAccentArgb(argb: Int): FloatArray {
-    val r = ((argb shr 16) and 0xFF) / 255f
-    val g = ((argb shr 8) and 0xFF) / 255f
-    val b = (argb and 0xFF) / 255f
-    val maxV = maxOf(r, g, b)
-    val minV = minOf(r, g, b)
-    val l = (maxV + minV) * 0.5f
-    val d = maxV - minV
-    if (d <= 1e-4f) return floatArrayOf(0.35f, 0.54f, 0.76f)
-    val s = if (l > 0.5f) d / (2f - maxV - minV) else d / (maxV + minV)
-    var h = when (maxV) {
-        r -> (g - b) / d + (if (g < b) 6f else 0f)
-        g -> (b - r) / d + 2f
-        else -> (r - g) / d + 4f
+    val hong = ((argb shr 16) and 0xFF) / 255f
+    val lv = ((argb shr 8) and 0xFF) / 255f
+    val lan = (argb and 0xFF) / 255f
+    val zui_da_zhi = maxOf(hong, lv, lan)
+    val zui_xiao_zhi = minOf(hong, lv, lan)
+    val liang_du = (zui_da_zhi + zui_xiao_zhi) * 0.5f
+    val cha_zhi = zui_da_zhi - zui_xiao_zhi
+    if (cha_zhi <= 1e-4f) return floatArrayOf(0.35f, 0.54f, 0.76f)
+    val bao_he_du = if (liang_du > 0.5f) cha_zhi / (2f - zui_da_zhi - zui_xiao_zhi) else cha_zhi / (zui_da_zhi + zui_xiao_zhi)
+    var se_xiang = when (zui_da_zhi) {
+        hong -> (lv - lan) / cha_zhi + (if (lv < lan) 6f else 0f)
+        lv -> (lan - hong) / cha_zhi + 2f
+        else -> (hong - lv) / cha_zhi + 4f
     }
-    h /= 6f
-    val ns = s.coerceIn(0.28f, 0.68f)
-    val nl = l.coerceIn(0.36f, 0.64f)
-    val q = if (nl < 0.5f) nl * (1f + ns) else nl + ns - nl * ns
-    val p = 2f * nl - q
-    fun hue2rgb(tIn: Float): Float {
-        var t = tIn
-        if (t < 0f) t += 1f
-        if (t > 1f) t -= 1f
+    se_xiang /= 6f
+    val xin_bao_he = bao_he_du.coerceIn(0.28f, 0.68f)
+    val xin_liang_du = liang_du.coerceIn(0.36f, 0.64f)
+    val fu_zhu_q = if (xin_liang_du < 0.5f) xin_liang_du * (1f + xin_bao_he) else xin_liang_du + xin_bao_he - xin_liang_du * xin_bao_he
+    val fu_zhu_p = 2f * xin_liang_du - fu_zhu_q
+    fun se_xiang_zhuan_rgb(shu_ru_t: Float): Float {
+        var gui_yi_t = shu_ru_t
+        if (gui_yi_t < 0f) gui_yi_t += 1f
+        if (gui_yi_t > 1f) gui_yi_t -= 1f
         return when {
-            t < 1f / 6f -> p + (q - p) * 6f * t
-            t < 0.5f -> q
-            t < 2f / 3f -> p + (q - p) * (2f / 3f - t) * 6f
-            else -> p
+            gui_yi_t < 1f / 6f -> fu_zhu_p + (fu_zhu_q - fu_zhu_p) * 6f * gui_yi_t
+            gui_yi_t < 0.5f -> fu_zhu_q
+            gui_yi_t < 2f / 3f -> fu_zhu_p + (fu_zhu_q - fu_zhu_p) * (2f / 3f - gui_yi_t) * 6f
+            else -> fu_zhu_p
         }
     }
-    return floatArrayOf(hue2rgb(h + 1f / 3f), hue2rgb(h), hue2rgb(h - 1f / 3f))
+    return floatArrayOf(se_xiang_zhuan_rgb(se_xiang + 1f / 3f), se_xiang_zhuan_rgb(se_xiang), se_xiang_zhuan_rgb(se_xiang - 1f / 3f))
 }
 
 private fun xuan_zhuan_yin_he(x: Float, y: Float, z: Float, qing_z: Float, qing_x: Float): FloatArray {

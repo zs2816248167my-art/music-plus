@@ -251,7 +251,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
           <ChevronDown />
         </button>
         <div className="immersive-title">
-          <strong>{shu_xing.track?.name || 'MUSIC++'}</strong>
+          <strong>{shu_xing.track?.name || 'Auralis · 星聆'}</strong>
           <span>{shu_xing.track?.singer || '沉浸式空间播放器'}</span>
         </div>
         <div className="immersive-top-actions">

@@ -13,34 +13,34 @@ import DislikeEditModal, { type DislikeEditModalType } from './DislikeEditModal'
 import { overwirteDislikeInfo } from '@/core/dislikeList'
 
 export default memo(() => {
-  const t = useI18n()
-  const modalRef = useRef<DislikeEditModalType>(null)
-  const ruleNum = useRuleNum()
+  const fan_yi = useI18n()
+  const dan_chuang_yin_yong = useRef<DislikeEditModalType>(null)
+  const gui_ze_shu_zi = useRuleNum()
 
-  const handleShow = () => {
-    modalRef.current?.show(state.dislikeInfo.rules)
+  const chu_li_xian_shi = () => {
+    dan_chuang_yin_yong.current?.show(state.dislikeInfo.rules)
   }
 
-  const handleSave = async(rules: string) => {
-    if (state.dislikeInfo.rules.trim() == rules.trim()) return
-    await overwirteDislikeInfo(rules)
-    toast(t('setting__other_dislike_list_saved_tip'))
+  const chu_li_bao_cun = async(gui_ze_zu: string) => {
+    if (state.dislikeInfo.rules.trim() == gui_ze_zu.trim()) return
+    await overwirteDislikeInfo(gui_ze_zu)
+    toast(fan_yi('setting__other_dislike_list_saved_tip'))
   }
 
   return (
-    <SubTitle title={t('setting__other_dislike_list')}>
-      <View style={styles.ruleNum}>
-        <Text>{t('setting__other_dislike_list_label', { num: ruleNum })}</Text>
+    <SubTitle title={fan_yi('setting__other_dislike_list')}>
+      <View style={yang_shi.ruleNum}>
+        <Text>{fan_yi('setting__other_dislike_list_label', { num: gui_ze_shu_zi })}</Text>
       </View>
-      <View style={styles.btn}>
-        <Button onPress={handleShow}>{t('setting_other_dislike_list_show_btn')}</Button>
+      <View style={yang_shi.btn}>
+        <Button onPress={chu_li_xian_shi}>{fan_yi('setting_other_dislike_list_show_btn')}</Button>
       </View>
-      <DislikeEditModal ref={modalRef} onSave={handleSave} />
+      <DislikeEditModal ref={dan_chuang_yin_yong} onSave={chu_li_bao_cun} />
     </SubTitle>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   ruleNum: {
     marginBottom: 5,
   },

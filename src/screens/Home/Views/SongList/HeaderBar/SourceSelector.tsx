@@ -4,12 +4,12 @@ import InlineOptions, { OFFICIAL_PLATFORMS } from '@/components/common/InlineOpt
 import { type Source } from '@/store/songlist/state'
 export interface SourceSelectorProps { onSourceChange: (source: Source) => void, style?: ViewStyle }
 export interface SourceSelectorType { setSource: (source: Source) => void }
-export default forwardRef<SourceSelectorType, SourceSelectorProps>(({ onSourceChange, style }, ref) => {
-  const [source, setSource] = useState<Source>('wy')
-  useImperativeHandle(ref, () => ({ setSource }), [])
-  const handleChange = (next: Source) => {
-    setSource(next)
-    onSourceChange(next)
+export default forwardRef<SourceSelectorType, SourceSelectorProps>(({ onSourceChange: xiang_ying_lai_yuan_bian_geng, style: feng_ge }, yin_yong) => {
+  const [lai_yuan, ji_he_lai_yuan] = useState<Source>('wy')
+  useImperativeHandle(yin_yong, () => ({ setSource: ji_he_lai_yuan }), [])
+  const chu_li_bian_geng = (xia_yi: Source) => {
+    ji_he_lai_yuan(xia_yi)
+    xiang_ying_lai_yuan_bian_geng(xia_yi)
   }
-  return <View style={[{ width: 148 }, style]}><InlineOptions value={source} options={OFFICIAL_PLATFORMS} onChange={handleChange} size={12} /></View>
+  return <View style={[{ width: 148 }, feng_ge]}><InlineOptions value={lai_yuan} options={OFFICIAL_PLATFORMS} onChange={chu_li_bian_geng} size={12} /></View>
 })

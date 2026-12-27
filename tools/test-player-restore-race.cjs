@@ -8,7 +8,7 @@ const { test } = require('node:test')
 function fixture() {
   const source = ts.createSourceFile('player.ts', fs.readFileSync('src/core/player/player.ts', 'utf8'), ts.ScriptTarget.Latest, true)
   const declaration = source.statements.flatMap(statement => ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : [])
-    .find(variable => variable.name.getText(source) === 'handleRestorePlay')
+    .find(variable => ['handleRestorePlay', 'chu_li_huan_yuan_bo_fang'].includes(variable.name.getText(source)))
   assert.ok(declaration)
   const code = ts.transpileModule(`const restore = ${declaration.initializer.getText(source)}; return restore`, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
   const deferred = () => {

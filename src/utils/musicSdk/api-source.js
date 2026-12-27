@@ -16,7 +16,7 @@ import apiSourceInfo from './api-source-info'
 import settingState from '@/store/setting/state'
 
 
-const apiList = {
+const jie_kou_lie_biao = {
   // temp_api_kw,
   // // test_api_bd: require('./bd/api-test'),
   // test_api_kg,
@@ -33,10 +33,10 @@ const apiList = {
   // test_api_wy: require('./wy/api-test'),
   // test_api_xm: require('./xm/api-test'),
 }
-const supportQuality = {}
+const bian_liang_support_yin_zhi = {}
 
-for (const api of apiSourceInfo) {
-  supportQuality[api.id] = api.supportQualitys
+for (const jie_kou_2 of apiSourceInfo) {
+  bian_liang_support_yin_zhi[jie_kou_2.id] = jie_kou_2.supportQualitys
   // for (const source of Object.keys(api.supportQualitys)) {
   //   const path = `./${source}/api-${api.id}`
   //   console.log(path)
@@ -44,13 +44,13 @@ for (const api of apiSourceInfo) {
   // }
 }
 
-const getAPI = source => apiList[`${settingState.setting['common.apiSource']}_api_${source}`]
+const huo_qu_jie_kou = lai_yuan_2 => jie_kou_lie_biao[`${settingState.setting['common.apiSource']}_api_${lai_yuan_2}`]
 
-const apis = source => {
-  if (/^user_api/.test(settingState.setting['common.apiSource'])) return global.lx.apis[source]
-  const api = getAPI(source)
-  if (api) return api
+const jie_kou_zu = lai_yuan => {
+  if (/^user_api/.test(settingState.setting['common.apiSource'])) return global.lx.apis[lai_yuan]
+  const jie_kou = huo_qu_jie_kou(lai_yuan)
+  if (jie_kou) return jie_kou
   throw new Error('Api is not found')
 }
 
-export { apis, supportQuality }
+export { jie_kou_zu as apis, bian_liang_support_yin_zhi as supportQuality }

@@ -16,10 +16,10 @@ import Theme from './Theme'
 // import { useTranslation } from '@/plugins/i18n'
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
   return (
-    <Section title={t('setting_lyric_desktop')}>
+    <Section title={fan_yi('setting_lyric_desktop')}>
       <IsShowLyric />
       <IsLockLyric />
       <IsShowToggleAnima />

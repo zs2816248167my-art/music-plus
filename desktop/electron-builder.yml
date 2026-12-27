@@ -1,5 +1,5 @@
 appId: io.github.musicplus.desktop
-productName: MUSIC++
+productName: Auralis
 directories:
   output: release
 files:

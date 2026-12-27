@@ -41,10 +41,10 @@ import { addTempPlayList } from '@/core/player/tempPlayList'
 //   }, 500)
 // }
 
-const filterInfoByPlayMusic = musicInfo => {
-  switch (musicInfo.source) {
+const shai_xuan_xin_xi_bian_liang_by_bo_fang_yin_yue = yin_yue_xin_xi_3 => {
+  switch (yin_yue_xin_xi_3.source) {
     case 'kw':
-      musicInfo = dataVerify([
+      yin_yue_xin_xi_3 = dataVerify([
         { key: 'name', types: ['string'], required: true, max: 200 },
         { key: 'singer', types: ['string'], required: true, max: 200 },
         { key: 'source', types: ['string'], required: true },
@@ -54,10 +54,10 @@ const filterInfoByPlayMusic = musicInfo => {
         { key: 'interval', types: ['string'], max: 64 },
         { key: 'albumName', types: ['string'], max: 64 },
         { key: 'types', types: ['object'], required: true },
-      ], musicInfo)
+      ], yin_yue_xin_xi_3)
       break
     case 'kg':
-      musicInfo = dataVerify([
+      yin_yue_xin_xi_3 = dataVerify([
         { key: 'name', types: ['string'], required: true, max: 200 },
         { key: 'singer', types: ['string'], required: true, max: 200 },
         { key: 'source', types: ['string'], required: true },
@@ -70,10 +70,10 @@ const filterInfoByPlayMusic = musicInfo => {
         { key: 'types', types: ['object'], required: true },
 
         { key: 'hash', types: ['string'], required: true, max: 64 },
-      ], musicInfo)
+      ], yin_yue_xin_xi_3)
       break
     case 'tx':
-      musicInfo = dataVerify([
+      yin_yue_xin_xi_3 = dataVerify([
         { key: 'name', types: ['string'], required: true, max: 200 },
         { key: 'singer', types: ['string'], required: true, max: 200 },
         { key: 'source', types: ['string'], required: true },
@@ -86,10 +86,10 @@ const filterInfoByPlayMusic = musicInfo => {
 
         { key: 'strMediaMid', types: ['string'], required: true, max: 64 },
         { key: 'albumMid', types: ['string'], max: 64 },
-      ], musicInfo)
+      ], yin_yue_xin_xi_3)
       break
     case 'wy':
-      musicInfo = dataVerify([
+      yin_yue_xin_xi_3 = dataVerify([
         { key: 'name', types: ['string'], required: true, max: 200 },
         { key: 'singer', types: ['string'], required: true, max: 200 },
         { key: 'source', types: ['string'], required: true },
@@ -99,10 +99,10 @@ const filterInfoByPlayMusic = musicInfo => {
         { key: 'interval', types: ['string'], max: 64 },
         { key: 'albumName', types: ['string'], max: 64 },
         { key: 'types', types: ['object'], required: true },
-      ], musicInfo)
+      ], yin_yue_xin_xi_3)
       break
     case 'mg':
-      musicInfo = dataVerify([
+      yin_yue_xin_xi_3 = dataVerify([
         { key: 'name', types: ['string'], required: true, max: 200 },
         { key: 'singer', types: ['string'], required: true, max: 200 },
         { key: 'source', types: ['string'], required: true },
@@ -117,97 +117,97 @@ const filterInfoByPlayMusic = musicInfo => {
         { key: 'lrcUrl', types: ['string'], max: 1024 },
         { key: 'trcUrl', types: ['string'], max: 1024 },
         { key: 'mrcUrl', types: ['string'], max: 1024 },
-      ], musicInfo)
+      ], yin_yue_xin_xi_3)
       break
-    default: throw new Error('Unknown source: ' + musicInfo.source)
+    default: throw new Error('Unknown source: ' + yin_yue_xin_xi_3.source)
   }
-  musicInfo.types = qualityFilter(musicInfo.source, musicInfo.types)
-  return musicInfo
+  yin_yue_xin_xi_3.types = qualityFilter(yin_yue_xin_xi_3.source, yin_yue_xin_xi_3.types)
+  return yin_yue_xin_xi_3
 }
-const handlePlayMusic = ({ data: _musicInfo }) => {
-  _musicInfo = filterInfoByPlayMusic(_musicInfo)
+const chu_li_bo_fang_yin_yue = ({ data: nei_bu_yin_yue_xin_xi }) => {
+  nei_bu_yin_yue_xin_xi = shai_xuan_xin_xi_bian_liang_by_bo_fang_yin_yue(nei_bu_yin_yue_xin_xi)
 
-  let musicInfo = {
-    ..._musicInfo,
-    singer: decodeName(_musicInfo.singer),
-    name: decodeName(_musicInfo.name),
-    albumName: decodeName(_musicInfo.albumName),
+  let yin_yue_xin_xi_2 = {
+    ...nei_bu_yin_yue_xin_xi,
+    singer: decodeName(nei_bu_yin_yue_xin_xi.singer),
+    name: decodeName(nei_bu_yin_yue_xin_xi.name),
+    albumName: decodeName(nei_bu_yin_yue_xin_xi.albumName),
     otherSource: null,
     _types: {},
     typeUrl: {},
   }
-  for (const type of musicInfo.types) {
-    musicInfo._types[type.type] = { size: type.size }
+  for (const lei_xing of yin_yue_xin_xi_2.types) {
+    yin_yue_xin_xi_2._types[lei_xing.type] = { size: lei_xing.size }
   }
-  musicInfo = toNewMusicInfo(musicInfo)
-  const isPlaying = !!playerState.playMusicInfo.musicInfo
-  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
-  if (isPlaying) playNext()
+  yin_yue_xin_xi_2 = toNewMusicInfo(yin_yue_xin_xi_2)
+  const shi_fou_bo_fang_zhong_2 = !!playerState.playMusicInfo.musicInfo
+  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: yin_yue_xin_xi_2, isTop: true }])
+  if (shi_fou_bo_fang_zhong_2) playNext()
 }
 
 
-const verifyInfo = (info) => {
+const xiao_yan_xin_xi = (xin_xi_3) => {
   return dataVerify([
     { key: 'name', types: ['string'], required: true, max: 200 },
     { key: 'singer', types: ['string'], max: 200 },
     { key: 'albumName', types: ['string'], max: 64 },
     { key: 'interval', types: ['string'], max: 64 },
     { key: 'playLater', types: ['boolean'] },
-  ], info)
+  ], xin_xi_3)
 }
 
-const searchMusic = async(name, singer, albumName, interval) => {
+const sou_suo_yin_yue = async(ming_cheng_2, ge_shou_2, zhuan_ji_ming_cheng, shi_chang) => {
   return getOtherSource({
-    name,
-    singer,
-    interval,
+    name: ming_cheng_2,
+    singer: ge_shou_2,
+    interval: shi_chang,
     meta: {
-      albumName,
+      albumName: zhuan_ji_ming_cheng,
     },
     source: 'local',
-    id: `sp_${name}_s${singer}_a${albumName}_i${interval ?? ''}`,
+    id: `sp_${ming_cheng_2}_s${ge_shou_2}_a${zhuan_ji_ming_cheng}_i${shi_chang ?? ''}`,
   })
 }
-const handleSearchPlayMusic = async({ paths, data }) => {
+const chu_li_sou_suo_bo_fang_yin_yue = async({ paths: lu_jing_zu, data: shu_ju }) => {
   // console.log(paths, data)
-  let info
-  if (paths.length) {
-    let name = paths[0].trim()
-    let singer = ''
-    if (name.includes('-')) [name, singer] = name.split('-').map(val => val.trim())
-    info = {
-      name,
-      singer,
+  let xin_xi_2
+  if (lu_jing_zu.length) {
+    let ming_cheng = lu_jing_zu[0].trim()
+    let ge_shou = ''
+    if (ming_cheng.includes('-')) [ming_cheng, ge_shou] = ming_cheng.split('-').map(shu_zhi => shu_zhi.trim())
+    xin_xi_2 = {
+      name: ming_cheng,
+      singer: ge_shou,
     }
-  } else info = data
-  info = verifyInfo(info)
-  if (!info.name) return
-  const musicList = await searchMusic(info.name, info.singer || '', info.albumName || '', info.interval || null)
-  if (musicList.length) {
-    console.log('find music:', musicList)
-    const musicInfo = musicList[0]
-    const isPlaying = !!playerState.playMusicInfo.musicInfo
-    if (info.playLater) {
-      addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo }])
+  } else xin_xi_2 = shu_ju
+  xin_xi_2 = xiao_yan_xin_xi(xin_xi_2)
+  if (!xin_xi_2.name) return
+  const yin_yue_lie_biao = await sou_suo_yin_yue(xin_xi_2.name, xin_xi_2.singer || '', xin_xi_2.albumName || '', xin_xi_2.interval || null)
+  if (yin_yue_lie_biao.length) {
+    console.log('find music:', yin_yue_lie_biao)
+    const yin_yue_xin_xi = yin_yue_lie_biao[0]
+    const shi_fou_bo_fang_zhong = !!playerState.playMusicInfo.musicInfo
+    if (xin_xi_2.playLater) {
+      addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: yin_yue_xin_xi }])
     } else {
-      addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
-      if (isPlaying) playNext()
+      addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: yin_yue_xin_xi, isTop: true }])
+      if (shi_fou_bo_fang_zhong) playNext()
     }
   } else {
-    console.log('msuic not found:', info)
+    console.log('msuic not found:', xin_xi_2)
   }
 }
 
-export const handleMusicAction = async(action, info) => {
-  switch (action) {
+export const handleMusicAction = async(dong_zuo, xin_xi) => {
+  switch (dong_zuo) {
     // case 'search':
     //   handleSearchMusic(info)
     //   break
     case 'play':
-      handlePlayMusic(info)
+      chu_li_bo_fang_yin_yue(xin_xi)
       break
     case 'searchPlay':
-      await handleSearchPlayMusic(info)
+      await chu_li_sou_suo_bo_fang_yin_yue(xin_xi)
       break
     // default: throw new Error('Unknown action: ' + action)
   }

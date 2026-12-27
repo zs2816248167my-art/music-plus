@@ -96,9 +96,9 @@ export const BUILTIN_USER_API_IDS: readonly string[] = BUILTIN_USER_APIS.map(yin
 export const BUILTIN_USER_API_ID = 'user_api_builtin_fish'
 export const BUILTIN_USER_API = BUILTIN_USER_APIS[0]
 
-const nei_zhi_yin_yuan_id_ji_he = new Set(BUILTIN_USER_API_IDS)
-export const isBuiltinUserApiId = (yin_yuan_id?: string | null): boolean =>
-  typeof yin_yuan_id === 'string' && (nei_zhi_yin_yuan_id_ji_he.has(yin_yuan_id) || yin_yuan_id.startsWith('user_api_builtin_'))
+const nei_zhi_yin_yuan_biao_shi_ji_he = new Set(BUILTIN_USER_API_IDS)
+export const isBuiltinUserApiId = (yin_yuan_biao_shi?: string | null): boolean =>
+  typeof yin_yuan_biao_shi === 'string' && (nei_zhi_yin_yuan_biao_shi_ji_he.has(yin_yuan_biao_shi) || yin_yuan_biao_shi.startsWith('user_api_builtin_'))
 
 export const sdkSources = {
   kw: ku_wo_sdk,

@@ -6,46 +6,46 @@ import { removeSyncModeEvent, selectSyncMode } from '@/core/sync'
 import { toMD5 } from '@/utils/tools'
 import { registerEvent, unregisterEvent } from './localEvent'
 
-const logInfo = (eventName: string, success = false) => {
-  log.info(`[${eventName}]${eventName.replace('list:sync:list_sync_', '').replace(/_/g, ' ')}${success ? ' success' : ''}`)
+const ri_zhi_xin_xi = (shi_jian_ming_cheng: string, cheng_gong = false) => {
+  log.info(`[${shi_jian_ming_cheng}]${shi_jian_ming_cheng.replace('list:sync:list_sync_', '').replace(/_/g, ' ')}${cheng_gong ? ' success' : ''}`)
 }
 // const logError = (eventName: string, err: Error) => {
 //   log.error(`[${eventName}]${eventName.replace('list:sync:list_sync_', '').replace(/_/g, ' ')} error: ${err.message}`)
 // }
 const handler: LX.Sync.ClientSyncHandlerListActions<LX.Sync.Socket> = {
-  async onListSyncAction(socket, action) {
-    if (!socket.moduleReadys?.list) return
-    await handleRemoteListAction(action)
+  async onListSyncAction(tao_jie_zi_6, dong_zuo) {
+    if (!tao_jie_zi_6.moduleReadys?.list) return
+    await handleRemoteListAction(dong_zuo)
   },
 
-  async list_sync_get_md5(socket) {
-    logInfo('list:sync:list_sync_get_md5')
+  async list_sync_get_md5(tao_jie_zi_5) {
+    ri_zhi_xin_xi('list:sync:list_sync_get_md5')
     return toMD5(JSON.stringify(await getLocalListData()))
   },
 
-  async list_sync_get_sync_mode(socket) {
-    logInfo('list:sync:list_sync_get_sync_mode')
-    const unsubscribe = socket.onClose(() => {
+  async list_sync_get_sync_mode(tao_jie_zi_4) {
+    ri_zhi_xin_xi('list:sync:list_sync_get_sync_mode')
+    const bian_liang_unsubscribe = tao_jie_zi_4.onClose(() => {
       removeSyncModeEvent()
     })
-    return selectSyncMode(socket.data.keyInfo.serverName, 'list').finally(unsubscribe)
+    return selectSyncMode(tao_jie_zi_4.data.keyInfo.serverName, 'list').finally(bian_liang_unsubscribe)
   },
 
-  async list_sync_get_list_data(socket) {
-    logInfo('list:sync:list_sync_get_list_data')
+  async list_sync_get_list_data(tao_jie_zi_3) {
+    ri_zhi_xin_xi('list:sync:list_sync_get_list_data')
     return getLocalListData()
   },
 
-  async list_sync_set_list_data(socket, data) {
-    logInfo('list:sync:list_sync_set_list_data')
-    await setLocalListData(data)
+  async list_sync_set_list_data(tao_jie_zi_2, shu_ju) {
+    ri_zhi_xin_xi('list:sync:list_sync_set_list_data')
+    await setLocalListData(shu_ju)
   },
 
-  async list_sync_finished(socket) {
-    logInfo('list:sync:finished')
-    socket.moduleReadys.list = true
-    registerEvent(socket)
-    socket.onClose(() => {
+  async list_sync_finished(tao_jie_zi) {
+    ri_zhi_xin_xi('list:sync:finished')
+    tao_jie_zi.moduleReadys.list = true
+    registerEvent(tao_jie_zi)
+    tao_jie_zi.onClose(() => {
       unregisterEvent()
     })
   },

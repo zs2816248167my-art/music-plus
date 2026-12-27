@@ -15,7 +15,7 @@ import { SETTING_SCREENS, type SettingScreenIds } from '../Main'
 type FlatListType = FlatListProps<SettingScreenIds>
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     paddingLeft: 15,
     paddingRight: 15,
@@ -26,9 +26,9 @@ const styles = createStyle({
 })
 
 const ListItem = memo(({
-  id,
+  id: biao_shi,
 }: { id: SettingScreenIds }) => {
-  switch (id) {
+  switch (biao_shi) {
     case 'player': return <Player />
     case 'lyric_desktop': return <LyricDesktop />
     case 'search': return <Search />
@@ -41,16 +41,16 @@ const ListItem = memo(({
 }, () => true)
 
 export default () => {
-  const renderItem: FlatListType['renderItem'] = ({ item }) => <ListItem id={item} />
-  const getkey: FlatListType['keyExtractor'] = item => item
+  const xuan_ran_tiao_mu: FlatListType['renderItem'] = ({ item: tiao_mu_2 }) => <ListItem id={tiao_mu_2} />
+  const huo_qu_jian: FlatListType['keyExtractor'] = tiao_mu => tiao_mu
 
   return (
     <FlatList
       data={SETTING_SCREENS}
       keyboardShouldPersistTaps={'always'}
-      renderItem={renderItem}
-      keyExtractor={getkey}
-      contentContainerStyle={styles.content}
+      renderItem={xuan_ran_tiao_mu}
+      keyExtractor={huo_qu_jian}
+      contentContainerStyle={yang_shi.content}
       maxToRenderPerBatch={2}
       // updateCellsBatchingPeriod={80}
       windowSize={2}

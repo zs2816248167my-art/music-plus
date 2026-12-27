@@ -1,98 +1,98 @@
-const timeFieldExp = /^(?:\[[\d:.]+\])+/g
-const timeExp = /\d{1,3}(:\d{1,3}){0,2}(?:\.\d{1,3})/g
+const shi_jian_zi_duan_bian_liang_exp = /^(?:\[[\d:.]+\])+/g
+const shi_jian_bian_liang_exp = /\d{1,3}(:\d{1,3}){0,2}(?:\.\d{1,3})/g
 
 const t_rxp_1 = /^0+(\d+)/
 const t_rxp_2 = /:0+(\d+)/g
 const t_rxp_3 = /\.0+(\d+)/
-const formatTimeLabel = (label: string) => {
-  return label.replace(t_rxp_1, '$1')
+const ge_shi_hua_shi_jian_biao_qian = (biao_qian: string) => {
+  return biao_qian.replace(t_rxp_1, '$1')
     .replace(t_rxp_2, ':$1')
     .replace(t_rxp_3, '.$1')
 }
 
-const filterExtendedLyricLabel = (lrcTimeLabels: Set<string>, extendedLyric: string) => {
-  const extendedLines = extendedLyric.split(/\r\n|\n|\r/)
-  const lines: string[] = []
-  for (let i = 0; i < extendedLines.length; i++) {
-    let line = extendedLines[i].trim()
-    let result = timeFieldExp.exec(line)
-    if (!result) continue
+const shai_xuan_bian_liang_extended_ge_ci_biao_qian = (ge_ci_shi_jian_biao_qian_zu_2: Set<string>, bian_liang_extended_ge_ci: string) => {
+  const bian_liang_extended_hang_lie_biao = bian_liang_extended_ge_ci.split(/\r\n|\n|\r/)
+  const hang_lie_biao_2: string[] = []
+  for (let suo_yin_2 = 0; suo_yin_2 < bian_liang_extended_hang_lie_biao.length; suo_yin_2++) {
+    let hang_2 = bian_liang_extended_hang_lie_biao[suo_yin_2].trim()
+    let jie_guo_2 = shi_jian_zi_duan_bian_liang_exp.exec(hang_2)
+    if (!jie_guo_2) continue
 
-    const timeField = result[0]
-    const text = line.replace(timeFieldExp, '').trim()
-    if (!text) continue
-    let times = timeField.match(timeExp)
-    if (times == null) continue
+    const shi_jian_zi_duan_2 = jie_guo_2[0]
+    const wen_ben_2 = hang_2.replace(shi_jian_zi_duan_bian_liang_exp, '').trim()
+    if (!wen_ben_2) continue
+    let shi_jian_zu_2 = shi_jian_zi_duan_2.match(shi_jian_bian_liang_exp)
+    if (shi_jian_zu_2 == null) continue
 
-    const newTimes = times.filter(time => {
-      const timeStr = formatTimeLabel(time)
-      return lrcTimeLabels.has(timeStr)
+    const xin_shi_jian_zu = shi_jian_zu_2.filter(shi_jian_2 => {
+      const shi_jian_zi_fu_chuan = ge_shi_hua_shi_jian_biao_qian(shi_jian_2)
+      return ge_ci_shi_jian_biao_qian_zu_2.has(shi_jian_zi_fu_chuan)
     })
-    if (newTimes.length != times.length) {
-      if (!newTimes.length) continue
-      line = `[${newTimes.join('][')}]${text}`
+    if (xin_shi_jian_zu.length != shi_jian_zu_2.length) {
+      if (!xin_shi_jian_zu.length) continue
+      hang_2 = `[${xin_shi_jian_zu.join('][')}]${wen_ben_2}`
     }
-    lines.push(line)
+    hang_lie_biao_2.push(hang_2)
   }
 
-  return lines.join('\n')
+  return hang_lie_biao_2.join('\n')
 }
 
-const parseLrcTimeLabel = (lrc: string) => {
-  const lines = lrc.split(/\r\n|\n|\r/)
-  const linesSet = new Set<string>()
-  const length = lines.length
-  for (let i = 0; i < length; i++) {
-    const line = lines[i].trim()
-    let result = timeFieldExp.exec(line)
-    if (result) {
-      const timeField = result[0]
-      const text = line.replace(timeFieldExp, '').trim()
-      if (text) {
-        const times = timeField.match(timeExp)
-        if (times == null) continue
-        for (let time of times) {
-          linesSet.add(formatTimeLabel(time))
+const jie_xi_ge_ci_shi_jian_biao_qian = (ge_ci_3: string) => {
+  const hang_lie_biao = ge_ci_3.split(/\r\n|\n|\r/)
+  const hang_lie_biao_ji_he = new Set<string>()
+  const chang_du = hang_lie_biao.length
+  for (let suo_yin = 0; suo_yin < chang_du; suo_yin++) {
+    const hang = hang_lie_biao[suo_yin].trim()
+    let jie_guo = shi_jian_zi_duan_bian_liang_exp.exec(hang)
+    if (jie_guo) {
+      const shi_jian_zi_duan = jie_guo[0]
+      const wen_ben = hang.replace(shi_jian_zi_duan_bian_liang_exp, '').trim()
+      if (wen_ben) {
+        const shi_jian_zu = shi_jian_zi_duan.match(shi_jian_bian_liang_exp)
+        if (shi_jian_zu == null) continue
+        for (let shi_jian of shi_jian_zu) {
+          hang_lie_biao_ji_he.add(ge_shi_hua_shi_jian_biao_qian(shi_jian))
         }
       }
     }
   }
 
-  return linesSet
+  return hang_lie_biao_ji_he
 }
 
-const buildAwlyric = (lrcData: LX.Music.LyricInfo) => {
-  let lrc: string[] = []
-  if (lrcData.lyric) {
-    lrc.push(`lrc:${Buffer.from(lrcData.lyric.trim(), 'utf-8').toString('base64')}`)
+const gou_jian_bian_liang_awlyric = (ge_ci_shu_ju_2: LX.Music.LyricInfo) => {
+  let ge_ci_2: string[] = []
+  if (ge_ci_shu_ju_2.lyric) {
+    ge_ci_2.push(`lrc:${Buffer.from(ge_ci_shu_ju_2.lyric.trim(), 'utf-8').toString('base64')}`)
   }
-  if (lrcData.tlyric) {
-    lrc.push(`tlrc:${Buffer.from(lrcData.tlyric.trim(), 'utf-8').toString('base64')}`)
+  if (ge_ci_shu_ju_2.tlyric) {
+    ge_ci_2.push(`tlrc:${Buffer.from(ge_ci_shu_ju_2.tlyric.trim(), 'utf-8').toString('base64')}`)
   }
-  if (lrcData.rlyric) {
-    lrc.push(`rlrc:${Buffer.from(lrcData.rlyric.trim(), 'utf-8').toString('base64')}`)
+  if (ge_ci_shu_ju_2.rlyric) {
+    ge_ci_2.push(`rlrc:${Buffer.from(ge_ci_shu_ju_2.rlyric.trim(), 'utf-8').toString('base64')}`)
   }
-  if (lrcData.lxlyric) {
-    lrc.push(`awlrc:${Buffer.from(lrcData.lxlyric.trim(), 'utf-8').toString('base64')}`)
+  if (ge_ci_shu_ju_2.lxlyric) {
+    ge_ci_2.push(`awlrc:${Buffer.from(ge_ci_shu_ju_2.lxlyric.trim(), 'utf-8').toString('base64')}`)
   }
-  return lrc.length ? `[awlrc:${lrc.join(',')}]` : ''
+  return ge_ci_2.length ? `[awlrc:${ge_ci_2.join(',')}]` : ''
 }
 
-export const buildLyrics = (lrcData: LX.Music.LyricInfo, downloadAwlrc: boolean, downloadTlrc: boolean, downloadRlrc: boolean) => {
-  if (!lrcData.tlyric && !lrcData.rlyric && !lrcData.lxlyric) return lrcData.lyric
+export const buildLyrics = (ge_ci_shu_ju: LX.Music.LyricInfo, xia_zai_bian_liang_awlrc: boolean, xia_zai_yi_wen_ge_ci: boolean, xia_zai_luo_ma_ge_ci: boolean) => {
+  if (!ge_ci_shu_ju.tlyric && !ge_ci_shu_ju.rlyric && !ge_ci_shu_ju.lxlyric) return ge_ci_shu_ju.lyric
 
-  const lrcTimeLabels = parseLrcTimeLabel(lrcData.lyric)
+  const ge_ci_shi_jian_biao_qian_zu = jie_xi_ge_ci_shi_jian_biao_qian(ge_ci_shu_ju.lyric)
 
-  let lrc = lrcData.lyric
-  if (downloadTlrc && lrcData.tlyric) {
-    lrc = lrc.trim() + `\n\n${filterExtendedLyricLabel(lrcTimeLabels, lrcData.tlyric)}\n`
+  let ge_ci = ge_ci_shu_ju.lyric
+  if (xia_zai_yi_wen_ge_ci && ge_ci_shu_ju.tlyric) {
+    ge_ci = ge_ci.trim() + `\n\n${shai_xuan_bian_liang_extended_ge_ci_biao_qian(ge_ci_shi_jian_biao_qian_zu, ge_ci_shu_ju.tlyric)}\n`
   }
-  if (downloadRlrc && lrcData.rlyric) {
-    lrc = lrc.trim() + `\n\n${filterExtendedLyricLabel(lrcTimeLabels, lrcData.rlyric)}\n`
+  if (xia_zai_luo_ma_ge_ci && ge_ci_shu_ju.rlyric) {
+    ge_ci = ge_ci.trim() + `\n\n${shai_xuan_bian_liang_extended_ge_ci_biao_qian(ge_ci_shi_jian_biao_qian_zu, ge_ci_shu_ju.rlyric)}\n`
   }
-  if (downloadAwlrc) {
-    const awlrc = buildAwlyric(lrcData)
-    if (awlrc) lrc = lrc.trim() + `\n\n${awlrc}\n`
+  if (xia_zai_bian_liang_awlrc) {
+    const bian_liang_awlrc = gou_jian_bian_liang_awlyric(ge_ci_shu_ju)
+    if (bian_liang_awlrc) ge_ci = ge_ci.trim() + `\n\n${bian_liang_awlrc}\n`
   }
-  return lrc
+  return ge_ci
 }

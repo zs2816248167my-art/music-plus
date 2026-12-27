@@ -2,12 +2,12 @@ import Event from '@/event/Event'
 
 
 class UserApiEvent extends Event {
-  status_changed(status: { status: boolean, message?: string }) {
-    this.emit('status_changed', status)
+  status_changed(zhuang_tai: { status: boolean, message?: string }) {
+    this.emit('status_changed', zhuang_tai)
   }
 
-  list_changed(list: LX.UserApi.UserApiInfo[]) {
-    this.emit('list_changed', list)
+  list_changed(lie_biao: LX.UserApi.UserApiInfo[]) {
+    this.emit('list_changed', lie_biao)
   }
 }
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Deep obsidian cosmic base -->
+    <path android:pathData="M0,0h1024v1024h-1024z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="512"
+                android:centerY="472"
+                android:gradientRadius="696">
+                <item android:offset="0.0" android:color="#FF231928" />
+                <item android:offset="0.46" android:color="#FF111420" />
+                <item android:offset="1.0" android:color="#FF07090F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft crimson ambient center glow -->
+    <path android:pathData="M512,512m-400,0a400,400 0,1 1,800 0a400,400 0,1 1,-800 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="512"
+                android:centerY="512"
+                android:gradientRadius="400">
+                <item android:offset="0.0" android:color="#4DFF475E" />
+                <item android:offset="0.55" android:color="#14EC4141" />
+                <item android:offset="1.0" android:color="#00EC4141" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle architectural concentric hairline -->
+    <path
+        android:pathData="M512,512m-272,0a272,272 0,1 1,544 0a272,272 0,1 1,-544 0"
+        android:strokeWidth="2"
+        android:strokeColor="#0AFFFFFF" />
+</vector>

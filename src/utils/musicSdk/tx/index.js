@@ -17,18 +17,18 @@ const tx = {
   comment,
   simi,
 
-  getMusicUrl(songInfo, type) {
-    return apis('tx').getMusicUrl(songInfo, type)
+  getMusicUrl(ge_qu_xin_xi_4, lei_xing) {
+    return apis('tx').getMusicUrl(ge_qu_xin_xi_4, lei_xing)
   },
-  getLyric(songInfo) {
+  getLyric(ge_qu_xin_xi_3) {
     // let singer = songInfo.singer.indexOf('、') > -1 ? songInfo.singer.split('、')[0] : songInfo.singer
-    return lyric.getLyric(songInfo)
+    return lyric.getLyric(ge_qu_xin_xi_3)
   },
-  async getPic(songInfo) {
-    return `https://y.gtimg.cn/music/photo_new/T002R500x500M000${songInfo.albumId}.jpg`
+  async getPic(ge_qu_xin_xi_2) {
+    return `https://y.gtimg.cn/music/photo_new/T002R500x500M000${ge_qu_xin_xi_2.albumId}.jpg`
   },
-  getMusicDetailPageUrl(songInfo) {
-    return `https://y.qq.com/n/yqq/song/${songInfo.songmid}.html`
+  getMusicDetailPageUrl(ge_qu_xin_xi) {
+    return `https://y.qq.com/n/yqq/song/${ge_qu_xin_xi.songmid}.html`
   },
 }
 

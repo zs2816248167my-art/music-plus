@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import state from './state'
 
 export const useStatus = () => {
-  const [value, update] = useState(state.status)
+  const [shu_zhi, geng_xin] = useState(state.status)
 
   useEffect(() => {
-    global.state_event.on('syncStatusUpdated', update)
+    global.state_event.on('syncStatusUpdated', geng_xin)
     return () => {
-      global.state_event.off('syncStatusUpdated', update)
+      global.state_event.off('syncStatusUpdated', geng_xin)
     }
   }, [])
 
-  return value
+  return shu_zhi
 }

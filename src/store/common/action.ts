@@ -3,40 +3,40 @@ import { type COMPONENT_IDS } from '@/config/constant'
 
 
 export default {
-  setFontSize(size: number) {
-    state.fontSize = size
-    global.state_event.fontSizeUpdated(size)
+  setFontSize(da_xiao_2: number) {
+    state.fontSize = da_xiao_2
+    global.state_event.fontSizeUpdated(da_xiao_2)
   },
-  setStatusbarHeight(size: number) {
-    if (state.statusbarHeight == size) return
-    state.statusbarHeight = size
-    global.state_event.statusbarHeightUpdated(size)
+  setStatusbarHeight(da_xiao: number) {
+    if (state.statusbarHeight == da_xiao) return
+    state.statusbarHeight = da_xiao
+    global.state_event.statusbarHeightUpdated(da_xiao)
   },
-  setComponentId(name: COMPONENT_IDS, id: string) {
-    state.componentIds[name] = id
+  setComponentId(ming_cheng_2: COMPONENT_IDS, biao_shi_4: string) {
+    state.componentIds[ming_cheng_2] = biao_shi_4
     global.state_event.componentIdsUpdated({ ...state.componentIds })
   },
-  removeComponentId(id: string) {
-    const name = (Object.entries(state.componentIds) as Array<[COMPONENT_IDS, string]>).find(kv => kv[1] == id)?.[0]
-    if (!name) return
-    delete state.componentIds[name]
+  removeComponentId(biao_shi_3: string) {
+    const ming_cheng = (Object.entries(state.componentIds) as Array<[COMPONENT_IDS, string]>).find(bian_liang_kv => bian_liang_kv[1] == biao_shi_3)?.[0]
+    if (!ming_cheng) return
+    delete state.componentIds[ming_cheng]
     global.state_event.componentIdsUpdated({ ...state.componentIds })
   },
-  setNavActiveId(id: InitState['navActiveId']) {
-    state.navActiveId = id
-    if (id != 'nav_setting') state.lastNavActiveId = id
-    global.state_event.navActiveIdUpdated(id)
+  setNavActiveId(biao_shi_2: InitState['navActiveId']) {
+    state.navActiveId = biao_shi_2
+    if (biao_shi_2 != 'nav_setting') state.lastNavActiveId = biao_shi_2
+    global.state_event.navActiveIdUpdated(biao_shi_2)
   },
-  setLastNavActiveId(id: InitState['navActiveId']) {
-    state.lastNavActiveId = id
+  setLastNavActiveId(biao_shi: InitState['navActiveId']) {
+    state.lastNavActiveId = biao_shi
   },
-  setBgPic(pic: string | null) {
-    state.bgPic = pic
-    global.state_event.bgPicUpdated(pic)
+  setBgPic(tu_pian: string | null) {
+    state.bgPic = tu_pian
+    global.state_event.bgPicUpdated(tu_pian)
   },
-  setSourceNames(names: InitState['sourceNames']) {
-    state.sourceNames = names
-    global.state_event.sourceNamesUpdated(names)
+  setSourceNames(ming_cheng_zu: InitState['sourceNames']) {
+    state.sourceNames = ming_cheng_zu
+    global.state_event.sourceNamesUpdated(ming_cheng_zu)
   },
 }
 

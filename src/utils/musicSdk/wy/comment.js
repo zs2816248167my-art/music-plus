@@ -1,7 +1,7 @@
 import { httpFetch } from '../../request'
 import { dateFormat2 } from '../../index'
 
-const emojis = [
+const biao_qing_biao = [
   ['大笑', '😃'],
   ['可爱', '😊'],
   ['憨笑', '☺️'],
@@ -64,79 +64,85 @@ const emojis = [
   ['叉', '❌'],
 ]
 
-const applyEmoji = text => {
-  for (const e of emojis) text = text.replaceAll(`[${e[0]}]`, e[1])
-  return text
+const ti_huan_biao_qing = wen_ben => {
+  let jie_guo = String(wen_ben ?? '')
+  for (const biao_qing of biao_qing_biao) jie_guo = jie_guo.replaceAll(`[${biao_qing[0]}]`, biao_qing[1])
+  return jie_guo
 }
 
 export default {
   _requestObj: null,
   _requestObj2: null,
-  async getComment({ songmid }, page = 1, limit = 20) {
+  async getComment({ songmid: bian_liang_songmid_2 }, ye_ma = 1, mei_ye_shu = 20) {
     if (this._requestObj) this._requestObj.cancelHttp()
 
-    const id = 'R_SO_4_' + songmid
+    const zi_yuan_biao_shi_2 = 'R_SO_4_' + bian_liang_songmid_2
 
-    const _requestObj = httpFetch(`https://music.163.com/api/v1/resource/comments/${id}?limit=${limit}&offset=${(page - 1) * limit}`, {
+    const qing_qiu = httpFetch(`https://music.163.com/api/v1/resource/comments/${zi_yuan_biao_shi_2}?limit=${mei_ye_shu}&offset=${(ye_ma - 1) * mei_ye_shu}`, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         origin: 'https://music.163.com',
         Referer: 'https://music.163.com/',
       },
     })
-    const { body, statusCode } = await _requestObj.promise
-    // console.log(body)
-    if (statusCode != 200 || body.code !== 200 || !Array.isArray(body.comments)) throw new Error('获取评论失败')
-    return { source: 'wy', comments: this.filterComment(body.comments), total: body.total, page, limit, maxPage: Math.ceil(body.total / limit) || 1 }
+    this._requestObj = qing_qiu
+    const { body: zheng_wen_2, statusCode: zhuang_tai_dai_ma_2 } = await qing_qiu.promise
+    if (zhuang_tai_dai_ma_2 != 200 || zheng_wen_2.code !== 200 || !Array.isArray(zheng_wen_2.comments)) throw new Error('获取评论失败')
+    const zong_shu = Number(zheng_wen_2.total ?? zheng_wen_2.comments.length) || 0
+    return { source: 'wy', comments: this.filterComment(zheng_wen_2.comments), total: zong_shu, page: ye_ma, limit: mei_ye_shu, maxPage: Math.ceil(zong_shu / mei_ye_shu) || 1 }
   },
-  async getHotComment({ songmid }, page = 1, limit = 100) {
+  async getHotComment({ songmid: bian_liang_songmid }, ye_ma = 1, mei_ye_shu = 100) {
     if (this._requestObj2) this._requestObj2.cancelHttp()
 
-    const id = 'R_SO_4_' + songmid
+    const zi_yuan_biao_shi = 'R_SO_4_' + bian_liang_songmid
 
-    const _requestObj2 = httpFetch(`https://music.163.com/api/v1/resource/hotcomments/${id}?limit=${limit}&offset=${(page - 1) * limit}&beforeTime=0`, {
+    const qing_qiu = httpFetch(`https://music.163.com/api/v1/resource/hotcomments/${zi_yuan_biao_shi}?limit=${mei_ye_shu}&offset=${(ye_ma - 1) * mei_ye_shu}&beforeTime=0`, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         origin: 'https://music.163.com',
         Referer: 'https://music.163.com/',
       },
     })
-    const { body, statusCode } = await _requestObj2.promise
-    if (statusCode != 200 || body.code !== 200 || !Array.isArray(body.hotComments)) throw new Error('获取热门评论失败')
-    const total = body.total ?? 0
-    return { source: 'wy', comments: this.filterComment(body.hotComments), total, page, limit, maxPage: Math.ceil(total / limit) || 1 }
+    this._requestObj2 = qing_qiu
+    const { body: zheng_wen, statusCode: zhuang_tai_dai_ma } = await qing_qiu.promise
+    if (zhuang_tai_dai_ma != 200 || zheng_wen.code !== 200 || !Array.isArray(zheng_wen.hotComments)) throw new Error('获取热门评论失败')
+    const zong_shu = Number(zheng_wen.total ?? zheng_wen.hotComments.length) || 0
+    return { source: 'wy', comments: this.filterComment(zheng_wen.hotComments), total: zong_shu, page: ye_ma, limit: mei_ye_shu, maxPage: Math.ceil(zong_shu / mei_ye_shu) || 1 }
   },
-  filterComment(rawList) {
-    return rawList.map(item => {
-      let data = {
-        id: item.commentId,
-        text: item.content ? applyEmoji(item.content) : '',
-        time: item.time ? item.time : '',
-        timeStr: item.time ? dateFormat2(item.time) : '',
-        location: item.ipLocation?.location,
-        userName: item.user.nickname,
-        avatar: item.user.avatarUrl,
-        userId: item.user.userId,
-        likedCount: item.likedCount,
+  filterComment(yuan_shi_lie_biao) {
+    if (!Array.isArray(yuan_shi_lie_biao)) return []
+    return yuan_shi_lie_biao.filter(Boolean).map(tiao_mu => {
+      const yong_hu = tiao_mu.user || {}
+      const ping_lun_shu_ju = {
+        id: tiao_mu.commentId,
+        text: tiao_mu.content ? ti_huan_biao_qing(tiao_mu.content) : '',
+        time: tiao_mu.time ? tiao_mu.time : '',
+        timeStr: tiao_mu.time ? dateFormat2(tiao_mu.time) : '',
+        location: tiao_mu.ipLocation?.location,
+        userName: yong_hu.nickname || '',
+        avatar: yong_hu.avatarUrl,
+        userId: yong_hu.userId,
+        likedCount: tiao_mu.likedCount,
         reply: [],
       }
 
-      let replyData = item.beReplied && item.beReplied[0]
-      return replyData
+      const hui_fu_yuan = Array.isArray(tiao_mu.beReplied) ? tiao_mu.beReplied[0] : null
+      const hui_fu_yong_hu = hui_fu_yuan?.user || {}
+      return hui_fu_yuan
         ? {
-            id: item.commentId,
-            rootId: replyData.beRepliedCommentId,
-            text: replyData.content ? applyEmoji(replyData.content) : '',
-            time: item.time,
+            id: tiao_mu.commentId,
+            rootId: hui_fu_yuan.beRepliedCommentId,
+            text: hui_fu_yuan.content ? ti_huan_biao_qing(hui_fu_yuan.content) : '',
+            time: tiao_mu.time,
             timeStr: null,
-            location: replyData.ipLocation?.location,
-            userName: replyData.user.nickname,
-            avatar: replyData.user.avatarUrl,
-            userId: replyData.user.userId,
+            location: hui_fu_yuan.ipLocation?.location,
+            userName: hui_fu_yong_hu.nickname || '',
+            avatar: hui_fu_yong_hu.avatarUrl,
+            userId: hui_fu_yong_hu.userId,
             likedCount: null,
-            reply: [data],
+            reply: [ping_lun_shu_ju],
           }
-        : data
+        : ping_lun_shu_ju
     })
   },
 }

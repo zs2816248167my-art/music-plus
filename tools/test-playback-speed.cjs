@@ -88,9 +88,9 @@ test('playback hot path no longer contains artificial debounce delays', () => {
   const utils = read('src/plugins/player/utils.ts')
   assert.doesNotMatch(player, /debounceBackgroundTimer/)
   assert.doesNotMatch(player, /\},\s*200\)/)
-  assert.match(player, /prepareSwitch\(\)/)
+  assert.match(player, /(?:prepareSwitch|zhun_bei_qie_huan)\(\)/)
   assert.doesNotMatch(utils, /const playMusic = \(\(fn:/)
-  assert.match(utils, /handlePlayMusic\(musicInfo, url, time\)/)
+  assert.match(utils, /handlePlayMusic\([^,]+,\s*[^,]+,\s*[^)]+\)/)
 })
 
 test('player initialization uses low startup buffering and shared promise', async() => {
@@ -99,7 +99,7 @@ test('player initialization uses low startup buffering and shared promise', asyn
   assert.match(source, /minBuffer:\s*3/)
   assert.match(source, /maxBuffer:\s*1000/)
   assert.match(source, /waitForBuffer:\s*false/)
-  assert.match(source, /let initPromise: Promise<void> \| null = null/)
+  assert.match(source, /let (?:initPromise|chu_shi_hua_cheng_nuo): Promise<void> \| null = null/)
 
   const setupCalls = []
   const player = loadCommonJs('src/plugins/player/index.ts', {

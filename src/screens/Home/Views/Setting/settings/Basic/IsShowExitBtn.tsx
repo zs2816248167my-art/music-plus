@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const showExitBtn = useSettingValue('common.showExitBtn')
-  const setShowExitBtn = (showExitBtn: boolean) => {
-    updateSetting({ 'common.showExitBtn': showExitBtn })
+  const fan_yi = useI18n()
+  const xian_shi_tui_chu_an_niu_2 = useSettingValue('common.showExitBtn')
+  const ji_he_xian_shi_tui_chu_an_niu = (xian_shi_tui_chu_an_niu: boolean) => {
+    updateSetting({ 'common.showExitBtn': xian_shi_tui_chu_an_niu })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={showExitBtn} label={t('setting_basic_show_exit_btn')} onChange={setShowExitBtn} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={xian_shi_tui_chu_an_niu_2} label={fan_yi('setting_basic_show_exit_btn')} onChange={ji_he_xian_shi_tui_chu_an_niu} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

@@ -7,51 +7,51 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 import { BorderWidths } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
 
-const MAX_IMAGE_HEIGHT = scaleSizeH(260)
+const zui_da_tu_pian_gao_du = scaleSizeH(260)
 
 
-export default ({ url, maxWidth }: { url: string, maxWidth: number }) => {
-  const [show, setShow] = useState(false)
-  const [wh, setWH] = useState({ width: 0, height: 0 })
-  const theme = useTheme()
+export default ({ url: di_zhi, maxWidth: zui_da_kuan_du }: { url: string, maxWidth: number }) => {
+  const [xian_shi, ji_he_xian_shi] = useState(false)
+  const [bian_liang_wh, ji_he_bian_liang_wh] = useState({ width: 0, height: 0 })
+  const zhu_ti = useTheme()
 
   useEffect(() => {
-    getSize(url, (realWidth, realHeight) => {
-      let w = 0
-      let h = 0
+    getSize(di_zhi, (zhen_shi_kuan_du, zhen_shi_gao_du) => {
+      let kuan_du = 0
+      let gao_du = 0
 
-      if (w && !h) {
-        h = realHeight * (w / realWidth)
-      } else if (!w && h) {
-        w = realWidth * (h / realHeight)
+      if (kuan_du && !gao_du) {
+        gao_du = zhen_shi_gao_du * (kuan_du / zhen_shi_kuan_du)
+      } else if (!kuan_du && gao_du) {
+        kuan_du = zhen_shi_kuan_du * (gao_du / zhen_shi_gao_du)
       } else {
-        if (maxWidth && realWidth > maxWidth) {
-          w = maxWidth
-          h = realHeight * (w / realWidth)
+        if (zui_da_kuan_du && zhen_shi_kuan_du > zui_da_kuan_du) {
+          kuan_du = zui_da_kuan_du
+          gao_du = zhen_shi_gao_du * (kuan_du / zhen_shi_kuan_du)
 
-          if (MAX_IMAGE_HEIGHT && h > MAX_IMAGE_HEIGHT) {
-            w = realWidth * (MAX_IMAGE_HEIGHT / realHeight)
-            h = MAX_IMAGE_HEIGHT
+          if (zui_da_tu_pian_gao_du && gao_du > zui_da_tu_pian_gao_du) {
+            kuan_du = zhen_shi_kuan_du * (zui_da_tu_pian_gao_du / zhen_shi_gao_du)
+            gao_du = zui_da_tu_pian_gao_du
           }
-        } else if (MAX_IMAGE_HEIGHT && realHeight > MAX_IMAGE_HEIGHT) {
-          w = realWidth * (h / realHeight)
-          h = MAX_IMAGE_HEIGHT
+        } else if (zui_da_tu_pian_gao_du && zhen_shi_gao_du > zui_da_tu_pian_gao_du) {
+          kuan_du = zhen_shi_kuan_du * (gao_du / zhen_shi_gao_du)
+          gao_du = zui_da_tu_pian_gao_du
         }
       }
-      setWH({ width: w || realWidth, height: h || realHeight })
+      ji_he_bian_liang_wh({ width: kuan_du || zhen_shi_kuan_du, height: gao_du || zhen_shi_gao_du })
     })
-  }, [maxWidth, url])
+  }, [zui_da_kuan_du, di_zhi])
 
   return (
-    wh.width ? (
-      <View style={{ height: wh.height, width: wh.width }}>
+    bian_liang_wh.width ? (
+      <View style={{ height: bian_liang_wh.height, width: bian_liang_wh.width }}>
         {
-          show ? (<Image
-            url={url}
-            style={{ height: wh.height, width: wh.width, borderWidth: BorderWidths.normal, borderColor: theme['c-border-background'] }}
+          xian_shi ? (<Image
+            url={di_zhi}
+            style={{ height: bian_liang_wh.height, width: bian_liang_wh.width, borderWidth: BorderWidths.normal, borderColor: zhu_ti['c-border-background'] }}
           />) : (
-            <TouchableOpacity style={{ ...styles.defaultPic, borderColor: theme['c-border-background'], backgroundColor: theme['c-primary-light-200-alpha-900'] }} onPress={() => { setShow(true) }}>
-              <Text size={13} color={theme['c-primary-font-hover']}>{global.i18n.t('comment_show_image')}</Text>
+            <TouchableOpacity style={{ ...yang_shi.defaultPic, borderColor: zhu_ti['c-border-background'], backgroundColor: zhu_ti['c-primary-light-200-alpha-900'] }} onPress={() => { ji_he_xian_shi(true) }}>
+              <Text size={13} color={zhu_ti['c-primary-font-hover']}>{global.i18n.t('comment_show_image')}</Text>
             </TouchableOpacity>
           )
         }
@@ -60,7 +60,7 @@ export default ({ url, maxWidth }: { url: string, maxWidth: number }) => {
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   defaultPic: {
     width: '100%',
     height: '100%',

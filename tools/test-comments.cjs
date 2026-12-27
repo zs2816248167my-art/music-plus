@@ -54,3 +54,42 @@ test('official comment failures are surfaced instead of invented comments', asyn
   await assert.rejects(sdk('wy', () => ({ statusCode: 200, body: { code: 301 } })).api.getComment({ songmid: 1 }))
   await assert.rejects(sdk('tx', () => ({ statusCode: 403, body: {} })).api.getHotComment({ songId: 2 }))
 })
+test('QQ getSongId resolves numeric songId when songId is non-numeric songmid and handles empty commentlist', async () => {
+  const { api, calls } = sdk('tx', () => ({ statusCode: 200, body: { code: 0, comment: { commentlist: null, commenttotal: 0 } } }))
+  const res = await api.getComment({ songId: '0039MnYb0qxYhV', songmid: '0039MnYb0qxYhV' }, 1, 20)
+  assert.equal(calls[0].options.form.topid, 987)
+  assert.deepEqual(res.comments, [])
+  assert.equal(res.total, 0)
+})
+test('wy musicSearch falls back to cloudsearch when primary endpoint fails', async () => {
+  const module = { exports: {} }
+  const code = ts.transpileModule(fs.readFileSync('src/utils/musicSdk/wy/musicSearch.js', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+  const urls = []
+  new Function('module', 'exports', 'require', code)(module, module.exports, id => {
+    if (id === './utils/index') {
+      return {
+        eapiRequest(path) {
+          urls.push(path)
+          if (path === '/api/search/song/list/page') return { promise: Promise.resolve({ body: { code: 406 } }) }
+          return {
+            promise: Promise.resolve({
+              body: {
+                code: 200,
+                result: {
+                  songCount: 1,
+                  songs: [{ id: 186016, name: '晴天', ar: [{ name: '周杰伦' }], al: { id: 1, name: '叶惠美', picUrl: '' }, dt: 269000, privilege: { maxbr: 320000 } }],
+                },
+              },
+            }),
+          }
+        },
+      }
+    }
+    if (id === '../../request') return { httpFetch() { return { promise: Promise.resolve({ body: { code: 500 } }) } } }
+    return { sizeFormate: () => '1M', formatPlayTime: () => '04:29' }
+  })
+  const res = await module.exports.default.search('晴天 周杰伦', 1, 5)
+  assert.equal(res.list.length, 1)
+  assert.equal(res.list[0].songmid, 186016)
+  assert.ok(urls.includes('/api/cloudsearch/pc'))
+})

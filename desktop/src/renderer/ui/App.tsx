@@ -84,7 +84,7 @@ type DialogModalState =
   | { type: 'quickQuality' }
   | null
 
-const DEFAULT_REACTIVE_VISUALS = {
+const mo_ren_bian_liang_reactive_bian_liang_visuals = {
   intensity: 0.85,
   depth: 0.2,
   coverResolution: 512,
@@ -115,7 +115,7 @@ const DEFAULT_REACTIVE_VISUALS = {
   trebleWeight: 0.45,
 }
 
-const DEFAULT_IMMERSIVE: ImmersiveConfig = {
+const mo_ren_bian_liang_immersive: ImmersiveConfig = {
   visualEffectsEnabled: true,
   lyricMotionEnabled: true,
   lyricPulseEnabled: true,
@@ -132,7 +132,7 @@ const DEFAULT_IMMERSIVE: ImmersiveConfig = {
   showRoma: false,
   s2t: false,
   customWallpaper: null,
-  reactiveVisuals: DEFAULT_REACTIVE_VISUALS,
+  reactiveVisuals: mo_ren_bian_liang_reactive_bian_liang_visuals,
 }
 
 const mo_ren_zhuang_tai: DesktopState = {
@@ -145,7 +145,7 @@ const mo_ren_zhuang_tai: DesktopState = {
   listeningEvents: [],
   downloads: [],
   customLyrics: {},
-  immersive: DEFAULT_IMMERSIVE,
+  immersive: mo_ren_bian_liang_immersive,
   playProgress: null,
   dislikeList: [],
   searchHistory: [],
@@ -185,10 +185,10 @@ const he_bing_zhuang_tai = (zhi: DesktopState): DesktopState => ({
   lists: repairSavedPlaylistTracks({ ...mo_ren_zhuang_tai.lists, ...(zhi.lists ?? {}) }),
   setting: { ...mo_ren_zhuang_tai.setting, ...(zhi.setting ?? {}) },
   immersive: {
-    ...DEFAULT_IMMERSIVE,
+    ...mo_ren_bian_liang_immersive,
     ...(zhi.immersive ?? {}),
     reactiveVisuals: {
-      ...DEFAULT_REACTIVE_VISUALS,
+      ...mo_ren_bian_liang_reactive_bian_liang_visuals,
       ...(zhi.immersive?.reactiveVisuals ?? {}),
     },
   },
@@ -243,12 +243,12 @@ export default function app() {
 
   // 全局 Toast 队列
   const [ben_di_toasts, she_zhi_toasts] = useState<ToastItem[]>([])
-  const tui_song_ti_shi = useCallback((xiao_xi: string, lei_xing: ToastKind = 'info', shi_chang = 2600) => {
-    const ben_di_id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    she_zhi_toasts((shang_yi) => [...shang_yi.slice(-3), { id: ben_di_id, message: xiao_xi, kind: lei_xing, duration: shi_chang }])
+  const tui_ge_qu_ti_shi = useCallback((xiao_xi: string, lei_xing: ToastKind = 'info', shi_chang = 2600) => {
+    const ben_di_biao_shi_9 = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    she_zhi_toasts((shang_yi) => [...shang_yi.slice(-3), { id: ben_di_biao_shi_9, message: xiao_xi, kind: lei_xing, duration: shi_chang }])
   }, [])
-  const guan_bi_ti_shi = useCallback((ben_di_id: string) => {
-    she_zhi_toasts((shang_yi) => shang_yi.filter((xiang) => xiang.id !== ben_di_id))
+  const guan_bi_ti_shi = useCallback((ben_di_biao_shi_8: string) => {
+    she_zhi_toasts((shang_yi) => shang_yi.filter((xiang) => xiang.id !== ben_di_biao_shi_8))
   }, [])
 
   // 发现/推荐/榜单/搜索状态
@@ -294,7 +294,7 @@ export default function app() {
   const [bao_gao_cuo_wu, she_zhi_bao_gao_cuo_wu] = useState<string | undefined>()
 
   // 我的歌单筛选/排序/多选
-  const [ge_dan_filter, she_zhi_ge_dan_filter] = useState('')
+  const [ge_dan_shai_xuan, she_zhi_ge_dan_shai_xuan] = useState('')
   const [ge_dan_pai_xu, she_zhi_ge_dan_pai_xu] = useState<'default' | 'name' | 'artist'>('default')
   const [yi_xuan_qu_mu_ids, she_zhi_yi_xuan_qu_mu_ids] = useState<string[]>([])
 
@@ -304,8 +304,8 @@ export default function app() {
   const [shi_fou_bo_fang_zhong, she_zhi_shi_fou_bo_fang_zhong] = useState(false)
   const [ge_ci, she_zhi_ge_ci] = useState<LyricResult | null>(null)
   const [qu_mu_summary, she_zhi_qu_mu_summary] = useState<TrackListeningSummary | null>(null)
-  const [show_chen_jin, she_zhi_show_chen_jin] = useState(false)
-  const [show_dui_lie, she_zhi_show_dui_lie] = useState(false)
+  const [xian_shi_chen_jin, she_zhi_xian_shi_chen_jin] = useState(false)
+  const [xian_shi_dui_lie, she_zhi_xian_shi_dui_lie] = useState(false)
 
   // 睡眠定时器
   const [shui_mian_end_at, she_zhi_shui_mian_end_at] = useState<number | null>(null)
@@ -316,6 +316,7 @@ export default function app() {
   const [ping_lun_qu_mu, she_zhi_ping_lun_qu_mu] = useState<Track | null>(null)
   const [ping_lun_jie_guo, she_zhi_ping_lun_jie_guo] = useState<CommentPageResult | null>(null)
   const [ping_lun_loading, she_zhi_ping_lun_loading] = useState(false)
+  const [ping_lun_cuo_wu, she_zhi_ping_lun_cuo_wu] = useState<string | null>(null)
 
   const [ge_shou_ming_cheng, she_zhi_ge_shou_ming_cheng] = useState<string | null>(null)
   const [ge_shou_jie_guo, she_zhi_ge_shou_jie_guo] = useState<ArtistDetailResult | null>(null)
@@ -339,15 +340,15 @@ export default function app() {
     })()
   }, [])
 
-  const [import_da_kai, she_zhi_import_da_kai] = useState(false)
-  const [import_loading, she_zhi_import_loading] = useState(false)
-  const [import_jie_guo, she_zhi_import_jie_guo] = useState<PlaylistDetailResult | null>(null)
+  const [dao_ru_da_kai, she_zhi_dao_ru_da_kai] = useState(false)
+  const [dao_ru_jia_zai_zhong, she_zhi_dao_ru_jia_zai_zhong] = useState(false)
+  const [dao_ru_jie_guo, she_zhi_dao_ru_jie_guo] = useState<PlaylistDetailResult | null>(null)
 
   const [picker_qu_mu, she_zhi_picker_qu_mu] = useState<Track | null>(null)
   const [picker_pi_liang_qu_mu_lie_biao, she_zhi_picker_pi_liang_qu_mu_lie_biao] = useState<Track[] | null>(null)
   const [dialog_modal, she_zhi_dialog_modal] = useState<DialogModalState>(null)
   const [modal_shu_ru, she_zhi_modal_shu_ru] = useState('')
-  const [testing_yin_yuan_id, she_zhi_testing_yin_yuan_id] = useState<string | null>(null)
+  const [ce_shi_zhong_yin_yuan_biao_shi, she_zhi_ce_shi_zhong_yin_yuan_biao_shi] = useState<string | null>(null)
 
   // 账号表单
   const [ben_di_username, she_zhi_username] = useState('')
@@ -406,15 +407,15 @@ export default function app() {
     return [...new Set(ci_tiao.filter(Boolean))].slice(0, 200)
   }, [bang_dan_qu_mu_lie_biao, tui_jian?.songs, sou_suo_qu_mu_lie_biao, zhuang_tai.lists, zhuang_tai.localTracks, zhuang_tai.recentTracks, zhuang_tai.searchHistory])
 
-  const yu_re_xiang_qing = useCallback((lai_yuan_id: OnlineMusicSource, lei_xing: 'playlist' | 'chart', ben_di_id: string) => {
-    const jian = `${lai_yuan_id}:${lei_xing}:${ben_di_id}`
+  const yu_re_xiang_qing = useCallback((lai_yuan_biao_shi: OnlineMusicSource, lei_xing: 'playlist' | 'chart', ben_di_biao_shi_7: string) => {
+    const jian = `${lai_yuan_biao_shi}:${lei_xing}:${ben_di_biao_shi_7}`
     if (xiang_qing_yi_yu_re_yin_yong.current.has(jian)) return
     const yi_cun = xiang_qing_yu_re_ding_shi_qi_biao_yin_yong.current.get(jian)
     if (yi_cun !== undefined) window.clearTimeout(yi_cun)
     const ding_shi_qi = window.setTimeout(() => {
       xiang_qing_yu_re_ding_shi_qi_biao_yin_yong.current.delete(jian)
       xiang_qing_yi_yu_re_yin_yong.current.mark(jian)
-      void window.musicPlus.music.prefetchDetail?.(lai_yuan_id, lei_xing === 'chart' ? 'chartTracks' : 'playlist', ben_di_id).catch(() => {
+      void window.musicPlus.music.prefetchDetail?.(lai_yuan_biao_shi, lei_xing === 'chart' ? 'chartTracks' : 'playlist', ben_di_biao_shi_7).catch(() => {
         xiang_qing_yi_yu_re_yin_yong.current.delete(jian)
       })
     }, 120)
@@ -440,7 +441,7 @@ export default function app() {
   }, [chi_jiu_hua_she_zhi])
 
   const geng_xin_chen_jin = useCallback((geng_xin: Partial<ImmersiveConfig>) => {
-    const dang_qian = zhuang_tai_yin_yong.current.immersive ?? DEFAULT_IMMERSIVE
+    const dang_qian = zhuang_tai_yin_yong.current.immersive ?? mo_ren_bian_liang_immersive
     const xia_yi: ImmersiveConfig = {
       ...dang_qian,
       ...geng_xin,
@@ -457,7 +458,7 @@ export default function app() {
   const dao_hang = useCallback((xia_yi_lu_you: AppRoute) => {
     she_zhi_xiang_qing(null)
     she_zhi_yi_xuan_qu_mu_ids([])
-    she_zhi_ge_dan_filter('')
+    she_zhi_ge_dan_shai_xuan('')
     she_zhi_nav_li_shi((shang_yi) => {
       const dang_qian = shang_yi.stack[shang_yi.index]
       if (
@@ -540,7 +541,7 @@ export default function app() {
           she_zhi_dui_lie(he_bing_hou.recentTracks.slice(0, 50))
         }
       } catch (cuo_wu) {
-        if (huo_yue) tui_song_ti_shi(cleanError(cuo_wu), 'error')
+        if (huo_yue) tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')
       }
     })()
 
@@ -553,7 +554,7 @@ export default function app() {
       jie_bang_zui_da_hua()
       jie_bang_xia_zai()
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   // 记录听歌事件（结算前对当前活跃音频补做一次最新采样）
   const jie_suan_ting_ge_shi_jian = useCallback(() => {
@@ -622,30 +623,30 @@ export default function app() {
         huo_qu_huo_yue_yin_pin()?.pause()
         she_zhi_shi_fou_bo_fang_zhong(false)
         if (dang_qian_qu_mu_yin_yong.current) window.musicPlus.playback.update(dang_qian_qu_mu_yin_yong.current, false)
-        tui_song_ti_shi('睡眠定时已到，已暂停播放', 'info')
+        tui_ge_qu_ti_shi('睡眠定时已到，已暂停播放', 'info')
       }
     }
     da_dian()
     const ding_shi_qi = window.setInterval(da_dian, 1000)
     return () => window.clearInterval(ding_shi_qi)
-  }, [jie_suan_ting_ge_shi_jian, shui_mian_end_at, tui_song_ti_shi])
+  }, [jie_suan_ting_ge_shi_jian, shui_mian_end_at, tui_ge_qu_ti_shi])
 
   const she_zhi_shui_mian_ding_shi_qi = useCallback((fen_zhong: number | null, hou_dang_qian?: boolean) => {
     if (hou_dang_qian) {
       she_zhi_shui_mian_end_at(null)
       she_zhi_shui_mian_hou_dang_qian(true)
-      tui_song_ti_shi('已开启：播完当前歌曲后停止', 'success')
+      tui_ge_qu_ti_shi('已开启：播完当前歌曲后停止', 'success')
       return
     }
     she_zhi_shui_mian_hou_dang_qian(false)
     if (fen_zhong && fen_zhong > 0) {
       she_zhi_shui_mian_end_at(Date.now() + fen_zhong * 60_000)
-      tui_song_ti_shi(`睡眠定时已设为 ${fen_zhong} 分钟`, 'success')
+      tui_ge_qu_ti_shi(`睡眠定时已设为 ${fen_zhong} 分钟`, 'success')
     } else {
       she_zhi_shui_mian_end_at(null)
-      tui_song_ti_shi('已关闭睡眠定时', 'info')
+      tui_ge_qu_ti_shi('已关闭睡眠定时', 'info')
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   // 喜欢状态辅助
   const yi_xi_huan_she_zhi = useMemo(() => new Set((zhuang_tai.lists.love ?? []).map((qu_mu_xiang) => `${qu_mu_xiang.source}:${qu_mu_xiang.id}`)), [zhuang_tai.lists.love])
@@ -665,13 +666,13 @@ export default function app() {
       const yi_chi_jiu_hua = he_bing_zhuang_tai(await window.musicPlus.state.set('lists', xia_yi_ge_dan_ji_he))
       zhuang_tai_yin_yong.current = yi_chi_jiu_hua
       she_zhi_zhuang_tai(yi_chi_jiu_hua)
-      tui_song_ti_shi(yi_cun_zai ? `已取消喜欢《${qu_mu.name}》` : `已添加到我喜欢的音乐`, 'success')
+      tui_ge_qu_ti_shi(yi_cun_zai ? `已取消喜欢《${qu_mu.name}》` : `已添加到我喜欢的音乐`, 'success')
     } catch (cuo_wu) {
       zhuang_tai_yin_yong.current = shang_yi_zhuang_tai
       she_zhi_zhuang_tai(shang_yi_zhuang_tai)
-      tui_song_ti_shi(`同步喜欢状态失败：${cleanError(cuo_wu)}`, 'error')
+      tui_ge_qu_ti_shi(`同步喜欢状态失败：${cleanError(cuo_wu)}`, 'error')
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   // 预热音轨
   const yu_re_qu_mu = useCallback((qu_mu: Track) => {
@@ -771,7 +772,7 @@ export default function app() {
         if (shou_wei.isCurrent(xu_hao)) {
           shou_wei.unbindAll()
           she_zhi_shi_fou_bo_fang_zhong(false)
-          tui_song_ti_shi(`播放失败：${cleanError(cuo_wu)}`, 'error')
+          tui_ge_qu_ti_shi(`播放失败：${cleanError(cuo_wu)}`, 'error')
         }
       }
       // 后台记录最近播放
@@ -810,7 +811,7 @@ export default function app() {
         `[TTFS] slotSwap=false totalMs=${(performance.now() - dian_ji_at).toFixed(1)} resolveMs=${yi_jie_xi.timing?.resolveMs ?? 0} cacheHit=${Boolean(yi_jie_xi.timing?.cacheHit)} prerollHit=${Boolean(yi_jie_xi.timing?.prerollHit)}`,
       )
       if (yi_jie_xi.switchedFrom) {
-        tui_song_ti_shi(`已自动换源至 ${sourceName(yi_jie_xi.source)} 播放`, 'info')
+        tui_ge_qu_ti_shi(`已自动换源至 ${sourceName(yi_jie_xi.source)} 播放`, 'info')
       }
       const zui_jin_2 = [qu_mu, ...zhuang_tai_yin_yong.current.recentTracks.filter((xiang) => !tong_yi_qu_mu(xiang, qu_mu))].slice(0, 100)
       const ri_qi_lie_biao_2 = [...new Set([...zhuang_tai_yin_yong.current.listeningDays, dayKey()])]
@@ -820,10 +821,10 @@ export default function app() {
         shou_wei.pauseAll(yin_pin_shuang_cao_yin_yong.current)
         shou_wei.unbindAll()
         she_zhi_shi_fou_bo_fang_zhong(false)
-        tui_song_ti_shi(cleanError(cuo_wu_2), 'error')
+        tui_ge_qu_ti_shi(cleanError(cuo_wu_2), 'error')
       }
     }
-  }, [jie_suan_ting_ge_shi_jian, chi_jiu_hua_geng_xin, tui_song_ti_shi, lai_yuan, man_you_mo_shi])
+  }, [jie_suan_ting_ge_shi_jian, chi_jiu_hua_geng_xin, tui_ge_qu_ti_shi, lai_yuan, man_you_mo_shi])
 
   const dang_qian_tui_jian_mo_shi: RecommendationMode =
     zhuang_tai.recommendationFeedback?.mode === 'taste' || zhuang_tai.recommendationFeedback?.mode === 'discovery'
@@ -835,11 +836,11 @@ export default function app() {
       const xia_yi = await window.musicPlus.music.fmNext(lai_yuan, { reset: true, mode: dang_qian_tui_jian_mo_shi })
       she_zhi_man_you_mo_shi(true)
       if (xia_yi.tracks.length) void bo_fang_qu_mu(xia_yi.tracks[0], xia_yi.tracks)
-      tui_song_ti_shi('私人漫游已开启', 'success')
+      tui_ge_qu_ti_shi('私人漫游已开启', 'success')
     } catch (cuo_wu) {
-      tui_song_ti_shi(`私人漫游启动失败：${cleanError(cuo_wu)}`, 'error')
+      tui_ge_qu_ti_shi(`私人漫游启动失败：${cleanError(cuo_wu)}`, 'error')
     }
-  }, [bo_fang_qu_mu, tui_song_ti_shi, lai_yuan, dang_qian_tui_jian_mo_shi])
+  }, [bo_fang_qu_mu, tui_ge_qu_ti_shi, lai_yuan, dang_qian_tui_jian_mo_shi])
 
   const chu_li_dislike = useCallback((qu_mu: Track) => {
     void window.musicPlus.library.recordRecommendationFeedback({ type: 'dislike_track', track: qu_mu })
@@ -851,8 +852,8 @@ export default function app() {
       if (xia_yi) void bo_fang_qu_mu(xia_yi, guo_lv_hou_dui_lie)
       else ting_zhi_quan_bu_bo_fang()
     }
-    tui_song_ti_shi('已减少类似推荐', 'success', 1800)
-  }, [bo_fang_qu_mu, tui_song_ti_shi, ting_zhi_quan_bu_bo_fang])
+    tui_ge_qu_ti_shi('已减少类似推荐', 'success', 1800)
+  }, [bo_fang_qu_mu, tui_ge_qu_ti_shi, ting_zhi_quan_bu_bo_fang])
 
   // 稳定播放 1.2s 后自动预热下一曲并装入备用 <audio> 槽位
   const ji_suan_xia_yi_qu_mu = useCallback((bu_chang: 1 | -1, zi_dong_jie_shu = false): Track | null => {
@@ -945,13 +946,13 @@ export default function app() {
         }
         she_zhi_shi_fou_bo_fang_zhong(true)
         window.musicPlus.playback.update(dang_qian_qu_mu_yin_yong.current, true)
-      }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))
+      }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))
     } else {
       yin_pin.pause()
       she_zhi_shi_fou_bo_fang_zhong(false)
       window.musicPlus.playback.update(dang_qian_qu_mu_yin_yong.current, false)
     }
-  }, [bo_fang_qu_mu, tui_song_ti_shi])
+  }, [bo_fang_qu_mu, tui_ge_qu_ti_shi])
 
   const bo_fang_bu_chang = useCallback((bu_chang: 1 | -1, zi_dong_jie_shu = false) => {
     if (zi_dong_jie_shu && shui_mian_hou_dang_qian_yin_yong.current) {
@@ -960,7 +961,7 @@ export default function app() {
       huo_qu_huo_yue_yin_pin()?.pause()
       she_zhi_shi_fou_bo_fang_zhong(false)
       if (dang_qian_qu_mu_yin_yong.current) window.musicPlus.playback.update(dang_qian_qu_mu_yin_yong.current, false)
-      tui_song_ti_shi('已播完当前歌曲并自动停止', 'info')
+      tui_ge_qu_ti_shi('已播完当前歌曲并自动停止', 'info')
       return
     }
     const xia_yi = ji_suan_xia_yi_qu_mu(bu_chang, zi_dong_jie_shu)
@@ -980,7 +981,7 @@ export default function app() {
       return
     }
     void bo_fang_qu_mu(xia_yi)
-  }, [ji_suan_xia_yi_qu_mu, jie_suan_ting_ge_shi_jian, bo_fang_qu_mu, tui_song_ti_shi])
+  }, [ji_suan_xia_yi_qu_mu, jie_suan_ting_ge_shi_jian, bo_fang_qu_mu, tui_ge_qu_ti_shi])
 
   const tiao_zhuan_dao = useCallback((miao_shu: number) => {
     const yin_pin = huo_qu_huo_yue_yin_pin()
@@ -1002,8 +1003,8 @@ export default function app() {
 
   const qie_huan_bo_fang_mo_shi = useCallback((xia_yi_mo_shi: PlayMode) => {
     void geng_xin_she_zhi({ playMode: xia_yi_mo_shi })
-    tui_song_ti_shi(`已切换为：${bo_fang_mo_shi_biao_qian_biao[xia_yi_mo_shi]}`, 'info', 1800)
-  }, [geng_xin_she_zhi, tui_song_ti_shi])
+    tui_ge_qu_ti_shi(`已切换为：${bo_fang_mo_shi_biao_qian_biao[xia_yi_mo_shi]}`, 'info', 1800)
+  }, [geng_xin_she_zhi, tui_ge_qu_ti_shi])
 
   const xun_huan_bo_fang_mo_shi = useCallback(() => {
     const mo_shi_lie_biao: PlayMode[] = ['list', 'shuffle', 'order', 'single', 'stop']
@@ -1025,12 +1026,12 @@ export default function app() {
       if (shi_jian.key === 'Escape') {
         if (dialog_modal) she_zhi_dialog_modal(null)
         else if (picker_qu_mu || picker_pi_liang_qu_mu_lie_biao) { she_zhi_picker_qu_mu(null); she_zhi_picker_pi_liang_qu_mu_lie_biao(null) }
-        else if (import_da_kai) she_zhi_import_da_kai(false)
+        else if (dao_ru_da_kai) she_zhi_dao_ru_da_kai(false)
         else if (ge_qu_xin_xi_qu_mu) she_zhi_ge_qu_xin_xi_qu_mu(null)
         else if (ping_lun_qu_mu) she_zhi_ping_lun_qu_mu(null)
         else if (ge_shou_ming_cheng) she_zhi_ge_shou_ming_cheng(null)
-        else if (show_dui_lie) she_zhi_show_dui_lie(false)
-        else if (show_chen_jin) she_zhi_show_chen_jin(false)
+        else if (xian_shi_dui_lie) she_zhi_xian_shi_dui_lie(false)
+        else if (xian_shi_chen_jin) she_zhi_xian_shi_chen_jin(false)
         return
       }
       if (shu_ru_zhong) return
@@ -1058,7 +1059,7 @@ export default function app() {
       } else if (shi_jian.key.toLowerCase() === 'm') {
         qie_huan_mute()
       } else if (shi_jian.key.toLowerCase() === 'l') {
-        she_zhi_show_chen_jin((shang_yi) => !shang_yi)
+        she_zhi_xian_shi_chen_jin((shang_yi) => !shang_yi)
       }
     }
     window.addEventListener('keydown', jian_ting_jian_down)
@@ -1066,7 +1067,7 @@ export default function app() {
       jie_bang_ming_ling()
       window.removeEventListener('keydown', jian_ting_jian_down)
     }
-  }, [ge_shou_ming_cheng, qie_huan_yin_liang, ping_lun_qu_mu, dialog_modal, import_da_kai, picker_pi_liang_qu_mu_lie_biao, picker_qu_mu, bo_fang_bu_chang, tiao_zhuan_dao, she_zhi_ge_qu_xin_xi_qu_mu, show_chen_jin, show_dui_lie, ge_qu_xin_xi_qu_mu, qie_huan_mute, qie_huan_bo_fang])
+  }, [ge_shou_ming_cheng, qie_huan_yin_liang, ping_lun_qu_mu, dialog_modal, dao_ru_da_kai, picker_pi_liang_qu_mu_lie_biao, picker_qu_mu, bo_fang_bu_chang, tiao_zhuan_dao, she_zhi_ge_qu_xin_xi_qu_mu, xian_shi_chen_jin, xian_shi_dui_lie, ge_qu_xin_xi_qu_mu, qie_huan_mute, qie_huan_bo_fang])
 
   // 热搜 & 防抖联想
   useEffect(() => {
@@ -1079,13 +1080,13 @@ export default function app() {
 
   useEffect(() => {
     const qu_kong_bai = ben_di_query.trim()
-    const qing_qiu_id = ++lian_xiang_xu_hao_yin_yong.current
+    const qing_qiu_biao_shi = ++lian_xiang_xu_hao_yin_yong.current
     if (!qu_kong_bai) { she_zhi_suggestions([]); return }
     const ding_shi_qi = window.setTimeout(() => {
       void window.musicPlus.music.tipSearch(qu_kong_bai, lai_yuan).then((jie_guo) => {
-        if (qing_qiu_id === lian_xiang_xu_hao_yin_yong.current) she_zhi_suggestions(jie_guo)
+        if (qing_qiu_biao_shi === lian_xiang_xu_hao_yin_yong.current) she_zhi_suggestions(jie_guo)
       }).catch(() => {
-        if (qing_qiu_id === lian_xiang_xu_hao_yin_yong.current) she_zhi_suggestions([])
+        if (qing_qiu_biao_shi === lian_xiang_xu_hao_yin_yong.current) she_zhi_suggestions([])
       })
     }, 120)
     return () => window.clearTimeout(ding_shi_qi)
@@ -1121,27 +1122,27 @@ export default function app() {
     she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, recommendationFeedback: geng_xin_fan_kui }))
     void window.musicPlus.library.recordRecommendationFeedback({ type: 'set_mode', mode: xin_mo_shi }).catch(() => undefined)
     const wen_an = xin_mo_shi === 'taste' ? '贴近口味' : xin_mo_shi === 'discovery' ? '大胆破圈' : '均衡发现'
-    tui_song_ti_shi(`推荐模式已切换为「${wen_an}」`, 'info')
-  }, [dang_qian_tui_jian_mo_shi, tui_song_ti_shi])
+    tui_ge_qu_ti_shi(`推荐模式已切换为「${wen_an}」`, 'info')
+  }, [dang_qian_tui_jian_mo_shi, tui_ge_qu_ti_shi])
 
   useEffect(() => {
     if (lu_you.page === 'recommend') void jia_zai_tui_jian(lai_yuan)
   }, [lu_you.page, lai_yuan, jia_zai_tui_jian])
 
   // 加载「发现歌单」
-  const jia_zai_fa_xian = useCallback(async (lai_yuan: OnlineMusicSource, pai_xu_id?: string, biao_qian_id?: string, ye_mian_hao = 1, zhui_jia = false) => {
+  const jia_zai_fa_xian = useCallback(async (lai_yuan: OnlineMusicSource, pai_xu_biao_shi_2?: string, biao_qian_biao_shi_2?: string, ye_mian_hao = 1, zhui_jia = false) => {
     const xu_hao = fa_xian_shou_wei_yin_yong.current.next()
     she_zhi_fa_xian_loading(true)
     she_zhi_fa_xian_cuo_wu(undefined)
     try {
       const [jie_guo, tags_jie_guo] = await Promise.all([
-        window.musicPlus.music.playlists(lai_yuan, pai_xu_id, ye_mian_hao, biao_qian_id),
+        window.musicPlus.music.playlists(lai_yuan, pai_xu_biao_shi_2, ye_mian_hao, biao_qian_biao_shi_2),
         ye_mian_hao === 1 ? window.musicPlus.music.playlistTags(lai_yuan).catch(() => ({ hotTag: [], tags: [] })) : Promise.resolve(null),
       ])
       if (!fa_xian_shou_wei_yin_yong.current.isLatest(xu_hao)) return
       she_zhi_ge_dan_lie_biao((shang_yi) => (zhui_jia ? [...shang_yi, ...jie_guo.list] : jie_guo.list))
       she_zhi_pai_xu_lie_biao(jie_guo.sortList)
-      she_zhi_yi_xuan_pai_xu(pai_xu_id ?? jie_guo.sortList[0]?.id)
+      she_zhi_yi_xuan_pai_xu(pai_xu_biao_shi_2 ?? jie_guo.sortList[0]?.id)
       she_zhi_fa_xian_ye_mian(jie_guo.page)
       she_zhi_fa_xian_zong_shu(jie_guo.total)
       if (tags_jie_guo) {
@@ -1261,10 +1262,10 @@ export default function app() {
   }, [lu_you.page, bao_gao_zhou_qi, jia_zai_bao_gao])
 
   // 打开在线歌单详情
-  const da_kai_zai_xian_ge_dan = useCallback(async (ben_di_id: string, lai_yuan: OnlineMusicSource) => {
+  const da_kai_zai_xian_ge_dan = useCallback(async (ben_di_biao_shi_6: string, lai_yuan: OnlineMusicSource) => {
     try {
-      tui_song_ti_shi('正在读取歌单详情…', 'info', 1200)
-      const shu_ju = await window.musicPlus.music.playlist(lai_yuan, ben_di_id, 1)
+      tui_ge_qu_ti_shi('正在读取歌单详情…', 'info', 1200)
+      const shu_ju = await window.musicPlus.music.playlist(lai_yuan, ben_di_biao_shi_6, 1)
       she_zhi_xiang_qing({
         title: shu_ju.info.name || '精选歌单',
         cover: shu_ju.info.cover,
@@ -1275,32 +1276,58 @@ export default function app() {
         tracks: shu_ju.list,
       })
     } catch (cuo_wu) {
-      tui_song_ti_shi(cleanError(cuo_wu), 'error')
+      tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   // 评论、歌手、百科、下载、歌单操作
-  const jia_zai_ping_lun = useCallback(async (qu_mu: Track, xuan_xiang: { source: 'wy' | 'tx'; type: 'hot' | 'new'; page: number }) => {
+  const jia_zai_ping_lun = useCallback(async (qu_mu: Track, xuan_xiang: { source: 'wy' | 'tx'; type: 'hot' | 'new'; page: number; refresh?: boolean }) => {
     const xu_hao = ping_lun_shou_wei_yin_yong.current.next()
     she_zhi_ping_lun_loading(true)
+    she_zhi_ping_lun_cuo_wu(null)
+    if (xuan_xiang.page <= 1) she_zhi_ping_lun_jie_guo(null)
     try {
       const jie_guo = await window.musicPlus.music.comments(qu_mu, xuan_xiang)
       if (!ping_lun_shou_wei_yin_yong.current.isLatest(xu_hao)) return
-      she_zhi_ping_lun_jie_guo(jie_guo)
+      if (xuan_xiang.page > 1) {
+        she_zhi_ping_lun_jie_guo((shang_yi) => {
+          if (!shang_yi || shang_yi.source !== jie_guo.source || shang_yi.type !== jie_guo.type) return jie_guo
+          const yi_cun_biao_shi = new Set(shang_yi.list.map((xiang) => xiang.id))
+          const xin_zeng = jie_guo.list.filter((xiang) => !yi_cun_biao_shi.has(xiang.id))
+          return { ...jie_guo, list: [...shang_yi.list, ...xin_zeng] }
+        })
+      } else {
+        she_zhi_ping_lun_jie_guo(jie_guo)
+      }
     } catch (cuo_wu) {
       if (!ping_lun_shou_wei_yin_yong.current.isLatest(xu_hao)) return
-      she_zhi_ping_lun_jie_guo({ list: [], total: 0, page: xuan_xiang.page, limit: 20, source: xuan_xiang.source, type: xuan_xiang.type })
-      tui_song_ti_shi(cleanError(cuo_wu), 'error')
+      const cuo_wu_xiao_xi = cleanError(cuo_wu)
+      she_zhi_ping_lun_cuo_wu(cuo_wu_xiao_xi)
+      if (xuan_xiang.page <= 1) {
+        she_zhi_ping_lun_jie_guo({ list: [], total: 0, page: xuan_xiang.page, limit: 20, source: xuan_xiang.source, type: xuan_xiang.type, hasMore: false })
+      }
+      tui_ge_qu_ti_shi(cuo_wu_xiao_xi, 'error')
     } finally {
       if (ping_lun_shou_wei_yin_yong.current.isLatest(xu_hao)) she_zhi_ping_lun_loading(false)
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   const da_kai_ping_lun = useCallback((qu_mu: Track) => {
     ping_lun_shou_wei_yin_yong.current.next()
     she_zhi_ping_lun_qu_mu(qu_mu)
     she_zhi_ping_lun_jie_guo(null)
+    she_zhi_ping_lun_cuo_wu(null)
   }, [])
+
+  const guan_bi_ping_lun = useCallback(() => {
+    ping_lun_shou_wei_yin_yong.current.next()
+    she_zhi_ping_lun_qu_mu(null)
+    she_zhi_ping_lun_cuo_wu(null)
+  }, [])
+
+  const chu_fa_jia_zai_ping_lun = useCallback((xuan_xiang: { source: 'wy' | 'tx'; type: 'hot' | 'new'; page: number; refresh?: boolean }) => {
+    if (ping_lun_qu_mu) void jia_zai_ping_lun(ping_lun_qu_mu, xuan_xiang)
+  }, [ping_lun_qu_mu, jia_zai_ping_lun])
 
   const da_kai_ge_shou = useCallback(async (ming_cheng: string) => {
     const qing_xi = ming_cheng.split(/[、&/,，]/)[0]?.trim() || ming_cheng.trim()
@@ -1315,50 +1342,50 @@ export default function app() {
       she_zhi_ge_shou_jie_guo(jie_guo)
     } catch (cuo_wu) {
       if (!ge_shou_shou_wei_yin_yong.current.isLatest(xu_hao)) return
-      tui_song_ti_shi(cleanError(cuo_wu), 'error')
+      tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')
     } finally {
       if (ge_shou_shou_wei_yin_yong.current.isLatest(xu_hao)) she_zhi_ge_shou_loading(false)
     }
-  }, [tui_song_ti_shi, lai_yuan])
+  }, [tui_ge_qu_ti_shi, lai_yuan])
 
 
   const qi_dong_xia_zai = useCallback(async (qu_mu: Track) => {
     if (qu_mu.source === 'local') {
-      tui_song_ti_shi('该歌曲已在本地曲库中', 'info')
+      tui_ge_qu_ti_shi('该歌曲已在本地曲库中', 'info')
       return
     }
     try {
       await window.musicPlus.downloads.start(qu_mu, zhuang_tai_yin_yong.current.setting.playQuality)
-      tui_song_ti_shi(`已加入下载队列：《${qu_mu.name}》`, 'success')
+      tui_ge_qu_ti_shi(`已加入下载队列：《${qu_mu.name}》`, 'success')
     } catch (cuo_wu) {
-      tui_song_ti_shi(cleanError(cuo_wu), 'error')
+      tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')
     }
-  }, [tui_song_ti_shi])
+  }, [tui_ge_qu_ti_shi])
 
   const chuang_jian_ge_dan = useCallback(async (ming_cheng: string, chu_shi_qu_mu_lie_biao: Track[] = [], feng_mian?: string) => {
     const qu_kong_bai = ming_cheng.trim()
     if (!qu_kong_bai) return
-    const ben_di_id = `list_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
-    const xia_yi_zi_jian_lie_biao = [...zhuang_tai_yin_yong.current.userList, { id: ben_di_id, name: qu_kong_bai }]
-    const xia_yi_ge_dan_ji_he = { ...zhuang_tai_yin_yong.current.lists, [ben_di_id]: chu_shi_qu_mu_lie_biao }
-    const xia_yi_feng_mian_biao = feng_mian ? { ...zhuang_tai_yin_yong.current.playlistCovers, [ben_di_id]: feng_mian } : zhuang_tai_yin_yong.current.playlistCovers
+    const ben_di_biao_shi_5 = `list_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    const xia_yi_zi_jian_lie_biao = [...zhuang_tai_yin_yong.current.userList, { id: ben_di_biao_shi_5, name: qu_kong_bai }]
+    const xia_yi_ge_dan_ji_he = { ...zhuang_tai_yin_yong.current.lists, [ben_di_biao_shi_5]: chu_shi_qu_mu_lie_biao }
+    const xia_yi_feng_mian_biao = feng_mian ? { ...zhuang_tai_yin_yong.current.playlistCovers, [ben_di_biao_shi_5]: feng_mian } : zhuang_tai_yin_yong.current.playlistCovers
     await chi_jiu_hua_geng_xin({ userList: xia_yi_zi_jian_lie_biao, lists: xia_yi_ge_dan_ji_he, playlistCovers: xia_yi_feng_mian_biao })
-    tui_song_ti_shi(`已创建歌单「${qu_kong_bai}」`, 'success')
-    return ben_di_id
-  }, [chi_jiu_hua_geng_xin, tui_song_ti_shi])
+    tui_ge_qu_ti_shi(`已创建歌单「${qu_kong_bai}」`, 'success')
+    return ben_di_biao_shi_5
+  }, [chi_jiu_hua_geng_xin, tui_ge_qu_ti_shi])
 
-  const tian_jia_qu_mu_lie_biao_dao_ge_dan = useCallback(async (ge_dan_id: string, qu_mu_lie_biao_dao_tian_jia: Track[]) => {
-    const yi_cun = zhuang_tai_yin_yong.current.lists[ge_dan_id] ?? []
+  const tian_jia_qu_mu_lie_biao_dao_ge_dan = useCallback(async (ge_dan_biao_shi_2: string, qu_mu_lie_biao_dao_tian_jia: Track[]) => {
+    const yi_cun = zhuang_tai_yin_yong.current.lists[ge_dan_biao_shi_2] ?? []
     const yi_cun_jian_ji = new Set(yi_cun.map((xiang) => `${xiang.source}:${xiang.id}`))
     const xin_zeng = qu_mu_lie_biao_dao_tian_jia.filter((qu_mu) => !yi_cun_jian_ji.has(`${qu_mu.source}:${qu_mu.id}`))
     if (!xin_zeng.length) {
-      tui_song_ti_shi('歌曲已在该歌单中', 'info')
+      tui_ge_qu_ti_shi('歌曲已在该歌单中', 'info')
       return
     }
-    await chi_jiu_hua_she_zhi('lists', { ...zhuang_tai_yin_yong.current.lists, [ge_dan_id]: [...xin_zeng, ...yi_cun] })
-    const mu_biao_ming_cheng = ge_dan_id === 'love' ? '我喜欢的音乐' : (zhuang_tai_yin_yong.current.userList.find((yong_hu_ge_dan) => yong_hu_ge_dan.id === ge_dan_id)?.name ?? '歌单')
-    tui_song_ti_shi(`已添加 ${xin_zeng.length} 首歌曲到「${mu_biao_ming_cheng}」`, 'success')
-  }, [chi_jiu_hua_she_zhi, tui_song_ti_shi])
+    await chi_jiu_hua_she_zhi('lists', { ...zhuang_tai_yin_yong.current.lists, [ge_dan_biao_shi_2]: [...xin_zeng, ...yi_cun] })
+    const mu_biao_ming_cheng = ge_dan_biao_shi_2 === 'love' ? '我喜欢的音乐' : (zhuang_tai_yin_yong.current.userList.find((yong_hu_ge_dan) => yong_hu_ge_dan.id === ge_dan_biao_shi_2)?.name ?? '歌单')
+    tui_ge_qu_ti_shi(`已添加 ${xin_zeng.length} 首歌曲到「${mu_biao_ming_cheng}」`, 'success')
+  }, [chi_jiu_hua_she_zhi, tui_ge_qu_ti_shi])
 
   // 侧边栏数据
   const ce_bian_lan_ge_dan_lie_biao = useMemo(
@@ -1377,15 +1404,15 @@ export default function app() {
   )
 
   // 当前播放列表页上下文
-  const huo_yue_ge_dan_id = lu_you.page === 'love' ? (lu_you.playlistId || 'love') : null
-  const huo_yue_ge_dan_yuan_shu_ju = huo_yue_ge_dan_id === 'love'
+  const huo_yue_ge_dan_biao_shi = lu_you.page === 'love' ? (lu_you.playlistId || 'love') : null
+  const huo_yue_ge_dan_yuan_shu_ju = huo_yue_ge_dan_biao_shi === 'love'
     ? { id: 'love', name: '我喜欢的音乐', cover: zhuang_tai.playlistCovers.love || zhuang_tai.lists.love?.[0]?.img, description: '你点亮红心收藏的所有单曲' }
-    : huo_yue_ge_dan_id
+    : huo_yue_ge_dan_biao_shi
       ? {
-          id: huo_yue_ge_dan_id,
-          name: zhuang_tai.userList.find((xiang) => xiang.id === huo_yue_ge_dan_id)?.name ?? '我的歌单',
-          cover: zhuang_tai.playlistCovers[huo_yue_ge_dan_id] || zhuang_tai.lists[huo_yue_ge_dan_id]?.[0]?.img,
-          description: `共 ${(zhuang_tai.lists[huo_yue_ge_dan_id] ?? []).length} 首歌曲`,
+          id: huo_yue_ge_dan_biao_shi,
+          name: zhuang_tai.userList.find((xiang) => xiang.id === huo_yue_ge_dan_biao_shi)?.name ?? '我的歌单',
+          cover: zhuang_tai.playlistCovers[huo_yue_ge_dan_biao_shi] || zhuang_tai.lists[huo_yue_ge_dan_biao_shi]?.[0]?.img,
+          description: `共 ${(zhuang_tai.lists[huo_yue_ge_dan_biao_shi] ?? []).length} 首歌曲`,
         }
       : null
 
@@ -1456,7 +1483,7 @@ export default function app() {
     onError: () => {
       if (!bo_fang_shou_wei_yin_yong.current.canAcceptSlotEvent(cao_wei) || !dang_qian_qu_mu_yin_yong.current) return
       she_zhi_shi_fou_bo_fang_zhong(false)
-      tui_song_ti_shi('音频流播放中断，可尝试重新播放或切换音源', 'error')
+      tui_ge_qu_ti_shi('音频流播放中断，可尝试重新播放或切换音源', 'error')
     },
   })
 
@@ -1464,7 +1491,7 @@ export default function app() {
   const yin_pin_chu_li_qi = useMemo(() => ({
     0: gou_jian_yin_pin_chu_li_qi(0),
     1: gou_jian_yin_pin_chu_li_qi(1),
-  }), [jie_suan_ting_ge_shi_jian, bo_fang_bu_chang, tui_song_ti_shi])
+  }), [jie_suan_ting_ge_shi_jian, bo_fang_bu_chang, tui_ge_qu_ti_shi])
 
   // 封面动态氛围主色提取（仅在切歌或开关变化时异步执行一次，绝不高频重渲染）
   useEffect(() => {
@@ -1497,7 +1524,7 @@ export default function app() {
     : `${lu_you.page}:${'playlistId' in lu_you ? (lu_you.playlistId ?? '') : ''}:${'libraryTab' in lu_you ? (lu_you.libraryTab ?? '') : ''}`
 
   return (
-    <div className={`app-frame ${show_chen_jin ? 'immersive-active' : ''}`}>
+    <div className={`app-frame ${xian_shi_chen_jin ? 'immersive-active' : ''}`}>
       {qi_yong_yin_pin_lv_dong && <div className="app-ambient-aura" aria-hidden="true" />}
       {/* 双 <audio> 槽位（带 crossOrigin="anonymous" 支持 Web Audio 真实 FFT 频谱与 12ms 秒切） */}
       <audio ref={(yuan_su) => { yin_pin_shuang_cao_yin_yong.current[0] = yuan_su }} crossOrigin="anonymous" preload="auto" {...yin_pin_chu_li_qi[0]} />
@@ -1513,10 +1540,10 @@ export default function app() {
           else dao_hang({ page: mu_biao })
         }}
         playlists={ce_bian_lan_ge_dan_lie_biao}
-        selectedPlaylistId={huo_yue_ge_dan_id && huo_yue_ge_dan_id !== 'love' ? huo_yue_ge_dan_id : undefined}
-        onSelectPlaylist={(ben_di_id) => dao_hang({ page: 'love', playlistId: ben_di_id })}
+        selectedPlaylistId={huo_yue_ge_dan_biao_shi && huo_yue_ge_dan_biao_shi !== 'love' ? huo_yue_ge_dan_biao_shi : undefined}
+        onSelectPlaylist={(ben_di_biao_shi_4) => dao_hang({ page: 'love', playlistId: ben_di_biao_shi_4 })}
         onCreatePlaylist={() => { she_zhi_modal_shu_ru(''); she_zhi_dialog_modal({ type: 'createPlaylist' }) }}
-        onImportPlaylist={() => { she_zhi_import_jie_guo(null); she_zhi_import_da_kai(true) }}
+        onImportPlaylist={() => { she_zhi_dao_ru_jie_guo(null); she_zhi_dao_ru_da_kai(true) }}
         proxyImage={dai_li_image}
         currentTrack={dang_qian_qu_mu}
       />
@@ -1527,7 +1554,7 @@ export default function app() {
           onQueryChange={she_zhi_query}
           onSearch={(zhi) => void zhi_xing_sou_suo(zhi, lai_yuan, sou_suo_biao_qian, 1)}
           searchHistory={zhuang_tai.searchHistory}
-          onClearHistory={() => { void chi_jiu_hua_she_zhi('searchHistory', []); tui_song_ti_shi('已清空搜索历史', 'info') }}
+          onClearHistory={() => { void chi_jiu_hua_she_zhi('searchHistory', []); tui_ge_qu_ti_shi('已清空搜索历史', 'info') }}
           hotSearches={hot_searches}
           suggestions={ben_di_suggestions}
            cachedSearchTerms={yi_huan_cun_sou_suo_ci_tiao}
@@ -1542,7 +1569,7 @@ export default function app() {
           canBack={Boolean(xiang_qing) || nav_li_shi.index > 0}
           canForward={!xiang_qing && nav_li_shi.index < nav_li_shi.stack.length - 1}
           theme={zhuang_tai.theme}
-          onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'info', 1600) }}
+          onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_ge_qu_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'info', 1600) }}
           accountLabel={dang_qian_zhang_hao_ming_cheng || '登录 / 同步'}
           onAccountClick={() => dao_hang({ page: 'account' })}
           onSettingsClick={() => dao_hang({ page: 'settings' })}
@@ -1577,7 +1604,7 @@ export default function app() {
               onComments={da_kai_ping_lun}
               onArtistClick={(ge_shou) => void da_kai_ge_shou(ge_shou)}
               onMore={(qu_mu) => she_zhi_ge_qu_xin_xi_qu_mu(qu_mu)}
-              onAdd={(lie_biao_id, qu_mu) => void tian_jia_qu_mu_lie_biao_dao_ge_dan(lie_biao_id, [qu_mu])}
+              onAdd={(lie_biao_shi, qu_mu) => void tian_jia_qu_mu_lie_biao_dao_ge_dan(lie_biao_shi, [qu_mu])}
               lists={zhuang_tai.userList.map((xiang) => ({ id: xiang.id, name: xiang.name }))}
               onProxyImage={dai_li_image}
             />
@@ -1606,8 +1633,8 @@ export default function app() {
                 if (xi_huan.length) void bo_fang_qu_mu(xi_huan[0], xi_huan)
                 else dao_hang({ page: 'love', playlistId: 'love' })
               }}
-              onOpenPlaylist={(ben_di_id, lai_yuan) => void da_kai_zai_xian_ge_dan(ben_di_id, lai_yuan)}
-               onPrefetchDetail={(ben_di_id, lai_yuan) => yu_re_xiang_qing(lai_yuan, 'playlist', ben_di_id)}
+              onOpenPlaylist={(ben_di_biao_shi_3, lai_yuan) => void da_kai_zai_xian_ge_dan(ben_di_biao_shi_3, lai_yuan)}
+               onPrefetchDetail={(ben_di_biao_shi_2, lai_yuan) => yu_re_xiang_qing(lai_yuan, 'playlist', ben_di_biao_shi_2)}
               onOpenReport={() => dao_hang({ page: 'report' })}
               onPrefetch={yu_re_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
@@ -1631,13 +1658,13 @@ export default function app() {
               error={fa_xian_cuo_wu}
               hasMore={ge_dan_lie_biao.length < fa_xian_zong_shu}
               onSourceChange={she_zhi_lai_yuan}
-              onSortChange={(pai_xu_id) => {
-                she_zhi_yi_xuan_pai_xu(pai_xu_id)
-                void jia_zai_fa_xian(lai_yuan, pai_xu_id, yi_xuan_biao_qian, 1, false)
+              onSortChange={(pai_xu_biao_shi) => {
+                she_zhi_yi_xuan_pai_xu(pai_xu_biao_shi)
+                void jia_zai_fa_xian(lai_yuan, pai_xu_biao_shi, yi_xuan_biao_qian, 1, false)
               }}
-              onTagChange={(biao_qian_id) => {
-                she_zhi_yi_xuan_biao_qian(biao_qian_id || undefined)
-                void jia_zai_fa_xian(lai_yuan, yi_xuan_pai_xu, biao_qian_id || undefined, 1, false)
+              onTagChange={(biao_qian_biao_shi) => {
+                she_zhi_yi_xuan_biao_qian(biao_qian_biao_shi || undefined)
+                void jia_zai_fa_xian(lai_yuan, yi_xuan_pai_xu, biao_qian_biao_shi || undefined, 1, false)
               }}
               onOpen={(ben_di_pl) => void da_kai_zai_xian_ge_dan(ben_di_pl.id, ben_di_pl.source)}
                onPrefetchDetail={(ben_di_pl) => yu_re_xiang_qing(ben_di_pl.source, 'playlist', ben_di_pl.id)}
@@ -1717,7 +1744,7 @@ export default function app() {
               onRefresh={() => void jia_zai_bao_gao(bao_gao_zhou_qi)}
               onClear={() => {
                 void window.musicPlus.library.clearHistory().then(() => {
-                  tui_song_ti_shi('已清空本地听歌统计记录', 'success')
+                  tui_ge_qu_ti_shi('已清空本地听歌统计记录', 'success')
                   void jia_zai_bao_gao(bao_gao_zhou_qi)
                 })
               }}
@@ -1733,9 +1760,9 @@ export default function app() {
               selectedIds={yi_xuan_qu_mu_ids}
               playing={dang_qian_qu_mu}
               isPlaying={shi_fou_bo_fang_zhong}
-              filter={ge_dan_filter}
+              filter={ge_dan_shai_xuan}
               sort={ge_dan_pai_xu}
-              onFilterChange={she_zhi_ge_dan_filter}
+              onFilterChange={she_zhi_ge_dan_shai_xuan}
               onSortChange={she_zhi_ge_dan_pai_xu}
               onPlayAll={() => {
                 const lie_biao = zhuang_tai.lists[huo_yue_ge_dan_yuan_shu_ju.id] ?? []
@@ -1743,7 +1770,7 @@ export default function app() {
               }}
               onPlay={(qu_mu) => void bo_fang_qu_mu(qu_mu, zhuang_tai.lists[huo_yue_ge_dan_yuan_shu_ju.id] ?? [])}
               onSelect={(qu_mu, yi_xuan) => {
-                she_zhi_yi_xuan_qu_mu_ids((shang_yi) => (yi_xuan ? [...new Set([...shang_yi, qu_mu.id])] : shang_yi.filter((ben_di_id) => ben_di_id !== qu_mu.id)))
+                she_zhi_yi_xuan_qu_mu_ids((shang_yi) => (yi_xuan ? [...new Set([...shang_yi, qu_mu.id])] : shang_yi.filter((ben_di_biao_shi) => ben_di_biao_shi !== qu_mu.id)))
               }}
               onBatchPlay={() => {
                 const yi_xuan = (zhuang_tai.lists[huo_yue_ge_dan_yuan_shu_ju.id] ?? []).filter((qu_mu_xiang) => yi_xuan_qu_mu_ids.includes(qu_mu_xiang.id))
@@ -1758,13 +1785,13 @@ export default function app() {
                 const xia_yi_lie_biao = lie_biao.filter((qu_mu_xiang) => !yi_xuan_qu_mu_ids.includes(qu_mu_xiang.id))
                 void chi_jiu_hua_she_zhi('lists', { ...zhuang_tai.lists, [huo_yue_ge_dan_yuan_shu_ju.id]: xia_yi_lie_biao }).then(() => {
                   she_zhi_yi_xuan_qu_mu_ids([])
-                  tui_song_ti_shi(`已批量移除 ${lie_biao.length - xia_yi_lie_biao.length} 首歌曲`, 'success')
+                  tui_ge_qu_ti_shi(`已批量移除 ${lie_biao.length - xia_yi_lie_biao.length} 首歌曲`, 'success')
                 })
               }}
               onRemove={(qu_mu) => {
                 const lie_biao = zhuang_tai.lists[huo_yue_ge_dan_yuan_shu_ju.id] ?? []
                 void chi_jiu_hua_she_zhi('lists', { ...zhuang_tai.lists, [huo_yue_ge_dan_yuan_shu_ju.id]: lie_biao.filter((qu_mu_xiang) => !tong_yi_qu_mu(qu_mu_xiang, qu_mu)) }).then(() => {
-                  tui_song_ti_shi(`已从歌单移除《${qu_mu.name}》`, 'info')
+                  tui_ge_qu_ti_shi(`已从歌单移除《${qu_mu.name}》`, 'info')
                 })
               }}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
@@ -1774,12 +1801,12 @@ export default function app() {
               onComments={da_kai_ping_lun}
               onArtistClick={(ge_shou) => void da_kai_ge_shou(ge_shou)}
               onSongInfo={(qu_mu) => she_zhi_ge_qu_xin_xi_qu_mu(qu_mu)}
-              onImport={() => { she_zhi_import_jie_guo(null); she_zhi_import_da_kai(true) }}
-              onBackupExport={() => void window.musicPlus.dialog.exportBackup().then((jie_guo) => { if (jie_guo.ok) tui_song_ti_shi('备份导出成功', 'success') })}
+              onImport={() => { she_zhi_dao_ru_jie_guo(null); she_zhi_dao_ru_da_kai(true) }}
+              onBackupExport={() => void window.musicPlus.dialog.exportBackup().then((jie_guo) => { if (jie_guo.ok) tui_ge_qu_ti_shi('备份导出成功', 'success') })}
               onBackupImport={() => void window.musicPlus.dialog.importBackup().then(async (jie_guo) => {
                 if (jie_guo.ok) {
                   she_zhi_zhuang_tai(he_bing_zhuang_tai(await window.musicPlus.state.get()))
-                  tui_song_ti_shi(`已导入 ${jie_guo.importedPlaylists} 个歌单、${jie_guo.importedTracks} 首歌曲`, 'success')
+                  tui_ge_qu_ti_shi(`已导入 ${jie_guo.importedPlaylists} 个歌单、${jie_guo.importedTracks} 首歌曲`, 'success')
                 }
               })}
               onRename={huo_yue_ge_dan_yuan_shu_ju.id !== 'love' ? () => {
@@ -1792,13 +1819,13 @@ export default function app() {
               onUploadCover={() => void window.musicPlus.dialog.openImage().then((jie_guo) => {
                 if (!jie_guo) return
                 void chi_jiu_hua_she_zhi('playlistCovers', { ...zhuang_tai.playlistCovers, [huo_yue_ge_dan_yuan_shu_ju.id]: jie_guo.dataUrl })
-                tui_song_ti_shi('已更新歌单封面', 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi('已更新歌单封面', 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onRestoreCover={() => {
                 const xia_yi_feng_mian_biao = { ...zhuang_tai.playlistCovers }
                 delete xia_yi_feng_mian_biao[huo_yue_ge_dan_yuan_shu_ju.id]
                 void chi_jiu_hua_she_zhi('playlistCovers', xia_yi_feng_mian_biao)
-                tui_song_ti_shi('已恢复默认首曲封面', 'info')
+                tui_ge_qu_ti_shi('已恢复默认首曲封面', 'info')
               }}
               proxyImage={dai_li_image}
             />
@@ -1814,11 +1841,11 @@ export default function app() {
               onClearRecent={() => she_zhi_dialog_modal({ type: 'clearRecent' })}
               onImportLocal={() => void window.musicPlus.local.importFiles().then((qu_mu_lie_biao) => {
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, localTracks: qu_mu_lie_biao }))
-                tui_song_ti_shi(`本地曲库共 ${qu_mu_lie_biao.length} 首`, 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi(`本地曲库共 ${qu_mu_lie_biao.length} 首`, 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onRemoveLocal={(qu_mu) => void window.musicPlus.local.removeTrack(qu_mu.id).then((qu_mu_lie_biao) => {
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, localTracks: qu_mu_lie_biao }))
-                tui_song_ti_shi(`已移除本地曲目《${qu_mu.name}》`, 'info')
+                tui_ge_qu_ti_shi(`已移除本地曲目《${qu_mu.name}》`, 'info')
               })}
               onPlay={(qu_mu) => {
                 const huo_yue_biao_qian = lu_you.page === 'recent' ? 'recent' : (lu_you.libraryTab ?? 'local')
@@ -1828,16 +1855,16 @@ export default function app() {
               onSelectDownloadDir={() => void window.musicPlus.downloads.selectDir().then((mu_lu) => {
                 if (mu_lu) {
                   she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, setting: { ...shang_yi.setting, downloadDir: mu_lu } }))
-                  tui_song_ti_shi(`下载目录已更新：${mu_lu}`, 'success')
+                  tui_ge_qu_ti_shi(`下载目录已更新：${mu_lu}`, 'success')
                 }
               })}
               onCancelDownload={(ji_lu) => void window.musicPlus.downloads.cancel(ji_lu.id).then((lie_biao) => {
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, downloads: lie_biao }))
-                tui_song_ti_shi('已取消下载任务', 'info')
+                tui_ge_qu_ti_shi('已取消下载任务', 'info')
               })}
               onRemoveDownload={(ji_lu, shan_chu_wen_jian) => void window.musicPlus.downloads.remove(ji_lu.id, shan_chu_wen_jian).then((lie_biao) => {
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, downloads: lie_biao }))
-                tui_song_ti_shi('已删除下载记录', 'info')
+                tui_ge_qu_ti_shi('已删除下载记录', 'info')
               })}
               onOpenDownload={(ji_lu) => {
                 if (ji_lu.status === 'completed' && ji_lu.filePath) {
@@ -1860,28 +1887,28 @@ export default function app() {
             <ApisPage
               apis={yin_yuan_lie_biao}
               selectedApiId={zhuang_tai.selectedApiId}
-              testingApiId={testing_yin_yuan_id}
+              testingApiId={ce_shi_zhong_yin_yuan_biao_shi}
               onImportFile={() => void window.musicPlus.dialog.openScript().then(async (jiao_ben) => {
                 if (!jiao_ben) return
                 const ji_lu = await window.musicPlus.apis.import(jiao_ben)
                 await shua_xin_yin_yuan_lie_biao()
-                tui_song_ti_shi(`已导入音源「${ji_lu.name}」`, 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi(`已导入音源「${ji_lu.name}」`, 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onPasteCode={() => { she_zhi_modal_shu_ru(''); she_zhi_dialog_modal({ type: 'pasteApi' }) }}
               onSelect={(yin_yuan) => void window.musicPlus.apis.select(yin_yuan.id).then((lie_biao) => {
                 she_zhi_yin_yuan_lie_biao(lie_biao)
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, selectedApiId: yin_yuan.id }))
-                tui_song_ti_shi(`已切换主音源为「${yin_yuan.name}」`, 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi(`已切换主音源为「${yin_yuan.name}」`, 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onToggle={(yin_yuan, qi_yong) => void window.musicPlus.apis.toggle(yin_yuan.id, qi_yong).then((lie_biao) => {
                 she_zhi_yin_yuan_lie_biao(lie_biao)
-                tui_song_ti_shi(`${yin_yuan.name} 已${qi_yong ? '启用' : '停用'}`, 'info')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi(`${yin_yuan.name} 已${qi_yong ? '启用' : '停用'}`, 'info')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onTest={(yin_yuan) => {
-                she_zhi_testing_yin_yuan_id(yin_yuan.id)
+                she_zhi_ce_shi_zhong_yin_yuan_biao_shi(yin_yuan.id)
                 void window.musicPlus.apis.test(yin_yuan.id).then((jie_guo) => {
-                  tui_song_ti_shi(`${yin_yuan.name}：${jie_guo.message}`, jie_guo.ok ? 'success' : 'error', 3500)
-                }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error')).finally(() => she_zhi_testing_yin_yuan_id(null))
+                  tui_ge_qu_ti_shi(`${yin_yuan.name}：${jie_guo.message}`, jie_guo.ok ? 'success' : 'error', 3500)
+                }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')).finally(() => she_zhi_ce_shi_zhong_yin_yuan_biao_shi(null))
               }}
               onRemove={(yin_yuan) => she_zhi_dialog_modal({ type: 'deleteApi', id: yin_yuan.id, name: yin_yuan.name })}
             />
@@ -1905,18 +1932,18 @@ export default function app() {
               onLogin={() => void window.musicPlus.account.request('/api/auth/login', 'POST', { username: ben_di_username, password: ben_di_password }).then(async (hui_hua) => {
                 await chi_jiu_hua_she_zhi('accountSession', hui_hua)
                 she_zhi_password('')
-                tui_song_ti_shi('登录成功', 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi('登录成功', 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onRegister={() => void window.musicPlus.account.request('/api/auth/register', 'POST', { username: ben_di_username, password: ben_di_password, displayName: display_ming_cheng || ben_di_username }).then(async (hui_hua) => {
                 await chi_jiu_hua_she_zhi('accountSession', hui_hua)
                 she_zhi_password('')
-                tui_song_ti_shi('注册并登录成功', 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
-              onLogout={() => void chi_jiu_hua_she_zhi('accountSession', null).then(() => tui_song_ti_shi('已退出登录', 'info'))}
+                tui_ge_qu_ti_shi('注册并登录成功', 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
+              onLogout={() => void chi_jiu_hua_she_zhi('accountSession', null).then(() => tui_ge_qu_ti_shi('已退出登录', 'info'))}
               onSync={() => void window.musicPlus.account.sync(zhuang_tai.accountSyncState.domains, zhuang_tai.accountSyncState.strategy).then(async () => {
                 she_zhi_zhuang_tai(he_bing_zhuang_tai(await window.musicPlus.state.get()))
-                tui_song_ti_shi('跨端双向云同步已完成', 'success')
-              }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+                tui_ge_qu_ti_shi('跨端双向云同步已完成', 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onSyncEnabledChange={(qi_yong) => void chi_jiu_hua_she_zhi('accountSyncState', { ...zhuang_tai.accountSyncState, enabled: qi_yong })}
               onStrategyChange={(ce_lve: SyncConflictStrategy) => void chi_jiu_hua_she_zhi('accountSyncState', { ...zhuang_tai.accountSyncState, strategy: ce_lve })}
               onDomainsChange={(tong_bu_yu: SyncDomain[]) => void chi_jiu_hua_she_zhi('accountSyncState', { ...zhuang_tai.accountSyncState, domains: tong_bu_yu })}
@@ -1928,21 +1955,21 @@ export default function app() {
               setting={zhuang_tai.setting}
               shortcuts={ben_di_shortcuts}
               version={ben_di_version}
-              onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_song_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'success', 1600) }}
+              onThemeChange={(zhu_ti) => { void chi_jiu_hua_she_zhi('theme', zhu_ti); tui_ge_qu_ti_shi(`已切换至「${zhu_ti_zhong_wen_biao[zhu_ti] ?? zhu_ti}」主题`, 'success', 1600) }}
               onFontSizeChange={(da_xiao) => void chi_jiu_hua_she_zhi('fontSize', da_xiao)}
-              onQualityChange={(bo_fang_yin_zhi) => { void geng_xin_she_zhi({ playQuality: bo_fang_yin_zhi }); tui_song_ti_shi(`默认音质已设为 ${bo_fang_yin_zhi.toUpperCase()}`, 'success') }}
+              onQualityChange={(bo_fang_yin_zhi) => { void geng_xin_she_zhi({ playQuality: bo_fang_yin_zhi }); tui_ge_qu_ti_shi(`默认音质已设为 ${bo_fang_yin_zhi.toUpperCase()}`, 'success') }}
               onPatchSetting={(zhi_ji_he) => void geng_xin_she_zhi(zhi_ji_he)}
               onSelectDownloadDir={() => void window.musicPlus.downloads.selectDir().then((mu_lu) => {
                 if (mu_lu) {
                   she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, setting: { ...shang_yi.setting, downloadDir: mu_lu } }))
-                  tui_song_ti_shi(`下载目录已设为 ${mu_lu}`, 'success')
+                  tui_ge_qu_ti_shi(`下载目录已设为 ${mu_lu}`, 'success')
                 }
               })}
-              onExportBackup={() => void window.musicPlus.dialog.exportBackup().then((jie_guo) => { if (jie_guo.ok) tui_song_ti_shi('已导出数据备份', 'success') })}
+              onExportBackup={() => void window.musicPlus.dialog.exportBackup().then((jie_guo) => { if (jie_guo.ok) tui_ge_qu_ti_shi('已导出数据备份', 'success') })}
               onImportBackup={() => void window.musicPlus.dialog.importBackup().then(async (jie_guo) => {
                 if (jie_guo.ok) {
                   she_zhi_zhuang_tai(he_bing_zhuang_tai(await window.musicPlus.state.get()))
-                  tui_song_ti_shi(`已恢复 ${jie_guo.importedPlaylists} 个歌单`, 'success')
+                  tui_ge_qu_ti_shi(`已恢复 ${jie_guo.importedPlaylists} 个歌单`, 'success')
                 }
               })}
             />
@@ -1964,7 +1991,7 @@ export default function app() {
         quality={zhuang_tai.setting.playQuality}
         queueCount={dui_lie.length}
         liked={shi_fou_qu_mu_shou_cang(dang_qian_qu_mu)}
-        lyricActive={show_chen_jin}
+        lyricActive={xian_shi_chen_jin}
         playbackRate={bo_fang_bei_su}
         sleepRemaining={shui_mian_remaining_miao ?? undefined}
         sleepAfterCurrent={shui_mian_hou_dang_qian}
@@ -1978,18 +2005,18 @@ export default function app() {
         onModeChange={qie_huan_bo_fang_mo_shi}
         onQualityClick={() => she_zhi_dialog_modal({ type: 'quickQuality' })}
         onSleepClick={() => she_zhi_dialog_modal({ type: 'quickSleep' })}
-        onQueueClick={() => she_zhi_show_dui_lie((shang_yi) => !shang_yi)}
-        onLyricsClick={() => she_zhi_show_chen_jin((shang_yi) => !shang_yi)}
+        onQueueClick={() => she_zhi_xian_shi_dui_lie((shang_yi) => !shang_yi)}
+        onLyricsClick={() => she_zhi_xian_shi_chen_jin((shang_yi) => !shang_yi)}
         onLike={() => dang_qian_qu_mu && void qie_huan_shou_cang(dang_qian_qu_mu)}
         onComments={() => dang_qian_qu_mu && da_kai_ping_lun(dang_qian_qu_mu)}
         onAddToPlaylist={() => dang_qian_qu_mu && she_zhi_picker_qu_mu(dang_qian_qu_mu)}
-        onTrackClick={() => she_zhi_show_chen_jin(true)}
+        onTrackClick={() => she_zhi_xian_shi_chen_jin(true)}
         onArtistClick={() => dang_qian_qu_mu?.singer && void da_kai_ge_shou(dang_qian_qu_mu.singer)}
       />
 
       {/* 沉浸式 3D 星空 + 黑胶唱片 + 空间歌词播放器 */}
       <ImmersivePlayer
-        open={show_chen_jin}
+        open={xian_shi_chen_jin}
         track={dang_qian_qu_mu}
         lyric={ge_ci}
         customLyric={dang_qian_qu_mu ? zhuang_tai.customLyrics?.[dang_qian_qu_mu.id] : undefined}
@@ -2003,11 +2030,11 @@ export default function app() {
         sleepTimerLabel={shui_mian_ding_shi_qi_biao_qian}
         sleepTimerRemainingSec={shui_mian_remaining_miao}
         sleepAfterCurrent={shui_mian_hou_dang_qian}
-        immersive={zhuang_tai.immersive ?? DEFAULT_IMMERSIVE}
+        immersive={zhuang_tai.immersive ?? mo_ren_bian_liang_immersive}
         enable3DEffects={qi_yong_3d_xiao_guo}
         analyzer={desktopAudioAnalyzer}
         trackSummary={qu_mu_summary}
-        onClose={() => she_zhi_show_chen_jin(false)}
+        onClose={() => she_zhi_xian_shi_chen_jin(false)}
         onTogglePlay={qie_huan_bo_fang}
         onPrev={() => bo_fang_bu_chang(-1)}
         onNext={() => bo_fang_bu_chang(1)}
@@ -2016,53 +2043,53 @@ export default function app() {
         onCyclePlayMode={xun_huan_bo_fang_mo_shi}
         onChangeVolume={qie_huan_yin_liang}
         onToggleMute={qie_huan_mute}
-        onChangePlaybackRate={(bei_su) => { void geng_xin_she_zhi({ playbackRate: bei_su }); tui_song_ti_shi(`播放倍速：${bei_su}x`, 'info', 1600) }}
+        onChangePlaybackRate={(bei_su) => { void geng_xin_she_zhi({ playbackRate: bei_su }); tui_ge_qu_ti_shi(`播放倍速：${bei_su}x`, 'info', 1600) }}
         onChangeQuality={(bo_fang_yin_zhi) => {
           void geng_xin_she_zhi({ playQuality: bo_fang_yin_zhi })
-          tui_song_ti_shi(`已切换音质至 ${bo_fang_yin_zhi.toUpperCase()}`, 'success')
+          tui_ge_qu_ti_shi(`已切换音质至 ${bo_fang_yin_zhi.toUpperCase()}`, 'success')
           if (dang_qian_qu_mu) void bo_fang_qu_mu(dang_qian_qu_mu, undefined, true)
         }}
         onSetSleepTimer={she_zhi_shui_mian_ding_shi_qi}
         onUpdateImmersive={geng_xin_chen_jin}
-        onSaveCustomLyric={(qu_mu_id, ge_ci) => {
+        onSaveCustomLyric={(qu_mu_biao_shi, ge_ci) => {
           const xia_yi = { ...(zhuang_tai_yin_yong.current.customLyrics ?? {}) }
-          if (ge_ci === null) delete xia_yi[qu_mu_id]
-          else xia_yi[qu_mu_id] = ge_ci
+          if (ge_ci === null) delete xia_yi[qu_mu_biao_shi]
+          else xia_yi[qu_mu_biao_shi] = ge_ci
           void chi_jiu_hua_she_zhi('customLyrics', xia_yi)
-          tui_song_ti_shi(ge_ci === null ? '已恢复在线原歌词' : '自定义歌词已保存', 'success')
+          tui_ge_qu_ti_shi(ge_ci === null ? '已恢复在线原歌词' : '自定义歌词已保存', 'success')
         }}
         onOpenComments={() => dang_qian_qu_mu && da_kai_ping_lun(dang_qian_qu_mu)}
-        onOpenArtist={(ge_shou) => { she_zhi_show_chen_jin(false); void da_kai_ge_shou(ge_shou) }}
+        onOpenArtist={(ge_shou) => { she_zhi_xian_shi_chen_jin(false); void da_kai_ge_shou(ge_shou) }}
         onOpenSongInfo={() => dang_qian_qu_mu && she_zhi_ge_qu_xin_xi_qu_mu(dang_qian_qu_mu)}
-        onOpenQueue={() => she_zhi_show_dui_lie(true)}
+        onOpenQueue={() => she_zhi_xian_shi_dui_lie(true)}
         onAddToPlaylist={() => dang_qian_qu_mu && she_zhi_picker_qu_mu(dang_qian_qu_mu)}
         onDownload={() => dang_qian_qu_mu && void qi_dong_xia_zai(dang_qian_qu_mu)}
         onSwitchSource={() => {
           if (!dang_qian_qu_mu) return
-          tui_song_ti_shi('正在重新匹配并换源播放…', 'info')
+          tui_ge_qu_ti_shi('正在重新匹配并换源播放…', 'info')
           void bo_fang_qu_mu(dang_qian_qu_mu, undefined, true)
         }}
         onShare={() => {
           if (!dang_qian_qu_mu) return
-          const wen_ben = `${dang_qian_qu_mu.name} - ${dang_qian_qu_mu.singer}（来自 MUSIC++）`
-          void navigator.clipboard?.writeText(wen_ben).then(() => tui_song_ti_shi('已复制歌曲分享文案', 'success')).catch(() => tui_song_ti_shi(wen_ben, 'info'))
+          const wen_ben = `${dang_qian_qu_mu.name} - ${dang_qian_qu_mu.singer}（来自 Auralis · 星聆）`
+          void navigator.clipboard?.writeText(wen_ben).then(() => tui_ge_qu_ti_shi('已复制歌曲分享文案', 'success')).catch(() => tui_ge_qu_ti_shi(wen_ben, 'info'))
         }}
         onPickWallpaper={() => void window.musicPlus.dialog.openImage().then((jie_guo) => {
           if (jie_guo) {
             geng_xin_chen_jin({ customWallpaper: jie_guo.dataUrl })
-            tui_song_ti_shi('已应用自定义播放器壁纸', 'success')
+            tui_ge_qu_ti_shi('已应用自定义播放器壁纸', 'success')
           }
-        }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))}
+        }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
         proxyImage={dai_li_image}
       />
 
       {/* 各类辅助抽屉与弹窗 */}
       <QueueDrawer
-        open={show_dui_lie}
+        open={xian_shi_dui_lie}
         tracks={dui_lie}
         currentTrack={dang_qian_qu_mu}
         playing={shi_fou_bo_fang_zhong}
-        onClose={() => she_zhi_show_dui_lie(false)}
+        onClose={() => she_zhi_xian_shi_dui_lie(false)}
         onPlay={(qu_mu) => void bo_fang_qu_mu(qu_mu)}
         onClear={() => she_zhi_dialog_modal({ type: 'clearQueue' })}
         onRemove={(qu_mu) => she_zhi_dui_lie((shang_yi) => shang_yi.filter((xiang) => !tong_yi_qu_mu(xiang, qu_mu)))}
@@ -2075,8 +2102,9 @@ export default function app() {
         track={ping_lun_qu_mu}
         result={ping_lun_jie_guo}
         loading={ping_lun_loading}
-        onClose={() => she_zhi_ping_lun_qu_mu(null)}
-        onLoad={(xuan_xiang) => ping_lun_qu_mu && void jia_zai_ping_lun(ping_lun_qu_mu, xuan_xiang)}
+        error={ping_lun_cuo_wu}
+        onClose={guan_bi_ping_lun}
+        onLoad={chu_fa_jia_zai_ping_lun}
         onOpenExternal={(di_zhi) => void window.musicPlus.app.openExternal(di_zhi)}
       />
 
@@ -2103,22 +2131,22 @@ export default function app() {
       />
 
       <PlaylistImportModal
-        open={import_da_kai}
+        open={dao_ru_da_kai}
         source={lai_yuan}
-        loading={import_loading}
-        result={import_jie_guo}
-        onClose={() => she_zhi_import_da_kai(false)}
+        loading={dao_ru_jia_zai_zhong}
+        result={dao_ru_jie_guo}
+        onClose={() => she_zhi_dao_ru_da_kai(false)}
         onImport={(shu_ru, lai_yuan) => {
-          she_zhi_import_loading(true)
+          she_zhi_dao_ru_jia_zai_zhong(true)
           void window.musicPlus.music.importPlaylist(shu_ru, lai_yuan).then((jie_guo) => {
-            she_zhi_import_jie_guo(jie_guo)
-            tui_song_ti_shi(`成功读取歌单「${jie_guo.info.name}」（${jie_guo.list.length} 首）`, 'success')
-          }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error')).finally(() => she_zhi_import_loading(false))
+            she_zhi_dao_ru_jie_guo(jie_guo)
+            tui_ge_qu_ti_shi(`成功读取歌单「${jie_guo.info.name}」（${jie_guo.list.length} 首）`, 'success')
+          }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error')).finally(() => she_zhi_dao_ru_jia_zai_zhong(false))
         }}
         onConfirm={(jie_guo) => {
           void chuang_jian_ge_dan(jie_guo.info.name || '导入的歌单', jie_guo.list, jie_guo.info.cover).then(() => {
-            she_zhi_import_da_kai(false)
-            she_zhi_import_jie_guo(null)
+            she_zhi_dao_ru_da_kai(false)
+            she_zhi_dao_ru_jie_guo(null)
           })
         }}
       />
@@ -2131,9 +2159,9 @@ export default function app() {
           ...ce_bian_lan_ge_dan_lie_biao.map((ge_dan_xiang) => ({ id: ge_dan_xiang.id, name: ge_dan_xiang.name, count: ge_dan_xiang.count })),
         ]}
         onClose={() => { she_zhi_picker_qu_mu(null); she_zhi_picker_pi_liang_qu_mu_lie_biao(null) }}
-        onPick={(ge_dan_id, yi_xuan_qu_mu) => {
+        onPick={(ge_dan_biao_shi, yi_xuan_qu_mu) => {
           const lie_biao = picker_pi_liang_qu_mu_lie_biao ?? (yi_xuan_qu_mu ? [yi_xuan_qu_mu] : [])
-          if (lie_biao.length) void tian_jia_qu_mu_lie_biao_dao_ge_dan(ge_dan_id, lie_biao)
+          if (lie_biao.length) void tian_jia_qu_mu_lie_biao_dao_ge_dan(ge_dan_biao_shi, lie_biao)
           she_zhi_picker_qu_mu(null)
           she_zhi_picker_pi_liang_qu_mu_lie_biao(null)
         }}
@@ -2182,7 +2210,7 @@ export default function app() {
                 disabled={!modal_shu_ru.trim()}
                 onClick={() => {
                   const xia_yi = zhuang_tai.userList.map((xiang) => (xiang.id === dialog_modal.id ? { ...xiang, name: modal_shu_ru.trim() } : xiang))
-                  void chi_jiu_hua_she_zhi('userList', xia_yi).then(() => tui_song_ti_shi('已重命名歌单', 'success'))
+                  void chi_jiu_hua_she_zhi('userList', xia_yi).then(() => tui_ge_qu_ti_shi('已重命名歌单', 'success'))
                   she_zhi_dialog_modal(null)
                 }}
               >
@@ -2216,7 +2244,7 @@ export default function app() {
                     playlistCovers: xia_yi_feng_mian_biao,
                   }).then(() => {
                     dao_hang({ page: 'recommend' })
-                    tui_song_ti_shi(`已删除歌单「${dialog_modal.name}」`, 'info')
+                    tui_ge_qu_ti_shi(`已删除歌单「${dialog_modal.name}」`, 'info')
                   })
                   she_zhi_dialog_modal(null)
                 }}
@@ -2238,7 +2266,7 @@ export default function app() {
           actions={
             <>
               <button className="btn" onClick={() => she_zhi_dialog_modal(null)}>取消</button>
-              <button className="btn primary" onClick={() => { void chi_jiu_hua_she_zhi('recentTracks', []).then(() => tui_song_ti_shi('已清空最近播放记录', 'info')); she_zhi_dialog_modal(null) }}>确认清空</button>
+              <button className="btn primary" onClick={() => { void chi_jiu_hua_she_zhi('recentTracks', []).then(() => tui_ge_qu_ti_shi('已清空最近播放记录', 'info')); she_zhi_dialog_modal(null) }}>确认清空</button>
             </>
           }
         >
@@ -2254,7 +2282,7 @@ export default function app() {
           actions={
             <>
               <button className="btn" onClick={() => she_zhi_dialog_modal(null)}>取消</button>
-              <button className="btn primary" onClick={() => { ting_zhi_quan_bu_bo_fang(); she_zhi_dui_lie([]); she_zhi_dialog_modal(null); tui_song_ti_shi('已清空当前播放队列', 'info') }}>确认清空</button>
+              <button className="btn primary" onClick={() => { ting_zhi_quan_bu_bo_fang(); she_zhi_dui_lie([]); she_zhi_dialog_modal(null); tui_ge_qu_ti_shi('已清空当前播放队列', 'info') }}>确认清空</button>
             </>
           }
         >
@@ -2275,8 +2303,8 @@ export default function app() {
                 onClick={() => {
                   void window.musicPlus.apis.remove(dialog_modal.id).then((lie_biao) => {
                     she_zhi_yin_yuan_lie_biao(lie_biao)
-                    tui_song_ti_shi(`已删除音源「${dialog_modal.name}」`, 'info')
-                  }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))
+                    tui_ge_qu_ti_shi(`已删除音源「${dialog_modal.name}」`, 'info')
+                  }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))
                   she_zhi_dialog_modal(null)
                 }}
               >
@@ -2303,9 +2331,9 @@ export default function app() {
                 onClick={() => {
                   void window.musicPlus.apis.import(modal_shu_ru).then(async (ji_lu) => {
                     await shua_xin_yin_yuan_lie_biao()
-                    tui_song_ti_shi(`已导入音源「${ji_lu.name}」`, 'success')
+                    tui_ge_qu_ti_shi(`已导入音源「${ji_lu.name}」`, 'success')
                     she_zhi_dialog_modal(null)
-                  }).catch((cuo_wu) => tui_song_ti_shi(cleanError(cuo_wu), 'error'))
+                  }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))
                 }}
               >
                 导入
@@ -2332,7 +2360,7 @@ export default function app() {
                 className={`btn ${zhuang_tai.setting.playQuality === yin_zhi_xiang ? 'primary' : ''}`}
                 onClick={() => {
                   void geng_xin_she_zhi({ playQuality: yin_zhi_xiang })
-                  tui_song_ti_shi(`已切换音质至 ${yin_zhi_xiang === 'flac24bit' ? 'Hi-Res' : yin_zhi_xiang.toUpperCase()}`, 'success')
+                  tui_ge_qu_ti_shi(`已切换音质至 ${yin_zhi_xiang === 'flac24bit' ? 'Hi-Res' : yin_zhi_xiang.toUpperCase()}`, 'success')
                   she_zhi_dialog_modal(null)
                   if (dang_qian_qu_mu) void bo_fang_qu_mu(dang_qian_qu_mu, undefined, true)
                 }}
@@ -2355,7 +2383,7 @@ export default function app() {
                   className={`pill-btn ${bo_fang_bei_su === bei_su ? 'active' : ''}`}
                   onClick={() => {
                     void geng_xin_she_zhi({ playbackRate: bei_su })
-                    tui_song_ti_shi(`播放倍速已调整为 ${bei_su}x`, 'info', 1600)
+                    tui_ge_qu_ti_shi(`播放倍速已调整为 ${bei_su}x`, 'info', 1600)
                   }}
                 >
                   {bei_su}x

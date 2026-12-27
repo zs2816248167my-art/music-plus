@@ -12,25 +12,25 @@ interface VinylNavigationBridge { consumeRoute: () => Promise<string | null> }
 
 export default () => {
   useEffect(() => {
-    const bridge = NativeModules.LXVinylNavigation as VinylNavigationBridge | undefined
-    let mounted = true
-    const consume = () => {
-      void bridge?.consumeRoute().then(route => {
-        if (!mounted || !route) return
-        if (route == 'nav_love_recent') {
+    const bian_liang_bridge = NativeModules.LXVinylNavigation as VinylNavigationBridge | undefined
+    let yi_gua_zai = true
+    const bian_liang_consume = () => {
+      void bian_liang_bridge?.consumeRoute().then(bian_liang_route => {
+        if (!yi_gua_zai || !bian_liang_route) return
+        if (bian_liang_route == 'nav_love_recent') {
           requestLibraryRoute('recent')
           setNavActiveId('nav_love')
-        } else if (route == 'nav_search' || route == 'nav_songlist' || route == 'nav_report' || route == 'nav_love' || route == 'nav_setting') {
-          setNavActiveId(route)
+        } else if (bian_liang_route == 'nav_search' || bian_liang_route == 'nav_songlist' || bian_liang_route == 'nav_report' || bian_liang_route == 'nav_love' || bian_liang_route == 'nav_setting') {
+          setNavActiveId(bian_liang_route)
         }
-        const detailId = commonState.componentIds.playDetail
-        if (detailId) void pop(detailId)
+        const xiang_qing_biao_shi = commonState.componentIds.playDetail
+        if (xiang_qing_biao_shi) void pop(xiang_qing_biao_shi)
       })
     }
-    const request = DeviceEventEmitter.addListener('LXVinylNavigate', consume)
-    const lifecycle = AppState.addEventListener('change', state => { if (state == 'active') consume() })
-    consume()
-    return () => { mounted = false; request.remove(); lifecycle.remove() }
+    const qing_qiu = DeviceEventEmitter.addListener('LXVinylNavigate', bian_liang_consume)
+    const bian_liang_lifecycle = AppState.addEventListener('change', zhuang_tai => { if (zhuang_tai == 'active') bian_liang_consume() })
+    bian_liang_consume()
+    return () => { yi_gua_zai = false; qing_qiu.remove(); bian_liang_lifecycle.remove() }
   }, [])
   return (
     <>

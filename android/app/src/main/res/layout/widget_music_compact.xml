@@ -35,7 +35,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="MUSIC++"
+                android:text="Auralis · 星聆"
                 android:textColor="#FF17191B"
                 android:textSize="13sp"
                 android:textStyle="bold" />

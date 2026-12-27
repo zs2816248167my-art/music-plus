@@ -11,7 +11,7 @@ export interface SelectInfo {
   // single: boolean
   action: 'import'
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
 // export interface ScriptImportExportProps {
 //   // onRename: (listInfo: LX.List.UserListInfo) => void
@@ -25,27 +25,27 @@ export interface ScriptImportExportType {
   // export: (listInfo: LX.List.MyListInfo, index: number) => void
 }
 
-export default forwardRef<ScriptImportExportType, {}>((props, ref) => {
-  const [visible, setVisible] = useState(false)
-  const choosePathRef = useRef<ChoosePathType>(null)
-  const selectInfoRef = useRef<SelectInfo>((initSelectInfo as SelectInfo))
+export default forwardRef<ScriptImportExportType, {}>((shu_xing, yin_yong) => {
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const xuan_ze_lu_jing_yin_yong = useRef<ChoosePathType>(null)
+  const xuan_ze_xin_xi_yin_yong = useRef<SelectInfo>((chu_shi_hua_xuan_ze_xin_xi as SelectInfo))
   // console.log('render import export')
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     import() {
-      selectInfoRef.current = {
+      xuan_ze_xin_xi_yin_yong.current = {
         action: 'import',
       }
-      if (visible) {
-        choosePathRef.current?.show({
+      if (ke_jian) {
+        xuan_ze_lu_jing_yin_yong.current?.show({
           title: global.i18n.t('user_api_import_desc'),
           dirOnly: false,
           filter: USER_API_SOURCE_FILE_EXT_RXP,
         })
       } else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          choosePathRef.current?.show({
+          xuan_ze_lu_jing_yin_yong.current?.show({
             title: global.i18n.t('user_api_import_desc'),
             dirOnly: false,
             filter: USER_API_SOURCE_FILE_EXT_RXP,
@@ -79,10 +79,10 @@ export default forwardRef<ScriptImportExportType, {}>((props, ref) => {
   }))
 
 
-  const onConfirmPath = (path: string) => {
-    switch (selectInfoRef.current.action) {
+  const xiang_ying_que_ren_lu_jing = (lu_jing: string) => {
+    switch (xuan_ze_xin_xi_yin_yong.current.action) {
       case 'import':
-        handleImportLocalFile(path)
+        handleImportLocalFile(lu_jing)
         break
       // case 'export':
       //   handleExport(selectInfoRef.current.listInfo, path)
@@ -91,8 +91,8 @@ export default forwardRef<ScriptImportExportType, {}>((props, ref) => {
   }
 
   return (
-    visible
-      ? <ChoosePath ref={choosePathRef} onConfirm={onConfirmPath} />
+    ke_jian
+      ? <ChoosePath ref={xuan_ze_lu_jing_yin_yong} onConfirm={xiang_ying_que_ren_lu_jing} />
       : null
   )
 })

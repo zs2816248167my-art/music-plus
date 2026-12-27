@@ -438,3 +438,42 @@
     - 单曲无版权灰歌《晴天 - 周杰伦》：`balanced` 耗时 `1104ms`（30 首含 28 位不同歌手、周杰伦 0 霸屏，通过 `simiPlaylist` 官方标签反哺与跨歌手扩展正常出曲，FM 相邻重复 0）。
   - **本机桌面版同步更新**：执行 `npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/MUSIC++.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `10D1AB461197D4D6FC618FC5D1AE3B0C116A2014ED84521D9E9FC84AE129BBCF`（用户数据零损）。
 - **尚未验证 / 留待后续**：Android 端本次改动尚未重新打包 Debug APK 在模拟器上人工点测三档切换 UI；尚未推送至 GitHub 远端。
+
+### 25. 品牌升级：新软件名「Auralis · 星聆」与全套双端矢量/多尺寸图标落地（Antigravity，2026-12-27）
+- **品牌方案**：按用户选定将软件展示名从 `MUSIC++` 升级为 **`Auralis · 星聆`**，视觉徽标采用 **方案 A「曜石绯红 · 星轨声波」**（纯矢量 1024px 建模，倾斜无缝星轨环前后立体穿插三柱绯红声波 + 右上四芒星）。
+- **无损继承红线（零数据/覆盖升级破坏）**：
+  - 严格保留原有 Android `applicationId`（`io.github.musicplus.player`）、Windows `appId`（`io.github.musicplus.desktop`）、`package.json` 的 `name`（`music-plus` / `music-plus-desktop`）与 `app.json` 的 RN 注册名 `MusicPlus`；
+  - 在 `desktop/src/main/index.ts` 启动入口显式锁定默认 `userData` 至 `%APPDATA%\music-plus-desktop`（仍尊重命令行 `--user-data-dir` 隔离参数），确保老用户歌单、曲库、账号同步与设置 100% 无损继承。
+- **Windows 桌面端资源与界面更新**：
+  - 生成 `desktop/resources/icon.svg`（1024px 矢量源）、`icon.png`（512×512 圆角透明底）、`tray-icon.png`（64×64 高对比小尺寸托盘专版）与 `icon.ico`（内嵌 16/24/32/48/64/128/256 共 7 帧多尺寸标准 ICO）；
+  - 更新 `desktop/electron-builder.yml`（`productName: Auralis`）、`desktop/package.json`（描述与作者）、`desktop/src/main/{index,ipc}.ts`（窗口/托盘新图标与标题 `Auralis · 星聆`、备份对话框）、`desktop/src/renderer/index.html`、`Sidebar.tsx`（嵌入星轨声波品牌徽标 + `Auralis` / `星聆 · 声轨星河`）、`styles/{app,dong_xiao}.css`、`PlayerBar.tsx`、`Modal.tsx`、`ImmersivePlayer.tsx`、`VinylDisc.tsx`、`SettingsPage.tsx` 与 `App.tsx`。
+- **Android 端资源与文案更新**：
+  - 新增/重写 Android 8+ 原生自适应矢量图标 `drawable/ic_launcher_background.xml`（曜石深空径向渐变）、`drawable/ic_launcher_foreground.xml`（72% 安全区居中星轨声波渐变矢量）、Android 13+ Material You 单色主题图标 `drawable/ic_launcher_monochrome.xml`、`mipmap-anydpi-v26/{ic_launcher,ic_launcher_round}.xml` 与 `values/ic_launcher_background.xml`（`#0D1018`）；
+  - 全量重绘 5 套密度 10 张传统兼容图标 `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/{ic_launcher,ic_launcher_round}.png`；
+  - 更新 `app.json`（`displayName`）、`values/strings.xml`（`Auralis`）、新增 `values-zh/strings.xml`（`Auralis 星聆`）、`LyricView.java`、`MusicHomeWidget.kt`、`widget_music_{compact,feature}.xml`、`src/core/backup.ts`、`CompleteBackup.tsx` 与 `src/lang/{zh-cn,zh-tw,en-us}.json`。
+- **已实测通过（2026-12-27）**：
+  - Windows 桌面端：`npm run typecheck` 通过、`npm run build`（Vite 1.51s）通过、`npm test` **67/67 全通过**、`npm run pack:win` 成功产出 `desktop/release/win-unpacked/Auralis.exe`；Electron 真机渲染实拍确认左上角星轨声波品牌徽标与 `Auralis · 星聆` 展示正常；本机桌面快捷方式已同步更新为 `Auralis 星聆.lnk`（指向最新 `Auralis.exe` 并使用新 `icon.ico`），更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `D4CF531115ED47159271ED2893A9BB067E616D936593E2A5961B8B04230E10DD`（零损）；
+  - Android 端：根目录 `npm run typecheck`、`npm run lint`（0 错 0 警）、`npm test` **330/330 全通过**；`android/` `.\gradlew.bat :app:processDebugResources :app:testDebugUnitTest` **BUILD SUCCESSFUL**（确认全部新增 Adaptive Icon / Monochrome 矢量 XML 与多密度 PNG 资源编译及单元测试通过）。
+- **尚未验证 / 留待后续**：Android 端尚未重新打包 Debug/Release APK 并在真机/模拟器桌面实机查看新图标与小组件样式；本轮修改尚未提交 Git 或推送远端。
+
+### 26. 双端评论彻底修复、仓库体积减半瘦身与全项目标识符全拼下划线重构（Antigravity + Codex，2026-12-27）
+- **协同方式**：Antigravity 负责全链路诊断、方案确认、双端评论修复、字体高频子集化与大图高质优化、基于 TypeScript Compiler LanguageService 的全项目分批全拼下划线重构与四端全量实测验收；Codex CLI（`read-only` 沙箱）参与三轮只读审查（初诊评论与死代码边界、阶段 1 评论 diff 审查捕获 `wy/musicSearch.js` 分页 `limit` 与兜底 ID 碰撞风险、最终全量改动抽检确认导出/持久化键名与死文件零引用）。
+- **核心成果**：
+  1. **双端评论“搜索不到且不显示”根治**：
+     - **消除桌面端 P0 死循环（`desktop/src/renderer/ui/{App,components/CommentsDrawer}.tsx`）**：将 `App.tsx` 传入 `CommentsDrawer` 的 `onLoad` / `onClose` 稳定为 `useCallback`，`CommentsDrawer` 改用 `useRef` 持有回调，彻底根治请求返回触发重渲染 → 新 `onLoad` 引用触发 `useEffect` → 无限重置 `loading=true` 遮挡评论的死循环；切歌自动同步默认平台、清空筛选并补齐**评论关键词搜索框**、分页加载更多、刷新按钮、点赞数、匹配歌曲提示、清晰报错/重试与一键切换另一平台。
+     - **修复网易云搜索与双端跨平台评论匹配（`src/utils/musicSdk/wy/musicSearch.js`、`src/core/music/officialInfo.ts`、`desktop/src/main/musicService.ts`）**：`wy/musicSearch.js` 主接口失效时自动回退至 `/api/cloudsearch/pc`（修正 `allPage`/`limit`）；双端跨平台搜评论采用「严格 `rankMusicVersions` 优先 + 评论专用宽松标题/歌手归一化评分兜底」；`musicService.ts` 空评论不写入长缓存（`SWRCache.delete`）。
+     - **修复 QQ 音乐 ID 覆盖与兜底解析（`src/utils/musicSdk/{wy,tx}/comment.js`、`desktop/src/main/musicService.ts`、`desktop/src/shared/ipcTypes.ts`、`src/screens/Comment/{OfficialComments,utils}.ts(x)`）**：修复 `zhuan_sdk_qu_mu` 中 `meta.songId`（字母 `songmid`）误覆写数字 `songId` 与 `tx/comment.js` 未校验纯数字直接返回 `songmid` 的缺陷；修复 QQ 兜底接口参数（热门走 `musicu.fcg` `GetHotCommentList`、最新走 `fcg_global_comment_h5.fcg` `cmd=8`）与 `gui_fan_ping_lun` 对 QQ H5/musicu 字段兼容；补齐 `wy/tx` `_requestObj` 实例赋值与空列表防御；Android 端 `OfficialComments.tsx` 同步新增评论内关键词搜索筛选与一键切换另一平台。
+  2. **代码库无损减半与本地 16.5 GB 冗余清理**：
+     - **Git 跟踪总体积**：从 `45.33 MB` 降至 **`21.13 MB`（净减 53.4%）**，功能 100% 无损：Android 3 个自定义歌词字体（`lyric_wenkai.ttf` / `lyric_huangyou.ttf` / `lyric_xiaowei.ttf`）保留 GB2312 高频汉字 + 常用繁体 + 日文假名 + ASCII/Latin/标点 + 全库文案字符（分别保留 `10,508 / 7,861 / 5,806` 字形），总计 `28.59 MB → 12.71 MB`；`vinyl_demo_cover.png`、`doc/ui/*.png`、`src/theme/themes/images/*`、`desktop/resources/*.png` 与 `launch_screen.png` 保持原路径高质压缩净省 >9.3 MB；移除 5 个零引用历史死文件（`desktop/src/renderer/ui/components/LyricsOverlay.tsx`、`src/utils/musicSdk/versionChars.ts`、`src/screens/Home/Views/Search/SonglistList.tsx`、`src/screens/Home/Views/Setting/settings/Theme/{IsAutoTheme,IsHideBgDark}.tsx`）。
+     - **本地工作区磁盘占用（不含 `node_modules`/`.git`）**：清理未跟踪的 `build/`、`android/app/build/`、`index.android.bundle`、`res/` 及 `desktop/release/` 历史旧安装器与旧备份，从 `16.88 GB` 降至 **`~371 MB`（净减 97.8%，释放 >16.5 GB）**，完整保留桌面快捷方式指向的 `desktop/release/win-unpacked/Auralis.exe`。
+  3. **全项目内部变量名与函数名全拼下划线重构**：
+     - 基于 TypeScript Compiler LanguageService 分批完成 `shared/`、`desktop/src/`、`src/` 及 `CosmicStarfieldModel.kt` 共 **546 个源码文件、约 9,950+ 处**内部局部变量、参数与私有函数的全拼下划线重构；严格保留全部导出接口、持久化 JSON 键名、IPC 通道、React JSX Props、React Hook `use*` 规范及 `new Promise((resolve, reject) => ...)` 约束；同步适配 `tools/test-playback-speed.cjs` 与 `tools/test-player-restore-race.cjs` 的 3 处源码变量名正则断言。
+- **已实测通过（2026-12-27）**：
+  - **根目录（Android TS）**：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **332/332 全通过**（含新增 2 项评论回归）、`node --test tools/test-recommendation-engine.cjs` **12/12 全通过**；
+  - **Windows 桌面端（`desktop/`）**：`npm run typecheck` 通过、`npm run build`（`sdkBundle.cjs` + `tsc` + Vite 1.77s）通过、`npm test` **70/70 全通过**（含新增 `desktop/test/desktop-comments.test.mjs` 3 项回归）；
+  - **云同步后端（`server/`）**：`npm run build` 通过、`npm test` **6/6 全通过**；
+  - **Android 原生（`android/`）**：`.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（验证子集化 TTF 字体与压缩图片经 AAPT2 编译通过及全部原生单元测试通过）；
+  - **双平台实网评论 E2E 验证**：8 路实网场景（`wy→wy`、`wy→tx`、`tx(无数字songId)→tx`、`kw→wy`、`kw→tx` 热评/最新）**8/8 全部正常返回 19~21 条真实评论**。
+- **未完成 / 留待后续**：
+  - 执行 `desktop/` `npm run pack:win` 更新本机 `desktop/release/win-unpacked/Auralis.exe` 时，因本机当前有 `Auralis.exe` 进程正在运行占用导致覆盖被拒绝（用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 前后一致为 `D4CF531115ED47159271ED2893A9BB067E616D936593E2A5961B8B04230E10DD`，零损），关闭正在运行的 `Auralis` 后执行 `cd desktop && npm run pack:win` 即可一键覆盖生效。
+

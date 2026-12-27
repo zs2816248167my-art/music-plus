@@ -60,6 +60,10 @@ export class SWRCache<T> {
     return this.jia_zai_shu_ju(huan_cun_jian, jia_zai_qi, huan_cun_ce_lve)
   }
 
+  delete(huan_cun_jian: string): void {
+    this.huan_cun_ying_she.delete(huan_cun_jian)
+  }
+
   clear(): void {
     this.huan_cun_ying_she.clear()
     this.jin_xing_zhong_qing_qiu.clear()

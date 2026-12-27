@@ -7,7 +7,7 @@ export interface SelectInfo {
   name: string
   index: number
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
 export interface ListMenuProps {
   onPlay: (selectInfo: SelectInfo) => void
@@ -22,40 +22,40 @@ export type {
   Position,
 }
 
-export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
-  const t = useI18n()
-  const [visible, setVisible] = useState(false)
-  const menuRef = useRef<MenuType>(null)
-  const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
+export default forwardRef<ListMenuType, ListMenuProps>((shu_xing, yin_yong) => {
+  const fan_yi = useI18n()
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const cai_dan_yin_yong = useRef<MenuType>(null)
+  const xuan_ze_xin_xi_yin_yong = useRef<SelectInfo>(chu_shi_hua_xuan_ze_xin_xi as SelectInfo)
 
-  useImperativeHandle(ref, () => ({
-    show(selectInfo, position) {
-      selectInfoRef.current = selectInfo
-      if (visible) menuRef.current?.show(position)
+  useImperativeHandle(yin_yong, () => ({
+    show(xuan_ze_xin_xi_2, wei_zhi) {
+      xuan_ze_xin_xi_yin_yong.current = xuan_ze_xin_xi_2
+      if (ke_jian) cai_dan_yin_yong.current?.show(wei_zhi)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          menuRef.current?.show(position)
+          cai_dan_yin_yong.current?.show(wei_zhi)
         })
       }
     },
   }))
 
-  const menus = useMemo(() => {
+  const cai_dan_zu = useMemo(() => {
     return [
-      { action: 'play', label: t('play') },
-      { action: 'collect', label: t('collect') },
+      { action: 'play', label: fan_yi('play') },
+      { action: 'collect', label: fan_yi('collect') },
     ] as const
-  }, [t])
+  }, [fan_yi])
 
-  const handleMenuPress = ({ action }: typeof menus[number]) => {
-    const selectInfo = selectInfoRef.current
-    switch (action) {
+  const chu_li_cai_dan_an_xia = ({ action: dong_zuo }: typeof cai_dan_zu[number]) => {
+    const xuan_ze_xin_xi = xuan_ze_xin_xi_yin_yong.current
+    switch (dong_zuo) {
       case 'play':
-        props.onPlay(selectInfo)
+        shu_xing.onPlay(xuan_ze_xin_xi)
         break
       case 'collect':
-        props.onCollect(selectInfo)
+        shu_xing.onCollect(xuan_ze_xin_xi)
         break
       default:
         break
@@ -63,8 +63,8 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   }
 
   return (
-    visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} onHide={props.onHideMenu} />
+    ke_jian
+      ? <Menu ref={cai_dan_yin_yong} menus={cai_dan_zu} onPress={chu_li_cai_dan_an_xia} onHide={shu_xing.onHideMenu} />
       : null
   )
 })

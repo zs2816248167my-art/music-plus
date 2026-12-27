@@ -75,12 +75,12 @@ export class DownloadService {
   }
 
   async start(qu_mu: Track, yin_zhi: AudioQuality = this.cun_chu.get().setting.playQuality): Promise<DownloadRecord> {
-    const ji_lu_id = randomUUID()
+    const ji_lu_biao_shi_5 = randomUUID()
     const xia_zai_mu_lu = this.cun_chu.get().setting.downloadDir || mo_ren_xia_zai_mu_lu()
     mkdirSync(xia_zai_mu_lu, { recursive: true })
     const ji_chu_wen_jian_ming = sanitizeFileName(`${qu_mu.name} - ${qu_mu.singer}`)
     const xin_ji_lu: DownloadRecord = {
-      id: ji_lu_id,
+      id: ji_lu_biao_shi_5,
       track: structuredClone(qu_mu),
       filePath: join(xia_zai_mu_lu, ji_chu_wen_jian_ming),
       quality: yin_zhi,
@@ -100,11 +100,11 @@ export class DownloadService {
     return structuredClone(xin_ji_lu)
   }
 
-  async cancel(ji_lu_id: string): Promise<DownloadRecord[]> {
-    this.kong_zhi_qi_biao.get(ji_lu_id)?.abort()
-    await this.xia_zai_ren_wu_biao.get(ji_lu_id)?.catch(() => undefined)
+  async cancel(ji_lu_biao_shi_4: string): Promise<DownloadRecord[]> {
+    this.kong_zhi_qi_biao.get(ji_lu_biao_shi_4)?.abort()
+    await this.xia_zai_ren_wu_biao.get(ji_lu_biao_shi_4)?.catch(() => undefined)
     const geng_xin_hou_lie_biao = this.list().map(ji_lu =>
-      ji_lu.id === ji_lu_id && ji_lu.status === 'downloading'
+      ji_lu.id === ji_lu_biao_shi_4 && ji_lu.status === 'downloading'
         ? { ...ji_lu, status: 'canceled' as const }
         : ji_lu,
     )
@@ -112,12 +112,12 @@ export class DownloadService {
     return geng_xin_hou_lie_biao
   }
 
-  async remove(ji_lu_id: string, shan_chu_wen_jian = false): Promise<DownloadRecord[]> {
-    const mu_biao_ji_lu = this.list().find(xiang => xiang.id === ji_lu_id)
-    this.kong_zhi_qi_biao.get(ji_lu_id)?.abort()
-    await this.xia_zai_ren_wu_biao.get(ji_lu_id)?.catch(() => undefined)
-    this.kong_zhi_qi_biao.delete(ji_lu_id)
-    const zui_xin_mu_biao = this.list().find(xiang => xiang.id === ji_lu_id) ?? mu_biao_ji_lu
+  async remove(ji_lu_biao_shi_3: string, shan_chu_wen_jian = false): Promise<DownloadRecord[]> {
+    const mu_biao_ji_lu = this.list().find(xiang => xiang.id === ji_lu_biao_shi_3)
+    this.kong_zhi_qi_biao.get(ji_lu_biao_shi_3)?.abort()
+    await this.xia_zai_ren_wu_biao.get(ji_lu_biao_shi_3)?.catch(() => undefined)
+    this.kong_zhi_qi_biao.delete(ji_lu_biao_shi_3)
+    const zui_xin_mu_biao = this.list().find(xiang => xiang.id === ji_lu_biao_shi_3) ?? mu_biao_ji_lu
     if (shan_chu_wen_jian && zui_xin_mu_biao?.filePath && existsSync(zui_xin_mu_biao.filePath)) {
       try {
         unlinkSync(zui_xin_mu_biao.filePath)
@@ -125,7 +125,7 @@ export class DownloadService {
         // 文件可能仍被系统短暂占用
       }
     }
-    const sheng_yu_lie_biao = this.list().filter(xiang => xiang.id !== ji_lu_id)
+    const sheng_yu_lie_biao = this.list().filter(xiang => xiang.id !== ji_lu_biao_shi_3)
     this.bao_cun_ji_lu(sheng_yu_lie_biao)
     return sheng_yu_lie_biao
   }
@@ -314,14 +314,14 @@ export class DownloadService {
     }
   }
 
-  private biao_ji_shi_bai(ji_lu_id: string, cuo_wu_xin_xi: string): void {
-    this.geng_xin_ji_lu(ji_lu_id, { status: 'failed', error: cuo_wu_xin_xi })
+  private biao_ji_shi_bai(ji_lu_biao_shi_2: string, cuo_wu_xin_xi: string): void {
+    this.geng_xin_ji_lu(ji_lu_biao_shi_2, { status: 'failed', error: cuo_wu_xin_xi })
   }
 
-  private geng_xin_ji_lu(ji_lu_id: string, bu_ding: Partial<DownloadRecord>): void {
+  private geng_xin_ji_lu(ji_lu_biao_shi: string, bu_ding: Partial<DownloadRecord>): void {
     const dang_qian_lie_biao = this.list()
-    if (!dang_qian_lie_biao.some(ji_lu => ji_lu.id === ji_lu_id)) return
-    const geng_xin_hou_lie_biao = dang_qian_lie_biao.map(ji_lu => (ji_lu.id === ji_lu_id ? { ...ji_lu, ...bu_ding } : ji_lu))
+    if (!dang_qian_lie_biao.some(ji_lu => ji_lu.id === ji_lu_biao_shi)) return
+    const geng_xin_hou_lie_biao = dang_qian_lie_biao.map(ji_lu => (ji_lu.id === ji_lu_biao_shi ? { ...ji_lu, ...bu_ding } : ji_lu))
     this.bao_cun_ji_lu(geng_xin_hou_lie_biao)
   }
 

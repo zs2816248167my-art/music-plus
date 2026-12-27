@@ -6,30 +6,30 @@ import { createStyle, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useMusicExistsList } from '@/store/list/hook'
 
-export default ({ listInfo, onPress, musicInfo, width }: {
+export default ({ listInfo: lie_biao_xin_xi, onPress: xiang_ying_an_xia, musicInfo: yin_yue_xin_xi, width: kuan_du }: {
   listInfo: LX.List.MyListInfo
   onPress: (listInfo: LX.List.MyListInfo) => void
   musicInfo: LX.Music.MusicInfo
   width: number
 }) => {
-  const theme = useTheme()
-  const isExists = useMusicExistsList(listInfo, musicInfo)
+  const zhu_ti = useTheme()
+  const shi_fou_bian_liang_exists = useMusicExistsList(lie_biao_xin_xi, yin_yue_xin_xi)
 
-  const handlePress = () => {
-    if (isExists) {
+  const chu_li_an_xia = () => {
+    if (shi_fou_bian_liang_exists) {
       toast(global.i18n.t('list_add_tip_exists'))
       return
     }
-    onPress(listInfo)
+    xiang_ying_an_xia(lie_biao_xin_xi)
   }
 
   return (
-    <View style={{ ...styles.listItem, width }}>
+    <View style={{ ...styles.listItem, width: kuan_du }}>
       <Button
-        style={{ ...styles.button, backgroundColor: theme['c-button-background'], borderColor: theme['c-primary-light-400-alpha-300'], opacity: isExists ? 0.4 : 1 }}
-        onPress={handlePress}
+        style={{ ...styles.button, backgroundColor: zhu_ti['c-button-background'], borderColor: zhu_ti['c-primary-light-400-alpha-300'], opacity: shi_fou_bian_liang_exists ? 0.4 : 1 }}
+        onPress={chu_li_an_xia}
       >
-        <Text numberOfLines={1} size={14} color={theme['c-button-font']}>{listInfo.name}</Text>
+        <Text numberOfLines={1} size={14} color={zhu_ti['c-button-font']}>{lie_biao_xin_xi.name}</Text>
       </Button>
     </View>
   )

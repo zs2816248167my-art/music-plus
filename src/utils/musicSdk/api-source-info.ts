@@ -1,6 +1,6 @@
 // Support qualitys: 128k 320k flac wav
 
-const sources: Array<{
+const lai_yuan_zu: Array<{
   id: string
   name: string
   disabled: boolean
@@ -8,4 +8,4 @@ const sources: Array<{
 }> = [
 ]
 
-export default sources
+export default lai_yuan_zu

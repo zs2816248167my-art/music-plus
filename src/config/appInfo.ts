@@ -3,7 +3,7 @@ import { version as bundledVersion } from '../../package.json'
 
 // The installed APK is authoritative. package.json can be stale in an
 // incrementally cached JS bundle, or differ from a Metro development client.
-const installedVersion: unknown = NativeModules.UtilsModule?.appVersion
-export const appVersion = typeof installedVersion == 'string' && installedVersion.trim()
-  ? installedVersion.trim()
+const bian_liang_installed_ban_ben: unknown = NativeModules.UtilsModule?.appVersion
+export const appVersion = typeof bian_liang_installed_ban_ben == 'string' && bian_liang_installed_ban_ben.trim()
+  ? bian_liang_installed_ban_ben.trim()
   : bundledVersion

@@ -1,17 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="447.94"
-    android:viewportHeight="447.94">
-  <group android:scaleX="0.48"
-      android:scaleY="0.48"
-      android:translateX="116.4644"
-      android:translateY="116.4644">
-    <path
-        android:pathData="M203.81,0.48c-19.67,-3.35 -35.76,11.14 -35.76,31.09v206.17c-11.64,-4.27 -24.17,-6.72 -37.28,-6.72c-59.9,0 -108.47,48.57 -108.47,108.47c0,59.9 48.56,108.46 108.47,108.46c34.14,0 64.54,-15.82 84.41,-40.48l-49.66,-49.66c-15.12,-15.11 -11.71,-28.9 -9.54,-34.14c2.17,-5.23 9.51,-17.4 30.88,-17.4h18.08v-56.88c0,-21.13 14.62,-38.86 34.27,-43.74c0.03,-44.37 0.03,-81.81 0.03,-81.81c140.15,0 131.72,83.97 115.32,132.2c-6.42,18.88 -2.6,22.05 10.89,7.35C536.47,77.11 298.38,16.57 203.81,0.48z"
-        android:fillColor="#5ed698"/>
-    <path
-        android:pathData="M301.06,223.88h-50.99c-3.91,0 -7.57,0.95 -10.89,2.52c-8.62,4.09 -14.61,12.8 -14.61,22.97v76.51h-37.71c-14.08,0 -17.43,8.07 -7.47,18.03l46.89,46.9l31.25,31.25c4.98,4.99 11.51,7.47 18.03,7.47c6.52,0 13.05,-2.48 18.03,-7.47l78.15,-78.14c9.95,-9.96 6.61,-18.03 -7.47,-18.03h-37.71v-76.51C326.57,235.29 315.15,223.88 301.06,223.88z"
-        android:fillColor="#4daf7c"/>
-  </group>
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Scaled cleanly to 72% inside Android Adaptive Icon 66dp safe zone -->
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+
+        <!-- Full 360° tilted orbital ring (back layer behind soundwave bars) -->
+        <group
+            android:translateX="512"
+            android:translateY="512"
+            android:rotation="-22">
+            <path
+                android:pathData="M-316,0 A316,118 0,1 0,316 0 A316,118 0,1 0,-316 0 Z"
+                android:strokeWidth="26">
+                <aapt:attr name="android:strokeColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="-252"
+                        android:startY="-118"
+                        android:endX="252"
+                        android:endY="118">
+                        <item android:offset="0.0" android:color="#FF9B354C" />
+                        <item android:offset="0.35" android:color="#FFE65265" />
+                        <item android:offset="0.72" android:color="#FFFF8C82" />
+                        <item android:offset="1.0" android:color="#FFFFE2D8" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+
+        <!-- Left soundwave capsule (x=336, y=388, w=82, h=248, r=41) -->
+        <path android:pathData="M377,388 A41,41 0,0 1,418 429 L418,595 A41,41 0,0 1,377 636 A41,41 0,0 1,336 595 L336,429 A41,41 0,0 1,377 388 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="348"
+                    android:startY="388"
+                    android:endX="406"
+                    android:endY="636">
+                    <item android:offset="0.0" android:color="#FFFFA690" />
+                    <item android:offset="0.40" android:color="#FFEE444E" />
+                    <item android:offset="1.0" android:color="#FF9E1A32" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Center hero soundwave capsule (x=467, y=302, w=90, h=420, r=45) -->
+        <path android:pathData="M512,302 A45,45 0,0 1,557 347 L557,677 A45,45 0,0 1,512 722 A45,45 0,0 1,467 677 L467,347 A45,45 0,0 1,512 302 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="480"
+                    android:startY="302"
+                    android:endX="544"
+                    android:endY="722">
+                    <item android:offset="0.0" android:color="#FFFF9A8E" />
+                    <item android:offset="0.32" android:color="#FFF64958" />
+                    <item android:offset="0.76" android:color="#FFD9273D" />
+                    <item android:offset="1.0" android:color="#FFAA1830" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Right soundwave capsule (x=606, y=364, w=82, h=296, r=41) -->
+        <path android:pathData="M647,364 A41,41 0,0 1,688 405 L688,619 A41,41 0,0 1,647 660 A41,41 0,0 1,606 619 L606,405 A41,41 0,0 1,647 364 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="618"
+                    android:startY="364"
+                    android:endX="676"
+                    android:endY="660">
+                    <item android:offset="0.0" android:color="#FFFFA690" />
+                    <item android:offset="0.40" android:color="#FFEE444E" />
+                    <item android:offset="1.0" android:color="#FF9E1A32" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Lower foreground orbital arc seamlessly weaving in front of the 3 bars -->
+        <group
+            android:translateX="512"
+            android:translateY="512"
+            android:rotation="-22">
+            <!-- Subtle depth shadow cast onto the bars -->
+            <path
+                android:pathData="M-292,45 A316,118 0,0 0,292 45"
+                android:strokeWidth="34"
+                android:strokeColor="#5205060C"
+                android:strokeLineCap="round" />
+            <!-- Seamless matching foreground orbit stroke -->
+            <path
+                android:pathData="M-316,0 A316,118 0,0 0,316 0"
+                android:strokeWidth="26">
+                <aapt:attr name="android:strokeColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="-252"
+                        android:startY="-118"
+                        android:endX="252"
+                        android:endY="118">
+                        <item android:offset="0.0" android:color="#FF9B354C" />
+                        <item android:offset="0.35" android:color="#FFE65265" />
+                        <item android:offset="0.72" android:color="#FFFF8C82" />
+                        <item android:offset="1.0" android:color="#FFFFE2D8" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+
+        <!-- Crisp 4-point star glint at upper-right orbit crest -->
+        <group
+            android:translateX="778"
+            android:translateY="362">
+            <path
+                android:pathData="M0,-44 C3.2,-12.5 12.5,-3.2 44,0 C12.5,3.2 3.2,12.5 0,44 C-3.2,12.5 -12.5,3.2 -44,0 C-12.5,-3.2 -3.2,-12.5 0,-44 Z"
+                android:fillColor="#FFFFF8F5" />
+        </group>
+    </group>
 </vector>

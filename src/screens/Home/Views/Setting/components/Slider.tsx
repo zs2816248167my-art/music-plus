@@ -9,28 +9,28 @@ export type {
   SliderProps,
 }
 
-export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlidingComplete, onValueChange, step }: SliderProps) => {
-  const theme = useTheme()
+export default memo(({ value: shu_zhi, minimumValue: bian_liang_minimum_shu_zhi, maximumValue: bian_liang_maximum_shu_zhi, onSlidingStart: xiang_ying_hua_dong_zhong_qi_shi, onSlidingComplete: xiang_ying_hua_dong_zhong_wan_cheng, onValueChange: xiang_ying_shu_zhi_bian_geng, step: bu_zhou }: SliderProps) => {
+  const zhu_ti = useTheme()
 
   return (
     <Slider
-      value={value}
-      style={styles.slider}
-      minimumValue={minimumValue}
-      maximumValue={maximumValue}
-      minimumTrackTintColor={theme['c-button-background-active']}
-      maximumTrackTintColor={theme['c-button-background']}
-      thumbTintColor={theme['c-primary-light-100']}
-      onSlidingStart={onSlidingStart}
-      onSlidingComplete={onSlidingComplete}
-      onValueChange={onValueChange}
-      step={step}
+      value={shu_zhi}
+      style={yang_shi.slider}
+      minimumValue={bian_liang_minimum_shu_zhi}
+      maximumValue={bian_liang_maximum_shu_zhi}
+      minimumTrackTintColor={zhu_ti['c-button-background-active']}
+      maximumTrackTintColor={zhu_ti['c-button-background']}
+      thumbTintColor={zhu_ti['c-primary-light-100']}
+      onSlidingStart={xiang_ying_hua_dong_zhong_qi_shi}
+      onSlidingComplete={xiang_ying_hua_dong_zhong_wan_cheng}
+      onValueChange={xiang_ying_shu_zhi_bian_geng}
+      step={bu_zhou}
     />
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   slider: {
     flexShrink: 0,
     flexGrow: 1,

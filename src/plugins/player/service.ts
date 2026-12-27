@@ -8,7 +8,7 @@ import { exitApp } from '@/core/common'
 import { getCurrentTrackId } from './playList'
 import { pause, play, playNext, playPrev } from '@/core/player/player'
 
-let isInitialized = false
+let shi_fou_bian_liang_initialized = false
 
 // let retryTrack: LX.Player.Track | null = null
 // let retryGetUrlId: string | null = null
@@ -18,14 +18,14 @@ let isInitialized = false
 // let isPlaying = false
 
 // 销毁播放器并退出
-const handleExitApp = async(reason: string) => {
+const chu_li_tui_chu_ying_yong = async(yuan_yin: string) => {
   global.lx.isPlayedStop = false
-  exitApp(reason)
+  exitApp(yuan_yin)
 }
 
 
-const registerPlaybackService = async() => {
-  if (isInitialized) return
+const zhu_ce_bo_fang_bian_liang_service = async() => {
+  if (shi_fou_bian_liang_initialized) return
 
   console.log('reg services...')
   TrackPlayer.addEventListener(TPEvent.RemotePlay, () => {
@@ -50,7 +50,7 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.RemoteStop, () => {
     // console.log('remote-stop')
-    void handleExitApp('Remote Stop')
+    void chu_li_tui_chu_ying_yong('Remote Stop')
   })
 
   // TrackPlayer.addEventListener(TPEvent.RemoteDuck, async({ permanent, paused, ducking }) => {
@@ -66,21 +66,21 @@ const registerPlaybackService = async() => {
   //   }
   // })
 
-  TrackPlayer.addEventListener(TPEvent.PlaybackError, async(err: any) => {
-    console.log('playback-error', err)
+  TrackPlayer.addEventListener(TPEvent.PlaybackError, async(cuo_wu: any) => {
+    console.log('playback-error', cuo_wu)
     global.app_event.error()
     global.app_event.playerError()
   })
 
-  TrackPlayer.addEventListener(TPEvent.RemoteSeek, async({ position }) => {
-    global.app_event.setProgress(position as number)
+  TrackPlayer.addEventListener(TPEvent.RemoteSeek, async({ position: wei_zhi }) => {
+    global.app_event.setProgress(wei_zhi as number)
   })
 
-  TrackPlayer.addEventListener(TPEvent.PlaybackState, async info => {
+  TrackPlayer.addEventListener(TPEvent.PlaybackState, async xin_xi_2 => {
     if (global.lx.gettingUrlId || isTempId()) return
     // let currentIsPlaying = false
 
-    switch (info.state) {
+    switch (xin_xi_2.state) {
       case TPState.None:
         // console.log('state', 'State.NONE')
         break
@@ -105,16 +105,16 @@ const registerPlaybackService = async() => {
         // console.log('playback-state', info)
         break
     }
-    if (global.lx.isPlayedStop) return handleExitApp('Timeout Exit')
+    if (global.lx.isPlayedStop) return chu_li_tui_chu_ying_yong('Timeout Exit')
 
     // console.log('currentIsPlaying', currentIsPlaying, global.lx.playInfo.isPlaying)
     // void updateMetaData(global.lx.store_playMusicInfo.musicInfo, currentIsPlaying)
   })
-  TrackPlayer.addEventListener(TPEvent.PlaybackTrackChanged, async info => {
+  TrackPlayer.addEventListener(TPEvent.PlaybackTrackChanged, async xin_xi => {
     // console.log('PlaybackTrackChanged====>', info)
     global.lx.playerTrackId = await getCurrentTrackId()
-    if (info.track == null) return
-    if (global.lx.isPlayedStop) return handleExitApp('Timeout Exit')
+    if (xin_xi.track == null) return
+    if (global.lx.isPlayedStop) return chu_li_tui_chu_ying_yong('Timeout Exit')
 
     // console.log('global.lx.playerTrackId====>', global.lx.playerTrackId)
     if (isEmpty()) {
@@ -202,13 +202,13 @@ const registerPlaybackService = async() => {
   //   console.log('playback-destroy')
   //   store.dispatch(playerAction.destroy())
   // })
-  isInitialized = true
+  shi_fou_bian_liang_initialized = true
 }
 
 
 export default () => {
   if (global.lx.playerStatus.isRegisteredService) return
   console.log('handle registerPlaybackService...')
-  TrackPlayer.registerPlaybackService(() => registerPlaybackService)
+  TrackPlayer.registerPlaybackService(() => zhu_ce_bo_fang_bian_liang_service)
   global.lx.playerStatus.isRegisteredService = true
 }

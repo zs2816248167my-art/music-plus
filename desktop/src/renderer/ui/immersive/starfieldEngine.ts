@@ -168,48 +168,48 @@ export const computeEffectiveDpr = (
 
 /** 真实黑体光谱 O/B/A/F/G/K/M 恒星色温映射（返回线性近似 0~1 RGB）。 */
 const hei_ti_se_wen_rgb = (wen_du_yin_zi: number): [number, number, number] => {
-  const t = xian_zhi_fan_wei(wen_du_yin_zi, 0, 1)
-  if (t < 0.14) {
+  const fan_yi_2 = xian_zhi_fan_wei(wen_du_yin_zi, 0, 1)
+  if (fan_yi_2 < 0.14) {
     // O / B 型高温蓝白巨星
-    const k = t / 0.14
-    return [0.62 + k * 0.18, 0.76 + k * 0.12, 1.0]
+    const jian_ming_5 = fan_yi_2 / 0.14
+    return [0.62 + jian_ming_5 * 0.18, 0.76 + jian_ming_5 * 0.12, 1.0]
   }
-  if (t < 0.44) {
+  if (fan_yi_2 < 0.44) {
     // A / F 型冰白主序星
-    const k = (t - 0.14) / 0.3
-    return [0.80 + k * 0.18, 0.88 + k * 0.09, 1.0 - k * 0.04]
+    const jian_ming_4 = (fan_yi_2 - 0.14) / 0.3
+    return [0.80 + jian_ming_4 * 0.18, 0.88 + jian_ming_4 * 0.09, 1.0 - jian_ming_4 * 0.04]
   }
-  if (t < 0.72) {
+  if (fan_yi_2 < 0.72) {
     // G 型暖白淡金（太阳型）
-    const k = (t - 0.44) / 0.28
-    return [0.98 + k * 0.02, 0.97 - k * 0.06, 0.96 - k * 0.17]
+    const jian_ming_3 = (fan_yi_2 - 0.44) / 0.28
+    return [0.98 + jian_ming_3 * 0.02, 0.97 - jian_ming_3 * 0.06, 0.96 - jian_ming_3 * 0.17]
   }
-  if (t < 0.9) {
+  if (fan_yi_2 < 0.9) {
     // K 型琥珀暖星
-    const k = (t - 0.72) / 0.18
-    return [1.0, 0.91 - k * 0.13, 0.79 - k * 0.23]
+    const jian_ming_2 = (fan_yi_2 - 0.72) / 0.18
+    return [1.0, 0.91 - jian_ming_2 * 0.13, 0.79 - jian_ming_2 * 0.23]
   }
   // M 型柔和橙红巨星
-  const k = (t - 0.9) / 0.1
-  return [1.0, 0.78 - k * 0.16, 0.56 - k * 0.16]
+  const jian_ming = (fan_yi_2 - 0.9) / 0.1
+  return [1.0, 0.78 - jian_ming * 0.16, 0.56 - jian_ming * 0.16]
 }
 
 const xuan_zhuan_yin_he_mian = (
-  x: number,
-  y: number,
-  z: number,
+  heng_zhi_2: number,
+  zong_zhi_3: number,
+  shen_du: number,
   qing_jiao_z: number,
   qing_jiao_x: number,
 ): [number, number, number] => {
-  const cz = Math.cos(qing_jiao_z)
-  const sz = Math.sin(qing_jiao_z)
-  const cx = Math.cos(qing_jiao_x)
-  const sx = Math.sin(qing_jiao_x)
-  const x1 = x * cz - y * sz
-  const y1 = x * sz + y * cz
-  const y2 = y1 * cx - z * sx
-  const z2 = y1 * sx + z * cx
-  return [x1, y2, z2]
+  const bian_liang_cz_2 = Math.cos(qing_jiao_z)
+  const bian_liang_sz_2 = Math.sin(qing_jiao_z)
+  const bian_liang_cx_2 = Math.cos(qing_jiao_x)
+  const bian_liang_sx_2 = Math.sin(qing_jiao_x)
+  const heng_zhi_1 = heng_zhi_2 * bian_liang_cz_2 - zong_zhi_3 * bian_liang_sz_2
+  const zong_zhi_1 = heng_zhi_2 * bian_liang_sz_2 + zong_zhi_3 * bian_liang_cz_2
+  const zong_zhi_2 = zong_zhi_1 * bian_liang_cx_2 - shen_du * bian_liang_sx_2
+  const shen_du_2 = zong_zhi_1 * bian_liang_sx_2 + shen_du * bian_liang_cx_2
+  return [heng_zhi_1, zong_zhi_2, shen_du_2]
 }
 
 /**
@@ -235,7 +235,7 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     const wei_du = (sui_ji() - 0.5) * 0.85
     const ban_jing_shen_du = 2.0 + sui_ji() * 2.2
     const cos_w = Math.cos(wei_du)
-    const [tx, ty, tz] = xuan_zhuan_yin_he_mian(
+    const [bian_liang_tx, bian_liang_ty, bian_liang_tz] = xuan_zhuan_yin_he_mian(
       Math.cos(jing_du) * cos_w * ban_jing_shen_du,
       Math.sin(wei_du) * ban_jing_shen_du,
       Math.sin(jing_du) * cos_w * ban_jing_shen_du,
@@ -243,9 +243,9 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
       yin_he_qing_jiao_x,
     )
     xing_tuan_zhong_xin.push({
-      x: tx,
-      y: ty,
-      z: tz,
+      x: bian_liang_tx,
+      y: bian_liang_ty,
+      z: bian_liang_tz,
       ban_jing: 0.34 + sui_ji() * 0.32,
       wen_du_pian_yi: tuan_suo_yin % 3 === 0 ? 0.14 : tuan_suo_yin % 3 === 1 ? 0.48 : 0.72,
     })
@@ -253,9 +253,9 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
 
   for (let suo_yin = 0; suo_yin < an_quan_shu_liang; suo_yin += 1) {
     const lei_bie_roll = sui_ji()
-    let sx = 0
-    let sy = 0
-    let sz = 0
+    let bian_liang_sx = 0
+    let bian_liang_sy = 0
+    let bian_liang_sz = 0
     let wen_du = 0.42
     let qun_zu = 0 // 0=全天立体星海, 1=360°环绕立体银河大圆, 2=全天3D疏散星团
     let gui_dao_can_shu = 0
@@ -263,14 +263,14 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     if (lei_bie_roll < 0.46) {
       // L1 全天 360° 多层立体球体星海（覆盖 4π 球面立体角与多层纵深，转向任意角度绝无空白与平面感）
       qun_zu = 0
-      const u = sui_ji() * 2 - 1
-      const phi = sui_ji() * Math.PI * 2
-      const sin_theta = Math.sqrt(Math.max(0, 1 - u * u))
+      const yong_hu_2 = sui_ji() * 2 - 1
+      const bian_liang_phi_2 = sui_ji() * Math.PI * 2
+      const sin_theta = Math.sqrt(Math.max(0, 1 - yong_hu_2 * yong_hu_2))
       // 立方根倾向混合多层径向深度，近中远星体产生真实 3D 视差
       const qiu_ban_jing = 1.45 + Math.pow(sui_ji(), 0.62) * 4.35
-      sx = sin_theta * Math.cos(phi) * qiu_ban_jing
-      sy = u * qiu_ban_jing
-      sz = sin_theta * Math.sin(phi) * qiu_ban_jing
+      bian_liang_sx = sin_theta * Math.cos(bian_liang_phi_2) * qiu_ban_jing
+      bian_liang_sy = yong_hu_2 * qiu_ban_jing
+      bian_liang_sz = sin_theta * Math.sin(bian_liang_phi_2) * qiu_ban_jing
       wen_du = Math.pow(sui_ji(), 0.9)
       gui_dao_can_shu = 0.16 + sui_ji() * 0.28
     } else if (lei_bie_roll < 0.93) {
@@ -288,7 +288,7 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
       const ben_di_x = Math.cos(jing_du) * cos_w * ceng_shen_du
       const ben_di_y = Math.sin(wei_du) * ceng_shen_du
       const ben_di_z = Math.sin(jing_du) * cos_w * ceng_shen_du
-      ;[sx, sy, sz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
+      ;[bian_liang_sx, bian_liang_sy, bian_liang_sz] = xuan_zhuan_yin_he_mian(ben_di_x, ben_di_y, ben_di_z, yin_he_qing_jiao_z, yin_he_qing_jiao_x)
       // 正面银核方向（+Z 附近）偏暖金，两侧与反银心富集清冽蓝白/冰白星辰
       const he_xin_quan_zhong = Math.max(0, Math.sin(jing_du)) * Math.exp(-wei_du * wei_du * 4.5)
       wen_du = xian_zhi_fan_wei(sui_ji() * 0.74 + he_xin_quan_zhong * 0.3, 0.02, 0.98)
@@ -296,11 +296,11 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     } else {
       // L3+ 全天 3D 疏散星协（7% 占比，360° 处处有立体星团景观）
       qun_zu = 2
-      const tuan = xing_tuan_zhong_xin[Math.floor(sui_ji() * xing_tuan_zhong_xin.length)]
-      sx = tuan.x + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
-      sy = tuan.y + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing * 0.85
-      sz = tuan.z + sheng_cheng_gao_si(sui_ji) * tuan.ban_jing
-      wen_du = xian_zhi_fan_wei(tuan.wen_du_pian_yi + (sui_ji() - 0.45) * 0.45, 0.01, 0.95)
+      const bian_liang_tuan = xing_tuan_zhong_xin[Math.floor(sui_ji() * xing_tuan_zhong_xin.length)]
+      bian_liang_sx = bian_liang_tuan.x + sheng_cheng_gao_si(sui_ji) * bian_liang_tuan.ban_jing
+      bian_liang_sy = bian_liang_tuan.y + sheng_cheng_gao_si(sui_ji) * bian_liang_tuan.ban_jing * 0.85
+      bian_liang_sz = bian_liang_tuan.z + sheng_cheng_gao_si(sui_ji) * bian_liang_tuan.ban_jing
+      wen_du = xian_zhi_fan_wei(bian_liang_tuan.wen_du_pian_yi + (sui_ji() - 0.45) * 0.45, 0.01, 0.95)
       gui_dao_can_shu = 0.68 + sui_ji() * 0.32
     }
 
@@ -316,9 +316,9 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     const shan_shuo_xiang_wei = sui_ji() * Math.PI * 2
 
     const ji_zhi = suo_yin * STAR_VERTEX_STRIDE
-    xing_chen_huan_cun[ji_zhi] = sx
-    xing_chen_huan_cun[ji_zhi + 1] = sy
-    xing_chen_huan_cun[ji_zhi + 2] = sz
+    xing_chen_huan_cun[ji_zhi] = bian_liang_sx
+    xing_chen_huan_cun[ji_zhi + 1] = bian_liang_sy
+    xing_chen_huan_cun[ji_zhi + 2] = bian_liang_sz
     xing_chen_huan_cun[ji_zhi + 3] = r_se
     xing_chen_huan_cun[ji_zhi + 4] = g_se
     xing_chen_huan_cun[ji_zhi + 5] = b_se
@@ -336,15 +336,15 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     const ban_jing_xz = Math.sqrt(Math.max(0, 1 - y_gui * y_gui))
     const fang_wei = suo_yin * huang_jin_jiao + (sui_ji() - 0.5) * 0.28
     const ju_li = 2.35 + sui_ji() * 1.75
-    const hx = Math.cos(fang_wei) * ban_jing_xz * ju_li
-    const hy = y_gui * ju_li
-    const hz = Math.sin(fang_wei) * ban_jing_xz * ju_li
+    const bian_liang_hx = Math.cos(fang_wei) * ban_jing_xz * ju_li
+    const bian_liang_hy = y_gui * ju_li
+    const bian_liang_hz = Math.sin(fang_wei) * ban_jing_xz * ju_li
     const wen_du = suo_yin % 4 === 0 ? 0.08 + sui_ji() * 0.14 : suo_yin % 4 === 1 ? 0.28 + sui_ji() * 0.18 : 0.62 + sui_ji() * 0.24
     const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(wen_du)
     const ji_zhi = suo_yin * HERO_STAR_STRIDE
-    zhu_xing_huan_cun[ji_zhi] = hx
-    zhu_xing_huan_cun[ji_zhi + 1] = hy
-    zhu_xing_huan_cun[ji_zhi + 2] = hz
+    zhu_xing_huan_cun[ji_zhi] = bian_liang_hx
+    zhu_xing_huan_cun[ji_zhi + 1] = bian_liang_hy
+    zhu_xing_huan_cun[ji_zhi + 2] = bian_liang_hz
     zhu_xing_huan_cun[ji_zhi + 3] = r_se
     zhu_xing_huan_cun[ji_zhi + 4] = g_se
     zhu_xing_huan_cun[ji_zhi + 5] = b_se
@@ -360,7 +360,7 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
     const wei_du = sheng_cheng_gao_si(sui_ji) * (shi_an_chen ? 0.11 : 0.26)
     const ju_li = 2.15 + sui_ji() * 2.45
     const cos_w = Math.cos(wei_du)
-    const [cx, cy, cz] = xuan_zhuan_yin_he_mian(
+    const [bian_liang_cx, bian_liang_cy, bian_liang_cz] = xuan_zhuan_yin_he_mian(
       Math.cos(jing_du) * cos_w * ju_li,
       Math.sin(wei_du) * ju_li,
       Math.sin(jing_du) * cos_w * ju_li,
@@ -368,33 +368,33 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
       yin_he_qing_jiao_x,
     )
     const yin_he_zheng_mian = Math.max(0, Math.sin(jing_du))
-    let cr = 0.18
-    let cg = 0.34
-    let cb = 0.56
+    let bian_liang_cr = 0.18
+    let bian_liang_cg = 0.34
+    let hui_diao = 0.56
     if (shi_an_chen) {
-      cr = 0.015
-      cg = 0.02
-      cb = 0.04
+      bian_liang_cr = 0.015
+      bian_liang_cg = 0.02
+      hui_diao = 0.04
     } else if (yin_he_zheng_mian > 0.55) {
-      cr = 0.44 + sui_ji() * 0.14
-      cg = 0.38 + sui_ji() * 0.12
-      cb = 0.34 + sui_ji() * 0.12
+      bian_liang_cr = 0.44 + sui_ji() * 0.14
+      bian_liang_cg = 0.38 + sui_ji() * 0.12
+      hui_diao = 0.34 + sui_ji() * 0.12
     } else if (suo_yin % 5 === 0) {
-      cr = 0.36 + sui_ji() * 0.14
-      cg = 0.22 + sui_ji() * 0.1
-      cb = 0.52 + sui_ji() * 0.16
+      bian_liang_cr = 0.36 + sui_ji() * 0.14
+      bian_liang_cg = 0.22 + sui_ji() * 0.1
+      hui_diao = 0.52 + sui_ji() * 0.16
     } else {
-      cr = 0.16 + sui_ji() * 0.1
-      cg = 0.31 + sui_ji() * 0.14
-      cb = 0.56 + sui_ji() * 0.18
+      bian_liang_cr = 0.16 + sui_ji() * 0.1
+      bian_liang_cg = 0.31 + sui_ji() * 0.14
+      hui_diao = 0.56 + sui_ji() * 0.18
     }
     const ji_zhi = suo_yin * NEBULA_CLOUD_STRIDE
-    xing_yun_huan_cun[ji_zhi] = cx
-    xing_yun_huan_cun[ji_zhi + 1] = cy
-    xing_yun_huan_cun[ji_zhi + 2] = cz
-    xing_yun_huan_cun[ji_zhi + 3] = cr
-    xing_yun_huan_cun[ji_zhi + 4] = cg
-    xing_yun_huan_cun[ji_zhi + 5] = cb
+    xing_yun_huan_cun[ji_zhi] = bian_liang_cx
+    xing_yun_huan_cun[ji_zhi + 1] = bian_liang_cy
+    xing_yun_huan_cun[ji_zhi + 2] = bian_liang_cz
+    xing_yun_huan_cun[ji_zhi + 3] = bian_liang_cr
+    xing_yun_huan_cun[ji_zhi + 4] = bian_liang_cg
+    xing_yun_huan_cun[ji_zhi + 5] = hui_diao
     xing_yun_huan_cun[ji_zhi + 6] = shi_an_chen ? 0.52 + sui_ji() * 0.42 : 0.58 + sui_ji() * 0.56
     xing_yun_huan_cun[ji_zhi + 7] = shi_an_chen ? 0.25 + sui_ji() * 0.2 : 0.055 + sui_ji() * 0.075
     xing_yun_huan_cun[ji_zhi + 8] = sui_ji()
@@ -404,18 +404,18 @@ export const createCosmicGalaxyData = (zhong_zi: number, zui_da_xing_shu = GPU_S
   // L5 36 颗全空间 360° 近景立体散景微尘（包围在相机周围球壳中，旋转时从四周掠过）
   const san_jing_huan_cun = new Float32Array(BOKEH_DUST_COUNT * BOKEH_DUST_STRIDE)
   for (let suo_yin = 0; suo_yin < BOKEH_DUST_COUNT; suo_yin += 1) {
-    const u = sui_ji() * 2 - 1
-    const phi = sui_ji() * Math.PI * 2
-    const sin_t = Math.sqrt(Math.max(0, 1 - u * u))
-    const rad = 0.95 + sui_ji() * 1.45
-    const bx = sin_t * Math.cos(phi) * rad
-    const by = u * rad
-    const bz = sin_t * Math.sin(phi) * rad
+    const yong_hu = sui_ji() * 2 - 1
+    const bian_liang_phi = sui_ji() * Math.PI * 2
+    const sin_t = Math.sqrt(Math.max(0, 1 - yong_hu * yong_hu))
+    const bian_liang_rad = 0.95 + sui_ji() * 1.45
+    const bian_liang_bx = sin_t * Math.cos(bian_liang_phi) * bian_liang_rad
+    const bian_liang_by = yong_hu * bian_liang_rad
+    const bian_liang_bz = sin_t * Math.sin(bian_liang_phi) * bian_liang_rad
     const [r_se, g_se, b_se] = hei_ti_se_wen_rgb(0.15 + sui_ji() * 0.65)
     const ji_zhi = suo_yin * BOKEH_DUST_STRIDE
-    san_jing_huan_cun[ji_zhi] = bx
-    san_jing_huan_cun[ji_zhi + 1] = by
-    san_jing_huan_cun[ji_zhi + 2] = bz
+    san_jing_huan_cun[ji_zhi] = bian_liang_bx
+    san_jing_huan_cun[ji_zhi + 1] = bian_liang_by
+    san_jing_huan_cun[ji_zhi + 2] = bian_liang_bz
     san_jing_huan_cun[ji_zhi + 3] = r_se
     san_jing_huan_cun[ji_zhi + 4] = g_se
     san_jing_huan_cun[ji_zhi + 5] = b_se
@@ -442,41 +442,41 @@ export const normalizeCosmicAccentRgb = (yan_se_wen_ben: string): [number, numbe
   const wan_zheng = qu_jing.length === 3 ? qu_jing.split('').map((zi) => zi + zi).join('') : qu_jing
   const jie_xi = Number.parseInt(wan_zheng, 16)
   if (!Number.isFinite(jie_xi)) return [0.36, 0.58, 0.78]
-  const r = ((jie_xi >> 16) & 255) / 255
-  const g = ((jie_xi >> 8) & 255) / 255
-  const b = (jie_xi & 255) / 255
+  const jie_guo_2 = ((jie_xi >> 16) & 255) / 255
+  const zu = ((jie_xi >> 8) & 255) / 255
+  const yi_3 = (jie_xi & 255) / 255
 
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  let h = 0
-  let s = 0
-  const l = (max + min) * 0.5
-  const d = max - min
-  if (d > 1e-4) {
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-    if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
-    else if (max === g) h = (b - r) / d + 2
-    else h = (r - g) / d + 4
-    h /= 6
+  const zui_da = Math.max(jie_guo_2, zu, yi_3)
+  const zui_xiao = Math.min(jie_guo_2, zu, yi_3)
+  let gao_du = 0
+  let wen_ben_2 = 0
+  const chang_du = (zui_da + zui_xiao) * 0.5
+  const shu_ju = zui_da - zui_xiao
+  if (shu_ju > 1e-4) {
+    wen_ben_2 = chang_du > 0.5 ? shu_ju / (2 - zui_da - zui_xiao) : shu_ju / (zui_da + zui_xiao)
+    if (zui_da === jie_guo_2) gao_du = (zu - yi_3) / shu_ju + (zu < yi_3 ? 6 : 0)
+    else if (zui_da === zu) gao_du = (yi_3 - jie_guo_2) / shu_ju + 2
+    else gao_du = (jie_guo_2 - zu) / shu_ju + 4
+    gao_du /= 6
   } else {
     // 无彩色封面默认赋予极克制的深空冷青蓝。
     return [0.35, 0.54, 0.76]
   }
 
-  const gui_yi_s = xian_zhi_fan_wei(s, 0.28, 0.68)
-  const gui_yi_l = xian_zhi_fan_wei(l, 0.36, 0.64)
-  const q = gui_yi_l < 0.5 ? gui_yi_l * (1 + gui_yi_s) : gui_yi_l + gui_yi_s - gui_yi_l * gui_yi_s
-  const p = 2 * gui_yi_l - q
-  const hue2rgb = (t_in: number) => {
-    let t = t_in
-    if (t < 0) t += 1
-    if (t > 1) t -= 1
-    if (t < 1 / 6) return p + (q - p) * 6 * t
-    if (t < 0.5) return q
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
-    return p
+  const gui_yi_s = xian_zhi_fan_wei(wen_ben_2, 0.28, 0.68)
+  const gui_yi_l = xian_zhi_fan_wei(chang_du, 0.36, 0.64)
+  const cha_xun = gui_yi_l < 0.5 ? gui_yi_l * (1 + gui_yi_s) : gui_yi_l + gui_yi_s - gui_yi_l * gui_yi_s
+  const can_shu_2 = 2 * gui_yi_l - cha_xun
+  const bian_liang_hue2rgb = (t_in: number) => {
+    let fan_yi = t_in
+    if (fan_yi < 0) fan_yi += 1
+    if (fan_yi > 1) fan_yi -= 1
+    if (fan_yi < 1 / 6) return can_shu_2 + (cha_xun - can_shu_2) * 6 * fan_yi
+    if (fan_yi < 0.5) return cha_xun
+    if (fan_yi < 2 / 3) return can_shu_2 + (cha_xun - can_shu_2) * (2 / 3 - fan_yi) * 6
+    return can_shu_2
   }
-  return [hue2rgb(h + 1 / 3), hue2rgb(h), hue2rgb(h - 1 / 3)]
+  return [bian_liang_hue2rgb(gao_du + 1 / 3), bian_liang_hue2rgb(gao_du), bian_liang_hue2rgb(gao_du - 1 / 3)]
 }
 
 const zhi_shu_ping_hua = (dang_qian: number, mu_biao: number, jian_ge_miao: number, shi_jian_chang_shu: number) => {
@@ -601,18 +601,18 @@ export class CosmicMotionController {
       viewMode: 'disc' | 'lyrics'
     },
   ): CosmicMotionSnapshot {
-    const dt = xian_zhi_fan_wei(Number.isFinite(jian_ge_miao) ? jian_ge_miao : 0, 0, 0.05)
+    const bian_liang_dt = xian_zhi_fan_wei(Number.isFinite(jian_ge_miao) ? jian_ge_miao : 0, 0, 0.05)
     const yun_xu_dong_hua = can_shu.visualEffectsEnabled
     const yin_pin_xiang_ying = yun_xu_dong_hua && can_shu.playing && can_shu.starPulseEnabled && yin_pin_zhen.active
     const qiang_du = xian_zhi_fan_wei(shi_jue_pei_zhi.intensity, 0, 2)
 
     if (can_shu.playing && can_shu.backgroundMotion && yun_xu_dong_hua) {
-      this.xiang_wei += dt * xian_zhi_fan_wei(shi_jue_pei_zhi.speed, 0, 3)
+      this.xiang_wei += bian_liang_dt * xian_zhi_fan_wei(shi_jue_pei_zhi.speed, 0, 3)
     }
 
     // 封面主色 1.8 秒柔滑过渡
-    for (let c = 0; c < 3; c += 1) {
-      this.dang_qian_se_rgb[c] = zhi_shu_ping_hua(this.dang_qian_se_rgb[c], this.mu_biao_se_rgb[c], dt, 0.72)
+    for (let xiang_2 = 0; xiang_2 < 3; xiang_2 += 1) {
+      this.dang_qian_se_rgb[xiang_2] = zhi_shu_ping_hua(this.dang_qian_se_rgb[xiang_2], this.mu_biao_se_rgb[xiang_2], bian_liang_dt, 0.72)
     }
 
     const mu_biao_di = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.bass * shi_jue_pei_zhi.bassWeight * qiang_du, 0, 1.4) : 0
@@ -620,15 +620,15 @@ export class CosmicMotionController {
     const mu_biao_gao = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.treble * shi_jue_pei_zhi.trebleWeight * qiang_du, 0, 1.4) : 0
     const mu_biao_kick = yin_pin_xiang_ying ? xian_zhi_fan_wei(yin_pin_zhen.beatImpulse * shi_jue_pei_zhi.bassWeight * qiang_du, 0, 1.5) : 0
 
-    this.xing_yun_hu_xi = zhi_shu_ping_hua(this.xing_yun_hu_xi, mu_biao_di, dt, mu_biao_di > this.xing_yun_hu_xi ? 0.48 : 1.45)
-    this.xing_tuan_hui_guang = zhi_shu_ping_hua(this.xing_tuan_hui_guang, mu_biao_zhong, dt, mu_biao_zhong > this.xing_tuan_hui_guang ? 0.08 : 0.45)
-    this.wei_chen_ji_fa = zhi_shu_ping_hua(this.wei_chen_ji_fa, mu_biao_gao, dt, mu_biao_gao > this.wei_chen_ji_fa ? 0.035 : 0.26)
-    this.gu_dian_mai_chong = zhi_shu_ping_hua(this.gu_dian_mai_chong, mu_biao_kick, dt, mu_biao_kick > this.gu_dian_mai_chong ? 0.018 : 0.22)
+    this.xing_yun_hu_xi = zhi_shu_ping_hua(this.xing_yun_hu_xi, mu_biao_di, bian_liang_dt, mu_biao_di > this.xing_yun_hu_xi ? 0.48 : 1.45)
+    this.xing_tuan_hui_guang = zhi_shu_ping_hua(this.xing_tuan_hui_guang, mu_biao_zhong, bian_liang_dt, mu_biao_zhong > this.xing_tuan_hui_guang ? 0.08 : 0.45)
+    this.wei_chen_ji_fa = zhi_shu_ping_hua(this.wei_chen_ji_fa, mu_biao_gao, bian_liang_dt, mu_biao_gao > this.wei_chen_ji_fa ? 0.035 : 0.26)
+    this.gu_dian_mai_chong = zhi_shu_ping_hua(this.gu_dian_mai_chong, mu_biao_kick, bian_liang_dt, mu_biao_kick > this.gu_dian_mai_chong ? 0.018 : 0.22)
 
     const mu_biao_xiang_ji = computeStageCamera(yin_pin_zhen, shi_jue_pei_zhi, yin_pin_xiang_ying)
-    this.xiang_ji_yaw = zhi_shu_ping_hua(this.xiang_ji_yaw, mu_biao_xiang_ji.yaw, dt, 0.52)
-    this.xiang_ji_pitch = zhi_shu_ping_hua(this.xiang_ji_pitch, mu_biao_xiang_ji.pitch, dt, 0.52)
-    this.xiang_ji_scale = zhi_shu_ping_hua(this.xiang_ji_scale, mu_biao_xiang_ji.scale, dt, 0.36)
+    this.xiang_ji_yaw = zhi_shu_ping_hua(this.xiang_ji_yaw, mu_biao_xiang_ji.yaw, bian_liang_dt, 0.52)
+    this.xiang_ji_pitch = zhi_shu_ping_hua(this.xiang_ji_pitch, mu_biao_xiang_ji.pitch, bian_liang_dt, 0.52)
+    this.xiang_ji_scale = zhi_shu_ping_hua(this.xiang_ji_scale, mu_biao_xiang_ji.scale, bian_liang_dt, 0.36)
 
     // 强 Kick 触发径向引力波（冷却 >= 0.42s，克制高级）
     if (yin_pin_xiang_ying && mu_biao_kick > 0.34 && this.xiang_wei - this.shang_ci_bo_wen_shi_ke > 0.42) {
@@ -636,16 +636,16 @@ export class CosmicMotionController {
       this.chu_fa_yin_li_bo(mu_biao_kick * 0.82)
     }
 
-    for (let i = 0; i < MAX_GRAVITY_WAVES; i += 1) {
-      const cao = this.bo_wen_chi[i]
+    for (let suo_yin_4 = 0; suo_yin_4 < MAX_GRAVITY_WAVES; suo_yin_4 += 1) {
+      const cao = this.bo_wen_chi[suo_yin_4]
       if (cao.active) {
-        cao.age += dt
+        cao.age += bian_liang_dt
         const shuai_jian = Math.exp(-cao.age * 1.55)
         if (cao.age > 2.6 || shuai_jian < 0.01) {
           cao.active = false
         }
       }
-      const ji_zhi = i * 4
+      const ji_zhi = suo_yin_4 * 4
       if (cao.active) {
         this.bo_wen_uniforms[ji_zhi] = cao.originX
         this.bo_wen_uniforms[ji_zhi + 1] = cao.originY
@@ -668,7 +668,7 @@ export class CosmicMotionController {
       shi_jue_pei_zhi.meteorsEnabled !== false
     if (yun_xu_liu_xing) {
       const ju_shang_ci = this.xiang_wei - this.shang_ci_liu_xing_shi_ke
-      const gao_chao_ji_lv = mu_biao_kick > 0.48 && ju_shang_ci > 4.8 && this.sui_ji() < dt * 0.42
+      const gao_chao_ji_lv = mu_biao_kick > 0.48 && ju_shang_ci > 4.8 && this.sui_ji() < bian_liang_dt * 0.42
       if (ju_shang_ci >= this.xia_ci_liu_xing_jian_ge || gao_chao_ji_lv) {
         this.shang_ci_liu_xing_shi_ke = this.xiang_wei
         this.xia_ci_liu_xing_jian_ge = 18 + this.sui_ji() * 22
@@ -677,22 +677,22 @@ export class CosmicMotionController {
     }
 
     let huo_yue_liu_xing_shu = 0
-    for (let i = 0; i < MAX_METEORS; i += 1) {
-      const liu_xing = this.liu_xing_chi[i]
+    for (let suo_yin_3 = 0; suo_yin_3 < MAX_METEORS; suo_yin_3 += 1) {
+      const liu_xing = this.liu_xing_chi[suo_yin_3]
       if (!liu_xing.active) continue
-      liu_xing.age += dt
+      liu_xing.age += bian_liang_dt
       const jin_du = liu_xing.age / liu_xing.duration
       if (jin_du >= 1) {
         liu_xing.active = false
         continue
       }
-      const x = liu_xing.startX + liu_xing.vx * liu_xing.age
-      const y = liu_xing.startY + liu_xing.vy * liu_xing.age
+      const heng_zhi = liu_xing.startX + liu_xing.vx * liu_xing.age
+      const zong_zhi = liu_xing.startY + liu_xing.vy * liu_xing.age
       const su_du_mo = Math.hypot(liu_xing.vx, liu_xing.vy) || 1
       const bao_luo = Math.sin(jin_du * Math.PI) * (1 - jin_du * 0.25)
       const ji_zhi = huo_yue_liu_xing_shu * METEOR_INSTANCE_STRIDE
-      this.liu_xing_shili[ji_zhi] = x
-      this.liu_xing_shili[ji_zhi + 1] = y
+      this.liu_xing_shili[ji_zhi] = heng_zhi
+      this.liu_xing_shili[ji_zhi + 1] = zong_zhi
       this.liu_xing_shili[ji_zhi + 2] = liu_xing.vx / su_du_mo
       this.liu_xing_shili[ji_zhi + 3] = liu_xing.vy / su_du_mo
       this.liu_xing_shili[ji_zhi + 4] = liu_xing.length * (0.45 + 0.75 * bao_luo)
@@ -704,16 +704,16 @@ export class CosmicMotionController {
 
     // 48 帧环形音域地形历史采样（约 30Hz 推进一行，形成柔顺山脉推进感）
     if (shi_jue_pei_zhi.terrainEnabled && yun_xu_dong_hua) {
-      this.di_xing_cai_yang_lei_ji += dt
+      this.di_xing_cai_yang_lei_ji += bian_liang_dt
       if (this.di_xing_cai_yang_lei_ji >= 1 / 30) {
         this.di_xing_cai_yang_lei_ji %= 1 / 30
         this.di_xing_xie_ru_hang = (this.di_xing_xie_ru_hang + 1) % TERRAIN_HISTORY_ROWS
         const hang_pian_yi = this.di_xing_xie_ru_hang * SPECTRUM_BAND_COUNT
-        for (let b = 0; b < SPECTRUM_BAND_COUNT; b += 1) {
+        for (let yi_2 = 0; yi_2 < SPECTRUM_BAND_COUNT; yi_2 += 1) {
           const quan_zhong =
-            b < 11 ? shi_jue_pei_zhi.bassWeight : b < 25 ? shi_jue_pei_zhi.midWeight : shi_jue_pei_zhi.trebleWeight
-          const pin_duan_zhi = can_shu.playing && yin_pin_zhen.active ? (yin_pin_zhen.spectrum[b] || 0) * quan_zhong : 0
-          this.di_xing_li_shi[hang_pian_yi + b] = Math.round(xian_zhi_fan_wei(pin_duan_zhi / 1.5, 0, 1) * 255)
+            yi_2 < 11 ? shi_jue_pei_zhi.bassWeight : yi_2 < 25 ? shi_jue_pei_zhi.midWeight : shi_jue_pei_zhi.trebleWeight
+          const pin_duan_zhi = can_shu.playing && yin_pin_zhen.active ? (yin_pin_zhen.spectrum[yi_2] || 0) * quan_zhong : 0
+          this.di_xing_li_shi[hang_pian_yi + yi_2] = Math.round(xian_zhi_fan_wei(pin_duan_zhi / 1.5, 0, 1) * 255)
         }
       }
     }
@@ -750,8 +750,8 @@ export class CosmicMotionController {
       return false
     }
     if (this.xiang_ji_yaw !== 0 || this.xiang_ji_pitch !== 0 || this.xiang_ji_scale !== 1) return false
-    for (let c = 0; c < 3; c += 1) {
-      if (Math.abs(this.dang_qian_se_rgb[c] - this.mu_biao_se_rgb[c]) > 0.004) return false
+    for (let xiang = 0; xiang < 3; xiang += 1) {
+      if (Math.abs(this.dang_qian_se_rgb[xiang] - this.mu_biao_se_rgb[xiang]) > 0.004) return false
     }
     for (const bo_wen of this.bo_wen_chi) if (bo_wen.active) return false
     for (const liu_xing of this.liu_xing_chi) if (liu_xing.active) return false
@@ -816,19 +816,19 @@ export class AdaptiveQualityGuard {
     let he = 0
     let diao_zhen_shu = 0
     const pai_xu = new Array<number>(this.you_xiao_shu)
-    for (let i = 0; i < this.you_xiao_shu; i += 1) {
-      const v = this.yang_ben[i]
-      he += v
-      pai_xu[i] = v
-      if (v > 22.5) diao_zhen_shu += 1
+    for (let suo_yin_2 = 0; suo_yin_2 < this.you_xiao_shu; suo_yin_2 += 1) {
+      const shu_zhi_2 = this.yang_ben[suo_yin_2]
+      he += shu_zhi_2
+      pai_xu[suo_yin_2] = shu_zhi_2
+      if (shu_zhi_2 > 22.5) diao_zhen_shu += 1
     }
-    pai_xu.sort((a, b) => a - b)
-    const avgMs = he / Math.max(1, this.you_xiao_shu)
-    const p95Ms = pai_xu[Math.min(pai_xu.length - 1, Math.floor(pai_xu.length * 0.95))] ?? avgMs
+    pai_xu.sort((jia, yi) => jia - yi)
+    const ping_jun_hao_miao = he / Math.max(1, this.you_xiao_shu)
+    const can_shu_95_hao_miao = pai_xu[Math.min(pai_xu.length - 1, Math.floor(pai_xu.length * 0.95))] ?? ping_jun_hao_miao
 
     if (this.you_xiao_shu >= 30) {
-      const guo_zai = p95Ms > 23.5 || diao_zhen_shu / this.you_xiao_shu > 0.08
-      const chong_yu = avgMs < 13.5 && p95Ms < 17.5
+      const guo_zai = can_shu_95_hao_miao > 23.5 || diao_zhen_shu / this.you_xiao_shu > 0.08
+      const chong_yu = ping_jun_hao_miao < 13.5 && can_shu_95_hao_miao < 17.5
       if (guo_zai) {
         this.chong_yu_qi_shi = 0
         if (!this.chao_biao_qi_shi) this.chao_biao_qi_shi = shi_ke_hao_miao
@@ -859,7 +859,7 @@ export class AdaptiveQualityGuard {
       }
     }
 
-    return { avgMs, p95Ms, level: this.deng_ji }
+    return { avgMs: ping_jun_hao_miao, p95Ms: can_shu_95_hao_miao, level: this.deng_ji }
   }
 }
 
@@ -910,7 +910,7 @@ export const createAmbientStars = (zhong_zi: number, shu_liang: number): Ambient
 export const ambientStarBuffers = (xing_chen_lie_biao: AmbientStar[]) => {
   const fen_tong_rong_liang = new Int32Array(STAR_BUCKETS)
   for (const xing_chen of xing_chen_lie_biao) fen_tong_rong_liang[xing_chen.bucket] += 2
-  return Array.from({ length: STAR_BUCKETS }, (_zhan_wei, suo_yin) => new Float32Array(fen_tong_rong_liang[suo_yin]))
+  return Array.from({ length: STAR_BUCKETS }, (nei_bu_zhan_wei, suo_yin) => new Float32Array(fen_tong_rong_liang[suo_yin]))
 }
 
 /** 轻量 2D 兜底投影：改用有界整体慢旋 + 微幅呼吸，彻底消除星带随时间散架。 */

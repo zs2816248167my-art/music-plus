@@ -13,59 +13,59 @@ export interface LoadingMaskType {
   setVisible: (visible: boolean) => void
 }
 
-export default forwardRef<LoadingMaskType, {}>((props, ref) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const animFade = useRef(new Animated.Value(0)).current
-  const [maskVisible, setMaskVisible] = useState(false)
+export default forwardRef<LoadingMaskType, {}>((shu_xing, yin_yong) => {
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const dong_hua_bian_liang_fade = useRef(new Animated.Value(0)).current
+  const [bian_liang_mask_ke_jian, ji_he_bian_liang_mask_ke_jian] = useState(false)
 
-  useImperativeHandle(ref, () => ({
-    setVisible(visible: boolean) {
-      if (maskVisible == visible) return
-      visible ? handleShow() : handleHide()
+  useImperativeHandle(yin_yong, () => ({
+    setVisible(ke_jian: boolean) {
+      if (bian_liang_mask_ke_jian == ke_jian) return
+      ke_jian ? chu_li_xian_shi() : chu_li_yin_cang()
     },
   }))
 
-  const handleShow = useCallback(() => {
+  const chu_li_xian_shi = useCallback(() => {
     // console.log('handleShow')
-    setMaskVisible(true)
+    ji_he_bian_liang_mask_ke_jian(true)
 
     Animated.parallel([
-      Animated.timing(animFade, {
+      Animated.timing(dong_hua_bian_liang_fade, {
         toValue: 1,
         duration: 200,
         useNativeDriver: true,
       }),
     ]).start()
-  }, [animFade])
+  }, [dong_hua_bian_liang_fade])
 
-  const handleHide = useCallback(() => {
+  const chu_li_yin_cang = useCallback(() => {
     // Will change fadeAnim value to 0 in 5 seconds
     // console.log('handleHide')
     Animated.parallel([
-      Animated.timing(animFade, {
+      Animated.timing(dong_hua_bian_liang_fade, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
       }),
-    ]).start((finished) => {
+    ]).start((yi_wan_cheng) => {
       // console.log(finished)
-      if (!finished) return
-      setMaskVisible(false)
+      if (!yi_wan_cheng) return
+      ji_he_bian_liang_mask_ke_jian(false)
     })
-  }, [animFade])
+  }, [dong_hua_bian_liang_fade])
 
 
-  const maskComponent = useMemo(() => (
-    <Animated.View style={{ ...styles.container, backgroundColor: theme['c-main-background'], opacity: animFade }}>
-      <Loading size={25} label={t('list_loading')} />
+  const bian_liang_mask_zu_jian = useMemo(() => (
+    <Animated.View style={{ ...yang_shi.container, backgroundColor: zhu_ti['c-main-background'], opacity: dong_hua_bian_liang_fade }}>
+      <Loading size={25} label={fan_yi('list_loading')} />
     </Animated.View>
-  ), [animFade, t, theme])
+  ), [dong_hua_bian_liang_fade, fan_yi, zhu_ti])
 
-  return maskVisible ? maskComponent : null
+  return bian_liang_mask_ke_jian ? bian_liang_mask_zu_jian : null
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     position: 'absolute',
     left: 0,

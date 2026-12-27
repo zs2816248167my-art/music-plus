@@ -2,7 +2,7 @@
 interface InitState {
   dislikeInfo: LX.Dislike.DislikeInfo
 }
-const state: InitState = {
+const zhuang_tai: InitState = {
   dislikeInfo: {
     names: new Set(),
     musicNames: new Set(),
@@ -13,7 +13,7 @@ const state: InitState = {
 
 
 export {
-  state,
+  zhuang_tai as state,
 }
 
 

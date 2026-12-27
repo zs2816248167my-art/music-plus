@@ -3,84 +3,84 @@ import { useEffect, useState } from 'react'
 import state, { type InitState } from './state'
 
 export const usePlayerMusicInfo = () => {
-  const [value, update] = useState(state.musicInfo)
+  const [shu_zhi_6, geng_xin_6] = useState(state.musicInfo)
 
   useEffect(() => {
-    global.state_event.on('playerMusicInfoChanged', update)
+    global.state_event.on('playerMusicInfoChanged', geng_xin_6)
     return () => {
-      global.state_event.off('playerMusicInfoChanged', update)
+      global.state_event.off('playerMusicInfoChanged', geng_xin_6)
     }
   }, [])
 
-  return value
+  return shu_zhi_6
 }
 
 export const usePlayMusicInfo = () => {
-  const [value, update] = useState(state.playMusicInfo)
+  const [shu_zhi_5, geng_xin_5] = useState(state.playMusicInfo)
 
   useEffect(() => {
-    global.state_event.on('playMusicInfoChanged', update)
+    global.state_event.on('playMusicInfoChanged', geng_xin_5)
     return () => {
-      global.state_event.off('playMusicInfoChanged', update)
+      global.state_event.off('playMusicInfoChanged', geng_xin_5)
     }
   }, [])
 
-  return value
+  return shu_zhi_5
 }
 
 export const usePlayInfo = () => {
-  const [value, update] = useState(state.playInfo)
+  const [shu_zhi_4, geng_xin_4] = useState(state.playInfo)
 
   useEffect(() => {
-    global.state_event.on('playInfoChanged', update)
+    global.state_event.on('playInfoChanged', geng_xin_4)
     return () => {
-      global.state_event.off('playInfoChanged', update)
+      global.state_event.off('playInfoChanged', geng_xin_4)
     }
   }, [])
 
-  return value
+  return shu_zhi_4
 }
 
 export const useStatusText = () => {
-  const [value, update] = useState(state.statusText)
+  const [shu_zhi_3, geng_xin_3] = useState(state.statusText)
 
   useEffect(() => {
-    global.state_event.on('playStateTextChanged', update)
+    global.state_event.on('playStateTextChanged', geng_xin_3)
     return () => {
-      global.state_event.off('playStateTextChanged', update)
+      global.state_event.off('playStateTextChanged', geng_xin_3)
     }
   }, [])
 
-  return value
+  return shu_zhi_3
 }
 
 export const useIsPlay = () => {
-  const [value, update] = useState(state.isPlay)
+  const [shu_zhi_2, geng_xin_2] = useState(state.isPlay)
 
   useEffect(() => {
-    global.state_event.on('playStateChanged', update)
+    global.state_event.on('playStateChanged', geng_xin_2)
     return () => {
-      global.state_event.off('playStateChanged', update)
+      global.state_event.off('playStateChanged', geng_xin_2)
     }
   }, [])
 
-  return value
+  return shu_zhi_2
 }
 
-export const useProgress = (autoUpdate = true) => {
-  const [value, update] = useState(state.progress)
+export const useProgress = (zi_dong_geng_xin = true) => {
+  const [shu_zhi, geng_xin] = useState(state.progress)
 
   useEffect(() => {
-    if (!autoUpdate) return
-    const handleUpdate = (progress: InitState['progress']) => {
-      if (isActive()) update(progress)
+    if (!zi_dong_geng_xin) return
+    const chu_li_geng_xin = (jin_du: InitState['progress']) => {
+      if (isActive()) geng_xin(jin_du)
     }
-    update(state.progress)
-    global.state_event.on('playProgressChanged', handleUpdate)
+    geng_xin(state.progress)
+    global.state_event.on('playProgressChanged', chu_li_geng_xin)
     return () => {
-      global.state_event.off('playProgressChanged', handleUpdate)
+      global.state_event.off('playProgressChanged', chu_li_geng_xin)
     }
-  }, [autoUpdate])
+  }, [zi_dong_geng_xin])
 
-  return value
+  return shu_zhi
 }

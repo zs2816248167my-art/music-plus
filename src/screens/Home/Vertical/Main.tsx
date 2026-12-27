@@ -14,36 +14,36 @@ import settingState from '@/store/setting/state'
 import { useLazyPage } from './useLazyPage'
 
 const SearchPage = () => {
-  const visible = useLazyPage('nav_search')
-  return visible ? <Search /> : null
+  const ke_jian_6 = useLazyPage('nav_search')
+  return ke_jian_6 ? <Search /> : null
 }
 
 const SongListPage = () => {
-  const visible = useLazyPage('nav_songlist')
-  return visible ? <SongList /> : null
+  const ke_jian_5 = useLazyPage('nav_songlist')
+  return ke_jian_5 ? <SongList /> : null
 }
 
 const LeaderboardPage = () => {
-  const visible = useLazyPage('nav_top')
-  return visible ? <Leaderboard /> : null
+  const ke_jian_4 = useLazyPage('nav_top')
+  return ke_jian_4 ? <Leaderboard /> : null
 }
 
 const MylistPage = () => {
-  const visible = useLazyPage('nav_love')
-  return visible ? <Mylist /> : null
+  const ke_jian_3 = useLazyPage('nav_love')
+  return ke_jian_3 ? <Mylist /> : null
 }
 
 const SettingPage = () => {
-  const visible = useLazyPage('nav_setting')
-  return visible ? <Setting /> : null
+  const ke_jian_2 = useLazyPage('nav_setting')
+  return ke_jian_2 ? <Setting /> : null
 }
 
 const ReportPage = () => {
-  const visible = useLazyPage('nav_report')
-  return visible ? <Report /> : null
+  const ke_jian = useLazyPage('nav_report')
+  return ke_jian ? <Report /> : null
 }
 
-const viewMap = {
+const shi_tu_ying_she = {
   nav_search: 0,
   nav_songlist: 1,
   nav_top: 2,
@@ -51,7 +51,7 @@ const viewMap = {
   nav_love: 4,
   nav_setting: 5,
 }
-const indexMap = [
+const suo_yin_ying_she = [
   'nav_search',
   'nav_songlist',
   'nav_top',
@@ -61,8 +61,8 @@ const indexMap = [
 ] as const
 
 const Main = () => {
-  const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
-  let activeIndexRef = useRef(viewMap[commonState.navActiveId])
+  const bian_liang_pager_shi_tu_yin_yong = useRef<ComponentRef<typeof PagerView>>(null)
+  let ji_huo_suo_yin_yong = useRef(shi_tu_ying_she[commonState.navActiveId])
   // const isScrollingRef = useRef(false)
   // const scrollPositionRef = useRef(-1)
 
@@ -81,18 +81,18 @@ const Main = () => {
   //   // }
   // }, [setNavActiveIndex])
 
-  const onPageSelected = useCallback(({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
+  const xiang_ying_ye_ma_xuan_zhong = useCallback(({ nativeEvent: bian_liang_native_shi_jian_2 }: PagerViewOnPageSelectedEvent) => {
     // console.log(nativeEvent)
-    activeIndexRef.current = nativeEvent.position
-    if (activeIndexRef.current != viewMap[commonState.navActiveId]) {
-      setNavActiveId(indexMap[activeIndexRef.current])
+    ji_huo_suo_yin_yong.current = bian_liang_native_shi_jian_2.position
+    if (ji_huo_suo_yin_yong.current != shi_tu_ying_she[commonState.navActiveId]) {
+      setNavActiveId(suo_yin_ying_she[ji_huo_suo_yin_yong.current])
     }
   }, [])
 
-  const onPageScrollStateChanged = useCallback(({ nativeEvent }: PageScrollStateChangedNativeEvent) => {
+  const xiang_ying_ye_ma_gun_dong = useCallback(({ nativeEvent: bian_liang_native_shi_jian }: PageScrollStateChangedNativeEvent) => {
     // console.log(nativeEvent)
-    const idle = nativeEvent.pageScrollState == 'idle'
-    if (global.lx.homePagerIdle != idle) global.lx.homePagerIdle = idle
+    const bian_liang_idle = bian_liang_native_shi_jian.pageScrollState == 'idle'
+    if (global.lx.homePagerIdle != bian_liang_idle) global.lx.homePagerIdle = bian_liang_idle
     // if (nativeEvent.pageScrollState != 'idle') return
     // if (scrollPositionRef.current != commonState.navActiveIndex) {
     //   setNavActiveIndex(scrollPositionRef.current)
@@ -111,52 +111,52 @@ const Main = () => {
   }, [])
 
   useEffect(() => {
-    const handleUpdate = (id: CommonState['navActiveId']) => {
-      const index = viewMap[id]
-      if (activeIndexRef.current == index) return
-      activeIndexRef.current = index
-      pagerViewRef.current?.setPage(index)
+    const chu_li_geng_xin = (biao_shi: CommonState['navActiveId']) => {
+      const suo_yin = shi_tu_ying_she[biao_shi]
+      if (ji_huo_suo_yin_yong.current == suo_yin) return
+      ji_huo_suo_yin_yong.current = suo_yin
+      bian_liang_pager_shi_tu_yin_yong.current?.setPage(suo_yin)
     }
-    const handleConfigUpdate = (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
-      if (!keys.includes('common.homePageScroll')) return
-      pagerViewRef.current?.setScrollEnabled(setting['common.homePageScroll']!)
+    const chu_li_pei_zhi_geng_xin = (jian_ming_zu: Array<keyof LX.AppSetting>, she_zhi: Partial<LX.AppSetting>) => {
+      if (!jian_ming_zu.includes('common.homePageScroll')) return
+      bian_liang_pager_shi_tu_yin_yong.current?.setScrollEnabled(she_zhi['common.homePageScroll']!)
     }
     // window.requestAnimationFrame(() => pagerViewRef.current && pagerViewRef.current.setPage(activeIndexRef.current))
-    global.state_event.on('navActiveIdUpdated', handleUpdate)
-    global.state_event.on('configUpdated', handleConfigUpdate)
+    global.state_event.on('navActiveIdUpdated', chu_li_geng_xin)
+    global.state_event.on('configUpdated', chu_li_pei_zhi_geng_xin)
     return () => {
-      global.state_event.off('navActiveIdUpdated', handleUpdate)
-      global.state_event.off('configUpdated', handleConfigUpdate)
+      global.state_event.off('navActiveIdUpdated', chu_li_geng_xin)
+      global.state_event.off('configUpdated', chu_li_pei_zhi_geng_xin)
     }
   }, [])
 
 
-  const component = useMemo(() => (
-    <PagerView ref={pagerViewRef}
-      initialPage={activeIndexRef.current}
+  const zu_jian = useMemo(() => (
+    <PagerView ref={bian_liang_pager_shi_tu_yin_yong}
+      initialPage={ji_huo_suo_yin_yong.current}
       // onPageScroll={handlePageScroll}
       offscreenPageLimit={1}
-      onPageSelected={onPageSelected}
-      onPageScrollStateChanged={onPageScrollStateChanged}
+      onPageSelected={xiang_ying_ye_ma_xuan_zhong}
+      onPageScrollStateChanged={xiang_ying_ye_ma_gun_dong}
       scrollEnabled={settingState.setting['common.homePageScroll']}
-      style={styles.pagerView}
+      style={yang_shi.pagerView}
     >
-      <View collapsable={false} key="nav_search" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_search" style={yang_shi.pageStyle}>
         <SearchPage />
       </View>
-      <View collapsable={false} key="nav_songlist" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_songlist" style={yang_shi.pageStyle}>
         <SongListPage />
       </View>
-      <View collapsable={false} key="nav_top" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_top" style={yang_shi.pageStyle}>
         <LeaderboardPage />
       </View>
-      <View collapsable={false} key="nav_report" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_report" style={yang_shi.pageStyle}>
         <ReportPage />
       </View>
-      <View collapsable={false} key="nav_love" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_love" style={yang_shi.pageStyle}>
         <MylistPage />
       </View>
-      <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
+      <View collapsable={false} key="nav_setting" style={yang_shi.pageStyle}>
         <SettingPage />
       </View>
       {/* <View collapsable={false} key="nav_search" style={styles.pageStyle}>
@@ -175,12 +175,12 @@ const Main = () => {
         <Setting />
       </View> */}
     </PagerView>
-  ), [onPageScrollStateChanged, onPageSelected])
+  ), [xiang_ying_ye_ma_gun_dong, xiang_ying_ye_ma_xuan_zhong])
 
-  return component
+  return zu_jian
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   pagerView: {
     flex: 1,
     overflow: 'hidden',

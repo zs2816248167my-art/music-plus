@@ -38,20 +38,20 @@ import settingState from '@/store/setting/state'
 export const useTheme = () => useContext(ThemeContext)
 
 export const useTextShadow = () => {
-  const [value, update] = useState(settingState.setting['theme.fontShadow'])
+  const [shu_zhi, geng_xin] = useState(settingState.setting['theme.fontShadow'])
 
   useEffect(() => {
-    const handleUpdate = (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
-      if (!keys.includes('theme.fontShadow')) return
+    const chu_li_geng_xin = (jian_ming_zu: Array<keyof LX.AppSetting>, she_zhi: Partial<LX.AppSetting>) => {
+      if (!jian_ming_zu.includes('theme.fontShadow')) return
       requestAnimationFrame(() => {
-        update(setting['theme.fontShadow']!)
+        geng_xin(she_zhi['theme.fontShadow']!)
       })
     }
-    global.state_event.on('configUpdated', handleUpdate)
+    global.state_event.on('configUpdated', chu_li_geng_xin)
     return () => {
-      global.state_event.off('configUpdated', handleUpdate)
+      global.state_event.off('configUpdated', chu_li_geng_xin)
     }
   }, [])
 
-  return value
+  return shu_zhi
 }

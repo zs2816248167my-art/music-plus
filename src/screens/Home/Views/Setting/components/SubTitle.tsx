@@ -4,20 +4,20 @@ import { View } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 
-export default memo(({ title, children }: {
+export default memo(({ title: biao_ti, children: zi_jie_dian }: {
   title: string
   children: React.ReactNode | React.ReactNode[]
 }) => {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      {children}
+    <View style={yang_shi.container}>
+      <Text style={yang_shi.title}>{biao_ti}</Text>
+      {zi_jie_dian}
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     paddingLeft: 25,
     marginBottom: 18,

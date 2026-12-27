@@ -11,7 +11,7 @@ export interface SelectInfo {
   // single: boolean
   action: 'import' | 'export'
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
 // export interface ListImportExportProps {
 //   // onRename: (listInfo: LX.List.UserListInfo) => void
@@ -25,25 +25,25 @@ export interface ListImportExportType {
   export: () => void
 }
 
-export default forwardRef<ListImportExportType, {}>((props, ref) => {
-  const [visible, setVisible] = useState(false)
-  const choosePathRef = useRef<ChoosePathType>(null)
-  const selectInfoRef = useRef<SelectInfo>((initSelectInfo as SelectInfo))
+export default forwardRef<ListImportExportType, {}>((shu_xing, yin_yong) => {
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const xuan_ze_lu_jing_yin_yong = useRef<ChoosePathType>(null)
+  const xuan_ze_xin_xi_yin_yong = useRef<SelectInfo>((chu_shi_hua_xuan_ze_xin_xi as SelectInfo))
   console.log('render import export')
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     import() {
-      selectInfoRef.current.action = 'import'
-      if (visible) {
-        choosePathRef.current?.show({
+      xuan_ze_xin_xi_yin_yong.current.action = 'import'
+      if (ke_jian) {
+        xuan_ze_lu_jing_yin_yong.current?.show({
           title: global.i18n.t('list_import_part_desc'),
           dirOnly: false,
           filter: LXM_FILE_EXT_RXP,
         })
       } else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          choosePathRef.current?.show({
+          xuan_ze_lu_jing_yin_yong.current?.show({
             title: global.i18n.t('list_import_part_desc'),
             dirOnly: false,
             filter: LXM_FILE_EXT_RXP,
@@ -52,17 +52,17 @@ export default forwardRef<ListImportExportType, {}>((props, ref) => {
       }
     },
     export() {
-      selectInfoRef.current.action = 'export'
-      if (visible) {
-        choosePathRef.current?.show({
+      xuan_ze_xin_xi_yin_yong.current.action = 'export'
+      if (ke_jian) {
+        xuan_ze_lu_jing_yin_yong.current?.show({
           title: global.i18n.t('list_export_part_desc'),
           dirOnly: true,
           filter: LXM_FILE_EXT_RXP,
         })
       } else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          choosePathRef.current?.show({
+          xuan_ze_lu_jing_yin_yong.current?.show({
             title: global.i18n.t('list_export_part_desc'),
             dirOnly: true,
             filter: LXM_FILE_EXT_RXP,
@@ -73,20 +73,20 @@ export default forwardRef<ListImportExportType, {}>((props, ref) => {
   }))
 
 
-  const onConfirmPath = (path: string) => {
-    switch (selectInfoRef.current.action) {
+  const xiang_ying_que_ren_lu_jing = (lu_jing: string) => {
+    switch (xuan_ze_xin_xi_yin_yong.current.action) {
       case 'import':
-        handleImportList(path)
+        handleImportList(lu_jing)
         break
       case 'export':
-        handleExportList(path)
+        handleExportList(lu_jing)
         break
     }
   }
 
   return (
-    visible
-      ? <ChoosePath ref={choosePathRef} onConfirm={onConfirmPath} />
+    ke_jian
+      ? <ChoosePath ref={xuan_ze_lu_jing_yin_yong} onConfirm={xiang_ying_que_ren_lu_jing} />
       : null
   )
 })

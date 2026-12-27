@@ -30,11 +30,11 @@ import VersionModal from './components/VersionModal'
 import SyncModeModal from './components/SyncModeModal'
 
 function WrappedComponent(Component: any) {
-  return function inject(props: Record<string, any>) {
+  return function inject(shu_xing: Record<string, any>) {
     const EnhancedComponent = () => (
       <Provider>
         <Component
-          {...props}
+          {...shu_xing}
         />
       </Provider>
     )

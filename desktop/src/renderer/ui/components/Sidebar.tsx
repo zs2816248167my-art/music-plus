@@ -1,6 +1,6 @@
 import { an_zhuang_quan_ju_lian_yi } from '../motion/dian_ji_fan_kui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AudioLines, BarChart3, ChevronDown, ChevronRight, Cloud, Disc3, FolderDown, Heart, Home, ListMusic, Plus, Radio, Settings, Upload, Clock3 } from 'lucide-react'
+import { AudioLines, BarChart3, ChevronDown, ChevronRight, Cloud, FolderDown, Heart, Home, ListMusic, Plus, Radio, Settings, Upload, Clock3 } from 'lucide-react'
 import type { Track } from '../../../shared/ipcTypes'
 import CoverImage from './CoverImage'
 
@@ -44,7 +44,7 @@ export default function Sidebar({
   page: dang_qian_ye_mian,
   onNavigate: chu_fa_tiao_zhuan,
   playlists: ge_dan_lie_biao = [],
-  selectedPlaylistId: xuan_zhong_ge_dan_id,
+  selectedPlaylistId: xuan_zhong_ge_dan_biao_shi,
   onSelectPlaylist: xuan_ze_ge_dan,
   onCreatePlaylist: chuang_jian_ge_dan,
   onImportPlaylist: dao_ru_ge_dan,
@@ -72,17 +72,49 @@ export default function Sidebar({
     guan_cha.observe(ji_huo_xiang)
     rong_qi.querySelectorAll('.nav-group').forEach((fen_zu) => guan_cha.observe(fen_zu))
     return () => guan_cha.disconnect()
-  }, [dang_qian_ye_mian, xuan_zhong_ge_dan_id, yi_zhan_kai, ge_dan_lie_biao.length])
+  }, [dang_qian_ye_mian, xuan_zhong_ge_dan_biao_shi, yi_zhan_kai, ge_dan_lie_biao.length])
 
   return (
     <aside className="app-sidebar">
       <div className="brand-lockup">
-        <div className={`brand-mark ${bo_fang_zhong ? 'is-playing' : ''}`}>
-          <Disc3 size={17} />
+        <div className={`brand-mark ${bo_fang_zhong ? 'is-playing' : ''}`} aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="32" height="32">
+            <defs>
+              <radialGradient id="auralis-sb-bg" cx="50%" cy="46%" r="68%">
+                <stop offset="0%" stopColor="#261B2B" />
+                <stop offset="52%" stopColor="#121522" />
+                <stop offset="100%" stopColor="#080A11" />
+              </radialGradient>
+              <linearGradient id="auralis-sb-bar" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stopColor="#FF9685" />
+                <stop offset="45%" stopColor="#F24352" />
+                <stop offset="100%" stopColor="#B01931" />
+              </linearGradient>
+              <linearGradient id="auralis-sb-orbit" x1="0%" y1="80%" x2="100%" y2="20%">
+                <stop offset="0%" stopColor="#B83E54" />
+                <stop offset="55%" stopColor="#FF7A7C" />
+                <stop offset="100%" stopColor="#FFE6DC" />
+              </linearGradient>
+              <clipPath id="auralis-sb-front">
+                <rect x="-32" y="0" width="64" height="32" />
+              </clipPath>
+            </defs>
+            <rect width="64" height="64" rx="15" fill="url(#auralis-sb-bg)" />
+            <g transform="translate(32 32) rotate(-22)">
+              <ellipse cx="0" cy="0" rx="20.5" ry="7.8" fill="none" stroke="url(#auralis-sb-orbit)" strokeWidth="2.2" />
+            </g>
+            <rect x="20.5" y="24" width="5.4" height="16" rx="2.7" fill="url(#auralis-sb-bar)" />
+            <rect x="29" y="18.5" width="6" height="27" rx="3" fill="url(#auralis-sb-bar)" />
+            <rect x="38.1" y="22.5" width="5.4" height="19" rx="2.7" fill="url(#auralis-sb-bar)" />
+            <g transform="translate(32 32) rotate(-22)" clipPath="url(#auralis-sb-front)">
+              <ellipse cx="0" cy="0" rx="20.5" ry="7.8" fill="none" stroke="url(#auralis-sb-orbit)" strokeWidth="2.2" />
+            </g>
+            <path d="M49 18.8 C49.3 21.1, 50 21.8, 52.3 22.1 C50 22.4, 49.3 23.1, 49 25.4 C48.7 23.1, 48 22.4, 45.7 22.1 C48 21.8, 48.7 21.1, 49 18.8 Z" fill="#FFF7F4" />
+          </svg>
         </div>
         <div className="brand-name">
-          MUSIC++
-          <small>sound, your way</small>
+          Auralis
+          <small>星聆 · 声轨星河</small>
         </div>
       </div>
 
@@ -93,7 +125,7 @@ export default function Sidebar({
             <p className="nav-label">{fen_zu.label}</p>
             {fen_zu.items.map((dao_hang_xiang) => {
               const TuBiao = dao_hang_xiang.icon
-              const yi_ji_huo = dang_qian_ye_mian === dao_hang_xiang.id && !xuan_zhong_ge_dan_id
+              const yi_ji_huo = dang_qian_ye_mian === dao_hang_xiang.id && !xuan_zhong_ge_dan_biao_shi
               return (
                 <button
                   className={`nav-item ${yi_ji_huo ? 'active' : ''}`}
@@ -138,7 +170,7 @@ export default function Sidebar({
           </div>
           {yi_zhan_kai &&
             ge_dan_lie_biao.map((ge_dan) => {
-              const yi_ji_huo = xuan_zhong_ge_dan_id === ge_dan.id
+              const yi_ji_huo = xuan_zhong_ge_dan_biao_shi === ge_dan.id
               return (
                 <button
                   className={`nav-item ${yi_ji_huo ? 'active' : ''}`}

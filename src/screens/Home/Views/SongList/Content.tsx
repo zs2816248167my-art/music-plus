@@ -18,82 +18,82 @@ interface SonglistInfo {
 }
 
 export default () => {
-  const [expanded, setExpanded] = useState(false)
+  const [bian_liang_expanded, ji_he_bian_liang_expanded] = useState(false)
   useEffect(() => {
-    const show = () => { animateLayoutChange(); setExpanded(value => !value) }
-    const hide = () => { animateLayoutChange(); setExpanded(false) }
-    global.app_event.on('showSonglistTagList', show)
-    global.app_event.on('hideSonglistTagList', hide)
-    return () => { global.app_event.off('showSonglistTagList', show); global.app_event.off('hideSonglistTagList', hide) }
+    const xian_shi = () => { animateLayoutChange(); ji_he_bian_liang_expanded(shu_zhi => !shu_zhi) }
+    const yin_cang = () => { animateLayoutChange(); ji_he_bian_liang_expanded(false) }
+    global.app_event.on('showSonglistTagList', xian_shi)
+    global.app_event.on('hideSonglistTagList', yin_cang)
+    return () => { global.app_event.off('showSonglistTagList', xian_shi); global.app_event.off('hideSonglistTagList', yin_cang) }
   }, [])
-  const headerBarRef = useRef<HeaderBarType>(null)
-  const listRef = useRef<ListType>(null)
-  const songlistInfo = useRef<SonglistInfo>({ source: 'wy', sortId: 'hot', tagId: '' })
-  const lastRefresh = useRef(0)
+  const tou_bu_lan_yin_yong = useRef<HeaderBarType>(null)
+  const lie_biao_yin_yong = useRef<ListType>(null)
+  const ge_dan_xin_xi = useRef<SonglistInfo>({ source: 'wy', sortId: 'hot', tagId: '' })
+  const mo_wei_shua_xin = useRef(0)
 
   useEffect(() => {
-    let active = true
-    void getSongListSetting().then(info => {
-      if (!active) return
-      songlistInfo.current.source = info.source
-      songlistInfo.current.sortId = info.sortId
-      songlistInfo.current.tagId = info.tagId
-      headerBarRef.current?.setSource(info.source, info.sortId, info.tagName, info.tagId)
-      listRef.current?.loadList(info.source, info.sortId, info.tagId, true)
-      lastRefresh.current = Date.now()
+    let ji_huo = true
+    void getSongListSetting().then(xin_xi_2 => {
+      if (!ji_huo) return
+      ge_dan_xin_xi.current.source = xin_xi_2.source
+      ge_dan_xin_xi.current.sortId = xin_xi_2.sortId
+      ge_dan_xin_xi.current.tagId = xin_xi_2.tagId
+      tou_bu_lan_yin_yong.current?.setSource(xin_xi_2.source, xin_xi_2.sortId, xin_xi_2.tagName, xin_xi_2.tagId)
+      lie_biao_yin_yong.current?.loadList(xin_xi_2.source, xin_xi_2.sortId, xin_xi_2.tagId, true)
+      mo_wei_shua_xin.current = Date.now()
     })
-    const refresh = () => {
-      if (commonState.navActiveId != 'nav_songlist' || AppState.currentState != 'active' || Date.now() - lastRefresh.current < 300_000) return
-      const info = songlistInfo.current
-      listRef.current?.loadList(info.source, info.sortId, info.tagId, true)
-      lastRefresh.current = Date.now()
+    const shua_xin = () => {
+      if (commonState.navActiveId != 'nav_songlist' || AppState.currentState != 'active' || Date.now() - mo_wei_shua_xin.current < 300_000) return
+      const xin_xi = ge_dan_xin_xi.current
+      lie_biao_yin_yong.current?.loadList(xin_xi.source, xin_xi.sortId, xin_xi.tagId, true)
+      mo_wei_shua_xin.current = Date.now()
     }
-    const nav = (id: string) => { if (id == 'nav_songlist') refresh() }
-    global.state_event.on('navActiveIdUpdated', nav)
-    const app = AppState.addEventListener('change', state => { if (state == 'active') refresh() })
-    const timer = setInterval(refresh, 300_000)
-    return () => { active = false; clearInterval(timer); app.remove(); global.state_event.off('navActiveIdUpdated', nav) }
+    const dao_hang = (biao_shi_3: string) => { if (biao_shi_3 == 'nav_songlist') shua_xin() }
+    global.state_event.on('navActiveIdUpdated', dao_hang)
+    const ying_yong = AppState.addEventListener('change', zhuang_tai => { if (zhuang_tai == 'active') shua_xin() })
+    const ding_shi_qi = setInterval(shua_xin, 300_000)
+    return () => { ji_huo = false; clearInterval(ding_shi_qi); ying_yong.remove(); global.state_event.off('navActiveIdUpdated', dao_hang) }
   }, [])
 
-  const handleSortChange: HeaderBarProps['onSortChange'] = (id) => {
-    songlistInfo.current.sortId = id
-    void saveSongListSetting({ sortId: id })
-    listRef.current?.loadList(songlistInfo.current.source, id, songlistInfo.current.tagId)
+  const chu_li_pai_xu_bian_geng: HeaderBarProps['onSortChange'] = (biao_shi_2) => {
+    ge_dan_xin_xi.current.sortId = biao_shi_2
+    void saveSongListSetting({ sortId: biao_shi_2 })
+    lie_biao_yin_yong.current?.loadList(ge_dan_xin_xi.current.source, biao_shi_2, ge_dan_xin_xi.current.tagId)
   }
 
-  const handleTagChange: HeaderBarProps['onTagChange'] = (name, id) => {
-    songlistInfo.current.tagId = id
-    void saveSongListSetting({ tagName: name, tagId: id })
-    listRef.current?.loadList(songlistInfo.current.source, songlistInfo.current.sortId, id)
+  const chu_li_biao_qian_bian_geng: HeaderBarProps['onTagChange'] = (ming_cheng, biao_shi) => {
+    ge_dan_xin_xi.current.tagId = biao_shi
+    void saveSongListSetting({ tagName: ming_cheng, tagId: biao_shi })
+    lie_biao_yin_yong.current?.loadList(ge_dan_xin_xi.current.source, ge_dan_xin_xi.current.sortId, biao_shi)
   }
 
-  const handleSourceChange: HeaderBarProps['onSourceChange'] = (source) => {
-    animateLayoutChange(); setExpanded(false)
-    songlistInfo.current.source = source
-    songlistInfo.current.tagId = ''
-    songlistInfo.current.sortId = songlistState.sortList[source]![0].id
-    void saveSongListSetting({ sortId: songlistInfo.current.sortId, source, tagId: '', tagName: '' }).then(() => { DeviceEventEmitter.emit('lx_discoveryPlatformChanged') })
-    headerBarRef.current?.setSource(source, songlistInfo.current.sortId, '', songlistInfo.current.tagId)
-    listRef.current?.loadList(source, songlistInfo.current.sortId, songlistInfo.current.tagId, true)
-    lastRefresh.current = Date.now()
+  const chu_li_lai_yuan_bian_geng: HeaderBarProps['onSourceChange'] = (lai_yuan) => {
+    animateLayoutChange(); ji_he_bian_liang_expanded(false)
+    ge_dan_xin_xi.current.source = lai_yuan
+    ge_dan_xin_xi.current.tagId = ''
+    ge_dan_xin_xi.current.sortId = songlistState.sortList[lai_yuan]![0].id
+    void saveSongListSetting({ sortId: ge_dan_xin_xi.current.sortId, source: lai_yuan, tagId: '', tagName: '' }).then(() => { DeviceEventEmitter.emit('lx_discoveryPlatformChanged') })
+    tou_bu_lan_yin_yong.current?.setSource(lai_yuan, ge_dan_xin_xi.current.sortId, '', ge_dan_xin_xi.current.tagId)
+    lie_biao_yin_yong.current?.loadList(lai_yuan, ge_dan_xin_xi.current.sortId, ge_dan_xin_xi.current.tagId, true)
+    mo_wei_shua_xin.current = Date.now()
   }
 
   return (
-    <View style={styles.container}>
+    <View style={yang_shi.container}>
       <HeaderBar
-        ref={headerBarRef}
-        expanded={expanded}
-        onSortChange={handleSortChange}
-        onTagChange={handleTagChange}
-        onSourceChange={handleSourceChange}
+        ref={tou_bu_lan_yin_yong}
+        expanded={bian_liang_expanded}
+        onSortChange={chu_li_pai_xu_bian_geng}
+        onTagChange={chu_li_biao_qian_bian_geng}
+        onSourceChange={chu_li_lai_yuan_bian_geng}
       />
-      <View style={{ height: expanded ? 240 : 0, overflow: 'hidden' }}><TagList /></View>
-      <List ref={listRef} />
+      <View style={{ height: bian_liang_expanded ? 240 : 0, overflow: 'hidden' }}><TagList /></View>
+      <List ref={lie_biao_yin_yong} />
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   container: {
     position: 'relative',
     flex: 1,

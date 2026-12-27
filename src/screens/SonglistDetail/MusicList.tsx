@@ -14,110 +14,110 @@ export interface MusicListType {
   loadList: (source: LX.OnlineSource, listId: string) => void
 }
 
-export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) => {
-  const listRef = useRef<OnlineListType>(null)
-  const headerRef = useRef<HeaderType>(null)
-  const isUnmountedRef = useRef(false)
-  const info = useListInfo()
+export default forwardRef<MusicListType, MusicListProps>(({ componentId: zu_jian_biao_shi }, yin_yong) => {
+  const lie_biao_yin_yong = useRef<OnlineListType>(null)
+  const tou_bu_yin_yong = useRef<HeaderType>(null)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
+  const xin_xi = useListInfo()
 
-  useImperativeHandle(ref, () => ({
-    async loadList(source, id) {
+  useImperativeHandle(yin_yong, () => ({
+    async loadList(lai_yuan, biao_shi) {
       clearListDetail()
-      const listDetailInfo = songlistState.listDetailInfo
-      listRef.current?.setList([])
-      if (listDetailInfo.id == id && listDetailInfo.source == source && listDetailInfo.list.length) {
+      const lie_biao_xiang_qing_xin_xi_2 = songlistState.listDetailInfo
+      lie_biao_yin_yong.current?.setList([])
+      if (lie_biao_xiang_qing_xin_xi_2.id == biao_shi && lie_biao_xiang_qing_xin_xi_2.source == lai_yuan && lie_biao_xiang_qing_xin_xi_2.list.length) {
         requestAnimationFrame(() => {
-          listRef.current?.setList(listDetailInfo.list)
-          headerRef.current?.setInfo({
-            name: (info.name || listDetailInfo.info.name) ?? '',
+          lie_biao_yin_yong.current?.setList(lie_biao_xiang_qing_xin_xi_2.list)
+          tou_bu_yin_yong.current?.setInfo({
+            name: (xin_xi.name || lie_biao_xiang_qing_xin_xi_2.info.name) ?? '',
             // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-            desc: listDetailInfo.info.desc || info.desc || '',
-            playCount: (info.play_count ?? listDetailInfo.info.play_count) ?? '',
-            imgUrl: info.img ?? listDetailInfo.info.img,
+            desc: lie_biao_xiang_qing_xin_xi_2.info.desc || xin_xi.desc || '',
+            playCount: (xin_xi.play_count ?? lie_biao_xiang_qing_xin_xi_2.info.play_count) ?? '',
+            imgUrl: xin_xi.img ?? lie_biao_xiang_qing_xin_xi_2.info.img,
           })
         })
       } else {
-        listRef.current?.setStatus('loading')
-        const page = 1
-        setListDetailInfo(info.source, info.id)
-        headerRef.current?.setInfo({
-          name: (info.name || listDetailInfo.info.name) ?? '',
+        lie_biao_yin_yong.current?.setStatus('loading')
+        const ye_ma_3 = 1
+        setListDetailInfo(xin_xi.source, xin_xi.id)
+        tou_bu_yin_yong.current?.setInfo({
+          name: (xin_xi.name || lie_biao_xiang_qing_xin_xi_2.info.name) ?? '',
           // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-          desc: listDetailInfo.info.desc || info.desc || '',
-          playCount: (info.play_count ?? listDetailInfo.info.play_count) ?? '',
-          imgUrl: info.img ?? listDetailInfo.info.img,
+          desc: lie_biao_xiang_qing_xin_xi_2.info.desc || xin_xi.desc || '',
+          playCount: (xin_xi.play_count ?? lie_biao_xiang_qing_xin_xi_2.info.play_count) ?? '',
+          imgUrl: xin_xi.img ?? lie_biao_xiang_qing_xin_xi_2.info.img,
         })
-        return getListDetail(id, source, page).then((listDetail) => {
-          const result = setListDetail(listDetail, id, page)
-          if (isUnmountedRef.current) return
+        return getListDetail(biao_shi, lai_yuan, ye_ma_3).then((lie_biao_xiang_qing_3) => {
+          const jie_guo_3 = setListDetail(lie_biao_xiang_qing_3, biao_shi, ye_ma_3)
+          if (shi_fou_yi_xie_zai_yin_yong.current) return
           requestAnimationFrame(() => {
-            headerRef.current?.setInfo({
-              name: (info.name || listDetailInfo.info.name) ?? '',
+            tou_bu_yin_yong.current?.setInfo({
+              name: (xin_xi.name || lie_biao_xiang_qing_xin_xi_2.info.name) ?? '',
               // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-              desc: listDetailInfo.info.desc || info.desc || '',
-              playCount: (info.play_count ?? listDetailInfo.info.play_count) ?? '',
-              imgUrl: info.img ?? listDetailInfo.info.img,
+              desc: lie_biao_xiang_qing_xin_xi_2.info.desc || xin_xi.desc || '',
+              playCount: (xin_xi.play_count ?? lie_biao_xiang_qing_xin_xi_2.info.play_count) ?? '',
+              imgUrl: xin_xi.img ?? lie_biao_xiang_qing_xin_xi_2.info.img,
             })
-            listRef.current?.setList(result.list)
-            listRef.current?.setStatus(songlistState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
+            lie_biao_yin_yong.current?.setList(jie_guo_3.list)
+            lie_biao_yin_yong.current?.setStatus(songlistState.listDetailInfo.maxPage <= ye_ma_3 ? 'end' : 'idle')
           })
         }).catch(() => {
-          if (songlistState.listDetailInfo.list.length && page == 1) clearListDetail()
-          listRef.current?.setStatus('error')
+          if (songlistState.listDetailInfo.list.length && ye_ma_3 == 1) clearListDetail()
+          lie_biao_yin_yong.current?.setStatus('error')
         })
       }
     },
   }))
 
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
 
-  const handlePlayList: OnlineListProps['onPlayList'] = (index) => {
-    const listDetailInfo = songlistState.listDetailInfo
+  const chu_li_bo_fang_lie_biao: OnlineListProps['onPlayList'] = (suo_yin) => {
+    const lie_biao_xiang_qing_xin_xi = songlistState.listDetailInfo
     // console.log(songlistState.listDetailInfo)
-    void handlePlay(listDetailInfo.id, listDetailInfo.source, listDetailInfo.list, index)
+    void handlePlay(lie_biao_xiang_qing_xin_xi.id, lie_biao_xiang_qing_xin_xi.source, lie_biao_xiang_qing_xin_xi.list, suo_yin)
   }
-  const handleRefresh: OnlineListProps['onRefresh'] = () => {
-    const page = 1
-    listRef.current?.setStatus('refreshing')
-    getListDetail(songlistState.listDetailInfo.id, songlistState.listDetailInfo.source, page, true).then((listDetail) => {
-      const result = setListDetail(listDetail, songlistState.listDetailInfo.id, page)
-      if (isUnmountedRef.current) return
-      listRef.current?.setList(result.list)
-      listRef.current?.setStatus(songlistState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
+  const chu_li_shua_xin: OnlineListProps['onRefresh'] = () => {
+    const ye_ma_2 = 1
+    lie_biao_yin_yong.current?.setStatus('refreshing')
+    getListDetail(songlistState.listDetailInfo.id, songlistState.listDetailInfo.source, ye_ma_2, true).then((lie_biao_xiang_qing_2) => {
+      const jie_guo_2 = setListDetail(lie_biao_xiang_qing_2, songlistState.listDetailInfo.id, ye_ma_2)
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      lie_biao_yin_yong.current?.setList(jie_guo_2.list)
+      lie_biao_yin_yong.current?.setStatus(songlistState.listDetailInfo.maxPage <= ye_ma_2 ? 'end' : 'idle')
     }).catch(() => {
-      if (songlistState.listDetailInfo.list.length && page == 1) clearListDetail()
-      listRef.current?.setStatus('error')
+      if (songlistState.listDetailInfo.list.length && ye_ma_2 == 1) clearListDetail()
+      lie_biao_yin_yong.current?.setStatus('error')
     })
   }
-  const handleLoadMore: OnlineListProps['onLoadMore'] = () => {
-    listRef.current?.setStatus('loading')
-    const page = songlistState.listDetailInfo.list.length ? songlistState.listDetailInfo.page + 1 : 1
-    getListDetail(songlistState.listDetailInfo.id, songlistState.listDetailInfo.source, page).then((listDetail) => {
-      const result = setListDetail(listDetail, songlistState.listDetailInfo.id, page)
-      if (isUnmountedRef.current) return
-      listRef.current?.setList(result.list, true)
-      listRef.current?.setStatus(songlistState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
+  const chu_li_jia_zai_geng_duo: OnlineListProps['onLoadMore'] = () => {
+    lie_biao_yin_yong.current?.setStatus('loading')
+    const ye_ma = songlistState.listDetailInfo.list.length ? songlistState.listDetailInfo.page + 1 : 1
+    getListDetail(songlistState.listDetailInfo.id, songlistState.listDetailInfo.source, ye_ma).then((lie_biao_xiang_qing) => {
+      const jie_guo = setListDetail(lie_biao_xiang_qing, songlistState.listDetailInfo.id, ye_ma)
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      lie_biao_yin_yong.current?.setList(jie_guo.list, true)
+      lie_biao_yin_yong.current?.setStatus(songlistState.listDetailInfo.maxPage <= ye_ma ? 'end' : 'idle')
     }).catch(() => {
-      if (songlistState.listDetailInfo.list.length && page == 1) clearListDetail()
-      listRef.current?.setStatus('error')
+      if (songlistState.listDetailInfo.list.length && ye_ma == 1) clearListDetail()
+      lie_biao_yin_yong.current?.setStatus('error')
     })
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const header = useMemo(() => <Header ref={headerRef} componentId={componentId} />, [])
+  const tou_bu = useMemo(() => <Header ref={tou_bu_yin_yong} componentId={zu_jian_biao_shi} />, [])
 
   return <OnlineList
-    ref={listRef}
-    onPlayList={handlePlayList}
-    onRefresh={handleRefresh}
-    onLoadMore={handleLoadMore}
-    ListHeaderComponent={header}
+    ref={lie_biao_yin_yong}
+    onPlayList={chu_li_bo_fang_lie_biao}
+    onRefresh={chu_li_shua_xin}
+    onLoadMore={chu_li_jia_zai_geng_duo}
+    ListHeaderComponent={tou_bu}
     // progressViewOffset={}
    />
 })

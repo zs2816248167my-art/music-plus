@@ -180,10 +180,10 @@ internal object HomeWidgetController {
 private fun createRemoteViews(context: Context, widgetId: Int, layout: Int, state: MusicWidgetState): RemoteViews {
     val ben_di_views = RemoteViews(context.packageName, layout)
     val hasTrack = state.hasTrack
-    ben_di_views.setTextViewText(R.id.widget_title, if (hasTrack) state.title.ifBlank { "未知歌曲" } else "MUSIC++")
+    ben_di_views.setTextViewText(R.id.widget_title, if (hasTrack) state.title.ifBlank { "未知歌曲" } else "Auralis · 星聆")
     ben_di_views.setTextViewText(R.id.widget_artist, if (hasTrack) state.artist.ifBlank { "未知歌手" } else "选择歌曲开始播放")
-    ben_di_views.setContentDescription(R.id.widget_artwork, if (hasTrack) "专辑封面：${state.title}" else "MUSIC++")
-    ben_di_views.setContentDescription(R.id.widget_root, "MUSIC++ 音乐播放器")
+    ben_di_views.setContentDescription(R.id.widget_artwork, if (hasTrack) "专辑封面：${state.title}" else "Auralis · 星聆")
+    ben_di_views.setContentDescription(R.id.widget_root, "Auralis · 星聆 音乐播放器")
     ben_di_views.setContentDescription(R.id.widget_previous, "上一首")
     ben_di_views.setContentDescription(R.id.widget_play, if (state.isPlaying) "暂停" else "播放")
     ben_di_views.setContentDescription(R.id.widget_next, "下一首")

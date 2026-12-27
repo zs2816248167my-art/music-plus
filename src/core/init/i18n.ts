@@ -4,19 +4,19 @@ import { getDeviceLanguage } from '@/utils/tools'
 import { setLanguage, updateSetting } from '@/core/common'
 
 
-export default async(setting: LX.AppSetting) => {
-  let lang = setting['common.langId']
+export default async(she_zhi: LX.AppSetting) => {
+  let yu_yan = she_zhi['common.langId']
 
   global.i18n = createI18n()
 
-  if (!lang || !global.i18n.availableLocales.includes(lang)) {
-    const deviceLanguage = (await getDeviceLanguage()).toLowerCase()
-    if (typeof deviceLanguage == 'string' && global.i18n.availableLocales.includes(deviceLanguage as I18n['locale'])) {
-      lang = deviceLanguage as I18n['locale']
+  if (!yu_yan || !global.i18n.availableLocales.includes(yu_yan)) {
+    const she_bei_bian_liang_language = (await getDeviceLanguage()).toLowerCase()
+    if (typeof she_bei_bian_liang_language == 'string' && global.i18n.availableLocales.includes(she_bei_bian_liang_language as I18n['locale'])) {
+      yu_yan = she_bei_bian_liang_language as I18n['locale']
     } else {
-      lang = 'en_us'
+      yu_yan = 'en_us'
     }
-    updateSetting({ 'common.langId': lang })
+    updateSetting({ 'common.langId': yu_yan })
   }
-  setLanguage(lang)
+  setLanguage(yu_yan)
 }

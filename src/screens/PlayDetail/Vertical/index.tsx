@@ -1,5 +1,5 @@
 import VinylPlayer from './VinylPlayer'
 
-export default ({ componentId }: { componentId: string }) => {
-  return <VinylPlayer componentId={componentId} />
+export default ({ componentId: zu_jian_biao_shi }: { componentId: string }) => {
+  return <VinylPlayer componentId={zu_jian_biao_shi} />
 }

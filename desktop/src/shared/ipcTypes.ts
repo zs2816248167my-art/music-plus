@@ -193,6 +193,9 @@ export interface CommentPageResult {
   limit: number
   source: 'wy' | 'tx'
   type: 'hot' | 'new'
+  hasMore?: boolean
+  matchedTrack?: { name: string; singer: string; source: 'wy' | 'tx' }
+  error?: string
   webUrl?: string
 }
 

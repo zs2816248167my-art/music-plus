@@ -210,13 +210,13 @@ export function rerankFMQueue(
     const leng_que_ji_he = new Set(hua_chuang_ge_shou.slice(-mo_shi_ce_lve.fmArtistCooldown))
     const jin_lin_ge_shou = new Set(hua_chuang_ge_shou.slice(-Math.min(2, mo_shi_ce_lve.fmArtistCooldown)))
 
-    const tiao_xuan_xia_biao = (fang_song_deng_ji: 0 | 1 | 2): number => {
+    const tiao_xuan_xia_biao = (fang_ge_qu_deng_ji: 0 | 1 | 2): number => {
       for (let xia_biao = 0; xia_biao < sheng_yu.length; xia_biao++) {
         const hou_xuan = sheng_yu[xia_biao]
-        if (fang_song_deng_ji < 2 && hou_xuan.isSeedArtist && ben_chuang_zhong_zi_ge_shou_shu >= mo_shi_ce_lve.fmMaxSeedArtistPer15) continue
-        if (fang_song_deng_ji < 2 && hou_xuan.artists.some(jian => (mei_pi_ge_shou_ji_shu.get(jian) ?? 0) >= mo_shi_ce_lve.fmMaxSameArtist)) continue
-        if (fang_song_deng_ji === 0 && hou_xuan.artists.some(jian => leng_que_ji_he.has(jian))) continue
-        if (fang_song_deng_ji === 1 && hou_xuan.artists.some(jian => jin_lin_ge_shou.has(jian))) continue
+        if (fang_ge_qu_deng_ji < 2 && hou_xuan.isSeedArtist && ben_chuang_zhong_zi_ge_shou_shu >= mo_shi_ce_lve.fmMaxSeedArtistPer15) continue
+        if (fang_ge_qu_deng_ji < 2 && hou_xuan.artists.some(jian => (mei_pi_ge_shou_ji_shu.get(jian) ?? 0) >= mo_shi_ce_lve.fmMaxSameArtist)) continue
+        if (fang_ge_qu_deng_ji === 0 && hou_xuan.artists.some(jian => leng_que_ji_he.has(jian))) continue
+        if (fang_ge_qu_deng_ji === 1 && hou_xuan.artists.some(jian => jin_lin_ge_shou.has(jian))) continue
         return xia_biao
       }
       return -1

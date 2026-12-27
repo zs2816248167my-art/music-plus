@@ -29,104 +29,104 @@ export interface MetadataEditProps {
 }
 
 
-export default forwardRef<MetadataEditType, MetadataEditProps>((props, ref) => {
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const metadataFormRef = useRef<MetadataFormType>(null)
-  const filePath = useRef<string>('')
-  const metadata = useRef<Metadata>({ ...defaultData })
-  const [visible, setVisible] = useState(false)
-  const [processing, setProcessing] = useState(false)
-  const isUnmounted = useUnmounted()
+export default forwardRef<MetadataEditType, MetadataEditProps>((shu_xing, yin_yong) => {
+  const jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const yuan_shu_ju_bian_liang_form_yin_yong = useRef<MetadataFormType>(null)
+  const wen_jian_lu_jing_2 = useRef<string>('')
+  const yuan_shu_ju = useRef<Metadata>({ ...defaultData })
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [bian_liang_processing, ji_he_bian_liang_processing] = useState(false)
+  const shi_fou_yi_xie_zai = useUnmounted()
 
-  const handleShow = (filePath: string) => {
-    alertRef.current?.setVisible(true)
+  const chu_li_xian_shi = (wen_jian_lu_jing: string) => {
+    jing_gao_yin_yong.current?.setVisible(true)
     void Promise.all([
-      readMetadata(filePath),
-      readPic(filePath).catch(() => ''),
-      readLyric(filePath, false).catch(() => ''),
-    ]).then(async([_metadata, pic, lyric]) => {
-      if (!_metadata) return
-      if (isUnmounted.current) return
-      metadata.current = {
-        name: _metadata.name,
-        singer: _metadata.singer,
-        albumName: _metadata.albumName,
-        pic,
-        interval: formatPlayTime2(_metadata.interval),
-        lyric,
+      readMetadata(wen_jian_lu_jing),
+      readPic(wen_jian_lu_jing).catch(() => ''),
+      readLyric(wen_jian_lu_jing, false).catch(() => ''),
+    ]).then(async([nei_bu_yuan_shu_ju_2, tu_pian, ge_ci]) => {
+      if (!nei_bu_yuan_shu_ju_2) return
+      if (shi_fou_yi_xie_zai.current) return
+      yuan_shu_ju.current = {
+        name: nei_bu_yuan_shu_ju_2.name,
+        singer: nei_bu_yuan_shu_ju_2.singer,
+        albumName: nei_bu_yuan_shu_ju_2.albumName,
+        pic: tu_pian,
+        interval: formatPlayTime2(nei_bu_yuan_shu_ju_2.interval),
+        lyric: ge_ci,
       }
       requestAnimationFrame(() => {
-        metadataFormRef.current?.setForm(filePath, metadata.current)
+        yuan_shu_ju_bian_liang_form_yin_yong.current?.setForm(wen_jian_lu_jing, yuan_shu_ju.current)
       })
     })
   }
-  useImperativeHandle(ref, () => ({
-    show(path) {
-      filePath.current = path
-      if (visible) handleShow(path)
+  useImperativeHandle(yin_yong, () => ({
+    show(lu_jing) {
+      wen_jian_lu_jing_2.current = lu_jing
+      if (ke_jian) chu_li_xian_shi(lu_jing)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow(path)
+          chu_li_xian_shi(lu_jing)
         })
       }
     },
   }))
 
-  const handleUpdate = async() => {
-    if (!metadataFormRef.current) return
-    let _metadata = metadataFormRef.current.getForm()
-    if (!_metadata.name) {
+  const chu_li_geng_xin = async() => {
+    if (!yuan_shu_ju_bian_liang_form_yin_yong.current) return
+    let nei_bu_yuan_shu_ju = yuan_shu_ju_bian_liang_form_yin_yong.current.getForm()
+    if (!nei_bu_yuan_shu_ju.name) {
       toast(global.i18n.t('metadata_edit_modal_tip'), 'long')
       return
     }
-    setProcessing(true)
-    let isUpdated = false
+    ji_he_bian_liang_processing(true)
+    let shi_fou_yi_geng_xin = false
     try {
       if (
-        _metadata.name != metadata.current.name ||
-        _metadata.singer != metadata.current.singer ||
-        _metadata.albumName != metadata.current.albumName
+        nei_bu_yuan_shu_ju.name != yuan_shu_ju.current.name ||
+        nei_bu_yuan_shu_ju.singer != yuan_shu_ju.current.singer ||
+        nei_bu_yuan_shu_ju.albumName != yuan_shu_ju.current.albumName
       ) {
-        isUpdated ||= true
-        await writeMetadata(filePath.current, {
-          name: _metadata.name,
-          singer: _metadata.singer,
-          albumName: _metadata.albumName,
+        shi_fou_yi_geng_xin ||= true
+        await writeMetadata(wen_jian_lu_jing_2.current, {
+          name: nei_bu_yuan_shu_ju.name,
+          singer: nei_bu_yuan_shu_ju.singer,
+          albumName: nei_bu_yuan_shu_ju.albumName,
         })
       }
-      if (_metadata.pic != metadata.current.pic) {
-        isUpdated ||= true
-        await writePic(filePath.current, _metadata.pic)
-        if (_metadata.pic.startsWith(TEMP_FILE_PATH)) void unlink(_metadata.pic)
+      if (nei_bu_yuan_shu_ju.pic != yuan_shu_ju.current.pic) {
+        shi_fou_yi_geng_xin ||= true
+        await writePic(wen_jian_lu_jing_2.current, nei_bu_yuan_shu_ju.pic)
+        if (nei_bu_yuan_shu_ju.pic.startsWith(TEMP_FILE_PATH)) void unlink(nei_bu_yuan_shu_ju.pic)
       }
-      if (_metadata.lyric != metadata.current.lyric) {
-        isUpdated ||= true
-        await writeLyric(filePath.current, _metadata.lyric)
+      if (nei_bu_yuan_shu_ju.lyric != yuan_shu_ju.current.lyric) {
+        shi_fou_yi_geng_xin ||= true
+        await writeLyric(wen_jian_lu_jing_2.current, nei_bu_yuan_shu_ju.lyric)
       }
-    } catch (err: any) {
-      log.error(`save (${filePath.current}) metadata failed: \n${err.message}`)
+    } catch (cuo_wu: any) {
+      log.error(`save (${wen_jian_lu_jing_2.current}) metadata failed: \n${cuo_wu.message}`)
       toast(global.i18n.t('metadata_edit_modal_failed'), 'long')
       return
     } finally {
-      setProcessing(false)
+      ji_he_bian_liang_processing(false)
     }
-    if (isUpdated) toast(global.i18n.t('metadata_edit_modal_success'), 'long')
-    alertRef.current?.setVisible(false)
-    props.onUpdate(_metadata)
+    if (shi_fou_yi_geng_xin) toast(global.i18n.t('metadata_edit_modal_success'), 'long')
+    jing_gao_yin_yong.current?.setVisible(false)
+    shu_xing.onUpdate(nei_bu_yuan_shu_ju)
   }
 
   return (
-    visible
+    ke_jian
       ? <ConfirmAlert
-          ref={alertRef}
-          onConfirm={handleUpdate}
-          confirmText={processing ? global.i18n.t('metadata_edit_modal_processing') : global.i18n.t('metadata_edit_modal_confirm')}
-          disabledConfirm={processing}
+          ref={jing_gao_yin_yong}
+          onConfirm={chu_li_geng_xin}
+          confirmText={bian_liang_processing ? global.i18n.t('metadata_edit_modal_processing') : global.i18n.t('metadata_edit_modal_confirm')}
+          disabledConfirm={bian_liang_processing}
         >
-          <View style={styles.renameContent} onStartShouldSetResponder={() => true}>
-            <Text style={styles.title}>{global.i18n.t('metadata_edit_modal_title')}</Text>
-            <MetadataForm ref={metadataFormRef} />
+          <View style={yang_shi.renameContent} onStartShouldSetResponder={() => true}>
+            <Text style={yang_shi.title}>{global.i18n.t('metadata_edit_modal_title')}</Text>
+            <MetadataForm ref={yuan_shu_ju_bian_liang_form_yin_yong} />
           </View>
         </ConfirmAlert>
       : null
@@ -134,7 +134,7 @@ export default forwardRef<MetadataEditType, MetadataEditProps>((props, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   renameContent: {
     flexGrow: 1,
     flexShrink: 1,

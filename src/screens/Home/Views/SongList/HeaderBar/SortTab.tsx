@@ -16,36 +16,36 @@ export interface SortTabType {
 }
 
 
-export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => {
-  const [sortList, setSortList] = useState<SortInfo[]>([])
-  const [activeId, setActiveId] = useState<SortInfo['id']>('')
-  const t = useI18n()
-  const theme = useTheme()
-  const scrollViewRef = useRef<ScrollView>(null)
+export default forwardRef<SortTabType, SortTabProps>(({ onSortChange: xiang_ying_pai_xu_bian_geng }, yin_yong) => {
+  const [pai_xu_lie_biao, ji_he_pai_xu_lie_biao] = useState<SortInfo[]>([])
+  const [ji_huo_biao_shi, ji_he_ji_huo_biao_shi] = useState<SortInfo['id']>('')
+  const fan_yi = useI18n()
+  const zhu_ti = useTheme()
+  const gun_dong_shi_tu_yin_yong = useRef<ScrollView>(null)
 
-  useImperativeHandle(ref, () => ({
-    setSource(source, activeTab) {
-      scrollViewRef.current?.scrollTo({ x: 0 })
-      setSortList(songlistState.sortList[source]!)
-      setActiveId(activeTab)
+  useImperativeHandle(yin_yong, () => ({
+    setSource(lai_yuan, ji_huo_biao_qian_ye) {
+      gun_dong_shi_tu_yin_yong.current?.scrollTo({ x: 0 })
+      ji_he_pai_xu_lie_biao(songlistState.sortList[lai_yuan]!)
+      ji_he_ji_huo_biao_shi(ji_huo_biao_qian_ye)
     },
   }))
 
-  const sorts = useMemo(() => {
-    return sortList.map(s => ({ label: t(`songlist_${s.tid}`), id: s.id }))
-  }, [sortList, t])
+  const pai_xu_zu = useMemo(() => {
+    return pai_xu_lie_biao.map(wen_ben_2 => ({ label: fan_yi(`songlist_${wen_ben_2.tid}`), id: wen_ben_2.id }))
+  }, [pai_xu_lie_biao, fan_yi])
 
-  const handleSortChange = (id: string) => {
-    onSortChange(id)
-    setActiveId(id)
+  const chu_li_pai_xu_bian_geng = (biao_shi: string) => {
+    xiang_ying_pai_xu_bian_geng(biao_shi)
+    ji_he_ji_huo_biao_shi(biao_shi)
   }
 
   return (
-    <ScrollView ref={scrollViewRef} style={styles.container} keyboardShouldPersistTaps={'always'} horizontal>
+    <ScrollView ref={gun_dong_shi_tu_yin_yong} style={yang_shi.container} keyboardShouldPersistTaps={'always'} horizontal>
       {
-        sorts.map(s => (
-          <TouchableOpacity style={styles.button} onPress={() => { handleSortChange(s.id) }} key={s.id}>
-            <Text style={{ ...styles.buttonText, borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent' }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
+        pai_xu_zu.map(wen_ben => (
+          <TouchableOpacity style={yang_shi.button} onPress={() => { chu_li_pai_xu_bian_geng(wen_ben.id) }} key={wen_ben.id}>
+            <Text style={{ ...yang_shi.buttonText, borderBottomColor: ji_huo_biao_shi == wen_ben.id ? zhu_ti['c-primary-background-active'] : 'transparent' }} color={ji_huo_biao_shi == wen_ben.id ? zhu_ti['c-primary-font-active'] : zhu_ti['c-font']}>{wen_ben.label}</Text>
           </TouchableOpacity>
         ))
       }
@@ -54,7 +54,7 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexGrow: 1,
     flexShrink: 1,

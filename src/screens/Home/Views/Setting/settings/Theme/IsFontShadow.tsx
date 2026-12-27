@@ -8,20 +8,20 @@ import { updateSetting } from '@/core/common'
 import { useSettingValue } from '@/store/setting/hook'
 
 export default memo(() => {
-  const t = useI18n()
-  const isFontShadow = useSettingValue('theme.fontShadow')
-  const setIsFontShadow = (isFontShadow: boolean) => {
-    updateSetting({ 'theme.fontShadow': isFontShadow })
+  const fan_yi = useI18n()
+  const shi_fou_zi_ti_yin_ying_2 = useSettingValue('theme.fontShadow')
+  const ji_he_shi_fou_zi_ti_yin_ying = (shi_fou_zi_ti_yin_ying: boolean) => {
+    updateSetting({ 'theme.fontShadow': shi_fou_zi_ti_yin_ying })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isFontShadow} label={t('setting_basic_theme_font_shadow')} onChange={setIsFontShadow} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_zi_ti_yin_ying_2} label={fan_yi('setting_basic_theme_font_shadow')} onChange={ji_he_shi_fou_zi_ti_yin_ying} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     marginBottom: 15,

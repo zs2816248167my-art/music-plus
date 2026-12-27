@@ -28,31 +28,31 @@ export interface HeaderBarType {
 }
 
 
-export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagChange, onSourceChange, expanded = false }, ref) => {
-  const sortTabRef = useRef<SortTabType>(null)
-  const tagRef = useRef<TagType>(null)
-  const sourceSelectorRef = useRef<SourceSelectorType>(null)
+export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange: xiang_ying_pai_xu_bian_geng, onTagChange: xiang_ying_biao_qian_bian_geng, onSourceChange: xiang_ying_lai_yuan_bian_geng, expanded: bian_liang_expanded = false }, yin_yong) => {
+  const pai_xu_biao_qian_ye_yin_yong = useRef<SortTabType>(null)
+  const biao_qian_yin_yong = useRef<TagType>(null)
+  const lai_yuan_bian_liang_selector_yin_yong = useRef<SourceSelectorType>(null)
   // const theme = useTheme()
 
-  useImperativeHandle(ref, () => ({
-    setSource(source, sortId, tagName, tagId) {
-      sortTabRef.current?.setSource(source, sortId)
-      tagRef.current?.setSelectedTagInfo(source, tagName, tagId)
-      sourceSelectorRef.current?.setSource(source)
+  useImperativeHandle(yin_yong, () => ({
+    setSource(lai_yuan, pai_xu_biao_shi, biao_qian_ming_cheng, biao_qian_biao_shi) {
+      pai_xu_biao_qian_ye_yin_yong.current?.setSource(lai_yuan, pai_xu_biao_shi)
+      biao_qian_yin_yong.current?.setSelectedTagInfo(lai_yuan, biao_qian_ming_cheng, biao_qian_biao_shi)
+      lai_yuan_bian_liang_selector_yin_yong.current?.setSource(lai_yuan)
     },
   }), [])
 
 
   return (
-    <View style={styles.searchBar}>
-      <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-      <Tag ref={tagRef} onTagChange={onTagChange} expanded={expanded} />
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+    <View style={yang_shi.searchBar}>
+      <SortTab ref={pai_xu_biao_qian_ye_yin_yong} onSortChange={xiang_ying_pai_xu_bian_geng} />
+      <Tag ref={biao_qian_yin_yong} onTagChange={xiang_ying_biao_qian_bian_geng} expanded={bian_liang_expanded} />
+      <SourceSelector ref={lai_yuan_bian_liang_selector_yin_yong} onSourceChange={xiang_ying_lai_yuan_bian_geng} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   searchBar: {
     flexDirection: 'row',
     minHeight: 48,

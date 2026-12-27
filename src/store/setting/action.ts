@@ -9,13 +9,13 @@ export default {
   //     state[key] = value
   //   }
   // },
-  initSetting(newSetting: LX.AppSetting) {
-    state.setting = newSetting
+  initSetting(xin_she_zhi_2: LX.AppSetting) {
+    state.setting = xin_she_zhi_2
   },
-  updateSetting(newSetting: Partial<LX.AppSetting>) {
-    const result = mergeSetting(newSetting)
-    state.setting = result.setting
-    global.state_event.configUpdated(result.updatedSettingKeys, result.updatedSetting)
+  updateSetting(xin_she_zhi: Partial<LX.AppSetting>) {
+    const jie_guo = mergeSetting(xin_she_zhi)
+    state.setting = jie_guo.setting
+    global.state_event.configUpdated(jie_guo.updatedSettingKeys, jie_guo.updatedSetting)
   },
 }
 

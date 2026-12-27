@@ -12,40 +12,40 @@ import { setVolume } from '@/plugins/player'
 
 
 const Volume = () => {
-  const theme = useTheme()
-  const volume = Math.trunc(useSettingValue('player.volume') * 100)
-  const [sliderSize, setSliderSize] = useState(volume)
-  const [isSliding, setSliding] = useState(false)
-  const t = useI18n()
+  const zhu_ti = useTheme()
+  const yin_liang = Math.trunc(useSettingValue('player.volume') * 100)
+  const [bian_liang_slider_da_xiao, ji_he_bian_liang_slider_da_xiao] = useState(yin_liang)
+  const [shi_fou_hua_dong_zhong, ji_he_hua_dong_zhong] = useState(false)
+  const fan_yi = useI18n()
 
-  const handleSlidingStart: SliderProps['onSlidingStart'] = value => {
-    setSliding(true)
+  const chu_li_hua_dong_zhong_qi_shi: SliderProps['onSlidingStart'] = shu_zhi_3 => {
+    ji_he_hua_dong_zhong(true)
   }
-  const handleValueChange: SliderProps['onValueChange'] = value => {
-    value = Math.trunc(value)
-    setSliderSize(value)
-    void setVolume(value / 100)
+  const chu_li_shu_zhi_bian_geng: SliderProps['onValueChange'] = shu_zhi_2 => {
+    shu_zhi_2 = Math.trunc(shu_zhi_2)
+    ji_he_bian_liang_slider_da_xiao(shu_zhi_2)
+    void setVolume(shu_zhi_2 / 100)
   }
-  const handleSlidingComplete: SliderProps['onSlidingComplete'] = value => {
-    setSliding(false)
-    value = Math.trunc(value)
-    if (volume == value) return
-    updateSetting({ 'player.volume': value / 100 })
+  const chu_li_hua_dong_zhong_wan_cheng: SliderProps['onSlidingComplete'] = shu_zhi => {
+    ji_he_hua_dong_zhong(false)
+    shu_zhi = Math.trunc(shu_zhi)
+    if (yin_liang == shu_zhi) return
+    updateSetting({ 'player.volume': shu_zhi / 100 })
   }
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_volume')}</Text>
+      <Text>{fan_yi('play_detail_setting_volume')}</Text>
       <View style={styles.content}>
-        <Text style={styles.label} color={theme['c-font-label']}>{isSliding ? sliderSize : volume}</Text>
+        <Text style={styles.label} color={zhu_ti['c-font-label']}>{shi_fou_hua_dong_zhong ? bian_liang_slider_da_xiao : yin_liang}</Text>
         <Slider
           minimumValue={0}
           maximumValue={100}
-          onSlidingComplete={handleSlidingComplete}
-          onValueChange={handleValueChange}
-          onSlidingStart={handleSlidingStart}
+          onSlidingComplete={chu_li_hua_dong_zhong_wan_cheng}
+          onValueChange={chu_li_shu_zhi_bian_geng}
+          onSlidingStart={chu_li_hua_dong_zhong_qi_shi}
           step={1}
-          value={volume}
+          value={yin_liang}
         />
       </View>
     </View>

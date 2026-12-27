@@ -8,10 +8,10 @@ import initPreloadNextMusic from './preloadNextMusic'
 import initLyric from './lyric'
 import initLockScreen from '@/core/lockScreen'
 
-export default async(setting: LX.AppSetting) => {
-  await initPlayer(setting)
-  await initLyric(setting)
-  await initPlayInfo(setting)
+export default async(she_zhi: LX.AppSetting) => {
+  await initPlayer(she_zhi)
+  await initLyric(she_zhi)
+  await initPlayInfo(she_zhi)
   initPlayStatus()
   initPlayerEvent()
   initWatchList()

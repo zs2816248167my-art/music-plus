@@ -3,14 +3,14 @@ import { updateSetting } from '@/core/common'
 import { getSyncHost } from '@/plugins/sync/data'
 
 
-export default async(setting: LX.AppSetting) => {
-  if (!setting['sync.enable']) return
+export default async(she_zhi: LX.AppSetting) => {
+  if (!she_zhi['sync.enable']) return
 
-  const host = await getSyncHost()
+  const zhu_ji = await getSyncHost()
   // console.log(host)
-  if (!host) {
+  if (!zhu_ji) {
     updateSetting({ 'sync.enable': false })
     return
   }
-  void connectServer(host)
+  void connectServer(zhu_ji)
 }

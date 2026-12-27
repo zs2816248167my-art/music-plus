@@ -13,7 +13,7 @@ export interface SelectInfo {
   isMove: boolean
   // single: boolean
 }
-const initSelectInfo = { selectedList: [], listId: '', isMove: false }
+const chu_shi_hua_xuan_ze_xin_xi = { selectedList: [], listId: '', isMove: false }
 
 export interface MusicMultiAddModalProps {
   onAdded?: () => void
@@ -27,59 +27,59 @@ export interface MusicMultiAddModalType {
   show: (info: SelectInfo) => void
 }
 
-export default forwardRef<MusicMultiAddModalType, MusicMultiAddModalProps>(({ onAdded }, ref) => {
-  const t = useI18n()
-  const dialogRef = useRef<DialogType>(null)
-  const [selectInfo, setSelectInfo] = useState<SelectInfo>(initSelectInfo)
+export default forwardRef<MusicMultiAddModalType, MusicMultiAddModalProps>(({ onAdded: xiang_ying_yi_tian_jia }, yin_yong) => {
+  const fan_yi = useI18n()
+  const dui_hua_kuang_yin_yong = useRef<DialogType>(null)
+  const [xuan_ze_xin_xi_2, ji_he_xuan_ze_xin_xi] = useState<SelectInfo>(chu_shi_hua_xuan_ze_xin_xi)
 
-  useImperativeHandle(ref, () => ({
-    show(selectInfo) {
-      setSelectInfo(selectInfo)
+  useImperativeHandle(yin_yong, () => ({
+    show(xuan_ze_xin_xi) {
+      ji_he_xuan_ze_xin_xi(xuan_ze_xin_xi)
 
       requestAnimationFrame(() => {
-        dialogRef.current?.setVisible(true)
+        dui_hua_kuang_yin_yong.current?.setVisible(true)
       })
     },
   }))
 
-  const handleHide = () => {
+  const chu_li_yin_cang = () => {
     requestAnimationFrame(() => {
-      setSelectInfo({ ...selectInfo, selectedList: [] })
+      ji_he_xuan_ze_xin_xi({ ...xuan_ze_xin_xi_2, selectedList: [] })
     })
   }
 
-  const handleSelect = (listInfo: LX.List.MyListInfo) => {
-    dialogRef.current?.setVisible(false)
-    if (selectInfo.isMove) {
-      void moveListMusics(selectInfo.listId, listInfo.id,
-        [...selectInfo.selectedList],
+  const chu_li_xuan_ze = (lie_biao_xin_xi: LX.List.MyListInfo) => {
+    dui_hua_kuang_yin_yong.current?.setVisible(false)
+    if (xuan_ze_xin_xi_2.isMove) {
+      void moveListMusics(xuan_ze_xin_xi_2.listId, lie_biao_xin_xi.id,
+        [...xuan_ze_xin_xi_2.selectedList],
         settingState.setting['list.addMusicLocationType'],
       ).then(() => {
-        onAdded?.()
-        toast(t('list_edit_action_tip_move_success'))
+        xiang_ying_yi_tian_jia?.()
+        toast(fan_yi('list_edit_action_tip_move_success'))
       }).catch(() => {
-        toast(t('list_edit_action_tip_move_failed'))
+        toast(fan_yi('list_edit_action_tip_move_failed'))
       })
     } else {
-      void addListMusics(listInfo.id,
-        [...selectInfo.selectedList],
+      void addListMusics(lie_biao_xin_xi.id,
+        [...xuan_ze_xin_xi_2.selectedList],
         settingState.setting['list.addMusicLocationType'],
       ).then(() => {
-        onAdded?.()
-        toast(t('list_edit_action_tip_add_success'))
+        xiang_ying_yi_tian_jia?.()
+        toast(fan_yi('list_edit_action_tip_add_success'))
       }).catch(() => {
-        toast(t('list_edit_action_tip_add_failed'))
+        toast(fan_yi('list_edit_action_tip_add_failed'))
       })
     }
   }
 
   return (
-    <Dialog ref={dialogRef} onHide={handleHide}>
+    <Dialog ref={dui_hua_kuang_yin_yong} onHide={chu_li_yin_cang}>
       {
-        selectInfo.selectedList.length
+        xuan_ze_xin_xi_2.selectedList.length
           ? (<>
-              <Title selectedList={selectInfo.selectedList} isMove={selectInfo.isMove} />
-              <List listId={selectInfo.listId} onPress={handleSelect} />
+              <Title selectedList={xuan_ze_xin_xi_2.selectedList} isMove={xuan_ze_xin_xi_2.isMove} />
+              <List listId={xuan_ze_xin_xi_2.listId} onPress={chu_li_xuan_ze} />
             </>)
           : null
       }

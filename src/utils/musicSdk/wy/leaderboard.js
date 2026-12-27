@@ -56,8 +56,8 @@ export default {
       bangid: '21845217',
     },
   ],
-  getUrl(id) {
-    return `https://music.163.com/discover/toplist?id=${id}`
+  getUrl(biao_shi_3) {
+    return `https://music.163.com/discover/toplist?id=${biao_shi_3}`
   },
   regExps: {
     list: /<textarea id="song-list-pre-data" style="display:none;">(.+?)<\/textarea>/,
@@ -68,78 +68,78 @@ export default {
       headers: { Referer: 'https://music.163.com/' },
     }).promise
   },
-  getData(id) {
-    const requestBoardsDetailObj = httpFetch('https://music.163.com/weapi/v3/playlist/detail', {
+  getData(biao_shi_2) {
+    const qing_qiu_bang_dan_lie_biao_xiang_qing_dui_xiang = httpFetch('https://music.163.com/weapi/v3/playlist/detail', {
       method: 'post',
       form: weapi({
-        id,
+        id: biao_shi_2,
         n: 100000,
         p: 1,
       }),
     })
-    return requestBoardsDetailObj.promise
+    return qing_qiu_bang_dan_lie_biao_xiang_qing_dui_xiang.promise
   },
 
-  filterBoardsData(rawList) {
+  filterBoardsData(yuan_shi_lie_biao) {
     // console.log(rawList)
-    let list = []
-    for (const board of rawList) {
+    let lie_biao_2 = []
+    for (const bang_dan of yuan_shi_lie_biao) {
       // 排除 MV榜
       // if (board.id == 201) continue
-      list.push({
-        id: 'wy__' + board.id,
-        name: board.name,
-        bangid: String(board.id),
+      lie_biao_2.push({
+        id: 'wy__' + bang_dan.id,
+        name: bang_dan.name,
+        bangid: String(bang_dan.id),
       })
     }
-    return list
+    return lie_biao_2
   },
   async getBoards() {
-    const response = await this.getBoardsData()
-    if (response.statusCode !== 200 || response.body.code !== 200 || !Array.isArray(response.body.list)) throw new Error('网易云榜单同步失败')
-    const list = this.filterBoardsData(response.body.list)
-    if (!list.length) throw new Error('网易云返回了空榜单')
-    this.list = list
-    return { list, source: 'wy' }
+    const xiang_ying_2 = await this.getBoardsData()
+    if (xiang_ying_2.statusCode !== 200 || xiang_ying_2.body.code !== 200 || !Array.isArray(xiang_ying_2.body.list)) throw new Error('网易云榜单同步失败')
+    const lie_biao = this.filterBoardsData(xiang_ying_2.body.list)
+    if (!lie_biao.length) throw new Error('网易云返回了空榜单')
+    this.list = lie_biao
+    return { list: lie_biao, source: 'wy' }
   },
-  async getList(bangid, page, retryNum = 0) {
-    if (++retryNum > 6) return Promise.reject(new Error('try max num'))
+  async getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi = 0) {
+    if (++chong_shi_shu_zi > 6) return Promise.reject(new Error('try max num'))
     // console.log(bangid)
-    let resp
+    let xiang_ying
     try {
-      resp = await this.getData(bangid)
-    } catch (err) {
-      if (err.message == 'try max num') {
-        throw err
+      xiang_ying = await this.getData(bian_liang_bangid)
+    } catch (cuo_wu_2) {
+      if (cuo_wu_2.message == 'try max num') {
+        throw cuo_wu_2
       } else {
-        return this.getList(bangid, page, retryNum)
+        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
       }
     }
-    if (resp.statusCode !== 200 || resp.body.code !== 200) return this.getList(bangid, page, retryNum)
+    if (xiang_ying.statusCode !== 200 || xiang_ying.body.code !== 200) return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
     // console.log(resp.body)
-    let musicDetail
+    let yin_yue_xiang_qing
     try {
-      musicDetail = await musicDetailApi.getList(resp.body.playlist.trackIds.map(trackId => trackId.id))
-    } catch (err) {
-      console.log(err)
-      if (err.message == 'try max num') {
-        throw err
+      yin_yue_xiang_qing = await musicDetailApi.getList(xiang_ying.body.playlist.trackIds.map(qu_mu_biao_shi => qu_mu_biao_shi.id))
+    } catch (cuo_wu) {
+      console.log(cuo_wu)
+      if (cuo_wu.message == 'try max num') {
+        throw cuo_wu
       } else {
-        return this.getList(bangid, page, retryNum)
+        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
       }
     }
     // console.log(musicDetail)
     return {
-      total: musicDetail.list.length,
-      list: musicDetail.list,
+      total: yin_yue_xiang_qing.list.length,
+      list: yin_yue_xiang_qing.list,
       limit: this.limit,
-      page,
+      page: ye_ma,
       source: 'wy',
     }
   },
 
-  getDetailPageUrl(id) {
-    if (typeof id == 'string') id = id.replace('wy__', '')
-    return `https://music.163.com/#/discover/toplist?id=${id}`
+  getDetailPageUrl(biao_shi) {
+    if (typeof biao_shi == 'string') biao_shi = biao_shi.replace('wy__', '')
+    return `https://music.163.com/#/discover/toplist?id=${biao_shi}`
   },
 }

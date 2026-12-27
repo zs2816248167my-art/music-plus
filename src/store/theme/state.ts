@@ -7,7 +7,7 @@ interface InitState {
   theme: LX.ActiveTheme
 }
 
-const theme = {
+const zhu_ti = {
   id: '',
   name: '',
   isDark: false,
@@ -250,32 +250,32 @@ const theme = {
 const state: InitState = {
   shouldUseDarkColors: false,
   theme: {
-    ...theme,
-    'c-app-background': theme['c-primary-light-600-alpha-600'],
+    ...zhu_ti,
+    'c-app-background': zhu_ti['c-primary-light-600-alpha-600'],
     'c-main-background': 'rgba(255, 255, 255, 0.9)',
 
-    'c-badge-primary': theme['c-primary'],
+    'c-badge-primary': zhu_ti['c-primary'],
     'c-badge-secondary': '#4baed5',
     'c-badge-tertiary': '#e7aa36',
 
-    'c-font': theme['c-850'],
-    'c-font-label': theme['c-450'],
-    'c-primary-font': theme['c-primary'],
-    'c-primary-font-hover': theme['c-primary-alpha-300'],
-    'c-primary-font-active': theme['c-primary-dark-100-alpha-200'],
-    'c-primary-background': theme['c-primary-light-400-alpha-700'],
-    'c-primary-background-hover': theme['c-primary-light-300-alpha-800'],
-    'c-primary-background-active': theme['c-primary-light-100-alpha-800'],
-    'c-primary-input-background': theme['c-primary-light-400-alpha-700'],
-    'c-button-font': theme['c-primary-alpha-100'],
-    'c-button-font-selected': theme['c-primary-dark-100-alpha-100'],
-    'c-button-background': theme['c-primary-light-400-alpha-700'],
-    'c-button-background-selected': theme['c-primary-alpha-600'],
-    'c-button-background-hover': theme['c-primary-light-300-alpha-600'],
-    'c-button-background-active': theme['c-primary-light-100-alpha-600'],
-    'c-list-header-border-bottom': theme['c-primary-alpha-900'],
-    'c-content-background': theme['c-primary-light-1000'],
-    'c-border-background': theme['c-primary-light-100-alpha-700'],
+    'c-font': zhu_ti['c-850'],
+    'c-font-label': zhu_ti['c-450'],
+    'c-primary-font': zhu_ti['c-primary'],
+    'c-primary-font-hover': zhu_ti['c-primary-alpha-300'],
+    'c-primary-font-active': zhu_ti['c-primary-dark-100-alpha-200'],
+    'c-primary-background': zhu_ti['c-primary-light-400-alpha-700'],
+    'c-primary-background-hover': zhu_ti['c-primary-light-300-alpha-800'],
+    'c-primary-background-active': zhu_ti['c-primary-light-100-alpha-800'],
+    'c-primary-input-background': zhu_ti['c-primary-light-400-alpha-700'],
+    'c-button-font': zhu_ti['c-primary-alpha-100'],
+    'c-button-font-selected': zhu_ti['c-primary-dark-100-alpha-100'],
+    'c-button-background': zhu_ti['c-primary-light-400-alpha-700'],
+    'c-button-background-selected': zhu_ti['c-primary-alpha-600'],
+    'c-button-background-hover': zhu_ti['c-primary-light-300-alpha-600'],
+    'c-button-background-active': zhu_ti['c-primary-light-100-alpha-600'],
+    'c-list-header-border-bottom': zhu_ti['c-primary-alpha-900'],
+    'c-content-background': zhu_ti['c-primary-light-1000'],
+    'c-border-background': zhu_ti['c-primary-light-100-alpha-700'],
 
     'bg-image-position': 'center',
     'bg-image-size': 'cover',

@@ -14,54 +14,54 @@ export interface BlankViewType {
   show: (source: Source) => void
 }
 
-export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => {
+export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch: xiang_ying_sou_suo }, yin_yong) => {
   // const [listType, setListType] = useState<SearchState['searchType']>('music')
-  const [visible, setVisible] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const refreshKeyRef = useRef(0)
-  const completedRefreshParts = useRef(new Set<string>())
-  const hotSearchRef = useRef<HotSearchType>(null)
-  const isShowHotSearch = useSettingValue('search.isShowHotSearch')
-  const onRefresh = useCallback(() => {
-    const key = refreshKeyRef.current + 1
-    refreshKeyRef.current = key
-    completedRefreshParts.current.clear()
-    setRefreshing(true)
-    setRefreshKey(key)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [shua_xin_zhong, ji_he_shua_xin_zhong] = useState(false)
+  const [shua_xin_jian_ming, ji_he_shua_xin_jian_ming] = useState(0)
+  const shua_xin_jian_ming_yin_yong = useRef(0)
+  const yi_wan_cheng_shua_xin_bu_fen_zu = useRef(new Set<string>())
+  const re_men_sou_suo_yin_yong = useRef<HotSearchType>(null)
+  const shi_fou_xian_shi_re_men_sou_suo = useSettingValue('search.isShowHotSearch')
+  const xiang_ying_shua_xin = useCallback(() => {
+    const jian_ming_2 = shua_xin_jian_ming_yin_yong.current + 1
+    shua_xin_jian_ming_yin_yong.current = jian_ming_2
+    yi_wan_cheng_shua_xin_bu_fen_zu.current.clear()
+    ji_he_shua_xin_zhong(true)
+    ji_he_shua_xin_jian_ming(jian_ming_2)
   }, [])
-  const onRefreshComplete = useCallback((key: number, part: string) => {
-    if (key != refreshKeyRef.current) return
-    completedRefreshParts.current.add(part)
-    if (completedRefreshParts.current.has('catalog') && completedRefreshParts.current.has('songs')) setRefreshing(false)
+  const xiang_ying_shua_xin_wan_cheng = useCallback((jian_ming: number, bu_fen: string) => {
+    if (jian_ming != shua_xin_jian_ming_yin_yong.current) return
+    yi_wan_cheng_shua_xin_bu_fen_zu.current.add(bu_fen)
+    if (yi_wan_cheng_shua_xin_bu_fen_zu.current.has('catalog') && yi_wan_cheng_shua_xin_bu_fen_zu.current.has('songs')) ji_he_shua_xin_zhong(false)
   }, [])
 
-  const handleShow = (source: Source) => {
-    hotSearchRef.current?.show(source)
+  const chu_li_xian_shi = (lai_yuan_2: Source) => {
+    re_men_sou_suo_yin_yong.current?.show(lai_yuan_2)
   }
 
-  useImperativeHandle(ref, () => ({
-    show(source) {
-      if (visible) handleShow(source)
+  useImperativeHandle(yin_yong, () => ({
+    show(lai_yuan) {
+      if (ke_jian) chu_li_xian_shi(lai_yuan)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow(source)
+          chu_li_xian_shi(lai_yuan)
         })
       }
     },
-  }), [visible])
+  }), [ke_jian])
 
   return (
-    visible
+    ke_jian
       ? (
             <ScrollView
               showsVerticalScrollIndicator={false}
-              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+              refreshControl={<RefreshControl refreshing={shua_xin_zhong} onRefresh={xiang_ying_shua_xin} />}
             >
-              <View style={styles.content}>
-                <ListeningHome refreshKey={refreshKey} onRefreshComplete={onRefreshComplete} />
-                { isShowHotSearch ? <HotSearch ref={hotSearchRef} onSearch={onSearch} /> : null }
+              <View style={yang_shi.content}>
+                <ListeningHome refreshKey={shua_xin_jian_ming} onRefreshComplete={xiang_ying_shua_xin_wan_cheng} />
+                { shi_fou_xian_shi_re_men_sou_suo ? <HotSearch ref={re_men_sou_suo_yin_yong} onSearch={xiang_ying_sou_suo} /> : null }
               </View>
             </ScrollView>
         )
@@ -71,7 +71,7 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => 
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     // paddingTop: 15,
     paddingBottom: 15,

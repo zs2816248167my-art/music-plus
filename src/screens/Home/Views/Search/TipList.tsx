@@ -10,8 +10,8 @@ import { debounce } from '@/utils'
 
 export const ITEM_HEIGHT = scaleSizeH(36)
 
-export const debounceTipSearch = debounce((keyword: string, source: SearchState['temp_source'], callback: (list: string[]) => void) => {
-  void searchTip(keyword, source).then(callback).catch(() => { callback([]) })
+export const debounceTipSearch = debounce((guan_jian_ci_3: string, lai_yuan: SearchState['temp_source'], hui_diao: (list: string[]) => void) => {
+  void searchTip(guan_jian_ci_3, lai_yuan).then(hui_diao).catch(() => { hui_diao([]) })
 }, 200)
 
 
@@ -27,99 +27,99 @@ export interface TipListType {
   hide: () => void
 }
 
-export default forwardRef<TipListType, TipListProps>(({ onSearch }, ref) => {
-  const searchTipListRef = useRef<SearchTipListType>(null)
-  const [visible, setVisible] = useState(false)
-  const visibleListRef = useRef(false)
-  const isUnmountedRef = useRef(false)
+export default forwardRef<TipListType, TipListProps>(({ onSearch: xiang_ying_sou_suo }, yin_yong) => {
+  const sou_suo_ti_shi_lie_biao_yin_yong = useRef<SearchTipListType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const ke_jian_lie_biao_yin_yong = useRef(false)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
 
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  const handleSearch = (keyword: string, height: number) => {
-    searchTipListRef.current?.setHeight(height)
-    setSearchText(keyword)
-    if (keyword) {
-      setTipListInfo(keyword, searchState.temp_source)
-      debounceTipSearch(keyword, searchState.temp_source, (list) => {
-        if (keyword != searchState.tipListInfo.text) return
-        setTipList(list)
-        if (!visibleListRef.current || isUnmountedRef.current) return
-        searchTipListRef.current?.setList(list)
+  const chu_li_sou_suo = (guan_jian_ci_2: string, gao_du_4: number) => {
+    sou_suo_ti_shi_lie_biao_yin_yong.current?.setHeight(gao_du_4)
+    setSearchText(guan_jian_ci_2)
+    if (guan_jian_ci_2) {
+      setTipListInfo(guan_jian_ci_2, searchState.temp_source)
+      debounceTipSearch(guan_jian_ci_2, searchState.temp_source, (lie_biao) => {
+        if (guan_jian_ci_2 != searchState.tipListInfo.text) return
+        setTipList(lie_biao)
+        if (!ke_jian_lie_biao_yin_yong.current || shi_fou_yi_xie_zai_yin_yong.current) return
+        sou_suo_ti_shi_lie_biao_yin_yong.current?.setList(lie_biao)
       })
     } else {
-      setTipListInfo(keyword, searchState.temp_source)
+      setTipListInfo(guan_jian_ci_2, searchState.temp_source)
       setTipList([])
-      searchTipListRef.current?.setList([])
+      sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])
     }
   }
 
-  const handleShowList = (height: number) => {
-    searchTipListRef.current?.setHeight(height)
+  const chu_li_xian_shi_lie_biao = (gao_du_3: number) => {
+    sou_suo_ti_shi_lie_biao_yin_yong.current?.setHeight(gao_du_3)
     if (searchState.tipListInfo.list.length) {
-      visibleListRef.current = true
-      searchTipListRef.current?.setList([...searchState.tipListInfo.list])
+      ke_jian_lie_biao_yin_yong.current = true
+      sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([...searchState.tipListInfo.list])
     }
   }
 
-  useImperativeHandle(ref, () => ({
-    search(keyword, height) {
-      visibleListRef.current = true
-      if (visible) handleSearch(keyword, height)
+  useImperativeHandle(yin_yong, () => ({
+    search(guan_jian_ci, gao_du_2) {
+      ke_jian_lie_biao_yin_yong.current = true
+      if (ke_jian) chu_li_sou_suo(guan_jian_ci, gao_du_2)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleSearch(keyword, height)
+          chu_li_sou_suo(guan_jian_ci, gao_du_2)
         })
       }
     },
-    show(height) {
-      visibleListRef.current = true
-      if (visible) handleShowList(height)
+    show(gao_du) {
+      ke_jian_lie_biao_yin_yong.current = true
+      if (ke_jian) chu_li_xian_shi_lie_biao(gao_du)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShowList(height)
+          chu_li_xian_shi_lie_biao(gao_du)
         })
       }
     },
     hide() {
-      visibleListRef.current = false
-      searchTipListRef.current?.setList([])
+      ke_jian_lie_biao_yin_yong.current = false
+      sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])
     },
-  }), [visible])
+  }), [ke_jian])
 
-  const renderItem: SearchTipListProps['renderItem'] = ({ item, index }) => {
+  const xuan_ran_tiao_mu: SearchTipListProps['renderItem'] = ({ item: tiao_mu_2, index: suo_yin_3 }) => {
     return (
-      <Button style={styles.item} onPress={() => { onSearch(item) }} key={index}>
-        <Text numberOfLines={1}>{item}</Text>
+      <Button style={yang_shi.item} onPress={() => { xiang_ying_sou_suo(tiao_mu_2) }} key={suo_yin_3}>
+        <Text numberOfLines={1}>{tiao_mu_2}</Text>
       </Button>
     )
   }
-  const getkey: SearchTipListProps['keyExtractor'] = (item, index) => String(index)
-  const getItemLayout: SearchTipListProps['getItemLayout'] = (data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  const huo_qu_jian: SearchTipListProps['keyExtractor'] = (tiao_mu, suo_yin_2) => String(suo_yin_2)
+  const huo_qu_tiao_mu_bu_ju: SearchTipListProps['getItemLayout'] = (shu_ju, suo_yin) => {
+    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * suo_yin, index: suo_yin }
   }
 
   return (
-    visible
+    ke_jian
       ? <SearchTipList
-          ref={searchTipListRef}
-          renderItem={renderItem}
-          onPressBg={() => searchTipListRef.current?.setList([])}
-          keyExtractor={getkey}
-          getItemLayout={getItemLayout}
+          ref={sou_suo_ti_shi_lie_biao_yin_yong}
+          renderItem={xuan_ran_tiao_mu}
+          onPressBg={() => sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])}
+          keyExtractor={huo_qu_jian}
+          getItemLayout={huo_qu_tiao_mu_bu_ju}
         />
       : null
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   item: {
     height: ITEM_HEIGHT,
     flexDirection: 'row',

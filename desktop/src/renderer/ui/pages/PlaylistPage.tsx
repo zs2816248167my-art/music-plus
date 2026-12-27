@@ -52,7 +52,7 @@ export default function PlaylistPage({
   cover: ge_dan_feng_mian,
   description: ge_dan_jian_jie,
   tracks: qu_mu_lie_biao,
-  selectedIds: yi_xuan_id_lie_biao = [],
+  selectedIds: yi_xuan_biao_shi_lie_biao = [],
   playing: zheng_zai_bo_fang_qu_mu,
   isPlaying: shi_fou_bo_fang_zhong = false,
   filter: shai_xuan_guan_jian_ci = '',
@@ -96,7 +96,7 @@ export default function PlaylistPage({
         : 0,
   )
   const pan_duan_yi_xuan_zhong = (qu_mu: Track) =>
-    yi_xuan_id_lie_biao.includes(qu_mu.id) || yi_xuan_id_lie_biao.includes(`${qu_mu.source}:${qu_mu.id}`)
+    yi_xuan_biao_shi_lie_biao.includes(qu_mu.id) || yi_xuan_biao_shi_lie_biao.includes(`${qu_mu.source}:${qu_mu.id}`)
   const yi_xuan_shu_liang = qu_mu_lie_biao.filter(pan_duan_yi_xuan_zhong).length
   const zhi_xing_dao_chu_bei_fen = dao_chu_bei_fen ?? dao_chu_ge_dan
   const feng_mian_jie_dian = <CoverImage src={ge_dan_feng_mian} alt={ge_dan_biao_ti} proxyImage={dai_li_tu_pian} />

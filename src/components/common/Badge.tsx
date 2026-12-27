@@ -5,7 +5,7 @@ import Text from './Text'
 // const menuItemHeight = 42
 // const menuItemWidth = 100
 
-const styles = createStyle({
+const yang_shi = createStyle({
   text: {
     // paddingLeft: 4,
     // paddingRight: 4,
@@ -23,31 +23,31 @@ const styles = createStyle({
 
 export type BadgeType = 'normal' | 'secondary' | 'tertiary'
 
-export default memo(({ type = 'normal', children }: {
+export default memo(({ type: lei_xing = 'normal', children: zi_jie_dian }: {
   type?: BadgeType
   children: string
 }) => {
-  const theme = useTheme()
+  const zhu_ti = useTheme()
   // console.log(visible)
-  const colors = useMemo(() => {
-    const colors = { textColor: '' }
-    switch (type) {
+  const yan_se_zu_2 = useMemo(() => {
+    const yan_se_zu = { textColor: '' }
+    switch (lei_xing) {
       case 'normal':
         // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-primary']
+        yan_se_zu.textColor = zhu_ti['c-badge-primary']
         break
       case 'secondary':
         // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-secondary']
+        yan_se_zu.textColor = zhu_ti['c-badge-secondary']
         break
       case 'tertiary':
         // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-tertiary']
+        yan_se_zu.textColor = zhu_ti['c-badge-tertiary']
         break
     }
-    return colors
-  }, [type, theme])
+    return yan_se_zu
+  }, [lei_xing, zhu_ti])
 
-  return <Text style={styles.text} size={9} color={colors.textColor}>{children}</Text>
+  return <Text style={yang_shi.text} size={9} color={yan_se_zu_2.textColor}>{zi_jie_dian}</Text>
 })
 

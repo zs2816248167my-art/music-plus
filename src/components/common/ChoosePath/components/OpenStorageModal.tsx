@@ -12,7 +12,7 @@ import ButtonPrimary from '@/components/common/ButtonPrimary'
 import { useUnmounted } from '@/utils/hooks'
 import { Icon } from '@/components/common/Icon'
 import type { PathItem } from './ListItem'
-const filterFileName = /[\\:*?#"<>|]/
+const shai_xuan_wen_jian_ming_cheng = /[\\:*?#"<>|]/
 
 
 interface PathInputType {
@@ -20,33 +20,33 @@ interface PathInputType {
   getText: () => string
   focus: () => void
 }
-const PathInput = forwardRef<PathInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const inputRef = useRef<InputType>(null)
+const PathInput = forwardRef<PathInputType, {}>((shu_xing, yin_yong_2) => {
+  const zhu_ti_2 = useTheme()
+  const [wen_ben_3, ji_he_wen_ben] = useState('')
+  const shu_ru_yin_yong_2 = useRef<InputType>(null)
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong_2, () => ({
     getText() {
-      return text.trim()
+      return wen_ben_3.trim()
     },
-    setPath(text) {
-      setText(text)
+    setPath(wen_ben_2) {
+      ji_he_wen_ben(wen_ben_2)
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong_2.current?.focus()
     },
   }))
 
   return (
     <Input
-      ref={inputRef}
+      ref={shu_ru_yin_yong_2}
       placeholder={global.i18n.t('open_storage_tip')}
-      value={text}
-      onChangeText={setText}
+      value={wen_ben_3}
+      onChangeText={ji_he_wen_ben}
       multiline
       numberOfLines={3}
       textAlignVertical='top'
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      style={{ ...yang_shi.input, backgroundColor: zhu_ti_2['c-primary-input-background'] }}
     />
   )
 })
@@ -55,25 +55,25 @@ export interface OpenDirModalType {
   show: (paths: string[]) => void
 }
 export default forwardRef<OpenDirModalType, { onOpenDir: (dir: string) => Promise<PathItem[]> }>(({
-  onOpenDir,
-}, ref) => {
-  const confirmAlertRef = useRef<ConfirmAlertType>(null)
-  const inputRef = useRef<PathInputType>(null)
-  const [paths, setPaths] = useState<string[]>([])
-  const [contentPaths, setContentPaths] = useState<string[]>([])
-  const isUnmounted = useUnmounted()
-  const theme = useTheme()
+  onOpenDir: xiang_ying_da_kai_mu_lu,
+}, yin_yong) => {
+  const que_ren_jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const shu_ru_yin_yong = useRef<PathInputType>(null)
+  const [lu_jing_zu_2, ji_he_lu_jing_zu] = useState<string[]>([])
+  const [nei_rong_lu_jing_zu, ji_he_nei_rong_lu_jing_zu] = useState<string[]>([])
+  const shi_fou_yi_xie_zai = useUnmounted()
+  const zhu_ti = useTheme()
 
-  useImperativeHandle(ref, () => ({
-    show(paths) {
-      setPaths(paths)
-      void getManagedFolders().then((dirs) => {
-        setContentPaths(dirs)
+  useImperativeHandle(yin_yong, () => ({
+    show(lu_jing_zu) {
+      ji_he_lu_jing_zu(lu_jing_zu)
+      void getManagedFolders().then((mu_lu_zu_2) => {
+        ji_he_nei_rong_lu_jing_zu(mu_lu_zu_2)
       })
-      confirmAlertRef.current?.setVisible(true)
+      que_ren_jing_gao_yin_yong.current?.setVisible(true)
       requestAnimationFrame(() => {
-        void getOpenStoragePath().then(path => {
-          if (path) inputRef.current?.setPath(path)
+        void getOpenStoragePath().then(lu_jing_4 => {
+          if (lu_jing_4) shu_ru_yin_yong.current?.setPath(lu_jing_4)
         })
       })
     },
@@ -82,95 +82,95 @@ export default forwardRef<OpenDirModalType, { onOpenDir: (dir: string) => Promis
   // const handleHideAlert = () => {
   //   inputRef.current?.setPath('')
   // }
-  const handleConfirmAlert = async() => {
-    const text = inputRef.current?.getText() ?? ''
-    if (text) {
-      if (!text.startsWith('content://') && (!text.startsWith('/') || filterFileName.test(text))) {
+  const chu_li_que_ren_jing_gao = async() => {
+    const wen_ben = shu_ru_yin_yong.current?.getText() ?? ''
+    if (wen_ben) {
+      if (!wen_ben.startsWith('content://') && (!wen_ben.startsWith('/') || shai_xuan_wen_jian_ming_cheng.test(wen_ben))) {
         toast(global.i18n.t('open_storage_error_tip'), 'long')
         return
       }
       try {
-        if (!(await stat(text)).canRead) {
+        if (!(await stat(wen_ben)).canRead) {
           toast('Permission denied', 'long')
           return
         }
-      } catch (err: any) {
-        toast('Open failed: ' + err.message, 'long')
+      } catch (cuo_wu_2: any) {
+        toast('Open failed: ' + cuo_wu_2.message, 'long')
         return
       }
-      void onOpenDir(text)
+      void xiang_ying_da_kai_mu_lu(wen_ben)
     }
-    void saveOpenStoragePath(text)
-    confirmAlertRef.current?.setVisible(false)
+    void saveOpenStoragePath(wen_ben)
+    que_ren_jing_gao_yin_yong.current?.setVisible(false)
   }
-  const removeSelectStoragePath = (path: string) => {
-    void removeManagedFolder(path).then(async() => {
-      return getManagedFolders().then((dirs) => {
-        setContentPaths(dirs)
+  const yi_chu_xuan_ze_cun_chu_lu_jing = (lu_jing_3: string) => {
+    void removeManagedFolder(lu_jing_3).then(async() => {
+      return getManagedFolders().then((mu_lu_zu) => {
+        ji_he_nei_rong_lu_jing_zu(mu_lu_zu)
       })
     })
   }
-  const handleSelectStorage = () => {
-    void selectManagedFolder(true).then((dir) => {
-      if (!dir || isUnmounted.current) return
-      void onOpenDir(dir.path)
-      confirmAlertRef.current?.setVisible(false)
-    }).catch((err) => {
-      toast(global.i18n.t('open_storage_select_managed_folder_failed_tip', { msg: err.message }))
+  const chu_li_xuan_ze_cun_chu = () => {
+    void selectManagedFolder(true).then((mu_lu) => {
+      if (!mu_lu || shi_fou_yi_xie_zai.current) return
+      void xiang_ying_da_kai_mu_lu(mu_lu.path)
+      que_ren_jing_gao_yin_yong.current?.setVisible(false)
+    }).catch((cuo_wu) => {
+      toast(global.i18n.t('open_storage_select_managed_folder_failed_tip', { msg: cuo_wu.message }))
     })
   }
 
   return (
     <ConfirmAlert
-      onConfirm={handleConfirmAlert}
-      ref={confirmAlertRef}
+      onConfirm={chu_li_que_ren_jing_gao}
+      ref={que_ren_jing_gao_yin_yong}
     >
-      <View style={styles.newFolderContent} onStartShouldSetResponder={() => true}>
-        <Text style={styles.newFolderTitle}>
+      <View style={yang_shi.newFolderContent} onStartShouldSetResponder={() => true}>
+        <Text style={yang_shi.newFolderTitle}>
           {
-            paths.length > 1
+            lu_jing_zu_2.length > 1
               ? global.i18n.t('open_storage_title')
               : global.i18n.t('open_storage_not_found_title')
           }
         </Text>
-        <PathInput ref={inputRef} />
-        <View style={styles.list}>
+        <PathInput ref={shu_ru_yin_yong} />
+        <View style={yang_shi.list}>
           {
-            paths.map(path => {
+            lu_jing_zu_2.map(lu_jing_2 => {
               return (
-                <Button style={styles.pathBtn} key={path} onPress={() => inputRef.current?.setPath(path)}>
-                  <Text size={12}>{path}</Text>
+                <Button style={yang_shi.pathBtn} key={lu_jing_2} onPress={() => shu_ru_yin_yong.current?.setPath(lu_jing_2)}>
+                  <Text size={12}>{lu_jing_2}</Text>
                 </Button>
               )
             })
           }
           {
-            contentPaths.map(path => {
+            nei_rong_lu_jing_zu.map(lu_jing => {
               return (
-                <View style={styles.listContentItem} key={path}>
-                  <Button style={styles.pathBtn} onPress={() => inputRef.current?.setPath(path)}>
-                    <Text size={12}>{path}</Text>
+                <View style={yang_shi.listContentItem} key={lu_jing}>
+                  <Button style={yang_shi.pathBtn} onPress={() => shu_ru_yin_yong.current?.setPath(lu_jing)}>
+                    <Text size={12}>{lu_jing}</Text>
                   </Button>
-                  <Button style={styles.removeBtn} onPress={() => { removeSelectStoragePath(path) }}>
-                    <Icon color={theme['c-font-label']} name="close" size={12} />
+                  <Button style={yang_shi.removeBtn} onPress={() => { yi_chu_xuan_ze_cun_chu_lu_jing(lu_jing) }}>
+                    <Icon color={zhu_ti['c-font-label']} name="close" size={12} />
                   </Button>
                 </View>
               )
             })
           }
         </View>
-        <View style={styles.tips}>
-          <Text style={styles.tip} size={12}>
+        <View style={yang_shi.tips}>
+          <Text style={yang_shi.tip} size={12}>
             {global.i18n.t('open_storage_select_path_tip')}
           </Text>
-          <ButtonPrimary style={styles.btn} size={12} onPress={handleSelectStorage}>{global.i18n.t('open_storage_select_path')}</ButtonPrimary>
+          <ButtonPrimary style={yang_shi.btn} size={12} onPress={chu_li_xuan_ze_cun_chu}>{global.i18n.t('open_storage_select_path')}</ButtonPrimary>
         </View>
       </View>
     </ConfirmAlert>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   newFolderContent: {
     flexGrow: 0,
     flexShrink: 1,

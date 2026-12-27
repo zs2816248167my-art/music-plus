@@ -29,36 +29,36 @@ const { LyricModule } = NativeModules
 // const getThemeColor = themeId => (themes.find(t => t.id == themeId) || themes[0]).value
 // const getTextPositionX = x => (textPositionX.find(t => t.id == x) || textPositionX[0]).value
 // const getTextPositionY = y => (textPositionY.find(t => t.id == y) || textPositionY[0]).value
-const getAlpha = (num: number) => num / 100
-const getTextSize = (num: number) => num / 10
+const huo_qu_bian_liang_alpha = (shu_zi_2: number) => shu_zi_2 / 100
+const huo_qu_wen_ben_da_xiao = (shu_zi: number) => shu_zi / 10
 
 /**
  * 发送歌词事件
  * @param isShow
  * @returns
  */
-export const setSendLyricTextEvent = async(isSend: boolean) => {
-  return LyricModule.setSendLyricTextEvent(isSend)
+export const setSendLyricTextEvent = async(shi_fou_fa_song: boolean) => {
+  return LyricModule.setSendLyricTextEvent(shi_fou_fa_song)
 }
 
 /**
  * show lyric
  */
 export const showDesktopLyricView = async({
-  isShowToggleAnima,
-  isSingleLine,
-  width,
-  maxLineNum,
-  isLock,
-  unplayColor,
-  playedColor,
-  shadowColor,
-  opacity,
-  textSize,
-  positionX,
-  positionY,
-  textPositionX,
-  textPositionY,
+  isShowToggleAnima: shi_fou_xian_shi_qie_huan_bian_liang_anima_2,
+  isSingleLine: shi_fou_dan_ge_hang_2,
+  width: kuan_du_2,
+  maxLineNum: zui_da_hang_shu_zi_2,
+  isLock: shi_fou_suo_2,
+  unplayColor: bian_liang_unplay_yan_se_2,
+  playedColor: yi_bo_fang_yan_se_2,
+  shadowColor: yin_ying_yan_se_2,
+  opacity: tou_ming_du,
+  textSize: wen_ben_da_xiao,
+  positionX: wei_zhi_heng_zhi,
+  positionY: wei_zhi_zong_zhi,
+  textPositionX: wen_ben_wei_zhi_heng_zhi,
+  textPositionY: wen_ben_wei_zhi_zong_zhi,
 }: {
   isShowToggleAnima: boolean
   isSingleLine: boolean
@@ -76,20 +76,20 @@ export const showDesktopLyricView = async({
   textPositionY: LX.AppSetting['desktopLyric.textPosition.y']
 }): Promise<void> => {
   return LyricModule.showDesktopLyric({
-    isSingleLine,
-    isShowToggleAnima,
-    isLock,
-    unplayColor,
-    playedColor,
-    shadowColor,
-    alpha: getAlpha(opacity),
-    textSize: getTextSize(textSize),
-    lyricViewX: positionX,
-    lyricViewY: positionY,
-    textX: textPositionX.toUpperCase(),
-    textY: textPositionY.toUpperCase(),
-    width,
-    maxLineNum,
+    isSingleLine: shi_fou_dan_ge_hang_2,
+    isShowToggleAnima: shi_fou_xian_shi_qie_huan_bian_liang_anima_2,
+    isLock: shi_fou_suo_2,
+    unplayColor: bian_liang_unplay_yan_se_2,
+    playedColor: yi_bo_fang_yan_se_2,
+    shadowColor: yin_ying_yan_se_2,
+    alpha: huo_qu_bian_liang_alpha(tou_ming_du),
+    textSize: huo_qu_wen_ben_da_xiao(wen_ben_da_xiao),
+    lyricViewX: wei_zhi_heng_zhi,
+    lyricViewY: wei_zhi_zong_zhi,
+    textX: wen_ben_wei_zhi_heng_zhi.toUpperCase(),
+    textY: wen_ben_wei_zhi_zong_zhi.toUpperCase(),
+    width: kuan_du_2,
+    maxLineNum: zui_da_hang_shu_zi_2,
   })
 }
 
@@ -103,11 +103,11 @@ export const hideDesktopLyricView = async(): Promise<void> => {
 
 /**
  * play lyric
- * @param {Number} time play time
+ * @param {Number} shi_jian_3 play time
  * @returns {Promise} Promise
  */
-export const play = async(time: number): Promise<void> => {
-  return LyricModule.play(time)
+export const play = async(shi_jian_3: number): Promise<void> => {
+  return LyricModule.play(shi_jian_3)
 }
 
 /**
@@ -119,94 +119,94 @@ export const pause = async(): Promise<void> => {
 
 /**
  * set lyric
- * @param lyric lyric str
- * @param translation lyric translation
- * @param romalrc lyric translation
+ * @param ge_ci lyric str
+ * @param fan_yi lyric translation
+ * @param bian_liang_romalrc lyric translation
  */
-export const setLyric = async(lyric: string, translation: string, romalrc: string): Promise<void> => {
-  return LyricModule.setLyric(lyric, translation || '', romalrc || '')
+export const setLyric = async(ge_ci: string, fan_yi: string, bian_liang_romalrc: string): Promise<void> => {
+  return LyricModule.setLyric(ge_ci, fan_yi || '', bian_liang_romalrc || '')
 }
 
-export const setPlaybackRate = async(rate: number): Promise<void> => {
-  return LyricModule.setPlaybackRate(rate)
+export const setPlaybackRate = async(bei_su: number): Promise<void> => {
+  return LyricModule.setPlaybackRate(bei_su)
 }
 
 /**
  * toggle show translation
- * @param isShowTranslation is show translation
+ * @param shi_fou_xian_shi_fan_yi is show translation
  */
-export const toggleTranslation = async(isShowTranslation: boolean): Promise<void> => {
-  return LyricModule.toggleTranslation(isShowTranslation)
+export const toggleTranslation = async(shi_fou_xian_shi_fan_yi: boolean): Promise<void> => {
+  return LyricModule.toggleTranslation(shi_fou_xian_shi_fan_yi)
 }
 
 /**
  * toggle show roma lyric
- * @param isShowRoma is show roma lyric
+ * @param shi_fou_xian_shi_bian_liang_roma is show roma lyric
  */
-export const toggleRoma = async(isShowRoma: boolean): Promise<void> => {
-  return LyricModule.toggleRoma(isShowRoma)
+export const toggleRoma = async(shi_fou_xian_shi_bian_liang_roma: boolean): Promise<void> => {
+  return LyricModule.toggleRoma(shi_fou_xian_shi_bian_liang_roma)
 }
 
 /**
  * toggle is lock lyric window
- * @param isLock is lock lyric window
+ * @param shi_fou_suo is lock lyric window
  */
-export const toggleLock = async(isLock: boolean): Promise<void> => {
-  return LyricModule.toggleLock(isLock)
+export const toggleLock = async(shi_fou_suo: boolean): Promise<void> => {
+  return LyricModule.toggleLock(shi_fou_suo)
 }
 
 /**
  * set color
- * @param unplayColor
- * @param playedColor
- * @param shadowColor
+ * @param bian_liang_unplay_yan_se
+ * @param yi_bo_fang_yan_se
+ * @param yin_ying_yan_se
  */
-export const setColor = async(unplayColor: string, playedColor: string, shadowColor: string): Promise<void> => {
-  return LyricModule.setColor(unplayColor, playedColor, shadowColor)
+export const setColor = async(bian_liang_unplay_yan_se: string, yi_bo_fang_yan_se: string, yin_ying_yan_se: string): Promise<void> => {
+  return LyricModule.setColor(bian_liang_unplay_yan_se, yi_bo_fang_yan_se, yin_ying_yan_se)
 }
 
 /**
  * set text alpha
- * @param alpha text alpha
+ * @param bian_liang_alpha text alpha
  */
-export const setAlpha = async(alpha: number): Promise<void> => {
-  return LyricModule.setAlpha(getAlpha(alpha))
+export const setAlpha = async(bian_liang_alpha: number): Promise<void> => {
+  return LyricModule.setAlpha(huo_qu_bian_liang_alpha(bian_liang_alpha))
 }
 
 /**
  * set text size
- * @param size text size
+ * @param da_xiao text size
  */
-export const setTextSize = async(size: number): Promise<void> => {
-  return LyricModule.setTextSize(getTextSize(size))
+export const setTextSize = async(da_xiao: number): Promise<void> => {
+  return LyricModule.setTextSize(huo_qu_wen_ben_da_xiao(da_xiao))
 }
 
-export const setShowToggleAnima = async(isShowToggleAnima: boolean): Promise<void> => {
-  return LyricModule.setShowToggleAnima(isShowToggleAnima)
+export const setShowToggleAnima = async(shi_fou_xian_shi_qie_huan_bian_liang_anima: boolean): Promise<void> => {
+  return LyricModule.setShowToggleAnima(shi_fou_xian_shi_qie_huan_bian_liang_anima)
 }
 
-export const setSingleLine = async(isSingleLine: boolean): Promise<void> => {
-  return LyricModule.setSingleLine(isSingleLine)
+export const setSingleLine = async(shi_fou_dan_ge_hang: boolean): Promise<void> => {
+  return LyricModule.setSingleLine(shi_fou_dan_ge_hang)
 }
 
-export const setPosition = async(x: number, y: number): Promise<void> => {
-  return LyricModule.setPosition(x, y)
+export const setPosition = async(heng_zhi: number, zong_zhi: number): Promise<void> => {
+  return LyricModule.setPosition(heng_zhi, zong_zhi)
 }
 
-export const setMaxLineNum = async(maxLineNum: number): Promise<void> => {
-  return LyricModule.setMaxLineNum(maxLineNum)
+export const setMaxLineNum = async(zui_da_hang_shu_zi: number): Promise<void> => {
+  return LyricModule.setMaxLineNum(zui_da_hang_shu_zi)
 }
 
-export const setWidth = async(width: number): Promise<void> => {
-  return LyricModule.setWidth(width)
+export const setWidth = async(kuan_du: number): Promise<void> => {
+  return LyricModule.setWidth(kuan_du)
 }
 
 // export const fixViewPosition = async(): Promise<void> => {
 //   return LyricModule.fixViewPosition()
 // }
 
-export const setLyricTextPosition = async(textX: LX.AppSetting['desktopLyric.textPosition.x'], textY: LX.AppSetting['desktopLyric.textPosition.y']): Promise<void> => {
-  return LyricModule.setLyricTextPosition(textX.toUpperCase(), textY.toUpperCase())
+export const setLyricTextPosition = async(wen_ben_heng_zhi: LX.AppSetting['desktopLyric.textPosition.x'], wen_ben_zong_zhi: LX.AppSetting['desktopLyric.textPosition.y']): Promise<void> => {
+  return LyricModule.setLyricTextPosition(wen_ben_heng_zhi.toUpperCase(), wen_ben_zong_zhi.toUpperCase())
 }
 
 export const checkOverlayPermission = async(): Promise<void> => {
@@ -217,27 +217,27 @@ export const openOverlayPermissionActivity = async(): Promise<void> => {
   return LyricModule.openOverlayPermissionActivity()
 }
 
-export const onPositionChange = (handler: (position: { x: number, y: number }) => void): () => void => {
+export const onPositionChange = (chu_li_qi_2: (position: { x: number, y: number }) => void): () => void => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-  const eventEmitter = new NativeEventEmitter(LyricModule)
-  const eventListener = eventEmitter.addListener('set-position', event => {
-    handler(event as { x: number, y: number })
+  const shi_jian_bian_liang_emitter_2 = new NativeEventEmitter(LyricModule)
+  const shi_jian_ting_qi_2 = shi_jian_bian_liang_emitter_2.addListener('set-position', shi_jian_2 => {
+    chu_li_qi_2(shi_jian_2 as { x: number, y: number })
   })
 
   return () => {
-    eventListener.remove()
+    shi_jian_ting_qi_2.remove()
   }
 }
 
-export const onLyricLinePlay = (handler: (lineInfo: { text: string, extendedLyrics: string[] }) => void): () => void => {
+export const onLyricLinePlay = (chu_li_qi: (lineInfo: { text: string, extendedLyrics: string[] }) => void): () => void => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-  const eventEmitter = new NativeEventEmitter(LyricModule)
-  const eventListener = eventEmitter.addListener('lyric-line-play', event => {
-    handler(event as { text: string, extendedLyrics: string[] })
+  const shi_jian_bian_liang_emitter = new NativeEventEmitter(LyricModule)
+  const shi_jian_ting_qi = shi_jian_bian_liang_emitter.addListener('lyric-line-play', shi_jian => {
+    chu_li_qi(shi_jian as { text: string, extendedLyrics: string[] })
   })
 
   return () => {
-    eventListener.remove()
+    shi_jian_ting_qi.remove()
   }
 }
 

@@ -4,15 +4,15 @@ import { useIsPlay, useStatusText } from '@/store/player/hook'
 import Text from '@/components/common/Text'
 
 
-export default ({ autoUpdate }: { autoUpdate: boolean }) => {
-  const { text } = useLrcPlay(autoUpdate)
-  const statusText = useStatusText()
-  const isPlay = useIsPlay()
+export default ({ autoUpdate: zi_dong_geng_xin }: { autoUpdate: boolean }) => {
+  const { text: wen_ben } = useLrcPlay(zi_dong_geng_xin)
+  const zhuang_tai_wen_ben = useStatusText()
+  const shi_fou_bo_fang = useIsPlay()
   // console.log('render status')
 
-  const status = isPlay ? text : statusText
+  const zhuang_tai = shi_fou_bo_fang ? wen_ben : zhuang_tai_wen_ben
 
-  return <Text numberOfLines={1} size={9}>{status}</Text>
+  return <Text numberOfLines={1} size={9}>{zhuang_tai}</Text>
 }
 
 // const styles = createStyle({

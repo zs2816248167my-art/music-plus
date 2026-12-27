@@ -7,20 +7,20 @@ import StatusBar from '@/components/common/StatusBar'
 // import { Dimensions, PixelRatio } from 'react-native'
 
 
-export default async(setting: LX.AppSetting) => {
+export default async(she_zhi: LX.AppSetting) => {
   if (getIsSupportedAutoTheme()) {
     setShouldUseDarkColors(getAppearance() == 'dark')
 
-    onAppearanceChange(color => {
-      setShouldUseDarkColors((color ?? 'light') == 'dark')
+    onAppearanceChange(yan_se => {
+      setShouldUseDarkColors((yan_se ?? 'light') == 'dark')
       if (settingState.setting['common.isAutoTheme']) void getTheme().then(applyTheme)
     })
   }
 
   applyTheme(await getTheme())
 
-  global.state_event.on('themeUpdated', (theme) => {
-    StatusBar.setBarStyle(theme.isDark ? 'light-content' : 'dark-content')
+  global.state_event.on('themeUpdated', (zhu_ti) => {
+    StatusBar.setBarStyle(zhu_ti.isDark ? 'light-content' : 'dark-content')
   })
   // onDimensionChange(({ window }) => {
   //   let screenW = window.width

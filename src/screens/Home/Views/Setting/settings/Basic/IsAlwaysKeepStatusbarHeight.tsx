@@ -9,25 +9,25 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const val = useSettingValue('common.alwaysKeepStatusbarHeight')
-  const update = (alwaysKeepStatusbarHeight: boolean) => {
-    updateSetting({ 'common.alwaysKeepStatusbarHeight': alwaysKeepStatusbarHeight })
+  const fan_yi = useI18n()
+  const shu_zhi = useSettingValue('common.alwaysKeepStatusbarHeight')
+  const geng_xin = (bian_liang_always_bao_liu_bian: boolean) => {
+    updateSetting({ 'common.alwaysKeepStatusbarHeight': bian_liang_always_bao_liu_bian })
   }
 
   return (
-    <View style={styles.content}>
+    <View style={yang_shi.content}>
       <CheckBoxItem
-        check={val}
-        label={t('setting_basic_always_keep_statusbar_height')}
-        helpDesc={t('setting_basic_always_keep_statusbar_height_tip')}
-        onChange={update} />
+        check={shu_zhi}
+        label={fan_yi('setting_basic_always_keep_statusbar_height')}
+        helpDesc={fan_yi('setting_basic_always_keep_statusbar_height_tip')}
+        onChange={geng_xin} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     marginBottom: 15,

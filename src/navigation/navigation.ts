@@ -20,17 +20,17 @@ import { windowSizeTools } from '@/utils/windowSizeTools'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { type Artist, type ArtistAlbum } from '@/core/music/artist'
 
-const pushArtistContent = async(componentId: string, name: string, passProps: { artist: Artist } | { album: ArtistAlbum }) => {
-  const theme = themeState.theme
-  return Navigation.push(componentId, {
+const tui_ru_ge_shou_nei_rong = async(zu_jian_biao_shi_7: string, ming_cheng: string, bian_liang_pass_shu_xing: { artist: Artist } | { album: ArtistAlbum }) => {
+  const zhu_ti_5 = themeState.theme
+  return Navigation.push(zu_jian_biao_shi_7, {
     component: {
-      name,
-      passProps,
+      name: ming_cheng,
+      passProps: bian_liang_pass_shu_xing,
       options: {
         topBar: { visible: false, height: 0, drawBehind: false },
-        statusBar: { drawBehind: true, visible: true, style: getStatusBarStyle(theme.isDark), backgroundColor: 'transparent' },
-        navigationBar: { backgroundColor: theme['c-content-background'] },
-        layout: { componentBackgroundColor: theme['c-content-background'] },
+        statusBar: { drawBehind: true, visible: true, style: getStatusBarStyle(zhu_ti_5.isDark), backgroundColor: 'transparent' },
+        navigationBar: { backgroundColor: zhu_ti_5['c-content-background'] },
+        layout: { componentBackgroundColor: zhu_ti_5['c-content-background'] },
         animations: {
           push: { content: { translationX: { from: 32, to: 0, duration: 280, interpolation: { type: 'decelerate' } }, alpha: { from: 0, to: 1, duration: 220 } } },
           pop: { content: { translationX: { from: 0, to: 32, duration: 220 }, alpha: { from: 1, to: 0, duration: 200 } } },
@@ -39,9 +39,9 @@ const pushArtistContent = async(componentId: string, name: string, passProps: { 
     },
   })
 }
-export const pushArtistScreen = async(componentId: string, artist: Artist) => pushArtistContent(componentId, ARTIST_SCREEN, { artist })
-export const pushAlbumScreen = async(componentId: string, album: ArtistAlbum) => pushArtistContent(componentId, ALBUM_SCREEN, { album })
-export const pushArtistSongsScreen = async(componentId: string, artist: Artist) => pushArtistContent(componentId, ARTIST_SONGS_SCREEN, { artist })
+export const pushArtistScreen = async(zu_jian_biao_shi_6: string, ge_shou_2: Artist) => tui_ru_ge_shou_nei_rong(zu_jian_biao_shi_6, ARTIST_SCREEN, { artist: ge_shou_2 })
+export const pushAlbumScreen = async(zu_jian_biao_shi_5: string, zhuan_ji: ArtistAlbum) => tui_ru_ge_shou_nei_rong(zu_jian_biao_shi_5, ALBUM_SCREEN, { album: zhuan_ji })
+export const pushArtistSongsScreen = async(zu_jian_biao_shi_4: string, ge_shou: Artist) => tui_ru_ge_shou_nei_rong(zu_jian_biao_shi_4, ARTIST_SONGS_SCREEN, { artist: ge_shou })
 
 // const store = getStore()
 // const getTheme = () => getter('common', 'theme')(store.getState())
@@ -80,7 +80,7 @@ export async function pushHomeScreen() {
     })
   */
 
-  const theme = themeState.theme
+  const zhu_ti_4 = themeState.theme
   return Navigation.setRoot({
     root: {
       stack: {
@@ -96,15 +96,15 @@ export async function pushHomeScreen() {
               statusBar: {
                 drawBehind: true,
                 visible: true,
-                style: getStatusBarStyle(theme.isDark),
+                style: getStatusBarStyle(zhu_ti_4.isDark),
                 backgroundColor: 'transparent',
               },
               navigationBar: {
                 // visible: false,
-                backgroundColor: theme['c-content-background'],
+                backgroundColor: zhu_ti_4['c-content-background'],
               },
               layout: {
-                componentBackgroundColor: theme['c-content-background'],
+                componentBackgroundColor: zhu_ti_4['c-content-background'],
               },
             },
           },
@@ -113,7 +113,7 @@ export async function pushHomeScreen() {
     },
   })
 }
-export function pushPlayDetailScreen(componentId: string, skipAnimation = false) {
+export function pushPlayDetailScreen(zu_jian_biao_shi_3: string, tiao_guo_dong_hua = false) {
   /*
     Navigation.setDefaultOptions({
       topBar: {
@@ -147,9 +147,9 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
     })
   */
   requestAnimationFrame(() => {
-    const theme = themeState.theme
+    const zhu_ti_3 = themeState.theme
 
-    void Navigation.push(componentId, {
+    void Navigation.push(zu_jian_biao_shi_3, {
       component: {
         name: PLAY_DETAIL_SCREEN,
         options: {
@@ -161,18 +161,18 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
           statusBar: {
             drawBehind: true,
             visible: true,
-            style: getStatusBarStyle(theme.isDark),
+            style: getStatusBarStyle(zhu_ti_3.isDark),
             backgroundColor: 'transparent',
           },
           navigationBar: {
             // visible: false,
-            backgroundColor: theme['c-content-background'],
+            backgroundColor: zhu_ti_3['c-content-background'],
           },
           layout: {
-            componentBackgroundColor: theme['c-content-background'],
+            componentBackgroundColor: zhu_ti_3['c-content-background'],
           },
           animations: {
-            push: skipAnimation ? {} : {
+            push: tiao_guo_dong_hua ? {} : {
               sharedElementTransitions: [
                 {
                   fromId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,
@@ -218,15 +218,15 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
     })
   })
 }
-export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem) {
-  const theme = themeState.theme
+export function pushSonglistDetailScreen(zu_jian_biao_shi_2: string, xin_xi: ListInfoItem) {
+  const zhu_ti_2 = themeState.theme
 
   requestAnimationFrame(() => {
-    void Navigation.push(componentId, {
+    void Navigation.push(zu_jian_biao_shi_2, {
       component: {
         name: SONGLIST_DETAIL_SCREEN,
         passProps: {
-          info,
+          info: xin_xi,
         },
         options: {
           topBar: {
@@ -237,22 +237,22 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
           statusBar: {
             drawBehind: true,
             visible: true,
-            style: getStatusBarStyle(theme.isDark),
+            style: getStatusBarStyle(zhu_ti_2.isDark),
             backgroundColor: 'transparent',
           },
           navigationBar: {
             // visible: false,
-            backgroundColor: theme['c-content-background'],
+            backgroundColor: zhu_ti_2['c-content-background'],
           },
           layout: {
-            componentBackgroundColor: theme['c-content-background'],
+            componentBackgroundColor: zhu_ti_2['c-content-background'],
           },
           animations: {
             push: {
               sharedElementTransitions: [
                 {
-                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${info.id}`,
-                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`,
+                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${xin_xi.id}`,
+                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${xin_xi.id}`,
                   interpolation: { type: 'spring' },
                 },
               ],
@@ -290,8 +290,8 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
             pop: {
               sharedElementTransitions: [
                 {
-                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`,
-                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${info.id}`,
+                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${xin_xi.id}`,
+                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${xin_xi.id}`,
                   interpolation: { type: 'spring' },
                 },
               ],
@@ -322,7 +322,7 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
     })
   })
 }
-export function pushCommentScreen(componentId: string) {
+export function pushCommentScreen(zu_jian_biao_shi: string) {
   /*
     Navigation.setDefaultOptions({
       topBar: {
@@ -356,9 +356,9 @@ export function pushCommentScreen(componentId: string) {
     })
   */
   requestAnimationFrame(() => {
-    const theme = themeState.theme
+    const zhu_ti = themeState.theme
 
-    void Navigation.push(componentId, {
+    void Navigation.push(zu_jian_biao_shi, {
       component: {
         name: COMMENT_SCREEN,
         options: {
@@ -370,15 +370,15 @@ export function pushCommentScreen(componentId: string) {
           statusBar: {
             drawBehind: true,
             visible: true,
-            style: getStatusBarStyle(theme.isDark),
+            style: getStatusBarStyle(zhu_ti.isDark),
             backgroundColor: 'transparent',
           },
           navigationBar: {
             // visible: false,
-            backgroundColor: theme['c-content-background'],
+            backgroundColor: zhu_ti['c-content-background'],
           },
           layout: {
-            componentBackgroundColor: theme['c-content-background'],
+            componentBackgroundColor: zhu_ti['c-content-background'],
           },
           animations: {
             push: {

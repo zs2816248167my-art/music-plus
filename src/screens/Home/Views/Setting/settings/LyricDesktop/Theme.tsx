@@ -10,7 +10,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { toast } from '@/utils/tools'
 import { normalizeLyricColor } from '@/utils/lyricAppearance'
 
-const themes = [
+const zhu_ti_zu = [
   ['#08e664', 'rgba(0,0,0,0.6)'],
   ['#fffa12', 'rgba(0,0,0,0.6)'],
   ['#019ce4', 'rgba(0,0,0,0.6)'],
@@ -21,53 +21,53 @@ const themes = [
   ['#000000', '#ffffff'],
   ['#ffffff', 'rgba(0,0,0,0.6)'],
 ] as const
-type Theme = typeof themes[number]
+type Theme = typeof zhu_ti_zu[number]
 
-const ThemeItem = ({ color, change }: {
+const ThemeItem = ({ color: yan_se_3, change: bian_geng }: {
   color: Theme
   change: (color: Theme) => void
 }) => {
   return (
-    <TouchableOpacity style={styles.item} activeOpacity={0.5} onPress={() => { change(color) }}>
-      <View style={styles.colorContent}>
-        <View style={{ ...styles.image, backgroundColor: color[0] }}></View>
+    <TouchableOpacity style={yang_shi.item} activeOpacity={0.5} onPress={() => { bian_geng(yan_se_3) }}>
+      <View style={yang_shi.colorContent}>
+        <View style={{ ...yang_shi.image, backgroundColor: yan_se_3[0] }}></View>
       </View>
     </TouchableOpacity>
   )
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const unplayColor = useSettingValue('desktopLyric.style.lyricUnplayColor')
+  const fan_yi = useI18n()
+  const bian_liang_unplay_yan_se = useSettingValue('desktopLyric.style.lyricUnplayColor')
 
-  const setThemeDesktopLyric = (color: Theme) => {
+  const ji_he_zhu_ti_zhuo_mian_ge_ci = (yan_se_2: Theme) => {
     // const shadowColor = 'rgba(0,0,0,0.6)'
-    void setDesktopLyricColor(null, color[0], color[1]).then(() => {
-      updateSetting({ 'desktopLyric.style.lyricPlayedColor': color[0], 'desktopLyric.style.lyricShadowColor': color[1] })
+    void setDesktopLyricColor(null, yan_se_2[0], yan_se_2[1]).then(() => {
+      updateSetting({ 'desktopLyric.style.lyricPlayedColor': yan_se_2[0], 'desktopLyric.style.lyricShadowColor': yan_se_2[1] })
     })
   }
 
   return (
-    <><SubTitle title={t('setting_lyric_desktop_theme')}>
-      <View style={styles.list}>
+    <><SubTitle title={fan_yi('setting_lyric_desktop_theme')}>
+      <View style={yang_shi.list}>
         {
-          themes.map((c, i) => <ThemeItem key={i.toString()} color={c} change={setThemeDesktopLyric} />)
+          zhu_ti_zu.map((xiang, suo_yin) => <ThemeItem key={suo_yin.toString()} color={xiang} change={ji_he_zhu_ti_zhuo_mian_ge_ci} />)
         }
       </View>
     </SubTitle>
-    <InputItem label="未播放歌词颜色" accessibilityLabel="未播放歌词颜色" value={unplayColor} placeholder="#FFFFFF" maxLength={30}
-      onChanged={(input, reset) => {
-        const color = normalizeLyricColor(input)
-        if (!color) { toast('请输入有效颜色，例如 #FFFFFF'); reset(unplayColor); return }
-        void setDesktopLyricColor(color, null, null).then(() => {
-          updateSetting({ 'desktopLyric.style.lyricUnplayColor': color })
-          reset(color)
-        }).catch(() => { toast('颜色应用失败，请重试'); reset(unplayColor) })
+    <InputItem label="未播放歌词颜色" accessibilityLabel="未播放歌词颜色" value={bian_liang_unplay_yan_se} placeholder="#FFFFFF" maxLength={30}
+      onChanged={(shu_ru, chong_zhi) => {
+        const yan_se = normalizeLyricColor(shu_ru)
+        if (!yan_se) { toast('请输入有效颜色，例如 #FFFFFF'); chong_zhi(bian_liang_unplay_yan_se); return }
+        void setDesktopLyricColor(yan_se, null, null).then(() => {
+          updateSetting({ 'desktopLyric.style.lyricUnplayColor': yan_se })
+          chong_zhi(yan_se)
+        }).catch(() => { toast('颜色应用失败，请重试'); chong_zhi(bian_liang_unplay_yan_se) })
       }} /></>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',

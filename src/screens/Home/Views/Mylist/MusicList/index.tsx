@@ -19,164 +19,164 @@ import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
 
 export default () => {
   // const t = useI18n()
-  const activeListRef = useRef<ActiveListType>(null)
-  const listMusicSearchRef = useRef<ListMusicSearchType>(null)
-  const listRef = useRef<ListType>(null)
-  const multipleModeBarRef = useRef<MultipleModeBarType>(null)
-  const listSearchBarRef = useRef<ListSearchBarType>(null)
-  const listMusicAddRef = useRef<ListMusicAddType>(null)
-  const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
-  const musicPositionModalRef = useRef<MusicPositionModalType>(null)
-  const metadataEditTypeRef = useRef<MetadataEditType>(null)
-  const listMenuRef = useRef<ListMenuType>(null)
-  const musicToggleModalRef = useRef<MusicToggleModalType>(null)
-  const layoutHeightRef = useRef<number>(0)
-  const isShowMultipleModeBar = useRef(false)
-  const isShowSearchBarModeBar = useRef(false)
-  const selectedInfoRef = useRef<SelectInfo>()
+  const ji_huo_lie_biao_yin_yong = useRef<ActiveListType>(null)
+  const lie_biao_yin_yue_sou_suo_yin_yong = useRef<ListMusicSearchType>(null)
+  const lie_biao_yin_yong = useRef<ListType>(null)
+  const bian_liang_multiple_mo_shi_lan_yin_yong = useRef<MultipleModeBarType>(null)
+  const lie_biao_sou_suo_lan_yin_yong = useRef<ListSearchBarType>(null)
+  const lie_biao_yin_yue_tian_jia_yin_yong = useRef<ListMusicAddType>(null)
+  const lie_biao_yin_yue_duo_xiang_tian_jia_yin_yong = useRef<ListAddMultiType>(null)
+  const yin_yue_wei_zhi_dan_chuang_yin_yong = useRef<MusicPositionModalType>(null)
+  const yuan_shu_ju_bian_ji_lei_xing_yin_yong = useRef<MetadataEditType>(null)
+  const lie_biao_cai_dan_yin_yong = useRef<ListMenuType>(null)
+  const yin_yue_qie_huan_dan_chuang_yin_yong = useRef<MusicToggleModalType>(null)
+  const bu_ju_gao_du_yin_yong = useRef<number>(0)
+  const shi_fou_xian_shi_bian_liang_multiple_mo_shi_lan = useRef(false)
+  const shi_fou_xian_shi_sou_suo_lan_mo_shi_lan = useRef(false)
+  const xuan_zhong_xin_xi_yin_yong = useRef<SelectInfo>()
   // console.log('render index list')
 
-  const hancelMultiSelect = useCallback(() => {
-    if (isShowSearchBarModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(false)
-    } else activeListRef.current?.setVisibleBar(false)
-    isShowMultipleModeBar.current = true
-    multipleModeBarRef.current?.show()
-    listRef.current?.setIsMultiSelectMode(true)
+  const bian_liang_hancel_duo_xiang_xuan_ze = useCallback(() => {
+    if (shi_fou_xian_shi_sou_suo_lan_mo_shi_lan.current) {
+      bian_liang_multiple_mo_shi_lan_yin_yong.current?.setVisibleBar(false)
+    } else ji_huo_lie_biao_yin_yong.current?.setVisibleBar(false)
+    shi_fou_xian_shi_bian_liang_multiple_mo_shi_lan.current = true
+    bian_liang_multiple_mo_shi_lan_yin_yong.current?.show()
+    lie_biao_yin_yong.current?.setIsMultiSelectMode(true)
   }, [])
-  const hancelExitSelect = useCallback(() => {
-    if (isShowSearchBarModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(true)
-    } else activeListRef.current?.setVisibleBar(true)
+  const bian_liang_hancel_tui_chu_xuan_ze = useCallback(() => {
+    if (shi_fou_xian_shi_sou_suo_lan_mo_shi_lan.current) {
+      bian_liang_multiple_mo_shi_lan_yin_yong.current?.setVisibleBar(true)
+    } else ji_huo_lie_biao_yin_yong.current?.setVisibleBar(true)
     // console.log('hancelExitSelect', isShowSearchBarModeBar.current)
-    multipleModeBarRef.current?.exitSelectMode()
-    listRef.current?.setIsMultiSelectMode(false)
-    isShowMultipleModeBar.current = false
+    bian_liang_multiple_mo_shi_lan_yin_yong.current?.exitSelectMode()
+    lie_biao_yin_yong.current?.setIsMultiSelectMode(false)
+    shi_fou_xian_shi_bian_liang_multiple_mo_shi_lan.current = false
   }, [])
-  const hancelSwitchSelectMode = useCallback((mode: SelectMode) => {
-    multipleModeBarRef.current?.setSwitchMode(mode)
-    listRef.current?.setSelectMode(mode)
+  const bian_liang_hancel_qie_huan_xuan_ze_mo_shi = useCallback((mo_shi: SelectMode) => {
+    bian_liang_multiple_mo_shi_lan_yin_yong.current?.setSwitchMode(mo_shi)
+    lie_biao_yin_yong.current?.setSelectMode(mo_shi)
   }, [])
-  const hancelScrollToTop = useCallback(() => {
-    listRef.current?.scrollToTop()
+  const bian_liang_hancel_gun_dong_mu_biao_ding_bu = useCallback(() => {
+    lie_biao_yin_yong.current?.scrollToTop()
   }, [])
 
-  const showMenu = useCallback((musicInfo: LX.Music.MusicInfo, index: number, position: Position) => {
-    listMenuRef.current?.show({
-      musicInfo,
-      index,
+  const xian_shi_cai_dan = useCallback((yin_yue_xin_xi: LX.Music.MusicInfo, suo_yin: number, wei_zhi: Position) => {
+    lie_biao_cai_dan_yin_yong.current?.show({
+      musicInfo: yin_yue_xin_xi,
+      index: suo_yin,
       listId: listState.activeListId,
       single: false,
-      selectedList: listRef.current!.getSelectedList(),
-    }, position)
+      selectedList: lie_biao_yin_yong.current!.getSelectedList(),
+    }, wei_zhi)
   }, [])
-  const handleShowSearch = useCallback(() => {
-    isShowSearchBarModeBar.current = true
-    if (isShowMultipleModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(false)
-    } else activeListRef.current?.setVisibleBar(false)
-    listSearchBarRef.current?.show()
+  const chu_li_xian_shi_sou_suo = useCallback(() => {
+    shi_fou_xian_shi_sou_suo_lan_mo_shi_lan.current = true
+    if (shi_fou_xian_shi_bian_liang_multiple_mo_shi_lan.current) {
+      bian_liang_multiple_mo_shi_lan_yin_yong.current?.setVisibleBar(false)
+    } else ji_huo_lie_biao_yin_yong.current?.setVisibleBar(false)
+    lie_biao_sou_suo_lan_yin_yong.current?.show()
   }, [])
-  const handleExitSearch = useCallback(() => {
-    isShowSearchBarModeBar.current = false
-    listMusicSearchRef.current?.hide()
-    listSearchBarRef.current?.hide()
+  const chu_li_tui_chu_sou_suo = useCallback(() => {
+    shi_fou_xian_shi_sou_suo_lan_mo_shi_lan.current = false
+    lie_biao_yin_yue_sou_suo_yin_yong.current?.hide()
+    lie_biao_sou_suo_lan_yin_yong.current?.hide()
     // console.log('handleExitSearch', isShowMultipleModeBar.current)
-    if (isShowMultipleModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(true)
-    } else activeListRef.current?.setVisibleBar(true)
+    if (shi_fou_xian_shi_bian_liang_multiple_mo_shi_lan.current) {
+      bian_liang_multiple_mo_shi_lan_yin_yong.current?.setVisibleBar(true)
+    } else ji_huo_lie_biao_yin_yong.current?.setVisibleBar(true)
   }, [])
-  const handleScrollToInfo = useCallback((info: LX.Music.MusicInfo) => {
-    listRef.current?.scrollToInfo(info)
-    handleExitSearch()
-  }, [handleExitSearch])
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    layoutHeightRef.current = e.nativeEvent.layout.height
+  const chu_li_gun_dong_mu_biao_xin_xi = useCallback((xin_xi_15: LX.Music.MusicInfo) => {
+    lie_biao_yin_yong.current?.scrollToInfo(xin_xi_15)
+    chu_li_tui_chu_sou_suo()
+  }, [chu_li_tui_chu_sou_suo])
+  const xiang_ying_bu_ju = useCallback((shi_jian: LayoutChangeEvent) => {
+    bu_ju_gao_du_yin_yong.current = shi_jian.nativeEvent.layout.height
   }, [])
 
-  const handleAddMusic = useCallback((info: SelectInfo) => {
-    if (info.selectedList.length) {
-      listMusicMultiAddRef.current?.show({ selectedList: info.selectedList, listId: info.listId, isMove: false })
+  const chu_li_tian_jia_yin_yue = useCallback((xin_xi_14: SelectInfo) => {
+    if (xin_xi_14.selectedList.length) {
+      lie_biao_yin_yue_duo_xiang_tian_jia_yin_yong.current?.show({ selectedList: xin_xi_14.selectedList, listId: xin_xi_14.listId, isMove: false })
     } else {
-      listMusicAddRef.current?.show({ musicInfo: info.musicInfo, listId: info.listId, isMove: false })
+      lie_biao_yin_yue_tian_jia_yin_yong.current?.show({ musicInfo: xin_xi_14.musicInfo, listId: xin_xi_14.listId, isMove: false })
     }
   }, [])
-  const handleMoveMusic = useCallback((info: SelectInfo) => {
-    if (info.selectedList.length) {
-      listMusicMultiAddRef.current?.show({ selectedList: info.selectedList, listId: info.listId, isMove: true })
+  const chu_li_yi_dong_yin_yue = useCallback((xin_xi_13: SelectInfo) => {
+    if (xin_xi_13.selectedList.length) {
+      lie_biao_yin_yue_duo_xiang_tian_jia_yin_yong.current?.show({ selectedList: xin_xi_13.selectedList, listId: xin_xi_13.listId, isMove: true })
     } else {
-      listMusicAddRef.current?.show({ musicInfo: info.musicInfo, listId: info.listId, isMove: true })
+      lie_biao_yin_yue_tian_jia_yin_yong.current?.show({ musicInfo: xin_xi_13.musicInfo, listId: xin_xi_13.listId, isMove: true })
     }
   }, [])
-  const handleEditMetadata = useCallback((info: SelectInfo) => {
-    if (info.musicInfo.source != 'local') return
-    selectedInfoRef.current = info
-    metadataEditTypeRef.current?.show(info.musicInfo.meta.filePath)
+  const chu_li_bian_ji_yuan_shu_ju = useCallback((xin_xi_12: SelectInfo) => {
+    if (xin_xi_12.musicInfo.source != 'local') return
+    xuan_zhong_xin_xi_yin_yong.current = xin_xi_12
+    yuan_shu_ju_bian_ji_lei_xing_yin_yong.current?.show(xin_xi_12.musicInfo.meta.filePath)
   }, [])
-  const handleUpdateMetadata = useCallback<MetadataEditProps['onUpdate']>((info) => {
-    if (!selectedInfoRef.current || selectedInfoRef.current.musicInfo.source != 'local') return
-    handleUpdateMusicInfo(selectedInfoRef.current.listId, selectedInfoRef.current.musicInfo, info)
+  const chu_li_geng_xin_yuan_shu_ju = useCallback<MetadataEditProps['onUpdate']>((xin_xi_11) => {
+    if (!xuan_zhong_xin_xi_yin_yong.current || xuan_zhong_xin_xi_yin_yong.current.musicInfo.source != 'local') return
+    handleUpdateMusicInfo(xuan_zhong_xin_xi_yin_yong.current.listId, xuan_zhong_xin_xi_yin_yong.current.musicInfo, xin_xi_11)
   }, [])
 
 
   return (
-    <View style={styles.container}>
+    <View style={yang_shi.container}>
       <View style={{ zIndex: 2 }}>
-        <ActiveList ref={activeListRef} onShowSearchBar={handleShowSearch} onScrollToTop={hancelScrollToTop} />
+        <ActiveList ref={ji_huo_lie_biao_yin_yong} onShowSearchBar={chu_li_xian_shi_sou_suo} onScrollToTop={bian_liang_hancel_gun_dong_mu_biao_ding_bu} />
         <MultipleModeBar
-          ref={multipleModeBarRef}
-          onSwitchMode={hancelSwitchSelectMode}
-          onSelectAll={isAll => listRef.current?.selectAll(isAll)}
-          onExitSelectMode={hancelExitSelect}
+          ref={bian_liang_multiple_mo_shi_lan_yin_yong}
+          onSwitchMode={bian_liang_hancel_qie_huan_xuan_ze_mo_shi}
+          onSelectAll={shi_fou_quan_bu_2 => lie_biao_yin_yong.current?.selectAll(shi_fou_quan_bu_2)}
+          onExitSelectMode={bian_liang_hancel_tui_chu_xuan_ze}
         />
         <ListSearchBar
-          ref={listSearchBarRef}
-          onSearch={keyword => listMusicSearchRef.current?.search(keyword, layoutHeightRef.current)}
-          onExitSearch={handleExitSearch}
+          ref={lie_biao_sou_suo_lan_yin_yong}
+          onSearch={guan_jian_ci => lie_biao_yin_yue_sou_suo_yin_yong.current?.search(guan_jian_ci, bu_ju_gao_du_yin_yong.current)}
+          onExitSearch={chu_li_tui_chu_sou_suo}
         />
       </View>
-      <View style={{ flex: 1 }} onLayout={onLayout}>
+      <View style={{ flex: 1 }} onLayout={xiang_ying_bu_ju}>
         <List
-          ref={listRef}
-          onShowMenu={showMenu}
-          onMuiltSelectMode={hancelMultiSelect}
-          onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
+          ref={lie_biao_yin_yong}
+          onShowMenu={xian_shi_cai_dan}
+          onMuiltSelectMode={bian_liang_hancel_duo_xiang_xuan_ze}
+          onSelectAll={shi_fou_quan_bu => bian_liang_multiple_mo_shi_lan_yin_yong.current?.setIsSelectAll(shi_fou_quan_bu)}
         />
         <ListMusicSearch
-          ref={listMusicSearchRef}
-          onScrollToInfo={handleScrollToInfo}
+          ref={lie_biao_yin_yue_sou_suo_yin_yong}
+          onScrollToInfo={chu_li_gun_dong_mu_biao_xin_xi}
         />
       </View>
-      <ListMusicAdd ref={listMusicAddRef} onAdded={hancelExitSelect} />
-      <ListMusicMultiAdd ref={listMusicMultiAddRef} onAdded={hancelExitSelect} />
-      <MusicPositionModal ref={musicPositionModalRef}
-        onUpdatePosition={(info, postion) => { handleUpdateMusicPosition(postion, info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }} />
+      <ListMusicAdd ref={lie_biao_yin_yue_tian_jia_yin_yong} onAdded={bian_liang_hancel_tui_chu_xuan_ze} />
+      <ListMusicMultiAdd ref={lie_biao_yin_yue_duo_xiang_tian_jia_yin_yong} onAdded={bian_liang_hancel_tui_chu_xuan_ze} />
+      <MusicPositionModal ref={yin_yue_wei_zhi_dan_chuang_yin_yong}
+        onUpdatePosition={(xin_xi_10, bian_liang_postion) => { handleUpdateMusicPosition(bian_liang_postion, xin_xi_10.listId, xin_xi_10.musicInfo, xin_xi_10.selectedList, bian_liang_hancel_tui_chu_xuan_ze) }} />
       <ListMenu
-        ref={listMenuRef}
-        onPlay={info => { handlePlay(info.listId, info.index) }}
-        onPlayLater={info => { hancelExitSelect(); handlePlayLater(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}
-        onRemove={info => { hancelExitSelect(); handleRemove(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}
-        onDislikeMusic={info => { void handleDislikeMusic(info.musicInfo) }}
-        onCopyName={info => { handleShare(info.musicInfo) }}
-        onMusicSourceDetail={info => { void handleShowMusicSourceDetail(info.musicInfo) }}
-        onAdd={handleAddMusic}
-        onMove={handleMoveMusic}
-        onEditMetadata={handleEditMetadata}
-        onChangePosition={info => musicPositionModalRef.current?.show(info)}
-        onToggleSource={info => musicToggleModalRef.current?.show(info)}
-        onRemoveCache={info => { void clearMusicUrl(info.musicInfo) }}
+        ref={lie_biao_cai_dan_yin_yong}
+        onPlay={xin_xi_9 => { handlePlay(xin_xi_9.listId, xin_xi_9.index) }}
+        onPlayLater={xin_xi_8 => { bian_liang_hancel_tui_chu_xuan_ze(); handlePlayLater(xin_xi_8.listId, xin_xi_8.musicInfo, xin_xi_8.selectedList, bian_liang_hancel_tui_chu_xuan_ze) }}
+        onRemove={xin_xi_7 => { bian_liang_hancel_tui_chu_xuan_ze(); handleRemove(xin_xi_7.listId, xin_xi_7.musicInfo, xin_xi_7.selectedList, bian_liang_hancel_tui_chu_xuan_ze) }}
+        onDislikeMusic={xin_xi_6 => { void handleDislikeMusic(xin_xi_6.musicInfo) }}
+        onCopyName={xin_xi_5 => { handleShare(xin_xi_5.musicInfo) }}
+        onMusicSourceDetail={xin_xi_4 => { void handleShowMusicSourceDetail(xin_xi_4.musicInfo) }}
+        onAdd={chu_li_tian_jia_yin_yue}
+        onMove={chu_li_yi_dong_yin_yue}
+        onEditMetadata={chu_li_bian_ji_yuan_shu_ju}
+        onChangePosition={xin_xi_3 => yin_yue_wei_zhi_dan_chuang_yin_yong.current?.show(xin_xi_3)}
+        onToggleSource={xin_xi_2 => yin_yue_qie_huan_dan_chuang_yin_yong.current?.show(xin_xi_2)}
+        onRemoveCache={xin_xi => { void clearMusicUrl(xin_xi.musicInfo) }}
       />
       <MetadataEditModal
-        ref={metadataEditTypeRef}
-        onUpdate={handleUpdateMetadata}
+        ref={yuan_shu_ju_bian_ji_lei_xing_yin_yong}
+        onUpdate={chu_li_geng_xin_yuan_shu_ju}
       />
-      <MusicToggleModal ref={musicToggleModalRef} />
+      <MusicToggleModal ref={yin_yue_qie_huan_dan_chuang_yin_yong} />
     </View>
   )
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
     flexDirection: 'column',

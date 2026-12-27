@@ -3,14 +3,14 @@ import state from './state'
 
 
 export default {
-  setTheme(theme: LX.Theme) {
-    state.theme = buildActiveThemeColors(theme)
+  setTheme(zhu_ti: LX.Theme) {
+    state.theme = buildActiveThemeColors(zhu_ti)
     // ThemeContext.displayName
     global.state_event.themeUpdated(state.theme)
   },
-  setShouldUseDarkColors(shouldUseDarkColors: boolean) {
-    if (state.shouldUseDarkColors == shouldUseDarkColors) return
-    state.shouldUseDarkColors = shouldUseDarkColors
+  setShouldUseDarkColors(ying_gai_shi_yong_shen_se_yan_se_zu: boolean) {
+    if (state.shouldUseDarkColors == ying_gai_shi_yong_shen_se_yan_se_zu) return
+    state.shouldUseDarkColors = ying_gai_shi_yong_shen_se_yan_se_zu
   },
 }
 

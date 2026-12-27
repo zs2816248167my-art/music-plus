@@ -217,7 +217,6 @@
   transition: transform 390ms cubic-bezier(.2,.95,.32,1.1), height 320ms var(--ease);
 }
 .brand-mark.is-playing, .play-main.is-playing { position: relative; }
-.brand-mark.is-playing > svg { animation: disc-rotate 9s linear infinite; }
 .brand-mark.is-playing::before, .play-main.is-playing::before {
   content: '';
   position: absolute;
@@ -228,6 +227,7 @@
   animation: pulse-glow 1.9s ease-in-out infinite alternate;
   pointer-events: none;
 }
+.brand-mark.is-playing::before { border-radius: 11px; }
 .eq-bars { display: flex; gap: 2px; height: 16px; align-items: end; }
 .eq-bars i {
   width: 2px;

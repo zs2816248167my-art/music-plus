@@ -7,17 +7,17 @@ import { createStyle } from '@/utils/tools'
 
 type ButtonProps = BtnProps
 
-export default memo(({ disabled, onPress, children }: ButtonProps) => {
-  const theme = useTheme()
+export default memo(({ disabled: yi_jin_yong, onPress: xiang_ying_an_xia, children: zi_jie_dian }: ButtonProps) => {
+  const zhu_ti = useTheme()
 
   return (
-    <Button style={{ ...styles.button, backgroundColor: theme['c-button-background'] }} onPress={onPress} disabled={disabled}>
-      <Text size={14} color={theme['c-button-font']}>{children}</Text>
+    <Button style={{ ...yang_shi.button, backgroundColor: zhu_ti['c-button-background'] }} onPress={xiang_ying_an_xia} disabled={yi_jin_yong}>
+      <Text size={14} color={zhu_ti['c-button-font']}>{zi_jie_dian}</Text>
     </Button>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   button: {
     paddingLeft: 10,
     paddingRight: 10,

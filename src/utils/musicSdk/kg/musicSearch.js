@@ -7,98 +7,98 @@ export default {
   total: 0,
   page: 0,
   allPage: 1,
-  musicSearch(str, page, limit) {
-    const searchRequest = httpFetch(`https://songsearch.kugou.com/song_search_v2?keyword=${encodeURIComponent(str)}&page=${page}&pagesize=${limit}&userid=0&clientver=&platform=WebFilter&filter=2&iscorrection=1&privilege_filter=0&area_code=1`)
-    return searchRequest.promise.then(({ body }) => body)
+  musicSearch(zi_fu_chuan_2, ye_ma_2, xian_zhi_2) {
+    const sou_suo_qing_qiu = httpFetch(`https://songsearch.kugou.com/song_search_v2?keyword=${encodeURIComponent(zi_fu_chuan_2)}&page=${ye_ma_2}&pagesize=${xian_zhi_2}&userid=0&clientver=&platform=WebFilter&filter=2&iscorrection=1&privilege_filter=0&area_code=1`)
+    return sou_suo_qing_qiu.promise.then(({ body: zheng_wen }) => zheng_wen)
   },
-  filterData(rawData) {
-    const types = []
-    const _types = {}
-    if (rawData.FileSize !== 0) {
-      let size = sizeFormate(rawData.FileSize)
-      types.push({ type: '128k', size, hash: rawData.FileHash })
-      _types['128k'] = {
-        size,
-        hash: rawData.FileHash,
+  filterData(yuan_shi_shu_ju_2) {
+    const lei_xing_zu = []
+    const nei_bu_lei_xing_zu = {}
+    if (yuan_shi_shu_ju_2.FileSize !== 0) {
+      let da_xiao_4 = sizeFormate(yuan_shi_shu_ju_2.FileSize)
+      lei_xing_zu.push({ type: '128k', size: da_xiao_4, hash: yuan_shi_shu_ju_2.FileHash })
+      nei_bu_lei_xing_zu['128k'] = {
+        size: da_xiao_4,
+        hash: yuan_shi_shu_ju_2.FileHash,
       }
     }
-    if (rawData.HQFileSize !== 0) {
-      let size = sizeFormate(rawData.HQFileSize)
-      types.push({ type: '320k', size, hash: rawData.HQFileHash })
-      _types['320k'] = {
-        size,
-        hash: rawData.HQFileHash,
+    if (yuan_shi_shu_ju_2.HQFileSize !== 0) {
+      let da_xiao_3 = sizeFormate(yuan_shi_shu_ju_2.HQFileSize)
+      lei_xing_zu.push({ type: '320k', size: da_xiao_3, hash: yuan_shi_shu_ju_2.HQFileHash })
+      nei_bu_lei_xing_zu['320k'] = {
+        size: da_xiao_3,
+        hash: yuan_shi_shu_ju_2.HQFileHash,
       }
     }
-    if (rawData.SQFileSize !== 0) {
-      let size = sizeFormate(rawData.SQFileSize)
-      types.push({ type: 'flac', size, hash: rawData.SQFileHash })
-      _types.flac = {
-        size,
-        hash: rawData.SQFileHash,
+    if (yuan_shi_shu_ju_2.SQFileSize !== 0) {
+      let da_xiao_2 = sizeFormate(yuan_shi_shu_ju_2.SQFileSize)
+      lei_xing_zu.push({ type: 'flac', size: da_xiao_2, hash: yuan_shi_shu_ju_2.SQFileHash })
+      nei_bu_lei_xing_zu.flac = {
+        size: da_xiao_2,
+        hash: yuan_shi_shu_ju_2.SQFileHash,
       }
     }
-    if (rawData.ResFileSize !== 0) {
-      let size = sizeFormate(rawData.ResFileSize)
-      types.push({ type: 'flac24bit', size, hash: rawData.ResFileHash })
-      _types.flac24bit = {
-        size,
-        hash: rawData.ResFileHash,
+    if (yuan_shi_shu_ju_2.ResFileSize !== 0) {
+      let da_xiao = sizeFormate(yuan_shi_shu_ju_2.ResFileSize)
+      lei_xing_zu.push({ type: 'flac24bit', size: da_xiao, hash: yuan_shi_shu_ju_2.ResFileHash })
+      nei_bu_lei_xing_zu.flac24bit = {
+        size: da_xiao,
+        hash: yuan_shi_shu_ju_2.ResFileHash,
       }
     }
     return {
-      singer: decodeName(formatSingerName(rawData.Singers, 'name')),
-      name: decodeName(`${rawData.OriSongName}${rawData.Suffix ? ` ${rawData.Suffix}` : ''}`),
-      albumName: decodeName(rawData.AlbumName),
-      albumId: rawData.AlbumID,
-      songmid: rawData.Audioid,
+      singer: decodeName(formatSingerName(yuan_shi_shu_ju_2.Singers, 'name')),
+      name: decodeName(`${yuan_shi_shu_ju_2.OriSongName}${yuan_shi_shu_ju_2.Suffix ? ` ${yuan_shi_shu_ju_2.Suffix}` : ''}`),
+      albumName: decodeName(yuan_shi_shu_ju_2.AlbumName),
+      albumId: yuan_shi_shu_ju_2.AlbumID,
+      songmid: yuan_shi_shu_ju_2.Audioid,
       source: 'kg',
-      interval: formatPlayTime(rawData.Duration),
-      _interval: rawData.Duration,
+      interval: formatPlayTime(yuan_shi_shu_ju_2.Duration),
+      _interval: yuan_shi_shu_ju_2.Duration,
       img: null,
       lrc: null,
       otherSource: null,
-      hash: rawData.FileHash,
-      types,
-      _types,
+      hash: yuan_shi_shu_ju_2.FileHash,
+      types: lei_xing_zu,
+      _types: nei_bu_lei_xing_zu,
       typeUrl: {},
     }
   },
-  handleResult(rawData) {
-    let ids = new Set()
-    const list = []
-    rawData.forEach(item => {
-      const key = item.Audioid + item.FileHash
-      if (ids.has(key)) return
-      ids.add(key)
-      list.push(this.filterData(item))
-      for (const childItem of item.Grp) {
-        const key = item.Audioid + item.FileHash
-        if (ids.has(key)) continue
-        ids.add(key)
-        list.push(this.filterData(childItem))
+  handleResult(yuan_shi_shu_ju) {
+    let biao_shi_zu = new Set()
+    const lie_biao_2 = []
+    yuan_shi_shu_ju.forEach(tiao_mu => {
+      const jian_ming_2 = tiao_mu.Audioid + tiao_mu.FileHash
+      if (biao_shi_zu.has(jian_ming_2)) return
+      biao_shi_zu.add(jian_ming_2)
+      lie_biao_2.push(this.filterData(tiao_mu))
+      for (const zi_ji_tiao_mu of tiao_mu.Grp) {
+        const jian_ming = tiao_mu.Audioid + tiao_mu.FileHash
+        if (biao_shi_zu.has(jian_ming)) continue
+        biao_shi_zu.add(jian_ming)
+        lie_biao_2.push(this.filterData(zi_ji_tiao_mu))
       }
     })
-    return list
+    return lie_biao_2
   },
-  search(str, page = 1, limit, retryNum = 0) {
-    if (++retryNum > 3) return Promise.reject(new Error('try max num'))
-    if (limit == null) limit = this.limit
+  search(zi_fu_chuan, ye_ma = 1, xian_zhi, chong_shi_shu_zi = 0) {
+    if (++chong_shi_shu_zi > 3) return Promise.reject(new Error('try max num'))
+    if (xian_zhi == null) xian_zhi = this.limit
     // http://newlyric.kuwo.cn/newlyric.lrc?62355680
-    return this.musicSearch(str, page, limit).then(result => {
-      if (!result || result.error_code !== 0) return this.search(str, page, limit, retryNum)
-      let list = this.handleResult(result.data.lists)
+    return this.musicSearch(zi_fu_chuan, ye_ma, xian_zhi).then(jie_guo => {
+      if (!jie_guo || jie_guo.error_code !== 0) return this.search(zi_fu_chuan, ye_ma, xian_zhi, chong_shi_shu_zi)
+      let lie_biao = this.handleResult(jie_guo.data.lists)
 
-      if (list == null) return this.search(str, page, limit, retryNum)
+      if (lie_biao == null) return this.search(zi_fu_chuan, ye_ma, xian_zhi, chong_shi_shu_zi)
 
-      this.total = result.data.total
-      this.page = page
-      this.allPage = Math.ceil(this.total / limit)
+      this.total = jie_guo.data.total
+      this.page = ye_ma
+      this.allPage = Math.ceil(this.total / xian_zhi)
 
       return Promise.resolve({
-        list,
+        list: lie_biao,
         allPage: this.allPage,
-        limit,
+        limit: xian_zhi,
         total: this.total,
         source: 'kg',
       })

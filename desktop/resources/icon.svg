@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Auralis · 星聆 — Obsidian Crimson Orbit -->
+    <radialGradient id="bg-glow" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#231928"/>
+      <stop offset="46%" stop-color="#111420"/>
+      <stop offset="100%" stop-color="#07090F"/>
+    </radialGradient>
+    <radialGradient id="center-aura" cx="50%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#FF475E" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#EC4141" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#EC4141" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="bar-main" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FF837A"/>
+      <stop offset="32%" stop-color="#F64958"/>
+      <stop offset="76%" stop-color="#D9273D"/>
+      <stop offset="100%" stop-color="#AA1830"/>
+    </linearGradient>
+    <linearGradient id="bar-side" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FF967D"/>
+      <stop offset="40%" stop-color="#EE444E"/>
+      <stop offset="100%" stop-color="#9E1A32"/>
+    </linearGradient>
+    <linearGradient id="bar-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="orbit-360" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#9B354C"/>
+      <stop offset="35%" stop-color="#E65265"/>
+      <stop offset="72%" stop-color="#FF8C82"/>
+      <stop offset="100%" stop-color="#FFE2D8"/>
+    </linearGradient>
+
+    <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#FF2D46" flood-opacity="0.34"/>
+    </filter>
+    <filter id="front-arc-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#05060C" flood-opacity="0.58"/>
+    </filter>
+    <filter id="star-glow" x="-90%" y="-90%" width="280%" height="280%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <linearGradient id="front-fade-mask-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000"/>
+      <stop offset="46%" stop-color="#000000"/>
+      <stop offset="56%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <mask id="front-weave-mask" maskUnits="userSpaceOnUse" x="-400" y="-200" width="800" height="400">
+      <rect x="-400" y="-200" width="800" height="400" fill="url(#front-fade-mask-grad)"/>
+    </mask>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg-glow)"/>
+  <circle cx="512" cy="512" r="420" fill="url(#center-aura)"/>
+  <circle cx="512" cy="512" r="376" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="2"/>
+
+  <g transform="translate(512 512) rotate(-22)">
+    <ellipse cx="0" cy="0" rx="316" ry="118" fill="none" stroke="url(#orbit-360)" stroke-width="26"/>
+  </g>
+
+  <g filter="url(#glow-red)">
+    <rect x="336" y="388" width="82" height="248" rx="41" fill="url(#bar-side)"/>
+    <rect x="336" y="388" width="82" height="248" rx="41" fill="url(#bar-sheen)"/>
+
+    <rect x="467" y="302" width="90" height="420" rx="45" fill="url(#bar-main)"/>
+    <rect x="467" y="302" width="90" height="420" rx="45" fill="url(#bar-sheen)"/>
+
+    <rect x="606" y="364" width="82" height="296" rx="41" fill="url(#bar-side)"/>
+    <rect x="606" y="364" width="82" height="296" rx="41" fill="url(#bar-sheen)"/>
+  </g>
+
+  <g transform="translate(512 512) rotate(-22)" mask="url(#front-weave-mask)">
+    <ellipse cx="0" cy="0" rx="316" ry="118" fill="none" stroke="url(#orbit-360)" stroke-width="26" filter="url(#front-arc-shadow)"/>
+  </g>
+
+  <g transform="translate(778 362)" filter="url(#star-glow)">
+    <path d="M0 -42 C3 -12, 12 -3, 42 0 C12 3, 3 12, 0 42 C-3 12, -12 3, -42 0 C-12 -3, -3 -12, 0 -42 Z" fill="#FFF8F5"/>
+    <circle cx="0" cy="0" r="7" fill="#FFFFFF"/>
+  </g>
+</svg>

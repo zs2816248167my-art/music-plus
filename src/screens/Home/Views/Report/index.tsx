@@ -18,9 +18,9 @@ import {
   type ListeningReportPeriod,
 } from '@/core/music/library'
 
-const PERIODS: ListeningReportPeriod[] = ['day', 'week', 'month', 'year']
-const languageLabels: Record<string, string> = { zh: 'ui_recommend_language_zh', yue: 'ui_recommend_language_yue', en: 'ui_recommend_language_en', ja: 'ui_recommend_language_ja', ko: 'ui_recommend_language_ko' }
-const styleLabels: Record<string, string> = {
+const bian_liang_periods: ListeningReportPeriod[] = ['day', 'week', 'month', 'year']
+const bian_liang_language_biao_qian_zu: Record<string, string> = { zh: 'ui_recommend_language_zh', yue: 'ui_recommend_language_yue', en: 'ui_recommend_language_en', ja: 'ui_recommend_language_ja', ko: 'ui_recommend_language_ko' }
+const feng_ge_biao_qian_zu: Record<string, string> = {
   rock: 'report_style_rock',
   rap: 'report_style_rap',
   rnb: 'report_style_rnb',
@@ -35,126 +35,126 @@ const styleLabels: Record<string, string> = {
   metal: 'report_style_metal',
 }
 
-const formatDuration = (seconds: number, t: ReturnType<typeof useI18n>) => {
-  const minutes = Math.max(0, Math.round(seconds / 60))
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours) return t('report_duration_hours_minutes', { hours, minutes: rest })
-  return t('report_duration_minutes', { minutes })
+const ge_shi_hua_shi_chang = (miao_zu: number, fan_yi_3: ReturnType<typeof useI18n>) => {
+  const fen_zhong_zu = Math.max(0, Math.round(miao_zu / 60))
+  const xiao_shi_zu = Math.floor(fen_zhong_zu / 60)
+  const bian_liang_rest = fen_zhong_zu % 60
+  if (xiao_shi_zu) return fan_yi_3('report_duration_hours_minutes', { hours: xiao_shi_zu, minutes: bian_liang_rest })
+  return fan_yi_3('report_duration_minutes', { minutes: fen_zhong_zu })
 }
 
-const formatDate = (value: string) => value.slice(5).replace('-', '/')
-const formatTimestampDate = (value: number) => {
-  const date = new Date(value)
-  return `${date.getMonth() + 1}/${date.getDate()}`
+const ge_shi_hua_ri_qi = (shu_zhi_5: string) => shu_zhi_5.slice(5).replace('-', '/')
+const ge_shi_hua_shi_jian_chuo_ri_qi = (shu_zhi_4: number) => {
+  const ri_qi = new Date(shu_zhi_4)
+  return `${ri_qi.getMonth() + 1}/${ri_qi.getDate()}`
 }
 
-const Metric = ({ label, value, detail }: { label: string, value: string, detail?: string }) => {
-  const colors = getDesignTokens(useTheme())
+const Metric = ({ label: biao_qian, value: shu_zhi_3, detail: xiang_qing }: { label: string, value: string, detail?: string }) => {
+  const yan_se_zu_3 = getDesignTokens(useTheme())
   return (
-    <View style={[styles.metric, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text size={12} color={colors.muted}>{label}</Text>
-      <Text size={20} style={styles.metricValue} numberOfLines={1}>{value}</Text>
-      {detail ? <Text size={12} color={colors.muted} numberOfLines={1}>{detail}</Text> : null}
+    <View style={[yang_shi.metric, { backgroundColor: yan_se_zu_3.surface, borderColor: yan_se_zu_3.border }]}>
+      <Text size={12} color={yan_se_zu_3.muted}>{biao_qian}</Text>
+      <Text size={20} style={yang_shi.metricValue} numberOfLines={1}>{shu_zhi_3}</Text>
+      {xiang_qing ? <Text size={12} color={yan_se_zu_3.muted} numberOfLines={1}>{xiang_qing}</Text> : null}
     </View>
   )
 }
 
 const EmptyState = () => {
-  const t = useI18n()
-  const colors = getDesignTokens(useTheme())
-  return <Text size={13} color={colors.muted} style={styles.empty}>{t('report_empty')}</Text>
+  const fan_yi_2 = useI18n()
+  const yan_se_zu_2 = getDesignTokens(useTheme())
+  return <Text size={13} color={yan_se_zu_2.muted} style={yang_shi.empty}>{fan_yi_2('report_empty')}</Text>
 }
 
 export default () => {
-  const t = useI18n()
-  const colors = getDesignTokens(useTheme())
-  const enabled = useSettingValue('player.isListeningStatsEnabled')
-  const [period, setPeriod] = useState<ListeningReportPeriod>('week')
-  const [report, setReport] = useState<ListeningReport | null>(null)
-  const [loading, setLoading] = useState(true)
+  const fan_yi = useI18n()
+  const yan_se_zu = getDesignTokens(useTheme())
+  const yi_qi_yong = useSettingValue('player.isListeningStatsEnabled')
+  const [bian_liang_period, ji_he_bian_liang_period] = useState<ListeningReportPeriod>('week')
+  const [bao_gao, ji_he_bao_gao] = useState<ListeningReport | null>(null)
+  const [jia_zai_zhong, ji_he_jia_zai_zhong] = useState(true)
 
-  const load = useCallback(() => {
-    let mounted = true
-    setLoading(true)
-    void getListeningReport(period).then(value => {
-      if (mounted) setReport(value)
+  const jia_zai = useCallback(() => {
+    let yi_gua_zai = true
+    ji_he_jia_zai_zhong(true)
+    void getListeningReport(bian_liang_period).then(shu_zhi_2 => {
+      if (yi_gua_zai) ji_he_bao_gao(shu_zhi_2)
     }).finally(() => {
-      if (mounted) setLoading(false)
+      if (yi_gua_zai) ji_he_jia_zai_zhong(false)
     })
-    return () => { mounted = false }
-  }, [period])
+    return () => { yi_gua_zai = false }
+  }, [bian_liang_period])
 
-  useEffect(load, [load])
+  useEffect(jia_zai, [jia_zai])
   useEffect(() => {
-    const listener = DeviceEventEmitter.addListener(LIBRARY_EVENT, load)
-    return () => { listener.remove() }
-  }, [load])
+    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, jia_zai)
+    return () => { jian_ting_qi.remove() }
+  }, [jia_zai])
 
-  const maxHour = useMemo(() => Math.max(1, ...(report?.hourDistribution ?? [])), [report])
-  const periodLabel = t(`report_period_${period}` as Parameters<typeof t>[0])
-  const handleClear = async() => {
-    if (!await confirmDialog({ title: t('report_clear_title'), message: t('report_clear_message'), confirmButtonText: t('report_clear_confirm') })) return
+  const zui_da_xiao_shi = useMemo(() => Math.max(1, ...(bao_gao?.hourDistribution ?? [])), [bao_gao])
+  const bian_liang_period_biao_qian = fan_yi(`report_period_${bian_liang_period}` as Parameters<typeof fan_yi>[0])
+  const chu_li_qing_kong = async() => {
+    if (!await confirmDialog({ title: fan_yi('report_clear_title'), message: fan_yi('report_clear_message'), confirmButtonText: fan_yi('report_clear_confirm') })) return
     await clearListeningHistory()
-    toast(t('report_clear_success'))
-    void load()
+    toast(fan_yi('report_clear_success'))
+    void jia_zai()
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Icon name="leaderboard" size={22} color={colors.accent} />
-          <Text size={22} style={styles.title}>{t('report_title')}</Text>
+    <ScrollView contentContainerStyle={yang_shi.content}>
+      <View style={yang_shi.header}>
+        <View style={yang_shi.titleRow}>
+          <Icon name="leaderboard" size={22} color={yan_se_zu.accent} />
+          <Text size={22} style={yang_shi.title}>{fan_yi('report_title')}</Text>
         </View>
-        <Text size={13} color={colors.muted}>{t('report_local_only')}</Text>
+        <Text size={13} color={yan_se_zu.muted}>{fan_yi('report_local_only')}</Text>
       </View>
 
-      <View style={[styles.periods, { borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityRole="tablist">
-        {PERIODS.map(item => {
-          const active = item == period
-          return <TouchableOpacity key={item} style={[styles.period, active && { backgroundColor: colors.accent }]} onPress={() => { setPeriod(item) }} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-            <Text size={13} color={active ? colors.onAccent : colors.muted}>{t(`report_period_${item}` as Parameters<typeof t>[0])}</Text>
+      <View style={[yang_shi.periods, { borderColor: yan_se_zu.border, backgroundColor: yan_se_zu.surface }]} accessibilityRole="tablist">
+        {bian_liang_periods.map(tiao_mu_2 => {
+          const ji_huo = tiao_mu_2 == bian_liang_period
+          return <TouchableOpacity key={tiao_mu_2} style={[yang_shi.period, ji_huo && { backgroundColor: yan_se_zu.accent }]} onPress={() => { ji_he_bian_liang_period(tiao_mu_2) }} accessibilityRole="tab" accessibilityState={{ selected: ji_huo }}>
+            <Text size={13} color={ji_huo ? yan_se_zu.onAccent : yan_se_zu.muted}>{fan_yi(`report_period_${tiao_mu_2}` as Parameters<typeof fan_yi>[0])}</Text>
           </TouchableOpacity>
         })}
       </View>
 
-      <View style={styles.actions}>
-        <CheckBox check={enabled} label={t('report_enable_stats')} onChange={value => { updateSetting({ 'player.isListeningStatsEnabled': value }) }} />
-        <Button onPress={() => { void handleClear() }}>{t('report_clear_history')}</Button>
+      <View style={yang_shi.actions}>
+        <CheckBox check={yi_qi_yong} label={fan_yi('report_enable_stats')} onChange={shu_zhi => { updateSetting({ 'player.isListeningStatsEnabled': shu_zhi }) }} />
+        <Button onPress={() => { void chu_li_qing_kong() }}>{fan_yi('report_clear_history')}</Button>
       </View>
 
-      {loading || !report ? <Text size={13} color={colors.muted} style={styles.loading}>{t('loading')}</Text> : (
+      {jia_zai_zhong || !bao_gao ? <Text size={13} color={yan_se_zu.muted} style={yang_shi.loading}>{fan_yi('loading')}</Text> : (
         <>
-          <Text size={14} color={colors.muted} style={styles.range}>{periodLabel} · {formatTimestampDate(report.startAt)} - {formatTimestampDate(report.endAt - 1)}</Text>
-          {!report.hasEvents ? <EmptyState /> : (
+          <Text size={14} color={yan_se_zu.muted} style={yang_shi.range}>{bian_liang_period_biao_qian} · {ge_shi_hua_shi_jian_chuo_ri_qi(bao_gao.startAt)} - {ge_shi_hua_shi_jian_chuo_ri_qi(bao_gao.endAt - 1)}</Text>
+          {!bao_gao.hasEvents ? <EmptyState /> : (
             <>
-              <View style={styles.metrics}>
-                <Metric label={t('report_listened_time')} value={formatDuration(report.listenedSeconds, t)} />
-                <Metric label={t('report_play_count')} value={String(report.playCount)} detail={t('report_unique_songs', { count: report.uniqueSongCount })} />
-                <Metric label={t('report_top_artist')} value={report.topArtist?.name ?? t('report_no_data')} detail={report.topArtist ? t('report_play_count_short', { count: report.topArtist.playCount }) : undefined} />
-                <Metric label={t('report_top_song')} value={report.topSong?.track.name ?? t('report_no_data')} detail={report.topSong?.track.singer} />
-                <Metric label={t('report_language')} value={report.topLanguage ? t((languageLabels[report.topLanguage.id] ?? 'report_no_data') as Parameters<typeof t>[0]) : t('report_no_data')} />
-                <Metric label={t('report_style')} value={report.topStyle ? t((styleLabels[report.topStyle.id] ?? 'report_no_data') as Parameters<typeof t>[0]) : t('report_no_data')} />
+              <View style={yang_shi.metrics}>
+                <Metric label={fan_yi('report_listened_time')} value={ge_shi_hua_shi_chang(bao_gao.listenedSeconds, fan_yi)} />
+                <Metric label={fan_yi('report_play_count')} value={String(bao_gao.playCount)} detail={fan_yi('report_unique_songs', { count: bao_gao.uniqueSongCount })} />
+                <Metric label={fan_yi('report_top_artist')} value={bao_gao.topArtist?.name ?? fan_yi('report_no_data')} detail={bao_gao.topArtist ? fan_yi('report_play_count_short', { count: bao_gao.topArtist.playCount }) : undefined} />
+                <Metric label={fan_yi('report_top_song')} value={bao_gao.topSong?.track.name ?? fan_yi('report_no_data')} detail={bao_gao.topSong?.track.singer} />
+                <Metric label={fan_yi('report_language')} value={bao_gao.topLanguage ? fan_yi((bian_liang_language_biao_qian_zu[bao_gao.topLanguage.id] ?? 'report_no_data') as Parameters<typeof fan_yi>[0]) : fan_yi('report_no_data')} />
+                <Metric label={fan_yi('report_style')} value={bao_gao.topStyle ? fan_yi((feng_ge_biao_qian_zu[bao_gao.topStyle.id] ?? 'report_no_data') as Parameters<typeof fan_yi>[0]) : fan_yi('report_no_data')} />
               </View>
 
-              <View style={[styles.section, { borderTopColor: colors.border }]}>
-                <Text size={16} style={styles.sectionTitle}>{t('report_time_distribution')}</Text>
-                <View style={styles.chart}>
-                  {report.hourDistribution.map((count, hour) => <View key={hour} style={styles.barColumn}>
-                    <View style={[styles.bar, { height: Math.max(3, Math.round(count / maxHour * 72)), backgroundColor: colors.accent }]} />
-                    <Text size={9} color={colors.muted}>{hour % 3 == 0 ? `${hour}` : ''}</Text>
+              <View style={[yang_shi.section, { borderTopColor: yan_se_zu.border }]}>
+                <Text size={16} style={yang_shi.sectionTitle}>{fan_yi('report_time_distribution')}</Text>
+                <View style={yang_shi.chart}>
+                  {bao_gao.hourDistribution.map((ji_shu, xiao_shi) => <View key={xiao_shi} style={yang_shi.barColumn}>
+                    <View style={[yang_shi.bar, { height: Math.max(3, Math.round(ji_shu / zui_da_xiao_shi * 72)), backgroundColor: yan_se_zu.accent }]} />
+                    <Text size={9} color={yan_se_zu.muted}>{xiao_shi % 3 == 0 ? `${xiao_shi}` : ''}</Text>
                   </View>)}
                 </View>
               </View>
 
-              <View style={[styles.section, { borderTopColor: colors.border }]}>
-                <Text size={16} style={styles.sectionTitle}>{t('report_preference_change')}</Text>
-                {report.trend.slice(-14).map(item => <View key={item.date} style={styles.trendRow}>
-                  <Text size={12} color={colors.muted} style={styles.trendDate}>{formatDate(item.date)}</Text>
-                  <View style={styles.trendMain}>
-                    <Text size={13} numberOfLines={1}>{item.favoriteSong || t('report_no_data')}</Text>
-                    <Text size={11} color={colors.muted}>{t('report_trend_detail', { plays: item.playCount, duration: formatDuration(item.listenedSeconds, t) })}</Text>
+              <View style={[yang_shi.section, { borderTopColor: yan_se_zu.border }]}>
+                <Text size={16} style={yang_shi.sectionTitle}>{fan_yi('report_preference_change')}</Text>
+                {bao_gao.trend.slice(-14).map(tiao_mu => <View key={tiao_mu.date} style={yang_shi.trendRow}>
+                  <Text size={12} color={yan_se_zu.muted} style={yang_shi.trendDate}>{ge_shi_hua_ri_qi(tiao_mu.date)}</Text>
+                  <View style={yang_shi.trendMain}>
+                    <Text size={13} numberOfLines={1}>{tiao_mu.favoriteSong || fan_yi('report_no_data')}</Text>
+                    <Text size={11} color={yan_se_zu.muted}>{fan_yi('report_trend_detail', { plays: tiao_mu.playCount, duration: ge_shi_hua_shi_chang(tiao_mu.listenedSeconds, fan_yi) })}</Text>
                   </View>
                 </View>)}
               </View>
@@ -166,7 +166,7 @@ export default () => {
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 36 },
   header: { marginBottom: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

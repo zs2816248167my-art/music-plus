@@ -9,44 +9,44 @@ import Image from '@/components/common/Image'
 import { useCallback } from 'react'
 import { setLoadErrorPicUrl, setMusicInfo } from '@/core/player/playInfo'
 
-const PIC_HEIGHT = scaleSizeH(46)
+const tu_pian_gao_du = scaleSizeH(46)
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   image: {
-    width: PIC_HEIGHT,
-    height: PIC_HEIGHT,
-    borderRadius: PIC_HEIGHT / 2,
+    width: tu_pian_gao_du,
+    height: tu_pian_gao_du,
+    borderRadius: tu_pian_gao_du / 2,
   },
-  disc: { width: PIC_HEIGHT + 12, height: PIC_HEIGHT + 12, padding: 6, borderRadius: (PIC_HEIGHT + 12) / 2, backgroundColor: '#09090D' },
+  disc: { width: tu_pian_gao_du + 12, height: tu_pian_gao_du + 12, padding: 6, borderRadius: (tu_pian_gao_du + 12) / 2, backgroundColor: '#09090D' },
 })
 
-export default ({ isHome, componentId }: { isHome: boolean, componentId?: string }) => {
-  const musicInfo = usePlayerMusicInfo()
-  const handlePress = () => {
+export default ({ isHome: shi_fou_bian_liang_home, componentId: zu_jian_biao_shi }: { isHome: boolean, componentId?: string }) => {
+  const yin_yue_xin_xi = usePlayerMusicInfo()
+  const chu_li_an_xia = () => {
     // console.log('')
     // console.log(playMusicInfo)
-    navigations.pushPlayDetailScreen(componentId ?? commonState.componentIds.home!)
+    navigations.pushPlayDetailScreen(zu_jian_biao_shi ?? commonState.componentIds.home!)
 
     // toast(global.i18n.t('play_detail_todo_tip'), 'long')
   }
 
-  const handleLongPress = () => {
-    if (!isHome) return
-    const listId = playerState.playMusicInfo.listId
-    if (!listId || listId == LIST_IDS.DOWNLOAD) return
+  const chu_li_chang_an_xia = () => {
+    if (!shi_fou_bian_liang_home) return
+    const lie_biao_shi = playerState.playMusicInfo.listId
+    if (!lie_biao_shi || lie_biao_shi == LIST_IDS.DOWNLOAD) return
     global.app_event.jumpListPosition()
   }
 
-  const handleError = useCallback((url: string | number) => {
-    setLoadErrorPicUrl(url as string)
+  const chu_li_cuo_wu = useCallback((di_zhi: string | number) => {
+    setLoadErrorPicUrl(di_zhi as string)
     setMusicInfo({
       pic: null,
     })
   }, [])
 
   return (
-    <TouchableOpacity style={styles.disc} onLongPress={handleLongPress} onPress={handlePress} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={global.i18n.t('ui_open_player')}>
-      <Image url={musicInfo.pic} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pic} style={styles.image} onError={handleError} />
+    <TouchableOpacity style={yang_shi.disc} onLongPress={chu_li_chang_an_xia} onPress={chu_li_an_xia} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={global.i18n.t('ui_open_player')}>
+      <Image url={yin_yue_xin_xi.pic} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pic} style={yang_shi.image} onError={chu_li_cuo_wu} />
     </TouchableOpacity>
   )
 }

@@ -73,5 +73,5 @@ function xiu_fu_yi_cun_qu_mu(qu_mu: Track): Track {
 }
 
 export function repairSavedPlaylistTracks(ge_dan_ji_he: Record<string, Track[]>): Record<string, Track[]> {
-  return Object.fromEntries(Object.entries(ge_dan_ji_he).map(([ge_dan_id, qu_mu_lie_biao]) => [ge_dan_id, Array.isArray(qu_mu_lie_biao) ? qu_mu_lie_biao.map(xiu_fu_yi_cun_qu_mu) : qu_mu_lie_biao]))
+  return Object.fromEntries(Object.entries(ge_dan_ji_he).map(([ge_dan_biao_shi, qu_mu_lie_biao]) => [ge_dan_biao_shi, Array.isArray(qu_mu_lie_biao) ? qu_mu_lie_biao.map(xiu_fu_yi_cun_qu_mu) : qu_mu_lie_biao]))
 }

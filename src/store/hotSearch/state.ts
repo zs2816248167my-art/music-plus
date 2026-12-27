@@ -19,10 +19,10 @@ const state: InitState = {
   },
 }
 
-for (const source of musicSdk.sources) {
-  if (!musicSdk[source.id as LX.OnlineSource]?.hotSearch) continue
-  state.sources.push(source.id as LX.OnlineSource)
-  state.sourceList[source.id as LX.OnlineSource] = []
+for (const lai_yuan of musicSdk.sources) {
+  if (!musicSdk[lai_yuan.id as LX.OnlineSource]?.hotSearch) continue
+  state.sources.push(lai_yuan.id as LX.OnlineSource)
+  state.sourceList[lai_yuan.id as LX.OnlineSource] = []
 }
 state.sources.push('all')
 

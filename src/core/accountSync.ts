@@ -20,7 +20,7 @@ import { getRecommendationFeedback, saveRecommendationFeedback } from '@/core/mu
 let dang_qian_hui_hua: AccountSession | null = null
 let yi_chu_shi_hua = false
 let zheng_zai_hui_xie = false
-let tui_song_ding_shi_qi: ReturnType<typeof setTimeout> | null = null
+let tui_ge_qu_ding_shi_qi: ReturnType<typeof setTimeout> | null = null
 let tong_bu_suo: Promise<void> | null = null
 interface AccountSyncConfig { autoSync: boolean, enabledDomains: SyncDomain[], conflictStrategy: SyncConflictStrategy }
 let tong_bu_pei_zhi: AccountSyncConfig = { autoSync: true, enabledDomains: [...ALL_SYNC_DOMAINS], conflictStrategy: 'merge' }
@@ -150,7 +150,7 @@ export const applyMergedSnapshot = async(kuai_zhao: SyncSnapshot, tong_bu_yu: Sy
     }
     if (tong_bu_yu.includes('userApis') && zi_ding_yi_yin_yuan) {
       const yin_yuan_lie_biao = zi_ding_yi_yin_yuan.apis.filter(yin_yuan => !isBuiltinUserApiId(yin_yuan.id))
-      const yin_yuan_xin_xi = yin_yuan_lie_biao.map(({ script: _jiao_ben, ...xin_xi }) => xin_xi) as unknown as LX.UserApi.UserApiInfo[]
+      const yin_yuan_xin_xi = yin_yuan_lie_biao.map(({ script: nei_bu_jiao_ben, ...xin_xi }) => xin_xi) as unknown as LX.UserApi.UserApiInfo[]
       const yin_yuan_jiao_ben = new Map<string, unknown>()
       for (const yin_yuan of yin_yuan_lie_biao) if (typeof yin_yuan.script === 'string') yin_yuan_jiao_ben.set(`${cun_chu_qian_zhui.userApi}${yin_yuan.id}`, yin_yuan.script)
       await fen_pi_bao_cun(yin_yuan_jiao_ben)
@@ -197,19 +197,19 @@ export const syncNow = async() => {
       const [ben_di_kuai_zhao, la_qu_jie_guo] = await Promise.all([collectLocalSnapshot(tong_bu_yu), accountClient.pullSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, tong_bu_yu)])
       let he_bing_kuai_zhao = mergeSnapshot(ben_di_kuai_zhao, la_qu_jie_guo.snapshot, tong_bu_pei_zhi.conflictStrategy)
       let ji_chu_ban_ben = Object.fromEntries(tong_bu_yu.map(shu_ju_yu => [shu_ju_yu, la_qu_jie_guo.domains[shu_ju_yu]?.version ?? 0]))
-      let tui_song_jie_guo: Awaited<ReturnType<typeof accountClient.pushSnapshot>>
+      let tui_ge_qu_jie_guo: Awaited<ReturnType<typeof accountClient.pushSnapshot>>
       try {
-        tui_song_jie_guo = await accountClient.pushSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, { domains: he_bing_kuai_zhao, baseVersions: ji_chu_ban_ben })
+        tui_ge_qu_jie_guo = await accountClient.pushSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, { domains: he_bing_kuai_zhao, baseVersions: ji_chu_ban_ben })
       } catch (cuo_wu) {
         if (!(cuo_wu instanceof Error) || !('conflicts' in (cuo_wu as object))) throw cuo_wu
         const chong_tu = (cuo_wu as Error & { conflicts: Partial<Record<SyncDomain, { data: any, meta: SyncDomainMeta }>> }).conflicts
         const chong_tu_kuai_zhao = Object.fromEntries(Object.entries(chong_tu).map(([shu_ju_yu, tiao_mu]) => [shu_ju_yu, tiao_mu?.data])) as SyncSnapshot
         he_bing_kuai_zhao = mergeSnapshot(he_bing_kuai_zhao, chong_tu_kuai_zhao, tong_bu_pei_zhi.conflictStrategy)
         ji_chu_ban_ben = Object.fromEntries(tong_bu_yu.map(shu_ju_yu => [shu_ju_yu, chong_tu[shu_ju_yu]?.meta.version ?? la_qu_jie_guo.domains[shu_ju_yu]?.version ?? 0]))
-        tui_song_jie_guo = await accountClient.pushSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, { domains: he_bing_kuai_zhao, baseVersions: ji_chu_ban_ben })
+        tui_ge_qu_jie_guo = await accountClient.pushSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, { domains: he_bing_kuai_zhao, baseVersions: ji_chu_ban_ben })
       }
       await applyMergedSnapshot(he_bing_kuai_zhao, tong_bu_yu)
-      ge_yu_ban_ben = tui_song_jie_guo.domains
+      ge_yu_ban_ben = tui_ge_qu_jie_guo.domains
       shang_ci_tong_bu_shi_jian = Date.now()
       zhang_hao_zhuang_tai.domainVersions = ge_yu_ban_ben
       zhang_hao_zhuang_tai.lastSyncAt = shang_ci_tong_bu_shi_jian
@@ -300,8 +300,8 @@ export const initAccountSync = async() => {
   }
   const an_pai_tong_bu = () => {
     if (!dang_qian_hui_hua || !tong_bu_pei_zhi.autoSync || zheng_zai_hui_xie) return
-    if (tui_song_ding_shi_qi) clearTimeout(tui_song_ding_shi_qi)
-    tui_song_ding_shi_qi = setTimeout(() => { void syncNow().catch(() => undefined) }, 5000)
+    if (tui_ge_qu_ding_shi_qi) clearTimeout(tui_ge_qu_ding_shi_qi)
+    tui_ge_qu_ding_shi_qi = setTimeout(() => { void syncNow().catch(() => undefined) }, 5000)
   }
   global.state_event.on('mylistUpdated', an_pai_tong_bu)
   for (const shi_jian_ming of ['list_create', 'list_remove', 'list_update', 'list_update_position', 'list_data_overwrite', 'list_music_overwrite', 'list_music_add', 'list_music_move', 'list_music_remove', 'list_music_update', 'list_music_clear', 'list_music_update_position'] as const) {

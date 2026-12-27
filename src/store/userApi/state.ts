@@ -7,7 +7,7 @@ interface InitState {
   }
   apis: Partial<LX.UserApi.UserApiSources>
 }
-const state: InitState = {
+const zhuang_tai: InitState = {
   list: [],
   status: {
     status: false,
@@ -18,5 +18,5 @@ const state: InitState = {
 
 
 export {
-  state,
+  zhuang_tai as state,
 }

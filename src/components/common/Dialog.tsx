@@ -9,8 +9,8 @@ import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 import { scaleSizeH } from '@/utils/pixelRatio'
 
-const HEADER_HEIGHT = 20
-const styles = createStyle({
+const tou_bu_gao_du = 20
+const yang_shi = createStyle({
   centeredView: {
     flex: 1,
     justifyContent: 'center',
@@ -37,12 +37,12 @@ const styles = createStyle({
     flexDirection: 'row',
     borderTopLeftRadius: 4,
     borderTopRightRadius: 4,
-    height: HEADER_HEIGHT,
+    height: tou_bu_gao_du,
   },
   title: {
     paddingLeft: 5,
     paddingRight: 25,
-    lineHeight: HEADER_HEIGHT,
+    lineHeight: tou_bu_gao_du,
   },
   closeBtn: {
     position: 'absolute',
@@ -50,7 +50,7 @@ const styles = createStyle({
     borderTopRightRadius: 4,
     flexGrow: 0,
     flexShrink: 0,
-    height: HEADER_HEIGHT,
+    height: tou_bu_gao_du,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -71,41 +71,41 @@ export interface DialogType {
 }
 
 export default forwardRef<DialogType, DialogProps>(({
-  onHide,
-  keyHide = true,
-  bgHide = true,
-  closeBtn = true,
-  title = '',
-  children,
-  height,
-}: DialogProps, ref) => {
-  const theme = useTheme()
-  const { keyboardShown, keyboardHeight } = useKeyboard()
-  const modalRef = useRef<ModalType>(null)
+  onHide: xiang_ying_yin_cang,
+  keyHide: jian_ming_yin_cang = true,
+  bgHide: bei_jing_yin_cang = true,
+  closeBtn: guan_bi_an_niu = true,
+  title: biao_ti = '',
+  children: zi_jie_dian,
+  height: gao_du,
+}: DialogProps, yin_yong) => {
+  const zhu_ti = useTheme()
+  const { keyboardShown: bian_liang_keyboard_bian_liang_shown, keyboardHeight: bian_liang_keyboard_gao_du } = useKeyboard()
+  const dan_chuang_yin_yong = useRef<ModalType>(null)
 
-  useImperativeHandle(ref, () => ({
-    setVisible(visible: boolean) {
-      modalRef.current?.setVisible(visible)
+  useImperativeHandle(yin_yong, () => ({
+    setVisible(ke_jian: boolean) {
+      dan_chuang_yin_yong.current?.setVisible(ke_jian)
     },
   }))
 
-  const closeBtnComponent = useMemo(() => {
-    return closeBtn
-      ? <TouchableHighlight style={{ ...styles.closeBtn, width: scaleSizeH(HEADER_HEIGHT) }} underlayColor={theme['c-primary-dark-200-alpha-600']} onPress={() => modalRef.current?.setVisible(false)}>
-          <Icon name="close" color={theme['c-primary-dark-500-alpha-500']} size={10} />
+  const guan_bi_an_niu_zu_jian = useMemo(() => {
+    return guan_bi_an_niu
+      ? <TouchableHighlight style={{ ...yang_shi.closeBtn, width: scaleSizeH(tou_bu_gao_du) }} underlayColor={zhu_ti['c-primary-dark-200-alpha-600']} onPress={() => dan_chuang_yin_yong.current?.setVisible(false)}>
+          <Icon name="close" color={zhu_ti['c-primary-dark-500-alpha-500']} size={10} />
         </TouchableHighlight>
       : null
-  }, [closeBtn, theme])
+  }, [guan_bi_an_niu, zhu_ti])
 
   return (
-    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.3)" ref={modalRef}>
-      <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
-          <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}>
-            <Text style={styles.title} size={13} color={theme['c-primary-light-1000']} numberOfLines={1}>{title}</Text>
-            {closeBtnComponent}
+    <Modal onHide={xiang_ying_yin_cang} keyHide={jian_ming_yin_cang} bgHide={bei_jing_yin_cang} bgColor="rgba(50,50,50,.3)" ref={dan_chuang_yin_yong}>
+      <View style={{ ...yang_shi.centeredView, paddingBottom: bian_liang_keyboard_bian_liang_shown ? bian_liang_keyboard_gao_du : 0 }}>
+        <View style={{ ...yang_shi.modalView, height: gao_du, backgroundColor: zhu_ti['c-content-background'] }} onStartShouldSetResponder={() => true}>
+          <View style={{ ...yang_shi.header, backgroundColor: zhu_ti['c-primary-light-100-alpha-100'] }}>
+            <Text style={yang_shi.title} size={13} color={zhu_ti['c-primary-light-1000']} numberOfLines={1}>{biao_ti}</Text>
+            {guan_bi_an_niu_zu_jian}
           </View>
-          {children}
+          {zi_jie_dian}
         </View>
       </View>
     </Modal>

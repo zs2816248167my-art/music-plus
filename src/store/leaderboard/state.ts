@@ -45,9 +45,9 @@ const state: InitState = {
   },
 }
 
-for (const source of music.sources) {
-  if (!music[source.id as LX.OnlineSource]?.leaderboard?.getBoards) continue
-  state.sources.push(source.id as LX.OnlineSource)
+for (const lai_yuan of music.sources) {
+  if (!music[lai_yuan.id as LX.OnlineSource]?.leaderboard?.getBoards) continue
+  state.sources.push(lai_yuan.id as LX.OnlineSource)
 }
 
 

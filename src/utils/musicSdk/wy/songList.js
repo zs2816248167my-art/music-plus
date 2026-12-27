@@ -35,44 +35,44 @@ export default {
     listDetailLink2: /^.+\/playlist\/(\d+)\/\d+\/.+$/,
   },
 
-  async handleParseId(link, retryNum = 0) {
-    if (retryNum > 2) throw new Error('link try max num')
+  async handleParseId(lian_jie, chong_shi_shu_zi = 0) {
+    if (chong_shi_shu_zi > 2) throw new Error('link try max num')
 
-    const requestObj_listDetailLink = httpFetch(link)
-    const { url, statusCode } = await requestObj_listDetailLink.promise
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing_lian_jie = httpFetch(lian_jie)
+    const { url: di_zhi_2, statusCode: zhuang_tai_dai_ma_2 } = await qing_qiu_dui_xiang_lie_biao_xiang_qing_lian_jie.promise
     // console.log(headers)
-    if (statusCode > 400) return this.handleParseId(link, ++retryNum)
-    return this.regExps.listDetailLink.test(url)
-      ? url.replace(this.regExps.listDetailLink, '$1')
-      : url.replace(this.regExps.listDetailLink2, '$1')
+    if (zhuang_tai_dai_ma_2 > 400) return this.handleParseId(lian_jie, ++chong_shi_shu_zi)
+    return this.regExps.listDetailLink.test(di_zhi_2)
+      ? di_zhi_2.replace(this.regExps.listDetailLink, '$1')
+      : di_zhi_2.replace(this.regExps.listDetailLink2, '$1')
   },
 
-  async getListId(id) {
-    let cookie
-    if (/###/.test(id)) {
-      const [url, token] = id.split('###')
-      id = url
-      cookie = `MUSIC_U=${token}`
+  async getListId(biao_shi_3) {
+    let bian_liang_cookie_2
+    if (/###/.test(biao_shi_3)) {
+      const [di_zhi, ling_pai] = biao_shi_3.split('###')
+      biao_shi_3 = di_zhi
+      bian_liang_cookie_2 = `MUSIC_U=${ling_pai}`
     }
-    if ((/[?&:/]/.test(id))) {
-      if (this.regExps.listDetailLink.test(id)) {
-        id = id.replace(this.regExps.listDetailLink, '$1')
-      } else if (this.regExps.listDetailLink2.test(id)) {
-        id = id.replace(this.regExps.listDetailLink2, '$1')
+    if ((/[?&:/]/.test(biao_shi_3))) {
+      if (this.regExps.listDetailLink.test(biao_shi_3)) {
+        biao_shi_3 = biao_shi_3.replace(this.regExps.listDetailLink, '$1')
+      } else if (this.regExps.listDetailLink2.test(biao_shi_3)) {
+        biao_shi_3 = biao_shi_3.replace(this.regExps.listDetailLink2, '$1')
       } else {
-        id = await this.handleParseId(id)
+        biao_shi_3 = await this.handleParseId(biao_shi_3)
       }
       // console.log(id)
     }
-    return { id, cookie }
+    return { id: biao_shi_3, cookie: bian_liang_cookie_2 }
   },
-  async getListDetail(rawId, page, tryNum = 0) { // 获取歌曲列表内的音乐
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+  async getListDetail(yuan_shi_biao_shi_2, ye_ma_3, chang_shi_shu_zi_4 = 0) { // 获取歌曲列表内的音乐
+    if (chang_shi_shu_zi_4 > 2) return Promise.reject(new Error('try max num'))
 
-    const { id, cookie } = await this.getListId(rawId)
-    if (cookie) this.cookie = cookie
+    const { id: biao_shi_2, cookie: bian_liang_cookie } = await this.getListId(yuan_shi_biao_shi_2)
+    if (bian_liang_cookie) this.cookie = bian_liang_cookie
 
-    const requestObj_listDetail = httpFetch('https://music.163.com/api/linux/forward', {
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing = httpFetch('https://music.163.com/api/linux/forward', {
       method: 'post',
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
@@ -84,253 +84,253 @@ export default {
         method: 'POST',
         url: 'https://music.163.com/api/v3/playlist/detail',
         params: {
-          id,
+          id: biao_shi_2,
           n: this.limit_song,
           s: 8,
         },
       }),
     })
-    const { statusCode, body } = await requestObj_listDetail.promise
-    if (statusCode !== 200 || body.code !== this.successCode) return this.getListDetail(id, page, ++tryNum)
-    let limit = 1000
-    let rangeStart = (page - 1) * limit
+    const { statusCode: zhuang_tai_dai_ma, body: zheng_wen_5 } = await qing_qiu_dui_xiang_lie_biao_xiang_qing.promise
+    if (zhuang_tai_dai_ma !== 200 || zheng_wen_5.code !== this.successCode) return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4)
+    let xian_zhi_2 = 1000
+    let fan_wei_qi_shi = (ye_ma_3 - 1) * xian_zhi_2
     // console.log(body)
-    let list
-    if (body.playlist.trackIds.length == body.privileges.length) {
-      list = this.filterListDetail(body)
+    let lie_biao_3
+    if (zheng_wen_5.playlist.trackIds.length == zheng_wen_5.privileges.length) {
+      lie_biao_3 = this.filterListDetail(zheng_wen_5)
     } else {
       try {
-        list = (await musicDetailApi.getList(body.playlist.trackIds.slice(rangeStart, limit * page).map(trackId => trackId.id))).list
-      } catch (err) {
-        console.log(err)
-        if (err.message == 'try max num') {
-          throw err
+        lie_biao_3 = (await musicDetailApi.getList(zheng_wen_5.playlist.trackIds.slice(fan_wei_qi_shi, xian_zhi_2 * ye_ma_3).map(qu_mu_biao_shi => qu_mu_biao_shi.id))).list
+      } catch (cuo_wu) {
+        console.log(cuo_wu)
+        if (cuo_wu.message == 'try max num') {
+          throw cuo_wu
         } else {
-          return this.getListDetail(id, page, ++tryNum)
+          return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4)
         }
       }
     }
     // console.log(list)
     return {
-      list,
-      page,
-      limit,
-      total: body.playlist.trackIds.length,
+      list: lie_biao_3,
+      page: ye_ma_3,
+      limit: xian_zhi_2,
+      total: zheng_wen_5.playlist.trackIds.length,
       source: 'wy',
       info: {
-        play_count: formatPlayCount(body.playlist.playCount),
-        name: body.playlist.name,
-        img: body.playlist.coverImgUrl,
-        desc: body.playlist.description,
-        author: body.playlist.creator.nickname,
+        play_count: formatPlayCount(zheng_wen_5.playlist.playCount),
+        name: zheng_wen_5.playlist.name,
+        img: zheng_wen_5.playlist.coverImgUrl,
+        desc: zheng_wen_5.playlist.description,
+        author: zheng_wen_5.playlist.creator.nickname,
       },
     }
   },
-  filterListDetail({ playlist: { tracks }, privileges }) {
+  filterListDetail({ playlist: { tracks: qu_mu_lie_biao }, privileges: bian_liang_privileges }) {
     // console.log(tracks, privileges)
-    const list = []
-    tracks.forEach((item, index) => {
-      const types = []
-      const _types = {}
-      let size
-      let privilege = privileges[index]
-      if (privilege.id !== item.id) privilege = privileges.find(p => p.id === item.id)
-      if (!privilege) return
+    const lie_biao_2 = []
+    qu_mu_lie_biao.forEach((tiao_mu_4, suo_yin) => {
+      const lei_xing_zu = []
+      const nei_bu_lei_xing_zu = {}
+      let da_xiao
+      let bian_liang_privilege = bian_liang_privileges[suo_yin]
+      if (bian_liang_privilege.id !== tiao_mu_4.id) bian_liang_privilege = bian_liang_privileges.find(can_shu => can_shu.id === tiao_mu_4.id)
+      if (!bian_liang_privilege) return
 
-      if (privilege.maxBrLevel == 'hires') {
-        size = item.hr ? sizeFormate(item.hr.size) : null
-        types.push({ type: 'flac24bit', size })
-        _types.flac24bit = {
-          size,
+      if (bian_liang_privilege.maxBrLevel == 'hires') {
+        da_xiao = tiao_mu_4.hr ? sizeFormate(tiao_mu_4.hr.size) : null
+        lei_xing_zu.push({ type: 'flac24bit', size: da_xiao })
+        nei_bu_lei_xing_zu.flac24bit = {
+          size: da_xiao,
         }
       }
-      switch (privilege.maxbr) {
+      switch (bian_liang_privilege.maxbr) {
         case 999000:
-          size = null
-          types.push({ type: 'flac', size })
-          _types.flac = {
-            size,
+          da_xiao = null
+          lei_xing_zu.push({ type: 'flac', size: da_xiao })
+          nei_bu_lei_xing_zu.flac = {
+            size: da_xiao,
           }
         case 320000:
-          size = item.h ? sizeFormate(item.h.size) : null
-          types.push({ type: '320k', size })
-          _types['320k'] = {
-            size,
+          da_xiao = tiao_mu_4.h ? sizeFormate(tiao_mu_4.h.size) : null
+          lei_xing_zu.push({ type: '320k', size: da_xiao })
+          nei_bu_lei_xing_zu['320k'] = {
+            size: da_xiao,
           }
         case 192000:
         case 128000:
-          size = item.l ? sizeFormate(item.l.size) : null
-          types.push({ type: '128k', size })
-          _types['128k'] = {
-            size,
+          da_xiao = tiao_mu_4.l ? sizeFormate(tiao_mu_4.l.size) : null
+          lei_xing_zu.push({ type: '128k', size: da_xiao })
+          nei_bu_lei_xing_zu['128k'] = {
+            size: da_xiao,
           }
       }
 
-      types.reverse()
+      lei_xing_zu.reverse()
 
-      if (item.pc) {
-        list.push({
-          singer: item.pc.ar ?? '',
-          name: item.pc.sn ?? '',
-          albumName: item.pc.alb ?? '',
-          albumId: item.al?.id,
+      if (tiao_mu_4.pc) {
+        lie_biao_2.push({
+          singer: tiao_mu_4.pc.ar ?? '',
+          name: tiao_mu_4.pc.sn ?? '',
+          albumName: tiao_mu_4.pc.alb ?? '',
+          albumId: tiao_mu_4.al?.id,
           source: 'wy',
-          interval: formatPlayTime(item.dt / 1000),
-          songmid: item.id,
-          img: item.al?.picUrl ?? '',
+          interval: formatPlayTime(tiao_mu_4.dt / 1000),
+          songmid: tiao_mu_4.id,
+          img: tiao_mu_4.al?.picUrl ?? '',
           lrc: null,
           otherSource: null,
-          types,
-          _types,
+          types: lei_xing_zu,
+          _types: nei_bu_lei_xing_zu,
           typeUrl: {},
         })
       } else {
-        list.push({
-          singer: formatSingerName(item.ar, 'name'),
-          name: item.name ?? '',
-          albumName: item.al?.name,
-          albumId: item.al?.id,
+        lie_biao_2.push({
+          singer: formatSingerName(tiao_mu_4.ar, 'name'),
+          name: tiao_mu_4.name ?? '',
+          albumName: tiao_mu_4.al?.name,
+          albumId: tiao_mu_4.al?.id,
           source: 'wy',
-          interval: formatPlayTime(item.dt / 1000),
-          songmid: item.id,
-          img: item.al?.picUrl,
+          interval: formatPlayTime(tiao_mu_4.dt / 1000),
+          songmid: tiao_mu_4.id,
+          img: tiao_mu_4.al?.picUrl,
           lrc: null,
           otherSource: null,
-          types,
-          _types,
+          types: lei_xing_zu,
+          _types: nei_bu_lei_xing_zu,
           typeUrl: {},
         })
       }
     })
-    return list
+    return lie_biao_2
   },
 
   // 获取列表数据
-  getList(sortId, tagId, page, tryNum = 0) {
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+  getList(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2, chang_shi_shu_zi_3 = 0) {
+    if (chang_shi_shu_zi_3 > 2) return Promise.reject(new Error('try max num'))
     // Catalog and homepage can request different pages concurrently.
     this._requestObj_list = httpFetch('https://music.163.com/weapi/playlist/list', {
       method: 'post',
       form: weapi({
-        cat: tagId || '全部', // 全部,华语,欧美,日语,韩语,粤语,小语种,流行,摇滚,民谣,电子,舞曲,说唱,轻音乐,爵士,乡村,R&B/Soul,古典,民族,英伦,金属,朋克,蓝调,雷鬼,世界音乐,拉丁,另类/独立,New Age,古风,后摇,Bossa Nova,清晨,夜晚,学习,工作,午休,下午茶,地铁,驾车,运动,旅行,散步,酒吧,怀旧,清新,浪漫,性感,伤感,治愈,放松,孤独,感动,兴奋,快乐,安静,思念,影视原声,ACG,儿童,校园,游戏,70后,80后,90后,网络歌曲,KTV,经典,翻唱,吉他,钢琴,器乐,榜单,00后
-        order: sortId, // hot,new
+        cat: biao_qian_biao_shi || '全部', // 全部,华语,欧美,日语,韩语,粤语,小语种,流行,摇滚,民谣,电子,舞曲,说唱,轻音乐,爵士,乡村,R&B/Soul,古典,民族,英伦,金属,朋克,蓝调,雷鬼,世界音乐,拉丁,另类/独立,New Age,古风,后摇,Bossa Nova,清晨,夜晚,学习,工作,午休,下午茶,地铁,驾车,运动,旅行,散步,酒吧,怀旧,清新,浪漫,性感,伤感,治愈,放松,孤独,感动,兴奋,快乐,安静,思念,影视原声,ACG,儿童,校园,游戏,70后,80后,90后,网络歌曲,KTV,经典,翻唱,吉他,钢琴,器乐,榜单,00后
+        order: pai_xu_biao_shi, // hot,new
         limit: this.limit_list,
-        offset: this.limit_list * (page - 1),
+        offset: this.limit_list * (ye_ma_2 - 1),
         total: true,
       }),
     })
-    return this._requestObj_list.promise.then(({ body }) => {
+    return this._requestObj_list.promise.then(({ body: zheng_wen_4 }) => {
       // console.log(body)
-      if (body.code !== this.successCode) return this.getList(sortId, tagId, page, ++tryNum)
+      if (zheng_wen_4.code !== this.successCode) return this.getList(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2, ++chang_shi_shu_zi_3)
       return {
-        list: this.filterList(body.playlists),
-        total: parseInt(body.total),
-        page,
+        list: this.filterList(zheng_wen_4.playlists),
+        total: parseInt(zheng_wen_4.total),
+        page: ye_ma_2,
         limit: this.limit_list,
         source: 'wy',
       }
     })
   },
-  filterList(rawData) {
+  filterList(yuan_shi_shu_ju) {
     // console.log(rawData)
-    return rawData.map(item => ({
-      play_count: formatPlayCount(item.playCount),
-      id: String(item.id),
-      author: item.creator.nickname,
-      name: item.name,
-      time: item.createTime ? dateFormat(item.createTime, 'Y-M-D') : '',
-      img: item.coverImgUrl,
-      grade: item.grade,
-      total: item.trackCount,
-      desc: item.description,
+    return yuan_shi_shu_ju.map(tiao_mu_3 => ({
+      play_count: formatPlayCount(tiao_mu_3.playCount),
+      id: String(tiao_mu_3.id),
+      author: tiao_mu_3.creator.nickname,
+      name: tiao_mu_3.name,
+      time: tiao_mu_3.createTime ? dateFormat(tiao_mu_3.createTime, 'Y-M-D') : '',
+      img: tiao_mu_3.coverImgUrl,
+      grade: tiao_mu_3.grade,
+      total: tiao_mu_3.trackCount,
+      desc: tiao_mu_3.description,
       source: 'wy',
     }))
   },
 
   // 获取标签
-  getTag(tryNum = 0) {
+  getTag(chang_shi_shu_zi_2 = 0) {
     if (this._requestObj_tags) this._requestObj_tags.cancelHttp()
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+    if (chang_shi_shu_zi_2 > 2) return Promise.reject(new Error('try max num'))
     this._requestObj_tags = httpFetch('https://music.163.com/weapi/playlist/catalogue', {
       method: 'post',
       form: weapi({}),
     })
-    return this._requestObj_tags.promise.then(({ body }) => {
+    return this._requestObj_tags.promise.then(({ body: zheng_wen_3 }) => {
       // console.log(JSON.stringify(body))
-      if (body.code !== this.successCode) return this.getTag(++tryNum)
-      return this.filterTagInfo(body)
+      if (zheng_wen_3.code !== this.successCode) return this.getTag(++chang_shi_shu_zi_2)
+      return this.filterTagInfo(zheng_wen_3)
     })
   },
-  filterTagInfo({ sub, categories }) {
-    const subList = {}
-    for (const item of sub) {
-      if (!subList[item.category]) subList[item.category] = []
-      subList[item.category].push({
-        parent_id: categories[item.category],
-        parent_name: categories[item.category],
-        id: item.name,
-        name: item.name,
+  filterTagInfo({ sub: zi, categories: fen_lei_zu }) {
+    const zi_lie_biao = {}
+    for (const tiao_mu_2 of zi) {
+      if (!zi_lie_biao[tiao_mu_2.category]) zi_lie_biao[tiao_mu_2.category] = []
+      zi_lie_biao[tiao_mu_2.category].push({
+        parent_id: fen_lei_zu[tiao_mu_2.category],
+        parent_name: fen_lei_zu[tiao_mu_2.category],
+        id: tiao_mu_2.name,
+        name: tiao_mu_2.name,
         source: 'wy',
       })
     }
 
-    const list = []
-    for (const key of Object.keys(categories)) {
-      list.push({
-        name: categories[key],
-        list: subList[key],
+    const lie_biao = []
+    for (const jian_ming of Object.keys(fen_lei_zu)) {
+      lie_biao.push({
+        name: fen_lei_zu[jian_ming],
+        list: zi_lie_biao[jian_ming],
         source: 'wy',
       })
     }
-    return list
+    return lie_biao
   },
 
   // 获取热门标签
-  getHotTag(tryNum = 0) {
+  getHotTag(chang_shi_shu_zi = 0) {
     if (this._requestObj_hotTags) this._requestObj_hotTags.cancelHttp()
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+    if (chang_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
     this._requestObj_hotTags = httpFetch('https://music.163.com/weapi/playlist/hottags', {
       method: 'post',
       form: weapi({}),
     })
-    return this._requestObj_hotTags.promise.then(({ body }) => {
+    return this._requestObj_hotTags.promise.then(({ body: zheng_wen_2 }) => {
       // console.log(JSON.stringify(body))
-      if (body.code !== this.successCode) return this.getTag(++tryNum)
-      return this.filterHotTagInfo(body.tags)
+      if (zheng_wen_2.code !== this.successCode) return this.getTag(++chang_shi_shu_zi)
+      return this.filterHotTagInfo(zheng_wen_2.tags)
     })
   },
-  filterHotTagInfo(rawList) {
-    return rawList.map(item => ({
-      id: item.playlistTag.name,
-      name: item.playlistTag.name,
+  filterHotTagInfo(yuan_shi_lie_biao) {
+    return yuan_shi_lie_biao.map(tiao_mu => ({
+      id: tiao_mu.playlistTag.name,
+      name: tiao_mu.playlistTag.name,
       source: 'wy',
     }))
   },
 
   getTags() {
-    return Promise.all([this.getTag(), this.getHotTag()]).then(([tags, hotTag]) => ({ tags, hotTag, source: 'wy' }))
+    return Promise.all([this.getTag(), this.getHotTag()]).then(([biao_qian_zu, re_men_biao_qian]) => ({ tags: biao_qian_zu, hotTag: re_men_biao_qian, source: 'wy' }))
   },
 
-  async getDetailPageUrl(rawId) {
-    const { id } = await this.getListId(rawId)
-    return `https://music.163.com/#/playlist?id=${id}`
+  async getDetailPageUrl(yuan_shi_biao_shi) {
+    const { id: biao_shi } = await this.getListId(yuan_shi_biao_shi)
+    return `https://music.163.com/#/playlist?id=${biao_shi}`
   },
 
-  search(text, page, limit = 20) {
+  search(wen_ben, ye_ma, xian_zhi = 20) {
     return eapiRequest('/api/cloudsearch/pc', {
-      s: text,
+      s: wen_ben,
       type: 1000, // 1: 单曲, 10: 专辑, 100: 歌手, 1000: 歌单, 1002: 用户, 1004: MV, 1006: 歌词, 1009: 电台, 1014: 视频
-      limit,
-      total: page == 1,
-      offset: limit * (page - 1),
+      limit: xian_zhi,
+      total: ye_ma == 1,
+      offset: xian_zhi * (ye_ma - 1),
     })
-      .promise.then(({ body }) => {
-        if (body.code != this.successCode) throw new Error('filed')
+      .promise.then(({ body: zheng_wen }) => {
+        if (zheng_wen.code != this.successCode) throw new Error('filed')
         // console.log(body)
         return {
-          list: this.filterList(body.result.playlists),
-          limit,
-          total: body.result.playlistCount,
+          list: this.filterList(zheng_wen.result.playlists),
+          limit: xian_zhi,
+          total: zheng_wen.result.playlistCount,
           source: 'wy',
         }
       })

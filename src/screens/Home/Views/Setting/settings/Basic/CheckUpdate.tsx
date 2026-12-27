@@ -8,13 +8,13 @@ import Button from '../../components/Button'
 import SubTitle from '../../components/SubTitle'
 
 export default memo(() => {
-  const t = useI18n()
-  const info = useVersionInfo()
+  const fan_yi = useI18n()
+  const xin_xi = useVersionInfo()
   return (
-    <SubTitle title={t('setting_version_update')}>
-      <Text size={13}>{t('version_label_current_ver')}{info.version}</Text>
+    <SubTitle title={fan_yi('setting_version_update')}>
+      <Text size={13}>{fan_yi('version_label_current_ver')}{xin_xi.version}</Text>
       <View style={{ flexDirection: 'row', marginTop: 10 }}>
-        <Button onPress={() => { void checkUpdate({ manual: true }) }}>{t('version_btn_check')}</Button>
+        <Button onPress={() => { void checkUpdate({ manual: true }) }}>{fan_yi('version_btn_check')}</Button>
       </View>
     </SubTitle>
   )

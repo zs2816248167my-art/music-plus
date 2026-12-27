@@ -22,121 +22,121 @@ export interface MultipleModeBarType {
   exitSelectMode: () => void
 }
 
-export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll, onSwitchMode, onExitSelectMode }, ref) => {
+export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll: xiang_ying_xuan_ze_quan_bu, onSwitchMode: xiang_ying_qie_huan_mo_shi, onExitSelectMode: xiang_ying_tui_chu_xuan_ze_mo_shi }, yin_yong) => {
   // const isGetDetailFailedRef = useRef(false)
-  const [visible, setVisible] = useState(false)
-  const [animatePlayed, setAnimatPlayed] = useState(true)
-  const animFade = useRef(new Animated.Value(0)).current
-  const animTranslateY = useRef(new Animated.Value(0)).current
-  const [selectMode, setSelectMode] = useState<SelectMode>('single')
-  const [isSelectAll, setIsSelectAll] = useState(false)
-  const [visibleBar, setVisibleBar] = useState(true)
-  const theme = useTheme()
+  const [ke_jian_2, ji_he_ke_jian] = useState(false)
+  const [dong_hua_yi_bo_fang, ji_he_bian_liang_animat_yi_bo_fang] = useState(true)
+  const dong_hua_bian_liang_fade = useRef(new Animated.Value(0)).current
+  const dong_hua_bian_liang_translate_zong_zhi = useRef(new Animated.Value(0)).current
+  const [xuan_ze_mo_shi, ji_he_xuan_ze_mo_shi] = useState<SelectMode>('single')
+  const [shi_fou_xuan_ze_quan_bu, ji_he_shi_fou_xuan_ze_quan_bu] = useState(false)
+  const [ke_jian_lan, ji_he_ke_jian_lan] = useState(true)
+  const zhu_ti = useTheme()
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     show() {
-      handleShow()
+      chu_li_xian_shi()
     },
-    setVisibleBar(visible) {
-      setVisibleBar(visible)
+    setVisibleBar(ke_jian) {
+      ji_he_ke_jian_lan(ke_jian)
     },
-    setIsSelectAll(isAll) {
-      setIsSelectAll(isAll)
+    setIsSelectAll(shi_fou_quan_bu) {
+      ji_he_shi_fou_xuan_ze_quan_bu(shi_fou_quan_bu)
     },
-    setSwitchMode(mode: SelectMode) {
-      setSelectMode(mode)
+    setSwitchMode(mo_shi: SelectMode) {
+      ji_he_xuan_ze_mo_shi(mo_shi)
     },
     exitSelectMode() {
-      handleHide()
+      chu_li_yin_cang()
     },
   }))
 
-  const handleShow = useCallback(() => {
+  const chu_li_xian_shi = useCallback(() => {
     // console.log('show List')
-    setVisible(true)
-    setAnimatPlayed(false)
+    ji_he_ke_jian(true)
+    ji_he_bian_liang_animat_yi_bo_fang(false)
     requestAnimationFrame(() => {
-      animTranslateY.setValue(-20)
+      dong_hua_bian_liang_translate_zong_zhi.setValue(-20)
 
       Animated.parallel([
-        Animated.timing(animFade, {
+        Animated.timing(dong_hua_bian_liang_fade, {
           toValue: 0.92,
           duration: 200,
           useNativeDriver: true,
         }),
-        Animated.timing(animTranslateY, {
+        Animated.timing(dong_hua_bian_liang_translate_zong_zhi, {
           toValue: 0,
           duration: 200,
           useNativeDriver: true,
         }),
       ]).start(() => {
-        setAnimatPlayed(true)
+        ji_he_bian_liang_animat_yi_bo_fang(true)
       })
     })
-  }, [animFade, animTranslateY])
+  }, [dong_hua_bian_liang_fade, dong_hua_bian_liang_translate_zong_zhi])
 
-  const handleHide = useCallback(() => {
-    setAnimatPlayed(false)
+  const chu_li_yin_cang = useCallback(() => {
+    ji_he_bian_liang_animat_yi_bo_fang(false)
     Animated.parallel([
-      Animated.timing(animFade, {
+      Animated.timing(dong_hua_bian_liang_fade, {
         toValue: 0,
         duration: 200,
         useNativeDriver: true,
       }),
-      Animated.timing(animTranslateY, {
+      Animated.timing(dong_hua_bian_liang_translate_zong_zhi, {
         toValue: -20,
         duration: 200,
         useNativeDriver: true,
       }),
-    ]).start(finished => {
-      if (!finished) return
-      setVisible(false)
-      setAnimatPlayed(true)
+    ]).start(yi_wan_cheng => {
+      if (!yi_wan_cheng) return
+      ji_he_ke_jian(false)
+      ji_he_bian_liang_animat_yi_bo_fang(true)
     })
-  }, [animFade, animTranslateY])
+  }, [dong_hua_bian_liang_fade, dong_hua_bian_liang_translate_zong_zhi])
 
 
-  const animaStyle = useMemo(() => ({
-    ...styles.container,
+  const bian_liang_anima_feng_ge = useMemo(() => ({
+    ...yang_shi.container,
     // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: visibleBar ? animFade : 0, // Bind opacity to animated value
+    borderBottomColor: zhu_ti['c-border-background'],
+    opacity: ke_jian_lan ? dong_hua_bian_liang_fade : 0, // Bind opacity to animated value
     transform: [
-      { translateY: animTranslateY },
+      { translateY: dong_hua_bian_liang_translate_zong_zhi },
     ],
-  }), [animFade, animTranslateY, theme, visibleBar])
+  }), [dong_hua_bian_liang_fade, dong_hua_bian_liang_translate_zong_zhi, zhu_ti, ke_jian_lan])
 
-  const handleSelectAll = useCallback(() => {
-    const selectAll = !isSelectAll
-    setIsSelectAll(selectAll)
-    onSelectAll(selectAll)
-  }, [isSelectAll, onSelectAll])
+  const chu_li_xuan_ze_quan_bu = useCallback(() => {
+    const xuan_ze_quan_bu = !shi_fou_xuan_ze_quan_bu
+    ji_he_shi_fou_xuan_ze_quan_bu(xuan_ze_quan_bu)
+    xiang_ying_xuan_ze_quan_bu(xuan_ze_quan_bu)
+  }, [shi_fou_xuan_ze_quan_bu, xiang_ying_xuan_ze_quan_bu])
 
-  const component = useMemo(() => {
+  const zu_jian = useMemo(() => {
     return (
-      <Animated.View style={animaStyle}>
-        <View style={styles.switchBtn}>
-          <Button onPress={() => { onSwitchMode('single') }} style={{ ...styles.btn, backgroundColor: selectMode == 'single' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
+      <Animated.View style={bian_liang_anima_feng_ge}>
+        <View style={yang_shi.switchBtn}>
+          <Button onPress={() => { xiang_ying_qie_huan_mo_shi('single') }} style={{ ...yang_shi.btn, backgroundColor: xuan_ze_mo_shi == 'single' ? zhu_ti['c-button-background'] : 'rgba(0,0,0,0)' }}>
+            <Text color={zhu_ti['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
           </Button>
-          <Button onPress={() => { onSwitchMode('range') }} style={{ ...styles.btn, backgroundColor: selectMode == 'range' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
+          <Button onPress={() => { xiang_ying_qie_huan_mo_shi('range') }} style={{ ...yang_shi.btn, backgroundColor: xuan_ze_mo_shi == 'range' ? zhu_ti['c-button-background'] : 'rgba(0,0,0,0)' }}>
+            <Text color={zhu_ti['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
           </Button>
         </View>
-        <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
+        <TouchableOpacity onPress={chu_li_xuan_ze_quan_bu} style={yang_shi.btn}>
+          <Text color={zhu_ti['c-button-font']}>{global.i18n.t(shi_fou_xuan_ze_quan_bu ? 'list_select_unall' : 'list_select_all')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
+        <TouchableOpacity onPress={xiang_ying_tui_chu_xuan_ze_mo_shi} style={yang_shi.btn}>
+          <Text color={zhu_ti['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     )
-  }, [animaStyle, selectMode, theme, handleSelectAll, isSelectAll, onExitSelectMode, onSwitchMode])
+  }, [bian_liang_anima_feng_ge, xuan_ze_mo_shi, zhu_ti, chu_li_xuan_ze_quan_bu, shi_fou_xuan_ze_quan_bu, xiang_ying_tui_chu_xuan_ze_mo_shi, xiang_ying_qie_huan_mo_shi])
 
-  return !visible && animatePlayed ? null : component
+  return !ke_jian_2 && dong_hua_yi_bo_fang ? null : zu_jian
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
     position: 'absolute',

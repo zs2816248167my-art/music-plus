@@ -2,15 +2,15 @@ import { DeviceEventEmitter } from 'react-native'
 
 export const LIBRARY_ROUTE_EVENT = 'LXLibraryRoute'
 type LibraryRoute = 'recent'
-let pendingRoute: LibraryRoute | null = null
+let deng_dai_zhong_bian_liang_route: LibraryRoute | null = null
 
-export const requestLibraryRoute = (route: LibraryRoute) => {
-  pendingRoute = route
+export const requestLibraryRoute = (bian_liang_route_2: LibraryRoute) => {
+  deng_dai_zhong_bian_liang_route = bian_liang_route_2
   DeviceEventEmitter.emit(LIBRARY_ROUTE_EVENT)
 }
 
 export const consumeLibraryRoute = () => {
-  const route = pendingRoute
-  pendingRoute = null
-  return route
+  const bian_liang_route = deng_dai_zhong_bian_liang_route
+  deng_dai_zhong_bian_liang_route = null
+  return bian_liang_route
 }

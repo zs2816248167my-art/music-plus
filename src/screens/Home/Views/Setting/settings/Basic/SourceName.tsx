@@ -10,53 +10,53 @@ import { updateSetting } from '@/core/common'
 
 type SourceNameType = LX.AppSetting['common.sourceNameType']
 
-const setSourceNameType = (type: SourceNameType) => {
-  updateSetting({ 'common.sourceNameType': type })
+const ji_he_lai_yuan_ming_cheng_lei_xing = (lei_xing_2: SourceNameType) => {
+  updateSetting({ 'common.sourceNameType': lei_xing_2 })
 }
 
 
-const useActive = (type: SourceNameType) => {
-  const sourceNameType = useSettingValue('common.sourceNameType')
-  const isActive = useMemo(() => sourceNameType == type, [sourceNameType, type])
-  return isActive
+const useActive = (lei_xing: SourceNameType) => {
+  const lai_yuan_ming_cheng_lei_xing = useSettingValue('common.sourceNameType')
+  const shi_fou_ji_huo_2 = useMemo(() => lai_yuan_ming_cheng_lei_xing == lei_xing, [lai_yuan_ming_cheng_lei_xing, lei_xing])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ id, name }: {
+const Item = ({ id: biao_shi_2, name: ming_cheng_2 }: {
   id: SourceNameType
   name: string
 }) => {
-  const isActive = useActive(id)
+  const shi_fou_ji_huo = useActive(biao_shi_2)
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginBottom={3} check={isActive} label={name} onChange={() => { setSourceNameType(id) }} need />
+  return <CheckBox marginBottom={3} check={shi_fou_ji_huo} label={ming_cheng_2} onChange={() => { ji_he_lai_yuan_ming_cheng_lei_xing(biao_shi_2) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const list = useMemo(() => {
+  const fan_yi = useI18n()
+  const lie_biao = useMemo(() => {
     return [
       {
         id: 'real',
-        name: t('setting_basic_sourcename_real'),
+        name: fan_yi('setting_basic_sourcename_real'),
       },
       {
         id: 'alias',
-        name: t('setting_basic_sourcename_alias'),
+        name: fan_yi('setting_basic_sourcename_alias'),
       },
     ] as const
-  }, [t])
+  }, [fan_yi])
 
   return (
-    <SubTitle title={t('setting_basic_sourcename')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_basic_sourcename')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} />)
+          lie_biao.map(({ id: biao_shi, name: ming_cheng }) => <Item name={ming_cheng} id={biao_shi} key={biao_shi} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',

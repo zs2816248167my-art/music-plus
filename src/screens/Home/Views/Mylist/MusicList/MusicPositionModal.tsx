@@ -11,19 +11,19 @@ import { createStyle } from '@/utils/tools'
 interface TitleType {
   updateTitle: (musicInfo: SelectInfo['musicInfo'], selectedList: SelectInfo['selectedList']) => void
 }
-const Title = forwardRef<TitleType, {}>((props, ref) => {
-  const [title, setTitle] = useState('')
+const Title = forwardRef<TitleType, {}>((shu_xing_2, yin_yong_3) => {
+  const [biao_ti, ji_he_biao_ti] = useState('')
 
-  useImperativeHandle(ref, () => ({
-    updateTitle(musicInfo, selectedList) {
-      setTitle(selectedList.length
-        ? global.i18n.t('change_position_music_multi_title', { num: selectedList.length })
-        : global.i18n.t('change_position_music_title', { name: musicInfo.name }))
+  useImperativeHandle(yin_yong_3, () => ({
+    updateTitle(yin_yue_xin_xi, xuan_zhong_lie_biao) {
+      ji_he_biao_ti(xuan_zhong_lie_biao.length
+        ? global.i18n.t('change_position_music_multi_title', { num: xuan_zhong_lie_biao.length })
+        : global.i18n.t('change_position_music_title', { name: yin_yue_xin_xi.name }))
     },
   }))
 
   return (
-    <Text style={{ marginBottom: 5 }}>{title}</Text>
+    <Text style={{ marginBottom: 5 }}>{biao_ti}</Text>
   )
 })
 
@@ -32,31 +32,31 @@ interface PositionInputType {
   setText: (text: string) => void
   focus: () => void
 }
-const PositionInput = forwardRef<PositionInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const [text, setText] = useState('')
-  const inputRef = useRef<InputType>(null)
+const PositionInput = forwardRef<PositionInputType, {}>((shu_xing, yin_yong_2) => {
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const [wen_ben_2, ji_he_wen_ben] = useState('')
+  const shu_ru_yin_yong_2 = useRef<InputType>(null)
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong_2, () => ({
     getText() {
-      return text.trim()
+      return wen_ben_2.trim()
     },
-    setText(text) {
-      setText(text)
+    setText(wen_ben) {
+      ji_he_wen_ben(wen_ben)
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong_2.current?.focus()
     },
   }))
 
   return (
     <Input
-      placeholder={t('change_position_tip')}
-      value={text}
-      onChangeText={setText}
-      ref={inputRef}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      placeholder={fan_yi('change_position_tip')}
+      value={wen_ben_2}
+      onChangeText={ji_he_wen_ben}
+      ref={shu_ru_yin_yong_2}
+      style={{ ...yang_shi.input, backgroundColor: zhu_ti['c-primary-input-background'] }}
     />
   )
 })
@@ -69,7 +69,7 @@ export interface SelectInfo {
   listId: string
   single: boolean
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
 interface MusicPositionModalProps {
   onUpdatePosition: (info: SelectInfo, position: number) => void
@@ -80,67 +80,67 @@ export interface MusicPositionModalType {
 }
 
 
-export default forwardRef<MusicPositionModalType, MusicPositionModalProps>(({ onUpdatePosition }, ref) => {
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const titleRef = useRef<TitleType>(null)
-  const inputRef = useRef<PositionInputType>(null)
-  const selectedInfo = useRef<SelectInfo>(initSelectInfo as SelectInfo)
-  const [visible, setVisible] = useState(false)
+export default forwardRef<MusicPositionModalType, MusicPositionModalProps>(({ onUpdatePosition: xiang_ying_geng_xin_wei_zhi }, yin_yong) => {
+  const jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const biao_ti_yin_yong = useRef<TitleType>(null)
+  const shu_ru_yin_yong = useRef<PositionInputType>(null)
+  const xuan_zhong_xin_xi = useRef<SelectInfo>(chu_shi_hua_xuan_ze_xin_xi as SelectInfo)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
 
-  const handleShow = () => {
-    alertRef.current?.setVisible(true)
+  const chu_li_xian_shi = () => {
+    jing_gao_yin_yong.current?.setVisible(true)
     requestAnimationFrame(() => {
-      titleRef.current?.updateTitle(selectedInfo.current.musicInfo, selectedInfo.current.selectedList)
+      biao_ti_yin_yong.current?.updateTitle(xuan_zhong_xin_xi.current.musicInfo, xuan_zhong_xin_xi.current.selectedList)
       setTimeout(() => {
-        inputRef.current?.focus()
+        shu_ru_yin_yong.current?.focus()
       }, 300)
     })
   }
-  useImperativeHandle(ref, () => ({
-    show(listInfo) {
-      selectedInfo.current = listInfo
+  useImperativeHandle(yin_yong, () => ({
+    show(lie_biao_xin_xi) {
+      xuan_zhong_xin_xi.current = lie_biao_xin_xi
 
-      if (visible) handleShow()
+      if (ke_jian) chu_li_xian_shi()
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow()
+          chu_li_xian_shi()
         })
       }
     },
   }))
 
 
-  const verify = () => {
-    let result = /^[1-9]\d*/.exec(inputRef.current?.getText() ?? '')
-    let num = result ? parseInt(result[0]) : ''
-    inputRef.current?.setText(num.toString())
-    return num
+  const xiao_yan = () => {
+    let jie_guo = /^[1-9]\d*/.exec(shu_ru_yin_yong.current?.getText() ?? '')
+    let shu_zi_2 = jie_guo ? parseInt(jie_guo[0]) : ''
+    shu_ru_yin_yong.current?.setText(shu_zi_2.toString())
+    return shu_zi_2
   }
-  const handleSetMusicPosition = () => {
-    let num = verify()
-    if (num == '') return
-    alertRef.current?.setVisible(false)
-    onUpdatePosition(selectedInfo.current, num as number - 1)
+  const chu_li_ji_he_yin_yue_wei_zhi = () => {
+    let shu_zi = xiao_yan()
+    if (shu_zi == '') return
+    jing_gao_yin_yong.current?.setVisible(false)
+    xiang_ying_geng_xin_wei_zhi(xuan_zhong_xin_xi.current, shu_zi as number - 1)
   }
 
   return (
-    visible
+    ke_jian
       ? <ConfirmAlert
-          ref={alertRef}
-          onConfirm={handleSetMusicPosition}
-          onHide={() => inputRef.current?.setText('')}
+          ref={jing_gao_yin_yong}
+          onConfirm={chu_li_ji_he_yin_yue_wei_zhi}
+          onHide={() => shu_ru_yin_yong.current?.setText('')}
         >
-        <View style={styles.content}>
-          <Title ref={titleRef} />
-          <PositionInput ref={inputRef} />
+        <View style={yang_shi.content}>
+          <Title ref={biao_ti_yin_yong} />
+          <PositionInput ref={shu_ru_yin_yong} />
         </View>
       </ConfirmAlert>
       : null
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     flexGrow: 1,
     flexShrink: 1,

@@ -27,173 +27,173 @@ type Panel = 'main' | 'appearance' | 'typography' | 'sleep' | 'audio' | 'quality
 type IconName = ComponentProps<typeof SheetIcon>['name']
 export interface PlayerMoreSheetRef { show: () => void }
 interface Props { music: LX.Player.MusicInfo, hasTrack: boolean, favorite: boolean, onAction: (action: string) => void }
-const titles: Record<Panel, string> = { main: '播放设置', appearance: '歌词与粒子特效', typography: '歌词排版与翻译', sleep: '睡眠定时', audio: '音量与倍速播放', quality: '切换音质', lyricEditor: '编辑歌词' }
-const formatFirstPlayed = (timestamp: number | null) => {
-  if (!timestamp) return '暂无记录'
-  const date = new Date(timestamp)
-  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`
+const biao_ti_zu: Record<Panel, string> = { main: '播放设置', appearance: '歌词与粒子特效', typography: '歌词排版与翻译', sleep: '睡眠定时', audio: '音量与倍速播放', quality: '切换音质', lyricEditor: '编辑歌词' }
+const ge_shi_hua_shou_ge_yi_bo_fang = (shi_jian_chuo: number | null) => {
+  if (!shi_jian_chuo) return '暂无记录'
+  const ri_qi = new Date(shi_jian_chuo)
+  return `${ri_qi.getFullYear()}/${ri_qi.getMonth() + 1}/${ri_qi.getDate()}`
 }
 
-export default forwardRef<PlayerMoreSheetRef, Props>(({ music, hasTrack, favorite, onAction }, ref) => {
-  const { height } = useWindowDimensions()
-  const sheetHeight = height * 0.74
-  const theme = useTheme()
-  const sheetTheme = useMemo(() => ({
-    ...theme,
+export default forwardRef<PlayerMoreSheetRef, Props>(({ music: yin_yue, hasTrack: you_qu_mu, favorite: shou_cang, onAction: xiang_ying_dong_zuo }, yin_yong) => {
+  const { height: gao_du } = useWindowDimensions()
+  const mian_ban_gao_du = gao_du * 0.74
+  const zhu_ti = useTheme()
+  const mian_ban_zhu_ti = useMemo(() => ({
+    ...zhu_ti,
     isDark: true,
     'c-font': '#F0F0F2',
     'c-font-label': '#99999F',
     'c-content-background': '#1C1C1E',
     'c-primary-input-background': '#2B2B30',
-  }), [theme])
-  const [visible, setVisible] = useState(false)
-  const [panel, setPanel] = useState<Panel>('main')
-  const [listeningSummary, setListeningSummary] = useState<ListeningTrackSummary>({ firstPlayedAt: null, playCount: 0, listenedSeconds: 0 })
-  const [systemReducedMotion, setSystemReducedMotion] = useState(false)
-  const respectMotion = useSettingValue('player.respectReducedMotion')
-  const displayMode = useSettingValue('player.lyricDisplayMode')
-  const lyricColor = useSettingValue('player.lyricColor')
-  const volume = useSettingValue('player.volume')
-  const playbackRate = useSettingValue('player.playbackRate')
-  const quality = useSettingValue('player.playQuality')
-  const time = useTimeoutExitTimeInfo()
-  const translate = useRef(new Animated.Value(sheetHeight)).current
-  const opacity = useRef(new Animated.Value(0)).current
-  const closing = useRef(false)
-  const mounted = useRef(true)
-  const reducedMotion = respectMotion && systemReducedMotion
+  }), [zhu_ti])
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [mian_ban, ji_he_mian_ban] = useState<Panel>('main')
+  const [jian_ting_zhong_zhai_yao, ji_he_jian_ting_zhong_zhai_yao] = useState<ListeningTrackSummary>({ firstPlayedAt: null, playCount: 0, listenedSeconds: 0 })
+  const [bian_liang_system_bian_liang_reduced_dong_xiao, ji_he_bian_liang_system_bian] = useState(false)
+  const bian_liang_respect_dong_xiao = useSettingValue('player.respectReducedMotion')
+  const bian_liang_display_mo_shi = useSettingValue('player.lyricDisplayMode')
+  const ge_ci_yan_se = useSettingValue('player.lyricColor')
+  const yin_liang = useSettingValue('player.volume')
+  const bo_fang_bei_su = useSettingValue('player.playbackRate')
+  const yin_zhi = useSettingValue('player.playQuality')
+  const shi_jian = useTimeoutExitTimeInfo()
+  const bian_liang_translate = useRef(new Animated.Value(mian_ban_gao_du)).current
+  const tou_ming_du = useRef(new Animated.Value(0)).current
+  const bian_liang_closing = useRef(false)
+  const yi_gua_zai = useRef(true)
+  const bian_liang_reduced_dong_xiao = bian_liang_respect_dong_xiao && bian_liang_system_bian_liang_reduced_dong_xiao
   useEffect(() => {
-    let active = true
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setSystemReducedMotion(value) })
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setSystemReducedMotion)
-    return () => { active = false; sub.remove() }
+    let ji_huo_2 = true
+    void AccessibilityInfo.isReduceMotionEnabled().then(shu_zhi_2 => { if (ji_huo_2) ji_he_bian_liang_system_bian(shu_zhi_2) })
+    const zi = AccessibilityInfo.addEventListener('reduceMotionChanged', ji_he_bian_liang_system_bian)
+    return () => { ji_huo_2 = false; zi.remove() }
   }, [])
   useEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false; translate.stopAnimation(); opacity.stopAnimation() }
-  }, [opacity, translate])
+    yi_gua_zai.current = true
+    return () => { yi_gua_zai.current = false; bian_liang_translate.stopAnimation(); tou_ming_du.stopAnimation() }
+  }, [tou_ming_du, bian_liang_translate])
   useEffect(() => {
-    if (!hasTrack || !music.id) {
-      setListeningSummary({ firstPlayedAt: null, playCount: 0, listenedSeconds: 0 })
+    if (!you_qu_mu || !yin_yue.id) {
+      ji_he_jian_ting_zhong_zhai_yao({ firstPlayedAt: null, playCount: 0, listenedSeconds: 0 })
       return
     }
-    let active = true
-    const load = () => {
-      void getTrackListeningSummary(music.id ?? '').then(summary => { if (active) setListeningSummary(summary) })
+    let ji_huo = true
+    const jia_zai = () => {
+      void getTrackListeningSummary(yin_yue.id ?? '').then(zhai_yao => { if (ji_huo) ji_he_jian_ting_zhong_zhai_yao(zhai_yao) })
     }
-    load()
-    const listener = DeviceEventEmitter.addListener(LIBRARY_EVENT, load)
-    return () => { active = false; listener.remove() }
-  }, [hasTrack, music.id])
-  const close = useCallback((after?: () => void) => {
-    if (closing.current) return
-    closing.current = true
+    jia_zai()
+    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, jia_zai)
+    return () => { ji_huo = false; jian_ting_qi.remove() }
+  }, [you_qu_mu, yin_yue.id])
+  const guan_bi = useCallback((bian_liang_after?: () => void) => {
+    if (bian_liang_closing.current) return
+    bian_liang_closing.current = true
     Animated.parallel([
-      Animated.timing(translate, { toValue: sheetHeight, duration: reducedMotion ? 0 : 230, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 0, duration: reducedMotion ? 0 : 200, useNativeDriver: true }),
-    ]).start(({ finished }) => {
-      if (!finished || !mounted.current) return
-      setVisible(false); closing.current = false
-      after?.()
+      Animated.timing(bian_liang_translate, { toValue: mian_ban_gao_du, duration: bian_liang_reduced_dong_xiao ? 0 : 230, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(tou_ming_du, { toValue: 0, duration: bian_liang_reduced_dong_xiao ? 0 : 200, useNativeDriver: true }),
+    ]).start(({ finished: yi_wan_cheng }) => {
+      if (!yi_wan_cheng || !yi_gua_zai.current) return
+      ji_he_ke_jian(false); bian_liang_closing.current = false
+      bian_liang_after?.()
     })
-  }, [opacity, reducedMotion, sheetHeight, translate])
-  const closeRef = useRef(close)
-  closeRef.current = close
+  }, [tou_ming_du, bian_liang_reduced_dong_xiao, mian_ban_gao_du, bian_liang_translate])
+  const guan_bi_yin_yong = useRef(guan_bi)
+  guan_bi_yin_yong.current = guan_bi
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onMoveShouldSetPanResponder: (_, bian_liang_gesture_3) => bian_liang_gesture_3.dy > 6 && Math.abs(bian_liang_gesture_3.dy) > Math.abs(bian_liang_gesture_3.dx),
     onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_, gesture) => { translate.setValue(Math.max(0, gesture.dy)) },
-    onPanResponderRelease: (_, gesture) => {
-      if (gesture.dy > 70 || gesture.vy > 0.65) closeRef.current()
-      else Animated.spring(translate, { toValue: 0, damping: 26, stiffness: 250, mass: 1, useNativeDriver: true }).start()
+    onPanResponderMove: (_, bian_liang_gesture_2) => { bian_liang_translate.setValue(Math.max(0, bian_liang_gesture_2.dy)) },
+    onPanResponderRelease: (_, bian_liang_gesture) => {
+      if (bian_liang_gesture.dy > 70 || bian_liang_gesture.vy > 0.65) guan_bi_yin_yong.current()
+      else Animated.spring(bian_liang_translate, { toValue: 0, damping: 26, stiffness: 250, mass: 1, useNativeDriver: true }).start()
     },
-    onPanResponderTerminate: () => { Animated.spring(translate, { toValue: 0, useNativeDriver: true }).start() },
-  }), [translate])
-  useImperativeHandle(ref, () => ({
+    onPanResponderTerminate: () => { Animated.spring(bian_liang_translate, { toValue: 0, useNativeDriver: true }).start() },
+  }), [bian_liang_translate])
+  useImperativeHandle(yin_yong, () => ({
     show() {
-      if (visible || closing.current) return
-      setPanel('main'); translate.setValue(sheetHeight); opacity.setValue(0); setVisible(true)
+      if (ke_jian || bian_liang_closing.current) return
+      ji_he_mian_ban('main'); bian_liang_translate.setValue(mian_ban_gao_du); tou_ming_du.setValue(0); ji_he_ke_jian(true)
     },
   }))
-  const open = () => {
-    if (reducedMotion) { translate.setValue(0); opacity.setValue(1); return }
+  const da_kai = () => {
+    if (bian_liang_reduced_dong_xiao) { bian_liang_translate.setValue(0); tou_ming_du.setValue(1); return }
     Animated.parallel([
-      Animated.spring(translate, { toValue: 0, damping: 28, stiffness: 240, mass: 1, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+      Animated.spring(bian_liang_translate, { toValue: 0, damping: 28, stiffness: 240, mass: 1, useNativeDriver: true }),
+      Animated.timing(tou_ming_du, { toValue: 1, duration: 260, useNativeDriver: true }),
     ]).start()
   }
-  const action = (name: string) => { close(() => { onAction(name) }) }
-  const row = (icon: IconName, label: string, onPress: () => void, value?: string, disabled = false) =>
-    <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
-      style={[styles.row, disabled && styles.disabled]}>
-      <SheetIcon name={icon} size={21} color="#E0E0E4" /><Text size={15} style={styles.rowLabel}>{label}</Text>
-      {value ? <Text size={12} color="#8E8E94" numberOfLines={1} style={styles.rowValue}>{value}</Text> : null}
+  const dong_zuo = (ming_cheng: string) => { guan_bi(() => { xiang_ying_dong_zuo(ming_cheng) }) }
+  const hang = (tu_biao_2: IconName, biao_qian_2: string, xiang_ying_an_xia_2: () => void, shu_zhi?: string, yi_jin_yong = false) =>
+    <TouchableOpacity key={biao_qian_2} accessibilityRole="button" accessibilityLabel={biao_qian_2} disabled={yi_jin_yong} onPress={xiang_ying_an_xia_2}
+      style={[yang_shi.row, yi_jin_yong && yang_shi.disabled]}>
+      <SheetIcon name={tu_biao_2} size={21} color="#E0E0E4" /><Text size={15} style={yang_shi.rowLabel}>{biao_qian_2}</Text>
+      {shu_zhi ? <Text size={12} color="#8E8E94" numberOfLines={1} style={yang_shi.rowValue}>{shu_zhi}</Text> : null}
       <SheetIcon name="chevron-right" size={11} color="#77777D" />
     </TouchableOpacity>
-  const timerLabel = time.isPlayedStop ? '播完当前歌曲' : time.time >= 0 ? formatPlayTime2(time.time) : '未开启'
-  return <ThemeContext.Provider value={sheetTheme}>
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent hardwareAccelerated onShow={open}
-      onRequestClose={() => { if (panel != 'main') setPanel('main'); else close() }}>
-      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: '#000000', opacity: opacity.interpolate({ inputRange: [0, 1], outputRange: [0, 0.60] }) }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="关闭播放菜单" style={StyleSheet.absoluteFillObject} onPress={() => { close() }} />
-        <Animated.View accessibilityViewIsModal style={[styles.sheet, { height: sheetHeight, transform: [{ translateY: translate }] }]}>
+  const ding_shi_qi_biao_qian = shi_jian.isPlayedStop ? '播完当前歌曲' : shi_jian.time >= 0 ? formatPlayTime2(shi_jian.time) : '未开启'
+  return <ThemeContext.Provider value={mian_ban_zhu_ti}>
+    <Modal visible={ke_jian} transparent animationType="none" statusBarTranslucent hardwareAccelerated onShow={da_kai}
+      onRequestClose={() => { if (mian_ban != 'main') ji_he_mian_ban('main'); else guan_bi() }}>
+      <KeyboardAvoidingView behavior="padding" style={yang_shi.overlay}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: '#000000', opacity: tou_ming_du.interpolate({ inputRange: [0, 1], outputRange: [0, 0.60] }) }]} />
+        <Pressable accessibilityRole="button" accessibilityLabel="关闭播放菜单" style={StyleSheet.absoluteFillObject} onPress={() => { guan_bi() }} />
+        <Animated.View accessibilityViewIsModal style={[yang_shi.sheet, { height: mian_ban_gao_du, transform: [{ translateY: bian_liang_translate }] }]}>
           <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="下拉关闭播放菜单"
             accessibilityActions={[{ name: 'activate', label: '关闭播放菜单' }]}
-            onAccessibilityAction={() => { close() }} style={styles.handleArea}><View style={styles.handle} /></View>
-          {panel == 'main' ? <>
-            <View {...pan.panHandlers} style={styles.songHeader}>
-              <Image url={music.pic} style={styles.cover} />
-              <View style={styles.songText}><Text size={17} numberOfLines={1} style={styles.songTitle}>{hasTrack ? music.name : '还没有播放的歌曲'}</Text>
-                <Text size={14} numberOfLines={1} color="#909096" style={styles.artist}>{hasTrack ? music.singer || '未知歌手' : '选择歌曲后开始聆听'}</Text></View>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={favorite ? '取消喜欢' : '喜欢当前歌曲'} disabled={!hasTrack}
+            onAccessibilityAction={() => { guan_bi() }} style={yang_shi.handleArea}><View style={yang_shi.handle} /></View>
+          {mian_ban == 'main' ? <>
+            <View {...pan.panHandlers} style={yang_shi.songHeader}>
+              <Image url={yin_yue.pic} style={yang_shi.cover} />
+              <View style={yang_shi.songText}><Text size={17} numberOfLines={1} style={yang_shi.songTitle}>{you_qu_mu ? yin_yue.name : '还没有播放的歌曲'}</Text>
+                <Text size={14} numberOfLines={1} color="#909096" style={yang_shi.artist}>{you_qu_mu ? yin_yue.singer || '未知歌手' : '选择歌曲后开始聆听'}</Text></View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={shou_cang ? '取消喜欢' : '喜欢当前歌曲'} disabled={!you_qu_mu}
                 hitSlop={8}
-                onPress={() => { onAction('favorite') }} style={[styles.like, !hasTrack && styles.disabled]}>
-                <SheetIcon name="heart" size={17} color="#FF4C57" /><Text size={12} color={favorite ? '#FF4C57' : '#C4C4C9'}>{favorite ? '已喜欢' : '喜欢'}</Text>
+                onPress={() => { xiang_ying_dong_zuo('favorite') }} style={[yang_shi.like, !you_qu_mu && yang_shi.disabled]}>
+                <SheetIcon name="heart" size={17} color="#FF4C57" /><Text size={12} color={shou_cang ? '#FF4C57' : '#C4C4C9'}>{shou_cang ? '已喜欢' : '喜欢'}</Text>
               </TouchableOpacity>
             </View>
-            {hasTrack ? <View style={styles.listeningSummary} accessibilityLabel={`首次听歌 ${formatFirstPlayed(listeningSummary.firstPlayedAt)}，已听 ${listeningSummary.playCount} 遍`}>
-              <View style={styles.listeningStat}><Text size={11} color="#85858B">首次听歌</Text><Text size={13} style={styles.listeningValue}>{formatFirstPlayed(listeningSummary.firstPlayedAt)}</Text></View>
-              <View style={styles.listeningStat}><Text size={11} color="#85858B">已听次数</Text><Text size={13} style={styles.listeningValue}>{listeningSummary.playCount} 遍</Text></View>
+            {you_qu_mu ? <View style={yang_shi.listeningSummary} accessibilityLabel={`首次听歌 ${ge_shi_hua_shou_ge_yi_bo_fang(jian_ting_zhong_zhai_yao.firstPlayedAt)}，已听 ${jian_ting_zhong_zhai_yao.playCount} 遍`}>
+              <View style={yang_shi.listeningStat}><Text size={11} color="#85858B">首次听歌</Text><Text size={13} style={yang_shi.listeningValue}>{ge_shi_hua_shou_ge_yi_bo_fang(jian_ting_zhong_zhai_yao.firstPlayedAt)}</Text></View>
+              <View style={yang_shi.listeningStat}><Text size={11} color="#85858B">已听次数</Text><Text size={13} style={yang_shi.listeningValue}>{jian_ting_zhong_zhai_yao.playCount} 遍</Text></View>
             </View> : null}
-            <ScrollView key="main" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-              <View style={styles.divider} />
-              <View style={styles.quickActions}>{([
-                ['folder-plus', '收藏到歌单', () => { action('addToPlaylist') }],
-                ['download', '下载歌曲', () => { action('download') }],
-                ['share-2', '分享歌曲', () => { action('share') }],
-                ['clock', '睡眠定时', () => { setPanel('sleep') }],
-              ] as const).map(([icon, label, onPress]) => <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label}
-                disabled={!hasTrack && label != '睡眠定时'} onPress={onPress} style={[styles.quick, !hasTrack && label != '睡眠定时' && styles.disabled]}>
-                <SheetIcon name={icon} size={26} color="#E7E7EB" /><Text size={12} style={styles.quickLabel}>{label}</Text>
+            <ScrollView key="main" contentContainerStyle={yang_shi.body} keyboardShouldPersistTaps="handled">
+              <View style={yang_shi.divider} />
+              <View style={yang_shi.quickActions}>{([
+                ['folder-plus', '收藏到歌单', () => { dong_zuo('addToPlaylist') }],
+                ['download', '下载歌曲', () => { dong_zuo('download') }],
+                ['share-2', '分享歌曲', () => { dong_zuo('share') }],
+                ['clock', '睡眠定时', () => { ji_he_mian_ban('sleep') }],
+              ] as const).map(([tu_biao, biao_qian, xiang_ying_an_xia]) => <TouchableOpacity key={biao_qian} accessibilityRole="button" accessibilityLabel={biao_qian}
+                disabled={!you_qu_mu && biao_qian != '睡眠定时'} onPress={xiang_ying_an_xia} style={[yang_shi.quick, !you_qu_mu && biao_qian != '睡眠定时' && yang_shi.disabled]}>
+                <SheetIcon name={tu_biao} size={26} color="#E7E7EB" /><Text size={12} style={yang_shi.quickLabel}>{biao_qian}</Text>
               </TouchableOpacity>)}</View>
-              {row('disc', `专辑：${music.album || '暂无专辑信息'}`, () => { action('album') }, undefined, !hasTrack)}
-              {row('user', `歌手：${music.singer || '未知歌手'}`, () => { action('artist') }, undefined, !hasTrack)}
-              {row('info', '查看歌曲百科', () => { action('info') }, undefined, !hasTrack)}
-              <View style={styles.divider} />
-              {row('list', '播放列表', () => { action('queue') })}
-              {row('headphones', '切换音质', () => { setPanel('quality') }, quality)}
-              {row('repeat', '手动换源', () => { action('source') }, undefined, !hasTrack)}
-              {row('fast-forward', '音量与倍速播放', () => { setPanel('audio') }, `${Math.round(volume * 100)}% · ${playbackRate.toFixed(2)}x`)}
-              <View style={styles.divider} />
-              {row('align-center', '歌词显示', () => { updateSetting({ 'player.lyricDisplayMode': displayMode == 'single' ? 'multiple' : 'single' }) }, displayMode == 'single' ? '单句歌词' : '多排歌词')}
-              {row('sliders', '歌词颜色与粒子特效', () => { setPanel('appearance') }, lyricColor)}
-              {row('type', '歌词排版与翻译', () => { setPanel('typography') })}
-              {row('edit-3', '编辑歌词', () => { setPanel('lyricEditor') }, undefined, !hasTrack)}
-              {row('clock', '睡眠定时', () => { setPanel('sleep') }, timerLabel)}
+              {hang('disc', `专辑：${yin_yue.album || '暂无专辑信息'}`, () => { dong_zuo('album') }, undefined, !you_qu_mu)}
+              {hang('user', `歌手：${yin_yue.singer || '未知歌手'}`, () => { dong_zuo('artist') }, undefined, !you_qu_mu)}
+              {hang('info', '查看歌曲百科', () => { dong_zuo('info') }, undefined, !you_qu_mu)}
+              <View style={yang_shi.divider} />
+              {hang('list', '播放列表', () => { dong_zuo('queue') })}
+              {hang('headphones', '切换音质', () => { ji_he_mian_ban('quality') }, yin_zhi)}
+              {hang('repeat', '手动换源', () => { dong_zuo('source') }, undefined, !you_qu_mu)}
+              {hang('fast-forward', '音量与倍速播放', () => { ji_he_mian_ban('audio') }, `${Math.round(yin_liang * 100)}% · ${bo_fang_bei_su.toFixed(2)}x`)}
+              <View style={yang_shi.divider} />
+              {hang('align-center', '歌词显示', () => { updateSetting({ 'player.lyricDisplayMode': bian_liang_display_mo_shi == 'single' ? 'multiple' : 'single' }) }, bian_liang_display_mo_shi == 'single' ? '单句歌词' : '多排歌词')}
+              {hang('sliders', '歌词颜色与粒子特效', () => { ji_he_mian_ban('appearance') }, ge_ci_yan_se)}
+              {hang('type', '歌词排版与翻译', () => { ji_he_mian_ban('typography') })}
+              {hang('edit-3', '编辑歌词', () => { ji_he_mian_ban('lyricEditor') }, undefined, !you_qu_mu)}
+              {hang('clock', '睡眠定时', () => { ji_he_mian_ban('sleep') }, ding_shi_qi_biao_qian)}
             </ScrollView>
           </> : <>
-            <View style={styles.panelHeader}><TouchableOpacity accessibilityRole="button" accessibilityLabel="返回播放菜单" style={styles.back} onPress={() => { setPanel('main') }}>
-              <SheetIcon name="chevron-left" size={20} color="#EEEEF2" /></TouchableOpacity><Text size={17} style={styles.panelTitle}>{titles[panel]}</Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="关闭播放菜单" onPress={() => { close() }} style={styles.back}><SheetIcon name="x" size={15} color="#99999F" /></TouchableOpacity></View>
-            <ScrollView key={panel} contentContainerStyle={styles.settingsBody} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-              {panel == 'appearance' ? <ImmersiveVisuals /> : null}
-              {panel == 'typography' ? <><SettingLrcFontFamily /><SettingLrcFontSize direction="vertical" native /><SettingLrcAlign native /><IsShowLyricTranslation /><IsShowLyricRoma /><IsS2T /></> : null}
-              {panel == 'audio' ? <><SettingVolume /><SettingPlaybackRate /></> : null}
-              {panel == 'sleep' ? <SettingSleepTimer /> : null}
-              {panel == 'quality' ? <SettingQuality /> : null}
-              {panel == 'lyricEditor' ? <LyricEditor /> : null}
+            <View style={yang_shi.panelHeader}><TouchableOpacity accessibilityRole="button" accessibilityLabel="返回播放菜单" style={yang_shi.back} onPress={() => { ji_he_mian_ban('main') }}>
+              <SheetIcon name="chevron-left" size={20} color="#EEEEF2" /></TouchableOpacity><Text size={17} style={yang_shi.panelTitle}>{biao_ti_zu[mian_ban]}</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="关闭播放菜单" onPress={() => { guan_bi() }} style={yang_shi.back}><SheetIcon name="x" size={15} color="#99999F" /></TouchableOpacity></View>
+            <ScrollView key={mian_ban} contentContainerStyle={yang_shi.settingsBody} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+              {mian_ban == 'appearance' ? <ImmersiveVisuals /> : null}
+              {mian_ban == 'typography' ? <><SettingLrcFontFamily /><SettingLrcFontSize direction="vertical" native /><SettingLrcAlign native /><IsShowLyricTranslation /><IsShowLyricRoma /><IsS2T /></> : null}
+              {mian_ban == 'audio' ? <><SettingVolume /><SettingPlaybackRate /></> : null}
+              {mian_ban == 'sleep' ? <SettingSleepTimer /> : null}
+              {mian_ban == 'quality' ? <SettingQuality /> : null}
+              {mian_ban == 'lyricEditor' ? <LyricEditor /> : null}
             </ScrollView>
           </>}
         </Animated.View>
@@ -202,7 +202,7 @@ export default forwardRef<PlayerMoreSheetRef, Props>(({ music, hasTrack, favorit
   </ThemeContext.Provider>
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#1C1C1E', borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', paddingBottom: 20 },
   handleArea: { height: 22, alignItems: 'center', justifyContent: 'center' },

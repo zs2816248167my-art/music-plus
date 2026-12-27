@@ -1,8 +1,8 @@
 {
   "name": "music-plus-desktop",
   "version": "2.0.3",
-  "description": "MUSIC++ Windows Desktop Player",
-  "author": "MUSIC++",
+  "description": "Auralis · 星聆 Windows Desktop Player",
+  "author": "Auralis",
   "private": true,
   "main": "dist/desktop/src/main/index.js",
   "scripts": {

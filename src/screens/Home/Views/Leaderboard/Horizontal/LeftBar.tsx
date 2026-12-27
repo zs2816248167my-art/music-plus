@@ -25,63 +25,63 @@ export interface LeftBarType {
   setBound: (source: LX.OnlineSource, id: string) => void
 }
 
-export default forwardRef<LeftBarType, LeftBarProps>(({ onChangeList }, ref) => {
-  const theme = useTheme()
-  const sourceSelectorRef = useRef<SourceSelectorType>(null)
-  const boardsListRef = useRef<BoardsListType>(null)
-  const boundInfo = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
-  useImperativeHandle(ref, () => ({
-    setBound(source, listId) {
-      boundInfo.current = { source, id: listId }
-      sourceSelectorRef.current?.setSourceList(boardState.sources, source)
-      void getBoardsList(source).then(list => {
-        boardsListRef.current?.setList(list, listId)
+export default forwardRef<LeftBarType, LeftBarProps>(({ onChangeList: xiang_ying_bian_geng_lie_biao }, yin_yong) => {
+  const zhu_ti = useTheme()
+  const lai_yuan_bian_liang_selector_yin_yong = useRef<SourceSelectorType>(null)
+  const bang_dan_lie_biao_lie_biao_yin_yong = useRef<BoardsListType>(null)
+  const bian_liang_bound_xin_xi = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
+  useImperativeHandle(yin_yong, () => ({
+    setBound(lai_yuan_2, lie_biao_shi) {
+      bian_liang_bound_xin_xi.current = { source: lai_yuan_2, id: lie_biao_shi }
+      lai_yuan_bian_liang_selector_yin_yong.current?.setSourceList(boardState.sources, lai_yuan_2)
+      void getBoardsList(lai_yuan_2).then(lie_biao_2 => {
+        bang_dan_lie_biao_lie_biao_yin_yong.current?.setList(lie_biao_2, lie_biao_shi)
       })
     },
   }), [])
 
 
-  const onSourceChange = (source: LX.OnlineSource) => {
-    boundInfo.current.source = source
-    void getBoardsList(source).then(list => {
-      const id = list[0].id
+  const xiang_ying_lai_yuan_bian_geng = (lai_yuan: LX.OnlineSource) => {
+    bian_liang_bound_xin_xi.current.source = lai_yuan
+    void getBoardsList(lai_yuan).then(lie_biao => {
+      const biao_shi_4 = lie_biao[0].id
       requestAnimationFrame(() => {
-        boardsListRef.current?.setList(list, id)
+        bang_dan_lie_biao_lie_biao_yin_yong.current?.setList(lie_biao, biao_shi_4)
         requestAnimationFrame(() => {
-          onChangeList(source, id)
+          xiang_ying_bian_geng_lie_biao(lai_yuan, biao_shi_4)
         })
       })
     })
   }
-  const onBoundChange: BoardsListProps['onBoundChange'] = (id) => {
-    boundInfo.current.id = id
-    onChangeList(boundInfo.current.source, id)
+  const xiang_ying_bian_liang_bound_bian_geng: BoardsListProps['onBoundChange'] = (biao_shi_3) => {
+    bian_liang_bound_xin_xi.current.id = biao_shi_3
+    xiang_ying_bian_geng_lie_biao(bian_liang_bound_xin_xi.current.source, biao_shi_3)
   }
-  const onPlay: BoardsListProps['onPlay'] = (id) => {
-    boundInfo.current.id = id
-    void handlePlay(id, boardState.listDetailInfo.list)
+  const xiang_ying_bo_fang: BoardsListProps['onPlay'] = (biao_shi_2) => {
+    bian_liang_bound_xin_xi.current.id = biao_shi_2
+    void handlePlay(biao_shi_2, boardState.listDetailInfo.list)
   }
-  const onCollect: BoardsListProps['onCollect'] = (id, name) => {
-    boundInfo.current.id = id
-    void handleCollect(id, name, boundInfo.current.source)
+  const xiang_ying_shou_ji: BoardsListProps['onCollect'] = (biao_shi, ming_cheng) => {
+    bian_liang_bound_xin_xi.current.id = biao_shi
+    void handleCollect(biao_shi, ming_cheng, bian_liang_bound_xin_xi.current.source)
   }
 
   return (
-    <View style={{ ...styles.container, borderRightColor: theme['c-list-header-border-bottom'] }}>
-      <View style={styles.selector}>
-        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+    <View style={{ ...yang_shi.container, borderRightColor: zhu_ti['c-list-header-border-bottom'] }}>
+      <View style={yang_shi.selector}>
+        <SourceSelector ref={lai_yuan_bian_liang_selector_yin_yong} onSourceChange={xiang_ying_lai_yuan_bian_geng} />
       </View>
       <BoardsList
-        ref={boardsListRef}
-        onBoundChange={onBoundChange}
-        onPlay={onPlay}
-        onCollect={onCollect}
+        ref={bang_dan_lie_biao_lie_biao_yin_yong}
+        onBoundChange={xiang_ying_bian_liang_bound_bian_geng}
+        onPlay={xiang_ying_bo_fang}
+        onCollect={xiang_ying_shou_ji}
       />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexDirection: 'column',
     width: '26%',

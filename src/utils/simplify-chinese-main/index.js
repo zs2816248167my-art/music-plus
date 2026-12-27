@@ -18,12 +18,12 @@ import stMap from './chinese'
 //   return result.join('')
 // }
 
-function tranditionalize(source) {
-  let result = []
-  for (const char of source) {
-    result.push(stMap[char] || char)
+function bian_liang_tranditionalize(lai_yuan) {
+  let jie_guo = []
+  for (const bian_liang_char of lai_yuan) {
+    jie_guo.push(stMap[bian_liang_char] || bian_liang_char)
   }
-  return result.join('')
+  return jie_guo.join('')
 }
 
 // module.exports = {
@@ -31,5 +31,5 @@ function tranditionalize(source) {
 //   tranditionalize,
 // }
 export {
-  tranditionalize,
+  bian_liang_tranditionalize as tranditionalize,
 }

@@ -4,60 +4,60 @@ import { Animated } from 'react-native'
 
 export const DEFAULT_DURATION = 800
 
-export const useAnimateNumber = (val: number, duration = DEFAULT_DURATION, useNativeDriver = true) => {
+export const useAnimateNumber = (shu_zhi_2: number, shi_chang_2 = DEFAULT_DURATION, useNativeDriver = true) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const anim = useMemo(() => new Animated.Value(0), [val])
-  const [finished, setFinished] = useState(true)
-  const currentNumber = useRef(val)
-  const nextNumber = useMemo(() => val, [val])
+  const dong_hua_2 = useMemo(() => new Animated.Value(0), [shu_zhi_2])
+  const [yi_wan_cheng_4, ji_he_yi_wan_cheng_2] = useState(true)
+  const dang_qian_shu_zi = useRef(shu_zhi_2)
+  const xia_yi_shu_zi = useMemo(() => shu_zhi_2, [shu_zhi_2])
 
-  const animNumber = anim.interpolate({
+  const dong_hua_shu_zi_2 = dong_hua_2.interpolate({
     inputRange: [0, 1],
-    outputRange: [currentNumber.current, nextNumber],
+    outputRange: [dang_qian_shu_zi.current, xia_yi_shu_zi],
   })
 
   useEffect(() => {
-    setFinished(false)
-    Animated.timing(anim, {
+    ji_he_yi_wan_cheng_2(false)
+    Animated.timing(dong_hua_2, {
       toValue: 1,
-      duration,
+      duration: shi_chang_2,
       useNativeDriver,
-    }).start((finished) => {
-      if (!finished) return
+    }).start((yi_wan_cheng_3) => {
+      if (!yi_wan_cheng_3) return
       // currentNumber.current = nextNumber
-      setFinished(true)
+      ji_he_yi_wan_cheng_2(true)
     })
     requestAnimationFrame(() => {
-      currentNumber.current = nextNumber
+      dang_qian_shu_zi.current = xia_yi_shu_zi
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nextNumber])
+  }, [xia_yi_shu_zi])
 
-  return [animNumber, finished] as const
+  return [dong_hua_shu_zi_2, yi_wan_cheng_4] as const
 }
 
-export const useAnimateOnecNumber = (val: number, toVal: number, duration = DEFAULT_DURATION, useNativeDriver = true) => {
-  const anim = useMemo(() => new Animated.Value(0), [])
-  const [finished, setFinished] = useState(true)
+export const useAnimateOnecNumber = (shu_zhi: number, mu_biao_shu_zhi: number, shi_chang = DEFAULT_DURATION, useNativeDriver = true) => {
+  const dong_hua = useMemo(() => new Animated.Value(0), [])
+  const [yi_wan_cheng_2, ji_he_yi_wan_cheng] = useState(true)
 
-  const animNumber = anim.interpolate({
+  const dong_hua_shu_zi = dong_hua.interpolate({
     inputRange: [0, 1],
-    outputRange: [val, toVal],
+    outputRange: [shu_zhi, mu_biao_shu_zhi],
   })
 
   useEffect(() => {
-    setFinished(false)
-    Animated.timing(anim, {
+    ji_he_yi_wan_cheng(false)
+    Animated.timing(dong_hua, {
       toValue: 1,
-      duration,
+      duration: shi_chang,
       useNativeDriver,
-    }).start((finished) => {
-      if (!finished) return
+    }).start((yi_wan_cheng) => {
+      if (!yi_wan_cheng) return
       // currentNumber.current = nextNumber
-      setFinished(true)
+      ji_he_yi_wan_cheng(true)
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return [animNumber, finished] as const
+  return [dong_hua_shu_zi, yi_wan_cheng_2] as const
 }

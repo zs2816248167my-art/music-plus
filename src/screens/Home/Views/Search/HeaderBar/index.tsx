@@ -20,37 +20,37 @@ export interface HeaderBarType {
 }
 
 
-export default forwardRef<HeaderBarType, HeaderBarProps>(({ onTipSearch, onSearch, onHideTipList, onShowTipList }, ref) => {
-  const searchInputRef = useRef<SearchInputType>(null)
-  const theme = useTheme()
-  const colors = getDesignTokens(theme)
+export default forwardRef<HeaderBarType, HeaderBarProps>(({ onTipSearch: xiang_ying_ti_shi_sou_suo, onSearch: xiang_ying_sou_suo, onHideTipList: xiang_ying_yin_cang_ti_shi_lie_biao, onShowTipList: xiang_ying_xian_shi_ti_shi_lie_biao }, yin_yong) => {
+  const sou_suo_shu_ru_yin_yong = useRef<SearchInputType>(null)
+  const zhu_ti = useTheme()
+  const yan_se_zu = getDesignTokens(zhu_ti)
 
-  useImperativeHandle(ref, () => ({
-    setText(text) {
-      searchInputRef.current?.setText(text)
+  useImperativeHandle(yin_yong, () => ({
+    setText(wen_ben) {
+      sou_suo_shu_ru_yin_yong.current?.setText(wen_ben)
     },
     blur() {
-      searchInputRef.current?.blur()
+      sou_suo_shu_ru_yin_yong.current?.blur()
     },
   }), [])
 
 
   return (
     <View>
-      <View style={{ ...styles.searchBar, backgroundColor: colors.surface }}>
+      <View style={{ ...yang_shi.searchBar, backgroundColor: yan_se_zu.surface }}>
       <SearchInput
-        ref={searchInputRef}
-        onChangeText={onTipSearch}
-        onSubmit={onSearch}
-        onBlur={onHideTipList}
-        onTouchStart={onShowTipList}
+        ref={sou_suo_shu_ru_yin_yong}
+        onChangeText={xiang_ying_ti_shi_sou_suo}
+        onSubmit={xiang_ying_sou_suo}
+        onBlur={xiang_ying_yin_cang_ti_shi_lie_biao}
+        onTouchStart={xiang_ying_xian_shi_ti_shi_lie_biao}
       />
       </View>
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   searchBar: {
     flexDirection: 'row',
     height: 44,

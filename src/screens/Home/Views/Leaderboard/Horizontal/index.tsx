@@ -10,46 +10,46 @@ import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
 
 
 export default () => {
-  const leftBarRef = useRef<LeftBarType>(null)
-  const musicListRef = useRef<MusicListType>(null)
-  const isUnmountedRef = useRef(false)
+  const zuo_lan_yin_yong = useRef<LeftBarType>(null)
+  const yin_yue_lie_biao_yin_yong = useRef<MusicListType>(null)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
   // const theme = useTheme()
 
-  const handleChangeBound: LeftBarProps['onChangeList'] = (source, id) => {
-    musicListRef.current?.loadList(source, id)
+  const chu_li_bian_geng_bian_liang_bound: LeftBarProps['onChangeList'] = (lai_yuan_2, biao_shi) => {
+    yin_yue_lie_biao_yin_yong.current?.loadList(lai_yuan_2, biao_shi)
     void saveLeaderboardSetting({
-      source,
-      boardId: id,
+      source: lai_yuan_2,
+      boardId: biao_shi,
     })
   }
 
   useEffect(() => {
-    isUnmountedRef.current = false
-    void getLeaderboardSetting().then(({ source, boardId }) => {
-      leftBarRef.current?.setBound(source, boardId)
-      musicListRef.current?.loadList(source, boardId)
+    shi_fou_yi_xie_zai_yin_yong.current = false
+    void getLeaderboardSetting().then(({ source: lai_yuan, boardId: bang_dan_biao_shi }) => {
+      zuo_lan_yin_yong.current?.setBound(lai_yuan, bang_dan_biao_shi)
+      yin_yue_lie_biao_yin_yong.current?.loadList(lai_yuan, bang_dan_biao_shi)
     })
 
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
 
   return (
-    <View style={styles.container}>
+    <View style={yang_shi.container}>
       <LeftBar
-        ref={leftBarRef}
-        onChangeList={handleChangeBound}
+        ref={zuo_lan_yin_yong}
+        onChangeList={chu_li_bian_geng_bian_liang_bound}
       />
       <MusicList
-        ref={musicListRef}
+        ref={yin_yue_lie_biao_yin_yong}
       />
     </View>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     width: '100%',
     flex: 1,

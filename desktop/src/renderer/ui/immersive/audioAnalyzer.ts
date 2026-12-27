@@ -230,13 +230,13 @@ export class DesktopAudioAnalyzer {
       let zui_jia_dui_bi = -1
       for (let hou_xuan_suo_yin = 0; hou_xuan_suo_yin < zi_dong_gu_dian_hou_xuan.length; hou_xuan_suo_yin += 1) {
         const [di_hz, gao_hz] = zi_dong_gu_dian_hou_xuan[hou_xuan_suo_yin]
-        const { energy, flux } = this.ji_suan_qu_jian_neng_liang_yu_tong_liang(di_hz, gao_hz, dan_wei_pin_lv)
+        const { energy: bian_liang_energy_2, flux: bian_liang_flux_2 } = this.ji_suan_qu_jian_neng_liang_yu_tong_liang(di_hz, gao_hz, dan_wei_pin_lv)
         const jiu_jun_zhi = this.hou_xuan_jun_zhi[hou_xuan_suo_yin]
-        const dui_bi_zhi = Math.max(0, energy - jiu_jun_zhi) * 0.65 + flux * 0.85
-        this.hou_xuan_jun_zhi[hou_xuan_suo_yin] = jiu_jun_zhi + (energy - jiu_jun_zhi) * jun_zhi_ping_hua
+        const dui_bi_zhi = Math.max(0, bian_liang_energy_2 - jiu_jun_zhi) * 0.65 + bian_liang_flux_2 * 0.85
+        this.hou_xuan_jun_zhi[hou_xuan_suo_yin] = jiu_jun_zhi + (bian_liang_energy_2 - jiu_jun_zhi) * jun_zhi_ping_hua
         if (dui_bi_zhi > zui_jia_dui_bi) {
           zui_jia_dui_bi = dui_bi_zhi
-          gu_dian_qiang_du = energy
+          gu_dian_qiang_du = bian_liang_energy_2
           shang_sheng_fu_du = dui_bi_zhi
         }
       }
@@ -244,10 +244,10 @@ export class DesktopAudioAnalyzer {
     } else {
       const gu_dian_di_pin = Math.max(20, shi_jue_pei_zhi.kickLowHz)
       const gu_dian_gao_pin = Math.max(gu_dian_di_pin + 1, shi_jue_pei_zhi.kickHighHz)
-      const { energy, flux } = this.ji_suan_qu_jian_neng_liang_yu_tong_liang(gu_dian_di_pin, gu_dian_gao_pin, dan_wei_pin_lv)
-      gu_dian_qiang_du = energy
-      shang_sheng_fu_du = Math.max(0, energy - this.di_pin_jun_zhi) * 0.7 + flux * 0.75
-      this.di_pin_jun_zhi += (energy - this.di_pin_jun_zhi) * jun_zhi_ping_hua
+      const { energy: bian_liang_energy, flux: bian_liang_flux } = this.ji_suan_qu_jian_neng_liang_yu_tong_liang(gu_dian_di_pin, gu_dian_gao_pin, dan_wei_pin_lv)
+      gu_dian_qiang_du = bian_liang_energy
+      shang_sheng_fu_du = Math.max(0, bian_liang_energy - this.di_pin_jun_zhi) * 0.7 + bian_liang_flux * 0.75
+      this.di_pin_jun_zhi += (bian_liang_energy - this.di_pin_jun_zhi) * jun_zhi_ping_hua
     }
 
     const ling_min_du = Math.max(0.25, shi_jue_pei_zhi.kickSensitivity)

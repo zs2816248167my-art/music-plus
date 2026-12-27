@@ -20,39 +20,39 @@ export interface ListItemProps {
   onBoundChange: (item: BoardItem) => void
 }
 
-export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMenu }: ListItemProps) => {
-  const theme = useTheme()
-  const buttonRef = useRef<BtnType>(null)
+export default ({ item: tiao_mu, activeId: ji_huo_biao_shi, index: suo_yin, longPressIndex: chang_an_xia_suo_yin, onBoundChange: xiang_ying_bian_liang_bound_bian_geng, onShowMenu: xiang_ying_xian_shi_cai_dan }: ListItemProps) => {
+  const zhu_ti = useTheme()
+  const an_niu_yin_yong = useRef<BtnType>(null)
 
-  const setPosition = useCallback(() => {
-    if (buttonRef.current?.measure) {
-      buttonRef.current.measure((fx, fy, width, height, px, py) => {
+  const ji_he_wei_zhi = useCallback(() => {
+    if (an_niu_yin_yong.current?.measure) {
+      an_niu_yin_yong.current.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
         // console.log(fx, fy, width, height, px, py)
-        onShowMenu(item.id, item.name, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+        xiang_ying_xian_shi_cai_dan(tiao_mu.id, tiao_mu.name, suo_yin, { x: Math.ceil(xiang_su), y: Math.ceil(bian_liang_py), w: Math.ceil(kuan_du), h: Math.ceil(gao_du) })
       })
     }
-  }, [index, item, onShowMenu])
+  }, [suo_yin, tiao_mu, xiang_ying_xian_shi_cai_dan])
 
-  const active = activeId == item.id
+  const ji_huo = ji_huo_biao_shi == tiao_mu.id
 
   return (
     <Button
-      ref={buttonRef}
-      style={{ ...styles.button, backgroundColor: index == longPressIndex ? theme['c-button-background-active'] : undefined }}
-      key={item.id} onLongPress={setPosition}
-      onPress={() => { onBoundChange(item) }}
+      ref={an_niu_yin_yong}
+      style={{ ...yang_shi.button, backgroundColor: suo_yin == chang_an_xia_suo_yin ? zhu_ti['c-button-background-active'] : undefined }}
+      key={tiao_mu.id} onLongPress={ji_he_wei_zhi}
+      onPress={() => { xiang_ying_bian_liang_bound_bian_geng(tiao_mu) }}
     >
       {
-        active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
+        ji_huo
+          ? <Icon style={yang_shi.listActiveIcon} name="chevron-right" size={12} color={zhu_ti['c-primary-font']} />
           : null
       }
-      <Text style={styles.listName} size={14} textBreakStrategy="simple" color={active ? theme['c-primary-font-active'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
+      <Text style={yang_shi.listName} size={14} textBreakStrategy="simple" color={ji_huo ? zhu_ti['c-primary-font-active'] : zhu_ti['c-font']} numberOfLines={1}>{tiao_mu.name}</Text>
     </Button>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   button: {
     paddingLeft: 5,
     paddingRight: 10,

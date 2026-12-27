@@ -2,131 +2,131 @@
 // import progress from 'request-progress'
 import BackgroundTimer from 'react-native-background-timer'
 
-const defaultHeaders = {
+const mo_ren_qing_qiu_tou = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36',
 }
 // var proxyUrl = "http://" + user + ":" + password + "@" + host + ":" + port;
 // var proxiedRequest = request.defaults({'proxy': proxyUrl});
 
-const handleRequestData = async({
-  method = 'get',
-  headers = {},
-  format = 'json',
-  credentials = 'omit',
-  cache = 'default',
-  ...options
+const chu_li_qing_qiu_shu_ju = async({
+  method: bian_liang_method = 'get',
+  headers: qing_qiu_tou = {},
+  format: ge_shi_hua = 'json',
+  credentials: bian_liang_credentials = 'omit',
+  cache: huan_cun = 'default',
+  ...xuan_xiang_3
 }) => {
   // console.log(url, options)
-  headers = Object.assign({
+  qing_qiu_tou = Object.assign({
     Accept: 'application/json',
-  }, headers)
-  const contentTypeKey = Object.keys(headers).find(key => key.toLowerCase() === 'content-type')
-  if (method.toLocaleLowerCase() === 'post' && contentTypeKey == null) {
-    if (options.form) {
-      headers['Content-Type'] = 'application/x-www-form-urlencoded'
-      const formBody = []
-      for (let [key, value] of Object.entries(options.form)) {
-        let encodedKey = encodeURIComponent(key)
-        let encodedValue = encodeURIComponent(value)
-        formBody.push(`${encodedKey}=${encodedValue}`)
+  }, qing_qiu_tou)
+  const nei_rong_lei_xing_jian_ming = Object.keys(qing_qiu_tou).find(jian_ming_3 => jian_ming_3.toLowerCase() === 'content-type')
+  if (bian_liang_method.toLocaleLowerCase() === 'post' && nei_rong_lei_xing_jian_ming == null) {
+    if (xuan_xiang_3.form) {
+      qing_qiu_tou['Content-Type'] = 'application/x-www-form-urlencoded'
+      const bian_liang_form_zheng_wen = []
+      for (let [jian_ming_2, shu_zhi_2] of Object.entries(xuan_xiang_3.form)) {
+        let bian_liang_encoded_jian_ming = encodeURIComponent(jian_ming_2)
+        let bian_liang_encoded_shu_zhi = encodeURIComponent(shu_zhi_2)
+        bian_liang_form_zheng_wen.push(`${bian_liang_encoded_jian_ming}=${bian_liang_encoded_shu_zhi}`)
       }
-      options.body = formBody.join('&')
-      delete options.form
-    } else if (options.formData) {
-      headers['Content-Type'] = 'multipart/form-data'
-      options.body = options.formData
-      delete options.formData
+      xuan_xiang_3.body = bian_liang_form_zheng_wen.join('&')
+      delete xuan_xiang_3.form
+    } else if (xuan_xiang_3.formData) {
+      qing_qiu_tou['Content-Type'] = 'multipart/form-data'
+      xuan_xiang_3.body = xuan_xiang_3.formData
+      delete xuan_xiang_3.formData
     } else {
-      headers['Content-Type'] = 'application/json'
+      qing_qiu_tou['Content-Type'] = 'application/json'
     }
   }
-  const normalizedContentType = String(contentTypeKey == null ? headers['Content-Type'] ?? '' : headers[contentTypeKey]).toLowerCase()
-  if (normalizedContentType.split(';', 1)[0].trim() === 'application/json' && options.body != null && typeof options.body !== 'string') {
-    options.body = JSON.stringify(options.body)
+  const bian_liang_normalized_nei_rong_lei_xing = String(nei_rong_lei_xing_jian_ming == null ? qing_qiu_tou['Content-Type'] ?? '' : qing_qiu_tou[nei_rong_lei_xing_jian_ming]).toLowerCase()
+  if (bian_liang_normalized_nei_rong_lei_xing.split(';', 1)[0].trim() === 'application/json' && xuan_xiang_3.body != null && typeof xuan_xiang_3.body !== 'string') {
+    xuan_xiang_3.body = JSON.stringify(xuan_xiang_3.body)
   }
 
   return {
-    ...options,
-    method,
-    credentials,
-    cache,
-    headers: Object.assign({}, defaultHeaders, headers),
+    ...xuan_xiang_3,
+    method: bian_liang_method,
+    credentials: bian_liang_credentials,
+    cache: huan_cun,
+    headers: Object.assign({}, mo_ren_qing_qiu_tou, qing_qiu_tou),
   }
 }
 
 // https://stackoverflow.com/a/64945178
-const blobToBuffer = (blob) => {
+const bian_liang_blob_mu_biao_huan_chong = (bian_liang_blob) => {
   return new Promise((resolve, reject) => {
-    const reader = new global.FileReader()
-    reader.onerror = reject
-    reader.onload = () => {
-      const data = reader.result.slice(reader.result.indexOf('base64,') + 7)
-      resolve(Buffer.from(data, 'base64'))
+    const bian_liang_reader = new global.FileReader()
+    bian_liang_reader.onerror = reject
+    bian_liang_reader.onload = () => {
+      const shu_ju = bian_liang_reader.result.slice(bian_liang_reader.result.indexOf('base64,') + 7)
+      resolve(Buffer.from(shu_ju, 'base64'))
     }
-    reader.readAsDataURL(blob)
+    bian_liang_reader.readAsDataURL(bian_liang_blob)
   })
 }
 
-export const fetchData = (url, { timeout = 13_000, ...options }) => {
+export const fetchData = (di_zhi, { timeout: chao_shi = 13_000, ...xuan_xiang_2 }) => {
   // console.log('---start---', url)
 
-  const controller = new global.AbortController()
-  let id = BackgroundTimer.setTimeout(() => {
-    id = null
-    controller.abort()
-  }, timeout)
+  const bian_liang_controller = new global.AbortController()
+  let biao_shi = BackgroundTimer.setTimeout(() => {
+    biao_shi = null
+    bian_liang_controller.abort()
+  }, chao_shi)
 
   return {
-    request: handleRequestData(options).then(options => {
-      const fetchOptions = {
-        ...options,
-        ...(options.follow_max === 0 ? { redirect: 'manual' } : {}),
-        signal: controller.signal,
+    request: chu_li_qing_qiu_shu_ju(xuan_xiang_2).then(xuan_xiang => {
+      const la_qu_xuan_xiang = {
+        ...xuan_xiang,
+        ...(xuan_xiang.follow_max === 0 ? { redirect: 'manual' } : {}),
+        signal: bian_liang_controller.signal,
       }
-      delete fetchOptions.follow_max
-      return global.fetch(url, {
-        ...fetchOptions,
-      }).then(resp => (options.binary ? resp.blob() : resp.text()).then(text => {
+      delete la_qu_xuan_xiang.follow_max
+      return global.fetch(di_zhi, {
+        ...la_qu_xuan_xiang,
+      }).then(xiang_ying_2 => (xuan_xiang.binary ? xiang_ying_2.blob() : xiang_ying_2.text()).then(wen_ben => {
         /** @type {Record<string, string>} */
-        let responseHeaders = {}
-        if (resp.headers?.map && typeof resp.headers.map === 'object') {
-          responseHeaders = resp.headers.map
-        } else if (resp.headers && typeof resp.headers.forEach === 'function') {
-          resp.headers.forEach((value, key) => { responseHeaders[key] = value })
-        } else if (resp.headers) {
-          try { responseHeaders = Object.fromEntries(resp.headers) } catch {}
+        let xiang_ying_qing_qiu_tou = {}
+        if (xiang_ying_2.headers?.map && typeof xiang_ying_2.headers.map === 'object') {
+          xiang_ying_qing_qiu_tou = xiang_ying_2.headers.map
+        } else if (xiang_ying_2.headers && typeof xiang_ying_2.headers.forEach === 'function') {
+          xiang_ying_2.headers.forEach((shu_zhi, jian_ming) => { xiang_ying_qing_qiu_tou[jian_ming] = shu_zhi })
+        } else if (xiang_ying_2.headers) {
+          try { xiang_ying_qing_qiu_tou = Object.fromEntries(xiang_ying_2.headers) } catch {}
         }
         // console.log(options, headers, text)
         return {
-          headers: responseHeaders,
-          body: text,
-          statusCode: resp.status,
-          statusMessage: resp.statusText,
-          url: resp.url,
-          ok: resp.ok,
+          headers: xiang_ying_qing_qiu_tou,
+          body: wen_ben,
+          statusCode: xiang_ying_2.status,
+          statusMessage: xiang_ying_2.statusText,
+          url: xiang_ying_2.url,
+          ok: xiang_ying_2.ok,
         }
-      })).then(resp => {
-        if (options.binary) {
-          return blobToBuffer(resp.body).then(buffer => {
-            resp.body = buffer
-            return resp
+      })).then(xiang_ying => {
+        if (xuan_xiang.binary) {
+          return bian_liang_blob_mu_biao_huan_chong(xiang_ying.body).then(huan_chong => {
+            xiang_ying.body = huan_chong
+            return xiang_ying
           })
         } else {
           try {
-            resp.body = JSON.parse(resp.body)
+            xiang_ying.body = JSON.parse(xiang_ying.body)
           } catch {}
-          return resp
+          return xiang_ying
         }
-      }).catch(err => {
+      }).catch(cuo_wu => {
         // console.log(err, err.code, err.message)
-        return Promise.reject(err)
+        return Promise.reject(cuo_wu)
       }).finally(() => {
-        if (id == null) return
-        BackgroundTimer.clearTimeout(id)
+        if (biao_shi == null) return
+        BackgroundTimer.clearTimeout(biao_shi)
       })
     }),
     abort() {
-      controller.abort()
+      bian_liang_controller.abort()
     },
   }
 }

@@ -11,7 +11,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT as _HEADER_HEIGHT } from '@/config/constant'
 
-const HEADER_HEIGHT = _HEADER_HEIGHT * 0.8
+const tou_bu_gao_du = _HEADER_HEIGHT * 0.8
 
 
 // const LeftTitle = () => {
@@ -21,18 +21,18 @@ const HEADER_HEIGHT = _HEADER_HEIGHT * 0.8
 //   return <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
 // }
 const LeftHeader = () => {
-  const id = useNavActiveId()
-  const t = useI18n()
-  const statusBarHeight = useStatusbarHeight()
+  const biao_shi_2 = useNavActiveId()
+  const fan_yi_2 = useI18n()
+  const zhuang_tai_lan_gao_du_2 = useStatusbarHeight()
 
   return (
     <View style={{
-      ...styles.container,
-      height: scaleSizeH(HEADER_HEIGHT) + statusBarHeight,
-      paddingTop: statusBarHeight,
+      ...yang_shi.container,
+      height: scaleSizeH(tou_bu_gao_du) + zhuang_tai_lan_gao_du_2,
+      paddingTop: zhuang_tai_lan_gao_du_2,
     }}>
-      <View style={styles.left}>
-        <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
+      <View style={yang_shi.left}>
+        <Text style={yang_shi.leftTitle} size={18}>{fan_yi_2(biao_shi_2)}</Text>
       </View>
 
       {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
@@ -50,18 +50,18 @@ const LeftHeader = () => {
 //   return <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
 // }
 const RightHeader = () => {
-  const t = useI18n()
-  const id = useNavActiveId()
-  const statusBarHeight = useStatusbarHeight()
+  const fan_yi = useI18n()
+  const biao_shi = useNavActiveId()
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
 
   return (
     <View style={{
-      ...styles.container,
-      height: scaleSizeH(HEADER_HEIGHT) + statusBarHeight,
-      paddingTop: statusBarHeight,
+      ...yang_shi.container,
+      height: scaleSizeH(tou_bu_gao_du) + zhuang_tai_lan_gao_du,
+      paddingTop: zhuang_tai_lan_gao_du,
     }}>
-      <View style={styles.left}>
-        <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
+      <View style={yang_shi.left}>
+        <Text style={yang_shi.rightTitle} size={18}>{fan_yi(biao_shi)}</Text>
       </View>
       {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
         <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
@@ -71,13 +71,13 @@ const RightHeader = () => {
 }
 
 const Header = () => {
-  const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
+  const chou_ti_bu_ju_wei_zhi = useSettingValue('common.drawerLayoutPosition')
 
   return (
     <>
       <StatusBar />
       {
-        drawerLayoutPosition == 'left'
+        chou_ti_bu_ju_wei_zhi == 'left'
           ? <LeftHeader />
           : <RightHeader />
       }
@@ -87,7 +87,7 @@ const Header = () => {
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     // width: '100%',
     paddingRight: 5,
@@ -107,7 +107,7 @@ const styles = createStyle({
   },
   btn: {
     // flex: 1,
-    width: HEADER_HEIGHT,
+    width: tou_bu_gao_du,
     // backgroundColor: 'rgba(0,0,0,0.1)',
     alignItems: 'center',
     justifyContent: 'center',

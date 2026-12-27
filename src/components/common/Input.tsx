@@ -7,7 +7,7 @@ import { setSpText } from '@/utils/pixelRatio'
 import { usePageTypography } from '@/store/Provider/PageTypography'
 import { resolvePageTextColor } from '@/utils/pageAppearance'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     flexDirection: 'row',
     // backgroundColor: 'rgba(0,0,0,0.1)',
@@ -60,24 +60,24 @@ export interface InputType {
   isFocused: () => boolean
 }
 
-export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, clearBtn, style, size = 14, ...props }, ref) => {
-  const inputRef = useRef<TextInput>(null)
-  const theme = useTheme()
-  const typography = usePageTypography()
+export default forwardRef<InputType, InputProps>(({ onChangeText: xiang_ying_bian_geng_wen_ben, onClearText: xiang_ying_qing_kong_wen_ben, clearBtn: qing_kong_an_niu, style: feng_ge, size: da_xiao = 14, ...shu_xing }, yin_yong) => {
+  const shu_ru_yin_yong = useRef<TextInput>(null)
+  const zhu_ti = useTheme()
+  const bian_liang_typography = usePageTypography()
   // const scaleClearBtn = useRef(new Animated.Value(0)).current
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     blur() {
-      inputRef.current?.blur()
+      shu_ru_yin_yong.current?.blur()
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong.current?.focus()
     },
     clear() {
-      inputRef.current?.clear()
+      shu_ru_yin_yong.current?.clear()
     },
     isFocused() {
-      return inputRef.current?.isFocused() ?? false
+      return shu_ru_yin_yong.current?.isFocused() ?? false
     },
   }))
 
@@ -96,38 +96,38 @@ export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, c
   //   }).start()
   // }, [scaleClearBtn])
 
-  const clearText = useCallback(() => {
-    inputRef.current?.clear()
+  const qing_kong_wen_ben = useCallback(() => {
+    shu_ru_yin_yong.current?.clear()
     // hideClearBtn()
-    onChangeText?.('')
-    onClearText?.()
-  }, [onChangeText, onClearText])
+    xiang_ying_bian_geng_wen_ben?.('')
+    xiang_ying_qing_kong_wen_ben?.()
+  }, [xiang_ying_bian_geng_wen_ben, xiang_ying_qing_kong_wen_ben])
 
-  const changeText = useCallback((text: string) => {
+  const bian_geng_wen_ben = useCallback((wen_ben: string) => {
     // if (text.length) {
     //   showClearBtn()
     // } else {
     //   hideClearBtn()
     // }
-    onChangeText?.(text)
-  }, [onChangeText])
+    xiang_ying_bian_geng_wen_ben?.(wen_ben)
+  }, [xiang_ying_bian_geng_wen_ben])
 
   return (
-    <View style={styles.content}>
+    <View style={yang_shi.content}>
       <TextInput
         autoCapitalize="none"
-        onChangeText={changeText}
+        onChangeText={bian_geng_wen_ben}
         autoComplete="off"
-        style={StyleSheet.compose({ ...styles.input, fontFamily: typography.fontFamily, color: resolvePageTextColor(theme['c-font'], typography.color, theme), fontSize: setSpText(size) }, style)}
-        placeholderTextColor={theme['c-primary-dark-100-alpha-600']}
-        selectionColor={theme['c-primary-light-100-alpha-300']}
-        ref={inputRef} {...props} />
+        style={StyleSheet.compose({ ...yang_shi.input, fontFamily: bian_liang_typography.fontFamily, color: resolvePageTextColor(zhu_ti['c-font'], bian_liang_typography.color, zhu_ti), fontSize: setSpText(da_xiao) }, feng_ge)}
+        placeholderTextColor={zhu_ti['c-primary-dark-100-alpha-600']}
+        selectionColor={zhu_ti['c-primary-light-100-alpha-300']}
+        ref={shu_ru_yin_yong} {...shu_xing} />
       {/* <View style={styles.clearBtnContent}>
       <Animated.View style={{ ...styles.clearBtnContent, transform: [{ scale: scaleClearBtn }] }}> */}
-        {clearBtn
-          ? <View style={styles.clearBtnContent}>
-              <TouchableOpacity style={styles.clearBtn} onPress={clearText}>
-                <Icon name="remove" color={theme['c-primary-dark-100-alpha-500']} size={11} />
+        {qing_kong_an_niu
+          ? <View style={yang_shi.clearBtnContent}>
+              <TouchableOpacity style={yang_shi.clearBtn} onPress={qing_kong_wen_ben}>
+                <Icon name="remove" color={zhu_ti['c-primary-dark-100-alpha-500']} size={11} />
               </TouchableOpacity>
             </View>
           : null

@@ -5,66 +5,66 @@ import playerState from '@/store/player/state'
 import { isCached } from '@/plugins/player/utils'
 
 
-const preloadMusicInfo = {
+const yu_jia_zai_yin_yue_xin_xi = {
   isLoading: false,
   preProgress: 0,
   info: null as LX.Player.PlayMusicInfo | null,
 }
-const resetPreloadInfo = () => {
-  preloadMusicInfo.preProgress = 0
-  preloadMusicInfo.info = null
-  preloadMusicInfo.isLoading = false
+const chong_zhi_yu_jia_zai_xin_xi = () => {
+  yu_jia_zai_yin_yue_xin_xi.preProgress = 0
+  yu_jia_zai_yin_yue_xin_xi.info = null
+  yu_jia_zai_yin_yue_xin_xi.isLoading = false
 }
-const preloadNextMusicUrl = async(curTime: number) => {
-  if (preloadMusicInfo.isLoading || curTime < 3 || (preloadMusicInfo.preProgress > 0 && curTime - preloadMusicInfo.preProgress < 3)) return
-  preloadMusicInfo.isLoading = true
-  preloadMusicInfo.preProgress = curTime
+const yu_jia_zai_xia_yi_yin_yue_di_zhi = async(dang_qian_shi_jian: number) => {
+  if (yu_jia_zai_yin_yue_xin_xi.isLoading || dang_qian_shi_jian < 3 || (yu_jia_zai_yin_yue_xin_xi.preProgress > 0 && dang_qian_shi_jian - yu_jia_zai_yin_yue_xin_xi.preProgress < 3)) return
+  yu_jia_zai_yin_yue_xin_xi.isLoading = true
+  yu_jia_zai_yin_yue_xin_xi.preProgress = dang_qian_shi_jian
   console.log('preload next music url')
-  const info = await getNextPlayMusicInfo()
-  if (info) {
-    preloadMusicInfo.info = info
-    const url = await getMusicUrl({ musicInfo: info.musicInfo }).catch(() => '')
-    if (url) {
-      console.log('preload url', url)
-      const [cached, available] = await Promise.all([isCached(url), checkUrl(url).then(() => true).catch(() => false)])
-      if (!cached && !available) {
-        const url = await getMusicUrl({ musicInfo: info.musicInfo, isRefresh: true }).catch(() => '')
-        console.log('preload url refresh', url)
+  const xin_xi = await getNextPlayMusicInfo()
+  if (xin_xi) {
+    yu_jia_zai_yin_yue_xin_xi.info = xin_xi
+    const di_zhi_2 = await getMusicUrl({ musicInfo: xin_xi.musicInfo }).catch(() => '')
+    if (di_zhi_2) {
+      console.log('preload url', di_zhi_2)
+      const [yi_huan_cun, bian_liang_available] = await Promise.all([isCached(di_zhi_2), checkUrl(di_zhi_2).then(() => true).catch(() => false)])
+      if (!yi_huan_cun && !bian_liang_available) {
+        const di_zhi = await getMusicUrl({ musicInfo: xin_xi.musicInfo, isRefresh: true }).catch(() => '')
+        console.log('preload url refresh', di_zhi)
       }
     }
   }
-  preloadMusicInfo.isLoading = false
+  yu_jia_zai_yin_yue_xin_xi.isLoading = false
 }
 
 export default () => {
-  const setProgress = (time: number) => {
+  const ji_he_jin_du = (shi_jian: number) => {
     if (!playerState.musicInfo.id) return
-    if (time <= 0) preloadMusicInfo.preProgress = 0
+    if (shi_jian <= 0) yu_jia_zai_yin_yue_xin_xi.preProgress = 0
   }
 
-  const handleSetPlayInfo = () => {
-    resetPreloadInfo()
+  const chu_li_ji_he_bo_fang_xin_xi = () => {
+    chong_zhi_yu_jia_zai_xin_xi()
   }
 
-  const handleConfigUpdated: typeof global.state_event.configUpdated = (keys, settings) => {
-    if (!keys.includes('player.togglePlayMethod')) return
-    if (!preloadMusicInfo.info || preloadMusicInfo.info.isTempPlay) return
+  const chu_li_pei_zhi_yi_geng_xin: typeof global.state_event.configUpdated = (jian_ming_zu, she_zhi) => {
+    if (!jian_ming_zu.includes('player.togglePlayMethod')) return
+    if (!yu_jia_zai_yin_yue_xin_xi.info || yu_jia_zai_yin_yue_xin_xi.info.isTempPlay) return
     resetRandomNextMusicInfo()
-    preloadMusicInfo.info = null
-    preloadMusicInfo.preProgress = 0
+    yu_jia_zai_yin_yue_xin_xi.info = null
+    yu_jia_zai_yin_yue_xin_xi.preProgress = 0
   }
 
-  const handlePlayProgressChanged: typeof global.state_event.playProgressChanged = (progress) => {
-    const duration = progress.maxPlayTime
-    if (progress.nowPlayTime >= 3 && !preloadMusicInfo.info) {
-      void preloadNextMusicUrl(progress.nowPlayTime)
-    } else if (duration > 10 && duration - progress.nowPlayTime < 10 && !preloadMusicInfo.info) {
-      void preloadNextMusicUrl(progress.nowPlayTime)
+  const chu_li_bo_fang_jin_du_yi_bian_geng: typeof global.state_event.playProgressChanged = (jin_du) => {
+    const shi_chang = jin_du.maxPlayTime
+    if (jin_du.nowPlayTime >= 3 && !yu_jia_zai_yin_yue_xin_xi.info) {
+      void yu_jia_zai_xia_yi_yin_yue_di_zhi(jin_du.nowPlayTime)
+    } else if (shi_chang > 10 && shi_chang - jin_du.nowPlayTime < 10 && !yu_jia_zai_yin_yue_xin_xi.info) {
+      void yu_jia_zai_xia_yi_yin_yue_di_zhi(jin_du.nowPlayTime)
     }
   }
 
-  global.app_event.on('setProgress', setProgress)
-  global.app_event.on('musicToggled', handleSetPlayInfo)
-  global.state_event.on('configUpdated', handleConfigUpdated)
-  global.state_event.on('playProgressChanged', handlePlayProgressChanged)
+  global.app_event.on('setProgress', ji_he_jin_du)
+  global.app_event.on('musicToggled', chu_li_ji_he_bo_fang_xin_xi)
+  global.state_event.on('configUpdated', chu_li_pei_zhi_yi_geng_xin)
+  global.state_event.on('playProgressChanged', chu_li_bo_fang_jin_du_yi_bian_geng)
 }

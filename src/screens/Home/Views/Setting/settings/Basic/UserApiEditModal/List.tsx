@@ -15,52 +15,52 @@ import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { setApiSource } from '@/core/apiSource'
 import { isBuiltinUserApiId } from '@/config/builtinUserApi'
 
-const formatVersionName = (version: string) => {
-  return /^\d/.test(version) ? `v${version}` : version
+const ge_shi_hua_ban_ben_ming_cheng = (ban_ben: string) => {
+  return /^\d/.test(ban_ben) ? `v${ban_ben}` : ban_ben
 }
-const ListItem = ({ item, activeId, onRemove, onChangeAllowShowUpdateAlert }: {
+const ListItem = ({ item: tiao_mu_2, activeId: ji_huo_biao_shi, onRemove: xiang_ying_yi_chu, onChangeAllowShowUpdateAlert: xiang_ying_bian_geng_yun_xu }: {
   item: LX.UserApi.UserApiInfo
   activeId: string
   onRemove: (id: string, name: string) => void
   onChangeAllowShowUpdateAlert: (id: string, enabled: boolean) => void
 }) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const changeAllowShowUpdateAlert = (check: boolean) => {
-    onChangeAllowShowUpdateAlert(item.id, check)
+  const zhu_ti_2 = useTheme()
+  const fan_yi_2 = useI18n()
+  const bian_geng_yun_xu_xian_shi_geng_xin_jing_gao = (jian_cha: boolean) => {
+    xiang_ying_bian_geng_yun_xu(tiao_mu_2.id, jian_cha)
   }
-  const handleRemove = () => {
-    onRemove(item.id, item.name)
+  const chu_li_yi_chu_2 = () => {
+    xiang_ying_yi_chu(tiao_mu_2.id, tiao_mu_2.name)
   }
 
   return (
-    <View style={{ ...styles.listItem, backgroundColor: activeId == item.id ? theme['c-primary-background-active'] : 'transparent' }}>
-      <View style={styles.listItemLeft}>
+    <View style={{ ...yang_shi.listItem, backgroundColor: ji_huo_biao_shi == tiao_mu_2.id ? zhu_ti_2['c-primary-background-active'] : 'transparent' }}>
+      <View style={yang_shi.listItemLeft}>
         <Text size={14}>
-          {item.name}
+          {tiao_mu_2.name}
           {
-            item.version ? (
-              <Text size={12} color={theme['c-font-label']}>{ '   ' + formatVersionName(item.version) }</Text>
+            tiao_mu_2.version ? (
+              <Text size={12} color={zhu_ti_2['c-font-label']}>{ '   ' + ge_shi_hua_ban_ben_ming_cheng(tiao_mu_2.version) }</Text>
             ) : null
           }
           {
-            item.author ? (
-              <Text size={12} color={theme['c-font-label']}>{ '   ' + item.author }</Text>
+            tiao_mu_2.author ? (
+              <Text size={12} color={zhu_ti_2['c-font-label']}>{ '   ' + tiao_mu_2.author }</Text>
             ) : null
           }
         </Text>
         {
-          item.description ? (
-            <Text size={12} color={theme['c-font-label']}>{item.description}</Text>
+          tiao_mu_2.description ? (
+            <Text size={12} color={zhu_ti_2['c-font-label']}>{tiao_mu_2.description}</Text>
           ) : null
         }
-        {isBuiltinUserApiId(item.id)
-          ? <Text size={12} color={theme['c-font-label']}>{t('ui_builtin_source')} · {t('ui_builtin_source_update')}</Text>
-          : <CheckBox check={item.allowShowUpdateAlert} label={t('user_api_allow_show_update_alert')} onChange={changeAllowShowUpdateAlert} size={0.86} />}
+        {isBuiltinUserApiId(tiao_mu_2.id)
+          ? <Text size={12} color={zhu_ti_2['c-font-label']}>{fan_yi_2('ui_builtin_source')} · {fan_yi_2('ui_builtin_source_update')}</Text>
+          : <CheckBox check={tiao_mu_2.allowShowUpdateAlert} label={fan_yi_2('user_api_allow_show_update_alert')} onChange={bian_geng_yun_xu_xian_shi_geng_xin_jing_gao} size={0.86} />}
       </View>
-      {!isBuiltinUserApiId(item.id) ? <View style={styles.listItemRight}>
-        <TouchableOpacity style={styles.btn} onPress={handleRemove}>
-          <Icon name="close" color={theme['c-button-font']} />
+      {!isBuiltinUserApiId(tiao_mu_2.id) ? <View style={yang_shi.listItemRight}>
+        <TouchableOpacity style={yang_shi.btn} onPress={chu_li_yi_chu_2}>
+          <Icon name="close" color={zhu_ti_2['c-button-font']} />
         </TouchableOpacity>
       </View> : null}
     </View>
@@ -77,48 +77,48 @@ export interface UserApiEditModalType {
 
 
 export default () => {
-  const userApiList = useUserApiList()
-  const apiSource = useSettingValue('common.apiSource')
-  const theme = useTheme()
-  const t = useI18n()
+  const yong_hu_jie_kou_lie_biao = useUserApiList()
+  const jie_kou_lai_yuan = useSettingValue('common.apiSource')
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
 
-  const handleRemove = useCallback(async(id: string, name: string) => {
-    const confirm = await confirmDialog({
-      message: global.i18n.t('user_api_remove_tip', { name }),
+  const chu_li_yi_chu = useCallback(async(biao_shi_2: string, ming_cheng: string) => {
+    const que_ren = await confirmDialog({
+      message: global.i18n.t('user_api_remove_tip', { name: ming_cheng }),
       cancelButtonText: global.i18n.t('cancel_button_text_2'),
       confirmButtonText: global.i18n.t('confirm_button_text'),
       bgClose: false,
     })
-    if (!confirm) return
-    void removeUserApi([id]).finally(() => {
-      if (settingState.setting['common.apiSource'] == id) {
-        let backApiId = apiSourceInfo.find(api => !api.disabled)?.id
-        if (!backApiId) backApiId = userApiState.list[0]?.id
-        setApiSource(backApiId ?? '')
+    if (!que_ren) return
+    void removeUserApi([biao_shi_2]).finally(() => {
+      if (settingState.setting['common.apiSource'] == biao_shi_2) {
+        let fan_hui_jie_kou_biao_shi = apiSourceInfo.find(jie_kou => !jie_kou.disabled)?.id
+        if (!fan_hui_jie_kou_biao_shi) fan_hui_jie_kou_biao_shi = userApiState.list[0]?.id
+        setApiSource(fan_hui_jie_kou_biao_shi ?? '')
       }
     })
   }, [])
-  const handleChangeAllowShowUpdateAlert = useCallback((id: string, enabled: boolean) => {
-    void setUserApiAllowShowUpdateAlert(id, enabled)
+  const chu_li_bian_geng_yun_xu = useCallback((biao_shi: string, yi_qi_yong: boolean) => {
+    void setUserApiAllowShowUpdateAlert(biao_shi, yi_qi_yong)
   }, [])
 
   return (
-    <ScrollView style={styles.scrollView} keyboardShouldPersistTaps={'always'}>
+    <ScrollView style={yang_shi.scrollView} keyboardShouldPersistTaps={'always'}>
       <View onStartShouldSetResponder={() => true}>
         {
-          userApiList.length
-            ? userApiList.map((item) => {
+          yong_hu_jie_kou_lie_biao.length
+            ? yong_hu_jie_kou_lie_biao.map((tiao_mu) => {
               return (
               <ListItem
-                key={item.id}
-                item={item}
-                activeId={apiSource}
-                onRemove={handleRemove}
-                onChangeAllowShowUpdateAlert={handleChangeAllowShowUpdateAlert}
+                key={tiao_mu.id}
+                item={tiao_mu}
+                activeId={jie_kou_lai_yuan}
+                onRemove={chu_li_yi_chu}
+                onChangeAllowShowUpdateAlert={chu_li_bian_geng_yun_xu}
               />
               )
             })
-            : <Text style={styles.tipText} color={theme['c-font-label']}>{t('user_api_empty')}</Text>
+            : <Text style={yang_shi.tipText} color={zhu_ti['c-font-label']}>{fan_yi('user_api_empty')}</Text>
         }
       </View>
     </ScrollView>
@@ -126,7 +126,7 @@ export default () => {
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   scrollView: {
     paddingHorizontal: 7,
     flexGrow: 0,

@@ -15,15 +15,15 @@ import { createStyle } from '@/utils/tools'
 
 type SyncHistoryItem = Awaited<ReturnType<typeof getSyncHostHistory>>[number]
 
-const HistoryListItem = ({ item, index, onRemove, onSelect }: {
+const HistoryListItem = ({ item: tiao_mu_3, index: suo_yin_4, onRemove: xiang_ying_yi_chu, onSelect: xiang_ying_xuan_ze_2 }: {
   item: SyncHistoryItem
   index: number
   onRemove: (index: number) => void
   onSelect: (index: number) => void
 }) => {
-  const theme = useTheme()
-  const handleSetHost = () => {
-    onSelect(index)
+  const zhu_ti_2 = useTheme()
+  const chu_li_ji_he_zhu_ji = () => {
+    xiang_ying_xuan_ze_2(suo_yin_4)
     // setHost({
     //   host: item.host,
     //   port: item.port,
@@ -33,17 +33,17 @@ const HistoryListItem = ({ item, index, onRemove, onSelect }: {
     //   port: item.port,
     // })
   }
-  const handleRemove = () => {
-    onRemove(index)
+  const chu_li_yi_chu_2 = () => {
+    xiang_ying_yi_chu(suo_yin_4)
   }
 
   return (
-    <View style={{ ...styles.listItem, borderBottomColor: theme['c-border-background'] }}>
-      <TouchableOpacity style={styles.listName} onPress={handleSetHost}>
-        <Text numberOfLines={1}>{item}</Text>
+    <View style={{ ...yang_shi.listItem, borderBottomColor: zhu_ti_2['c-border-background'] }}>
+      <TouchableOpacity style={yang_shi.listName} onPress={chu_li_ji_he_zhu_ji}>
+        <Text numberOfLines={1}>{tiao_mu_3}</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleRemove} style={styles.listBtn}>
-        <Icon name="remove" color={theme['c-font-label']} size={12} />
+      <TouchableOpacity onPress={chu_li_yi_chu_2} style={yang_shi.listBtn}>
+        <Icon name="remove" color={zhu_ti_2['c-font-label']} size={12} />
       </TouchableOpacity>
     </View>
   )
@@ -55,64 +55,64 @@ interface HistoryListProps {
 interface HistoryListType {
   show: () => void
 }
-const HistoryList = forwardRef<HistoryListType, HistoryListProps>(({ onSelect }, ref) => {
-  const popupRef = useRef<PopupType>(null)
-  const [visible, setVisible] = useState(false)
-  const [list, setList] = useState<SyncHistoryItem[]>([])
+const HistoryList = forwardRef<HistoryListType, HistoryListProps>(({ onSelect: xiang_ying_xuan_ze }, yin_yong) => {
+  const dan_ceng_yin_yong = useRef<PopupType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [lie_biao, ji_he_lie_biao] = useState<SyncHistoryItem[]>([])
   // const isUnmountedRef = useRef(true)
-  const theme = useTheme()
-  const t = useI18n()
+  const zhu_ti = useTheme()
+  const fan_yi_2 = useI18n()
 
-  const handleShow = () => {
-    popupRef.current?.setVisible(true)
+  const chu_li_xian_shi = () => {
+    dan_ceng_yin_yong.current?.setVisible(true)
     requestAnimationFrame(() => {
-      void getSyncHostHistory().then(historyList => {
-        setList([...historyList])
+      void getSyncHostHistory().then(li_shi_lie_biao => {
+        ji_he_lie_biao([...li_shi_lie_biao])
       })
     })
   }
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     show() {
-      if (visible) handleShow()
+      if (ke_jian) chu_li_xian_shi()
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow()
+          chu_li_xian_shi()
         })
       }
     },
   }))
 
-  const handleSelect = useCallback((index: number) => {
-    popupRef.current?.setVisible(false)
-    onSelect(list[index])
-  }, [list, onSelect])
+  const chu_li_xuan_ze_2 = useCallback((suo_yin_3: number) => {
+    dan_ceng_yin_yong.current?.setVisible(false)
+    xiang_ying_xuan_ze(lie_biao[suo_yin_3])
+  }, [lie_biao, xiang_ying_xuan_ze])
 
-  const handleRemove = useCallback((index: number) => {
-    void removeSyncHostHistory(index)
-    const newList = [...list]
-    newList.splice(index, 1)
-    setList(newList)
-  }, [list])
+  const chu_li_yi_chu = useCallback((suo_yin_2: number) => {
+    void removeSyncHostHistory(suo_yin_2)
+    const xin_lie_biao = [...lie_biao]
+    xin_lie_biao.splice(suo_yin_2, 1)
+    ji_he_lie_biao(xin_lie_biao)
+  }, [lie_biao])
 
 
   return (
-    visible
+    ke_jian
       ? (
-          <Popup ref={popupRef} title={t('setting_sync_history_title')}>
-            <ScrollView style={styles.list}>
+          <Popup ref={dan_ceng_yin_yong} title={fan_yi_2('setting_sync_history_title')}>
+            <ScrollView style={yang_shi.list}>
               {
-                list.length
-                  ? list.map((item, index) => (
+                lie_biao.length
+                  ? lie_biao.map((tiao_mu_2, suo_yin) => (
                       <HistoryListItem
-                        item={item}
-                        index={index}
-                        onRemove={handleRemove}
-                        key={item}
-                        onSelect={handleSelect}
+                        item={tiao_mu_2}
+                        index={suo_yin}
+                        onRemove={chu_li_yi_chu}
+                        key={tiao_mu_2}
+                        onSelect={chu_li_xuan_ze_2}
                       />
                   ))
-                  : <Text style={styles.tipText} color={theme['c-font-label']}>{t('setting_sync_history_empty')}</Text>
+                  : <Text style={yang_shi.tipText} color={zhu_ti['c-font-label']}>{fan_yi_2('setting_sync_history_empty')}</Text>
               }
             </ScrollView>
           </Popup>
@@ -121,33 +121,33 @@ const HistoryList = forwardRef<HistoryListType, HistoryListProps>(({ onSelect },
   )
 })
 
-export default memo(({ setHost }: {
+export default memo(({ setHost: ji_he_zhu_ji }: {
   setHost: (host: string) => void
 }) => {
-  const t = useI18n()
-  const isEnableSync = useSettingValue('sync.enable')
-  const listRef = useRef<HistoryListType>(null)
+  const fan_yi = useI18n()
+  const shi_fou_qi_yong_tong_bu = useSettingValue('sync.enable')
+  const lie_biao_yin_yong = useRef<HistoryListType>(null)
 
-  const showPopup = () => {
-    listRef.current?.show()
+  const xian_shi_dan_ceng = () => {
+    lie_biao_yin_yong.current?.show()
   }
 
-  const handleSelect = (item: SyncHistoryItem) => {
-    setHost(item)
-    void setSyncHost(item)
+  const chu_li_xuan_ze = (tiao_mu: SyncHistoryItem) => {
+    ji_he_zhu_ji(tiao_mu)
+    void setSyncHost(tiao_mu)
   }
 
   return (
     <>
-      <View style={styles.btn}>
-        <Button disabled={isEnableSync} onPress={showPopup}>{t('setting_sync_history')}</Button>
+      <View style={yang_shi.btn}>
+        <Button disabled={shi_fou_qi_yong_tong_bu} onPress={xian_shi_dan_ceng}>{fan_yi('setting_sync_history')}</Button>
       </View>
-      <HistoryList ref={listRef} onSelect={handleSelect} />
+      <HistoryList ref={lie_biao_yin_yong} onSelect={chu_li_xuan_ze} />
     </>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   btn: {
     flexDirection: 'row',
     marginLeft: 25,

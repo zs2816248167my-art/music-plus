@@ -9,13 +9,13 @@ import { BUILTIN_USER_API_IDS, isBuiltinUserApiId } from '@/config/builtinUserAp
 import { setApiSource } from '@/core/apiSource'
 
 let bo_fang_lai_yuan_lie_biao_jiu_xu = false
-let bo_fang_lai_yuan_lie_biao_jiu_xu_promise: Promise<void> | null = null
+let bo_fang_lai_yuan_lie_biao_jiu_xu_cheng_nuo: Promise<void> | null = null
 const que_bao_bo_fang_lai_yuan_lie_biao_jiu_xu = async() => {
   if (bo_fang_lai_yuan_lie_biao_jiu_xu) return
-  bo_fang_lai_yuan_lie_biao_jiu_xu_promise ??= playbackSources.ready().then(() => {
+  bo_fang_lai_yuan_lie_biao_jiu_xu_cheng_nuo ??= playbackSources.ready().then(() => {
     bo_fang_lai_yuan_lie_biao_jiu_xu = true
   }).catch(() => {})
-  await withPlaybackTimeout(bo_fang_lai_yuan_lie_biao_jiu_xu_promise, 1000).catch(() => {})
+  await withPlaybackTimeout(bo_fang_lai_yuan_lie_biao_jiu_xu_cheng_nuo, 1000).catch(() => {})
 }
 
 export const withPlaybackTimeout = async<T>(ren_wu: Promise<T>, yan_chi = 12000): Promise<T> => {
@@ -182,19 +182,19 @@ export const createPlaybackUrlResolver = (
     }
     if (isBuiltinUserApiId(huo_yue_yin_yuan)) {
       const yi_chang_shi_yin_yuan_lie_biao = new Set([huo_yue_yin_yuan])
-      const qie_huan_yin_yuan = qie_huan_builtin_yin_yuan ?? (async(yin_yuan_biao_shi_id: string) => {
-        setApiSource(yin_yuan_biao_shi_id)
+      const qie_huan_yin_yuan = qie_huan_builtin_yin_yuan ?? (async(yin_yuan_biao_shi_biao_shi: string) => {
+        setApiSource(yin_yuan_biao_shi_biao_shi)
         return withPlaybackTimeout(global.lx.apiInitPromise[0], 6000).catch(() => false)
       })
-      for (const xia_yi_ge_yin_yuan_biao_shi_id of BUILTIN_USER_API_IDS) {
-        if (yi_chang_shi_yin_yuan_lie_biao.has(xia_yi_ge_yin_yuan_biao_shi_id)) continue
-        yi_chang_shi_yin_yuan_lie_biao.add(xia_yi_ge_yin_yuan_biao_shi_id)
+      for (const xia_yi_ge_yin_yuan_biao_shi_biao_shi of BUILTIN_USER_API_IDS) {
+        if (yi_chang_shi_yin_yuan_lie_biao.has(xia_yi_ge_yin_yuan_biao_shi_biao_shi)) continue
+        yi_chang_shi_yin_yuan_lie_biao.add(xia_yi_ge_yin_yuan_biao_shi_biao_shi)
         jian_cha_dang_qian()
-        huo_yue_yin_yuan = xia_yi_ge_yin_yuan_biao_shi_id
-        jian_ting_zi_dong_qie_huan_yin_yuan?.(xia_yi_ge_yin_yuan_biao_shi_id)
+        huo_yue_yin_yuan = xia_yi_ge_yin_yuan_biao_shi_biao_shi
+        jian_ting_zi_dong_qie_huan_yin_yuan?.(xia_yi_ge_yin_yuan_biao_shi_biao_shi)
         let yi_chu_shi_hua = false
         try {
-          yi_chu_shi_hua = await qie_huan_yin_yuan(xia_yi_ge_yin_yuan_biao_shi_id)
+          yi_chu_shi_hua = await qie_huan_yin_yuan(xia_yi_ge_yin_yuan_biao_shi_biao_shi)
         } catch {
           yi_chu_shi_hua = false
         }
@@ -232,9 +232,9 @@ export const createPlaybackUrlResolver = (
   return Object.assign(jie_xi, {
     needsObservation: () => shi_fou_dang_qian() && (settingState.setting['common.apiSource'] ?? '') == huo_yue_yin_yuan &&
       dang_qian != null && dang_qian.source != 'local' && !yi_que_ren,
-    observe(wei_zhi: number, bo_fang_zhong: boolean, yuan_sheng_qu_mu_biao_shi_id: string, bei_su = 1) {
+    observe(wei_zhi: number, bo_fang_zhong: boolean, yuan_sheng_qu_mu_biao_shi_biao_shi: string, bei_su = 1) {
       if (!shi_fou_dang_qian() || (settingState.setting['common.apiSource'] ?? '') != huo_yue_yin_yuan || !dang_qian || dang_qian.source == 'local' ||
-        !bo_fang_zhong || !Number.isFinite(wei_zhi) || !yuan_sheng_qu_mu_biao_shi_id.endsWith(`__//${dang_qian_di_zhi}`)) {
+        !bo_fang_zhong || !Number.isFinite(wei_zhi) || !yuan_sheng_qu_mu_biao_shi_biao_shi.endsWith(`__//${dang_qian_di_zhi}`)) {
         shang_ci_wei_zhi = undefined; yi_tui_jin = 0
         return
       }

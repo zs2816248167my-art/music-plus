@@ -1,7 +1,7 @@
-export const normalizeLyricColor = (input: string): string | null => {
-  const hex = input.trim().replace(/^#/, '')
-  if (/^[\da-f]{3}$/i.test(hex)) return '#' + hex.split('').map(value => value + value).join('').toUpperCase()
-  return /^[\da-f]{6}$/i.test(hex) ? '#' + hex.toUpperCase() : null
+export const normalizeLyricColor = (shu_ru: string): string | null => {
+  const shi_liu_jin_zhi = shu_ru.trim().replace(/^#/, '')
+  if (/^[\da-f]{3}$/i.test(shi_liu_jin_zhi)) return '#' + shi_liu_jin_zhi.split('').map(shu_zhi_2 => shu_zhi_2 + shu_zhi_2).join('').toUpperCase()
+  return /^[\da-f]{6}$/i.test(shi_liu_jin_zhi) ? '#' + shi_liu_jin_zhi.toUpperCase() : null
 }
 
 export const LYRIC_FONTS = [
@@ -11,5 +11,5 @@ export const LYRIC_FONTS = [
   { id: 'huangyou', name: '站酷庆科黄油体', detail: '圆润醒目', family: 'LyricHuangYou' },
 ] as const
 
-export const normalizeLyricFont = (value: unknown): LX.AppSetting['player.lyricFontFamily'] =>
-  LYRIC_FONTS.find(font => font.id === value)?.id ?? 'system'
+export const normalizeLyricFont = (shu_zhi: unknown): LX.AppSetting['player.lyricFontFamily'] =>
+  LYRIC_FONTS.find(zi_ti => zi_ti.id === shu_zhi)?.id ?? 'system'

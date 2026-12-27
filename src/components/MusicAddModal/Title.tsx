@@ -3,20 +3,20 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 
-export default ({ musicInfo, isMove }: {
+export default ({ musicInfo: yin_yue_xin_xi, isMove: shi_fou_yi_dong }: {
   musicInfo: LX.Music.MusicInfo
   isMove: boolean
 }) => {
-  const theme = useTheme()
-  const t = useI18n()
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
   return (
-    <Text style={styles.title}>
-      {t(isMove ? 'list_add_title_first_move' : 'list_add_title_first_add')} <Text color={theme['c-primary-font']}>{musicInfo.name}</Text> {t('list_add_title_last')}
+    <Text style={yang_shi.title}>
+      {fan_yi(shi_fou_yi_dong ? 'list_add_title_first_move' : 'list_add_title_first_add')} <Text color={zhu_ti['c-primary-font']}>{yin_yue_xin_xi.name}</Text> {fan_yi('list_add_title_last')}
     </Text>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   title: {
     textAlign: 'center',
     paddingTop: 15,

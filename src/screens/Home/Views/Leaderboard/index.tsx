@@ -4,9 +4,9 @@ import Horizontal from './Horizontal'
 // import { AppColors } from '@/theme'
 
 export default () => {
-  const isHorizontalMode = useHorizontalMode()
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
 
-  return isHorizontalMode
+  return shi_fou_heng_xiang_mo_shi
     ? <Horizontal />
     : <Vertical />
 }

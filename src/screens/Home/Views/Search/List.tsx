@@ -12,31 +12,31 @@ export interface ListType {
   loadList: (text: string, source: MusicSource | SongListSource, type: SearchState['searchType']) => void
 }
 
-export default forwardRef<ListType, ListProps>(({ onSearch }, ref) => {
-  const [showBlankView, setShowListView] = useState(true)
-  const listRef = useRef<CombinedResultsType>(null)
-  const blankViewRef = useRef<BlankViewType>(null)
+export default forwardRef<ListType, ListProps>(({ onSearch: xiang_ying_sou_suo }, yin_yong) => {
+  const [xian_shi_bian_liang_blank_shi_tu, ji_he_xian_shi_lie_biao_shi_tu] = useState(true)
+  const lie_biao_yin_yong = useRef<CombinedResultsType>(null)
+  const bian_liang_blank_shi_tu_yin_yong = useRef<BlankViewType>(null)
 
-  useImperativeHandle(ref, () => ({
-    loadList(text, source, type) {
-      if (text) {
-        setShowListView(false)
+  useImperativeHandle(yin_yong, () => ({
+    loadList(wen_ben, lai_yuan, lei_xing) {
+      if (wen_ben) {
+        ji_he_xian_shi_lie_biao_shi_tu(false)
         // const listDetailInfo = searchMusicState.listDetailInfo
         requestAnimationFrame(() => {
-          listRef.current?.loadList(text, source)
+          lie_biao_yin_yong.current?.loadList(wen_ben, lai_yuan)
         })
       } else {
-        setShowListView(true)
+        ji_he_xian_shi_lie_biao_shi_tu(true)
         requestAnimationFrame(() => {
-          blankViewRef.current?.show(source)
+          bian_liang_blank_shi_tu_yin_yong.current?.show(lai_yuan)
         })
       }
     },
   }), [])
 
   return (
-    showBlankView
-      ? <BlankView ref={blankViewRef} onSearch={onSearch} />
-      : <CombinedResults ref={listRef} />
+    xian_shi_bian_liang_blank_shi_tu
+      ? <BlankView ref={bian_liang_blank_shi_tu_yin_yong} onSearch={xiang_ying_sou_suo} />
+      : <CombinedResults ref={lie_biao_yin_yong} />
   )
 })

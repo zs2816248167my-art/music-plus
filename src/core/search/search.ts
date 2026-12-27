@@ -5,8 +5,8 @@ import settingState from '@/store/setting/state'
 import musicSdk from '@/utils/musicSdk'
 import { MemoryLru } from '@/utils/memoryLru'
 
-const TIP_CACHE_TTL = 180_000
-const lian_xiang_sou_suo_huan_cun = new MemoryLru<string[]>(80, TIP_CACHE_TTL)
+const ti_shi_huan_cun_bian_liang_ttl = 180_000
+const lian_xiang_sou_suo_huan_cun = new MemoryLru<string[]>(80, ti_shi_huan_cun_bian_liang_ttl)
 
 
 export const setSearchType: typeof searchActions['setSearchType'] = (lei_xing) => {

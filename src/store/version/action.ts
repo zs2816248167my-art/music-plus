@@ -2,25 +2,25 @@ import state, { type InitState } from './state'
 
 
 export default {
-  setVersionInfo(info: Partial<InitState['versionInfo']>) {
-    Object.assign(state.versionInfo, info)
+  setVersionInfo(xin_xi_2: Partial<InitState['versionInfo']>) {
+    Object.assign(state.versionInfo, xin_xi_2)
     global.state_event.versionInfoUpdated({ ...state.versionInfo })
   },
-  setIgnoreVersion(version: InitState['ignoreVersion']) {
-    state.ignoreVersion = version
-    global.state_event.versionInfoIgnoreVersionUpdated(version)
+  setIgnoreVersion(ban_ben: InitState['ignoreVersion']) {
+    state.ignoreVersion = ban_ben
+    global.state_event.versionInfoIgnoreVersionUpdated(ban_ben)
   },
-  setProgress(info: InitState['progress']) {
-    if (state.progress.total != info.total) {
-      state.progress.total = info.total
+  setProgress(xin_xi: InitState['progress']) {
+    if (state.progress.total != xin_xi.total) {
+      state.progress.total = xin_xi.total
     }
-    state.progress.current = info.current
+    state.progress.current = xin_xi.current
 
     global.state_event.versionDownloadProgressUpdated({ ...state.progress })
   },
-  setVisibleModal(visible: boolean) {
-    if (state.showModal == visible) return
-    state.showModal = visible
+  setVisibleModal(ke_jian: boolean) {
+    if (state.showModal == ke_jian) return
+    state.showModal = ke_jian
   },
 }
 

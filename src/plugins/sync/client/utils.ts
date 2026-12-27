@@ -2,28 +2,28 @@
 import { gzipString, unGzipString } from '@/utils/fs'
 import BackgroundTimer from 'react-native-background-timer'
 
-export const request = async(url: string, { timeout = 10000, ...options }: RequestInit & { timeout?: number } = {}) => {
-  const controller = new AbortController()
-  let id: number | null = BackgroundTimer.setTimeout(() => {
-    id = null
-    controller.abort()
-  }, timeout)
-  return fetch(url, {
-    ...options,
-    signal: controller.signal,
+export const request = async(di_zhi: string, { timeout: chao_shi = 10000, ...xuan_xiang }: RequestInit & { timeout?: number } = {}) => {
+  const bian_liang_controller = new AbortController()
+  let biao_shi: number | null = BackgroundTimer.setTimeout(() => {
+    biao_shi = null
+    bian_liang_controller.abort()
+  }, chao_shi)
+  return fetch(di_zhi, {
+    ...xuan_xiang,
+    signal: bian_liang_controller.signal,
   // eslint-disable-next-line @typescript-eslint/promise-function-async
-  }).then(async(response) => {
-    const text = await response.text()
+  }).then(async(xiang_ying) => {
+    const wen_ben = await xiang_ying.text()
     return {
-      text,
-      code: response.status,
+      text: wen_ben,
+      code: xiang_ying.status,
     }
-  }).catch(err => {
+  }).catch(cuo_wu => {
     // console.log(err, err.code, err.message)
-    throw err
+    throw cuo_wu
   }).finally(() => {
-    if (id == null) return
-    BackgroundTimer.clearTimeout(id)
+    if (biao_shi == null) return
+    BackgroundTimer.clearTimeout(biao_shi)
   })
 }
 
@@ -69,18 +69,18 @@ export { generateRsaKey } from '@/utils/nativeModules/crypto'
 // })
 
 
-export const encryptMsg = async(keyInfo: LX.Sync.KeyInfo, msg: string): Promise<string> => {
-  return msg.length > 1024
-    ? 'cg_' + await gzipString(msg)
-    : msg
+export const encryptMsg = async(jian_ming_xin_xi_2: LX.Sync.KeyInfo, xiao_xi: string): Promise<string> => {
+  return xiao_xi.length > 1024
+    ? 'cg_' + await gzipString(xiao_xi)
+    : xiao_xi
   // if (!keyInfo) return ''
   // return aesEncrypt(msg, keyInfo.key, keyInfo.iv)
 }
 
-export const decryptMsg = async(keyInfo: LX.Sync.KeyInfo, enMsg: string): Promise<string> => {
-  return enMsg.substring(0, 3) == 'cg_'
-    ? unGzipString(enMsg.replace('cg_', ''))
-    : enMsg
+export const decryptMsg = async(jian_ming_xin_xi: LX.Sync.KeyInfo, bian_liang_en_xiao_xi: string): Promise<string> => {
+  return bian_liang_en_xiao_xi.substring(0, 3) == 'cg_'
+    ? unGzipString(bian_liang_en_xiao_xi.replace('cg_', ''))
+    : bian_liang_en_xiao_xi
   // if (!keyInfo) return ''
   // let msg = ''
   // try {
@@ -92,31 +92,31 @@ export const decryptMsg = async(keyInfo: LX.Sync.KeyInfo, enMsg: string): Promis
 }
 
 
-export const parseUrl = (href: string): LX.Sync.UrlInfo => {
+export const parseUrl = (lian_jie: string): LX.Sync.UrlInfo => {
   // const url = new URL(host)
   // console.log(host)
   // let hostPath = url.host + url.pathname
   // let href = url.href
-  if (href.endsWith('/')) href = href.replace(/\/$/, '')
+  if (lian_jie.endsWith('/')) lian_jie = lian_jie.replace(/\/$/, '')
   // if (href.endsWith('/')) href = href.replace(/\/$/, '')
-  const httpProtocol = /^https:/.test(href) ? 'https:' : 'http:'
+  const bian_liang_http_bian_liang_protocol = /^https:/.test(lian_jie) ? 'https:' : 'http:'
 
   console.log({
-    wsProtocol: httpProtocol == 'https:' ? 'wss:' : 'ws:',
-    httpProtocol,
-    hostPath: href.replace(httpProtocol + '//', ''),
-    href,
+    wsProtocol: bian_liang_http_bian_liang_protocol == 'https:' ? 'wss:' : 'ws:',
+    httpProtocol: bian_liang_http_bian_liang_protocol,
+    hostPath: lian_jie.replace(bian_liang_http_bian_liang_protocol + '//', ''),
+    href: lian_jie,
   })
 
   return {
-    wsProtocol: httpProtocol == 'https:' ? 'wss:' : 'ws:',
-    httpProtocol,
-    hostPath: href.replace(httpProtocol + '//', ''),
-    href,
+    wsProtocol: bian_liang_http_bian_liang_protocol == 'https:' ? 'wss:' : 'ws:',
+    httpProtocol: bian_liang_http_bian_liang_protocol,
+    hostPath: lian_jie.replace(bian_liang_http_bian_liang_protocol + '//', ''),
+    href: lian_jie,
   }
 }
 
 
-export const sendStatus = (status: LX.Sync.Status) => {
+export const sendStatus = (zhuang_tai: LX.Sync.Status) => {
   // syncLog.log(JSON.stringify(status))
 }

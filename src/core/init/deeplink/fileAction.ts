@@ -10,27 +10,27 @@ import { playNext } from '@/core/player/player'
 import { buildLocalMusicInfo, buildLocalMusicInfoByFilePath } from '@/screens/Home/Views/Mylist/MyList/listAction'
 
 
-export const handleFileLXMCAction = async(file: FileType) => {
+export const handleFileLXMCAction = async(wen_jian_3: FileType) => {
   if (!(await confirmDialog({
-    message: global.i18n.t('deep_link_file_lxmc_confirm_tip', { name: file.name }),
+    message: global.i18n.t('deep_link_file_lxmc_confirm_tip', { name: wen_jian_3.name }),
   }))) return
 
-  handleImportList(file.path)
+  handleImportList(wen_jian_3.path)
 }
 
-export const handleFileMusicAction = async(file: FileType) => {
-  const info = await readMetadata(file.path)
-  const isPlaying = !!playerState.playMusicInfo.musicInfo
-  const musicInfo = info ? buildLocalMusicInfo(file.path, info) : buildLocalMusicInfoByFilePath(file)
-  console.log(musicInfo)
-  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
-  if (isPlaying) void playNext()
+export const handleFileMusicAction = async(wen_jian_2: FileType) => {
+  const xin_xi = await readMetadata(wen_jian_2.path)
+  const shi_fou_bo_fang_zhong = !!playerState.playMusicInfo.musicInfo
+  const yin_yue_xin_xi = xin_xi ? buildLocalMusicInfo(wen_jian_2.path, xin_xi) : buildLocalMusicInfoByFilePath(wen_jian_2)
+  console.log(yin_yue_xin_xi)
+  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: yin_yue_xin_xi, isTop: true }])
+  if (shi_fou_bo_fang_zhong) void playNext()
 }
 
-export const handleFileJSAction = async(file: FileType) => {
+export const handleFileJSAction = async(wen_jian: FileType) => {
   if (!(await confirmDialog({
-    message: global.i18n.t('deep_link_file_js_confirm_tip', { name: file.name }),
+    message: global.i18n.t('deep_link_file_js_confirm_tip', { name: wen_jian.name }),
   }))) return
 
-  handleImportLocalFile(file.path)
+  handleImportLocalFile(wen_jian.path)
 }

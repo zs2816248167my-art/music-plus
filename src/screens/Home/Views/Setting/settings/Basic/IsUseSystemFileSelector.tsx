@@ -9,25 +9,25 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const val = useSettingValue('common.useSystemFileSelector')
-  const update = (useSystemFileSelector: boolean) => {
+  const fan_yi = useI18n()
+  const shu_zhi = useSettingValue('common.useSystemFileSelector')
+  const geng_xin = (useSystemFileSelector: boolean) => {
     updateSetting({ 'common.useSystemFileSelector': useSystemFileSelector })
   }
 
   return (
-    <View style={styles.content}>
+    <View style={yang_shi.content}>
       <CheckBoxItem
-      check={val}
-      label={t('setting_basic_use_system_file_selector')}
-      helpDesc={t('setting_basic_use_system_file_selector_tip')}
-      onChange={update} />
+      check={shu_zhi}
+      label={fan_yi('setting_basic_use_system_file_selector')}
+      helpDesc={fan_yi('setting_basic_use_system_file_selector_tip')}
+      onChange={geng_xin} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     // marginBottom: 15,

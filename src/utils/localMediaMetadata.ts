@@ -10,26 +10,26 @@ export {
   writeLyric,
 } from 'react-native-local-media-metadata'
 
-let cleared = false
-const picCachePath = temporaryDirectoryPath + '/local-media-metadata'
+let yi_qing_kong = false
+const tu_pian_huan_cun_lu_jing = temporaryDirectoryPath + '/local-media-metadata'
 
-export const scanAudioFiles = async(dirPath: string) => {
-  const files = await readDir(dirPath)
-  return files.filter(file => {
-    if (file.mimeType?.startsWith('audio/')) return true
-    if (extname(file?.name ?? '') === 'ogg') return true
+export const scanAudioFiles = async(mu_lu_jing_2: string) => {
+  const wen_jian_zu = await readDir(mu_lu_jing_2)
+  return wen_jian_zu.filter(wen_jian_2 => {
+    if (wen_jian_2.mimeType?.startsWith('audio/')) return true
+    if (extname(wen_jian_2?.name ?? '') === 'ogg') return true
     return false
-  }).map(file => file)
+  }).map(wen_jian => wen_jian)
 }
 
-const clearPicCache = async() => {
-  await unlink(picCachePath)
-  cleared = true
+const qing_kong_tu_pian_huan_cun = async() => {
+  await unlink(tu_pian_huan_cun_lu_jing)
+  yi_qing_kong = true
 }
 
-export const readPic = async(dirPath: string): Promise<string> => {
-  if (!cleared) await clearPicCache()
-  return _readPic(dirPath, picCachePath)
+export const readPic = async(mu_lu_jing: string): Promise<string> => {
+  if (!yi_qing_kong) await qing_kong_tu_pian_huan_cun()
+  return _readPic(mu_lu_jing, tu_pian_huan_cun_lu_jing)
 }
 
 // export interface MusicMetadata {

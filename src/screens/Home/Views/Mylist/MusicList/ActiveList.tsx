@@ -20,13 +20,13 @@ export interface ActiveListType {
   setVisibleBar: (visible: boolean) => void
 }
 
-export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, onScrollToTop }, ref) => {
-  const theme = useTheme()
-  const currentListId = useActiveListId()
-  const fetching = useListFetching(currentListId)
-  const langId = useSettingValue('common.langId')
-  const currentListName = useMemo(() => {
-    switch (currentListId) {
+export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar: xiang_ying_xian_shi_sou_suo_lan, onScrollToTop: xiang_ying_gun_dong_mu_biao_ding_bu }, yin_yong) => {
+  const zhu_ti = useTheme()
+  const dang_qian_lie_biao_shi = useActiveListId()
+  const la_qu_zhong = useListFetching(dang_qian_lie_biao_shi)
+  const yu_yan_biao_shi = useSettingValue('common.langId')
+  const dang_qian_lie_biao_ming_cheng = useMemo(() => {
+    switch (dang_qian_lie_biao_shi) {
       case LIST_IDS.TEMP:
         return global.i18n.t('list_name_temp')
       case LIST_IDS.DEFAULT:
@@ -34,36 +34,36 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
       case LIST_IDS.LOVE:
         return global.i18n.t('list_name_love')
       default:
-        return listState.allList.find(l => l.id === currentListId)?.name ?? ''
+        return listState.allList.find(chang_du => chang_du.id === dang_qian_lie_biao_shi)?.name ?? ''
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentListId, langId])
-  const [visibleBar, setVisibleBar] = useState(true)
+  }, [dang_qian_lie_biao_shi, yu_yan_biao_shi])
+  const [ke_jian_lan, ji_he_ke_jian_lan] = useState(true)
 
-  useImperativeHandle(ref, () => ({
-    setVisibleBar(visible) {
-      setVisibleBar(visible)
+  useImperativeHandle(yin_yong, () => ({
+    setVisibleBar(ke_jian) {
+      ji_he_ke_jian_lan(ke_jian)
     },
   }))
 
-  const showList = () => {
+  const xian_shi_lie_biao = () => {
     global.app_event.changeLoveListVisible(true)
   }
 
   return (
-    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
-      <Icon style={styles.currentListIcon} color={theme['c-button-font']} name="chevron-right" size={12} />
-      { fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null }
-      <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>{currentListName}</Text>
-      <TouchableOpacity style={styles.currentListBtns} onPress={onShowSearchBar}>
-        <Icon color={theme['c-button-font']} name="search-2" />
+    <TouchableOpacity onPress={xian_shi_lie_biao} onLongPress={xiang_ying_gun_dong_mu_biao_ding_bu} style={{ ...yang_shi.currentList, opacity: ke_jian_lan ? 1 : 0, borderBottomColor: zhu_ti['c-border-background'] }}>
+      <Icon style={yang_shi.currentListIcon} color={zhu_ti['c-button-font']} name="chevron-right" size={12} />
+      { la_qu_zhong ? <Loading color={zhu_ti['c-button-font']} style={yang_shi.loading} /> : null }
+      <Text style={yang_shi.currentListText} numberOfLines={1} color={zhu_ti['c-button-font']}>{dang_qian_lie_biao_ming_cheng}</Text>
+      <TouchableOpacity style={yang_shi.currentListBtns} onPress={xiang_ying_xian_shi_sou_suo_lan}>
+        <Icon color={zhu_ti['c-button-font']} name="search-2" />
       </TouchableOpacity>
     </TouchableOpacity>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   currentList: {
     flexDirection: 'row',
     paddingRight: 2,

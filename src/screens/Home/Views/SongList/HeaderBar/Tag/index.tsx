@@ -14,35 +14,35 @@ export interface TagType {
   setSelectedTagInfo: (source: Source, name: string, activeId: string) => void
 }
 
-export default forwardRef<TagType, TagProps>(({ onTagChange, expanded = false }, ref) => {
+export default forwardRef<TagType, TagProps>(({ onTagChange: xiang_ying_biao_qian_bian_geng, expanded: bian_liang_expanded = false }, yin_yong) => {
   // console.log('render tag btn')
-  const currentTagBtnRef = useRef<CurrentTagBtnType>(null)
+  const dang_qian_biao_qian_an_niu_yin_yong = useRef<CurrentTagBtnType>(null)
   // const tagPopupRef = useRef<TagPopupType>(null)
-  const tagInfoRef = useRef<{ source: Source, activeId: string }>({ source: 'kw', activeId: '' })
+  const biao_qian_xin_xi_yin_yong = useRef<{ source: Source, activeId: string }>({ source: 'kw', activeId: '' })
 
   useEffect(() => {
-    const handleChange = (name: string, id: string) => {
-      onTagChange(name, id)
-      tagInfoRef.current.activeId = id
-      currentTagBtnRef.current?.setCurrentTagInfo(name)
+    const chu_li_bian_geng = (ming_cheng_2: string, biao_shi: string) => {
+      xiang_ying_biao_qian_bian_geng(ming_cheng_2, biao_shi)
+      biao_qian_xin_xi_yin_yong.current.activeId = biao_shi
+      dang_qian_biao_qian_an_niu_yin_yong.current?.setCurrentTagInfo(ming_cheng_2)
     }
 
-    global.app_event.on('songlistTagInfoChange', handleChange)
+    global.app_event.on('songlistTagInfoChange', chu_li_bian_geng)
     return () => {
-      global.app_event.off('songlistTagInfoChange', handleChange)
+      global.app_event.off('songlistTagInfoChange', chu_li_bian_geng)
     }
-  }, [onTagChange])
+  }, [xiang_ying_biao_qian_bian_geng])
 
-  useImperativeHandle(ref, () => ({
-    setSelectedTagInfo(source, name, activeId) {
-      tagInfoRef.current.activeId = activeId
-      tagInfoRef.current.source = source
-      currentTagBtnRef.current?.setCurrentTagInfo(name)
+  useImperativeHandle(yin_yong, () => ({
+    setSelectedTagInfo(lai_yuan, ming_cheng, ji_huo_biao_shi) {
+      biao_qian_xin_xi_yin_yong.current.activeId = ji_huo_biao_shi
+      biao_qian_xin_xi_yin_yong.current.source = lai_yuan
+      dang_qian_biao_qian_an_niu_yin_yong.current?.setCurrentTagInfo(ming_cheng)
     },
   }))
 
-  const handleShowList = () => {
-    global.app_event.showSonglistTagList(tagInfoRef.current.source, tagInfoRef.current.activeId)
+  const chu_li_xian_shi_lie_biao = () => {
+    global.app_event.showSonglistTagList(biao_qian_xin_xi_yin_yong.current.source, biao_qian_xin_xi_yin_yong.current.activeId)
   }
 
   // const handleChangeTag: TagProps['onTagChange'] = (name, id) => {
@@ -51,5 +51,5 @@ export default forwardRef<TagType, TagProps>(({ onTagChange, expanded = false },
   //   currentTagBtnRef.current?.setCurrentTagInfo(name)
   // }
 
-  return <CurrentTagBtn ref={currentTagBtnRef} onShowList={handleShowList} expanded={expanded} />
+  return <CurrentTagBtn ref={dang_qian_biao_qian_an_niu_yin_yong} onShowList={chu_li_xian_shi_lie_biao} expanded={bian_liang_expanded} />
 })

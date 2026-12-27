@@ -5,39 +5,39 @@ import { getListDetailAll } from '@/core/songlist'
 import { getListDetailAll as getBoardListAll } from '@/core/leaderboard'
 import listState from '@/store/list/state'
 
-const pending = new Map<string, Promise<boolean>>()
+const deng_dai_zhong = new Map<string, Promise<boolean>>()
 
-const fetchList = async(id: string, source: LX.OnlineSource, sourceListId: string) => {
-  setFetchingListStatus(id, true)
+const la_qu_lie_biao = async(biao_shi_2: string, lai_yuan: LX.OnlineSource, lai_yuan_lie_biao_shi: string) => {
+  setFetchingListStatus(biao_shi_2, true)
 
-  let promise
-  if (/^board__/.test(sourceListId)) {
-    const id = sourceListId.replace(/^board__/, '')
-    promise = id ? getBoardListAll(id, true) : Promise.reject(new Error('id not defined: ' + sourceListId))
+  let cheng_nuo
+  if (/^board__/.test(lai_yuan_lie_biao_shi)) {
+    const biao_shi = lai_yuan_lie_biao_shi.replace(/^board__/, '')
+    cheng_nuo = biao_shi ? getBoardListAll(biao_shi, true) : Promise.reject(new Error('id not defined: ' + lai_yuan_lie_biao_shi))
   } else {
-    promise = getListDetailAll(source, sourceListId, true)
+    cheng_nuo = getListDetailAll(lai_yuan, lai_yuan_lie_biao_shi, true)
   }
-  return promise.finally(() => {
-    setFetchingListStatus(id, false)
+  return cheng_nuo.finally(() => {
+    setFetchingListStatus(biao_shi_2, false)
   })
 }
 
-export default async(targetListInfo: LX.List.UserListInfo, options: { shouldApply?: () => boolean, automatic?: boolean } = {}) => {
-  if (!targetListInfo.source || !targetListInfo.sourceListId) return false
-  const existing = pending.get(targetListInfo.id)
-  if (existing) return existing
-  const task = (async() => {
-    const list = await fetchList(targetListInfo.id, targetListInfo.source!, targetListInfo.sourceListId!)
-    if (!Array.isArray(list)) throw new Error('Invalid remote playlist')
+export default async(mu_biao_lie_biao_xin_xi: LX.List.UserListInfo, xuan_xiang: { shouldApply?: () => boolean, automatic?: boolean } = {}) => {
+  if (!mu_biao_lie_biao_xin_xi.source || !mu_biao_lie_biao_xin_xi.sourceListId) return false
+  const bian_liang_existing = deng_dai_zhong.get(mu_biao_lie_biao_xin_xi.id)
+  if (bian_liang_existing) return bian_liang_existing
+  const ren_wu = (async() => {
+    const lie_biao = await la_qu_lie_biao(mu_biao_lie_biao_xin_xi.id, mu_biao_lie_biao_xin_xi.source!, mu_biao_lie_biao_xin_xi.sourceListId!)
+    if (!Array.isArray(lie_biao)) throw new Error('Invalid remote playlist')
     // Never recreate a deleted collection or apply a response for an old binding.
-    const current = listState.userList.find(item => item.id == targetListInfo.id)
-    if (!current || current.source != targetListInfo.source || current.sourceListId != targetListInfo.sourceListId || options.shouldApply?.() === false) return false
+    const dang_qian = listState.userList.find(tiao_mu => tiao_mu.id == mu_biao_lie_biao_xin_xi.id)
+    if (!dang_qian || dang_qian.source != mu_biao_lie_biao_xin_xi.source || dang_qian.sourceListId != mu_biao_lie_biao_xin_xi.sourceListId || xuan_xiang.shouldApply?.() === false) return false
     // Empty automatic responses require a manual refresh before erasing saved tracks.
-    if (options.automatic && !list.length) return false
-    await overwriteListMusics(targetListInfo.id, list)
-    await setListUpdateTime(targetListInfo.id, Date.now())
+    if (xuan_xiang.automatic && !lie_biao.length) return false
+    await overwriteListMusics(mu_biao_lie_biao_xin_xi.id, lie_biao)
+    await setListUpdateTime(mu_biao_lie_biao_xin_xi.id, Date.now())
     return true
   })()
-  pending.set(targetListInfo.id, task)
-  try { return await task } finally { pending.delete(targetListInfo.id) }
+  deng_dai_zhong.set(mu_biao_lie_biao_xin_xi.id, ren_wu)
+  try { return await ren_wu } finally { deng_dai_zhong.delete(mu_biao_lie_biao_xin_xi.id) }
 }

@@ -17,39 +17,39 @@ export interface ListType {
   loadTag: (source: Source, activeId: string) => void
 }
 
-export default forwardRef<ListType, ListProps>(({ onTagChange }, ref) => {
+export default forwardRef<ListType, ListProps>(({ onTagChange: xiang_ying_biao_qian_bian_geng }, yin_yong) => {
   // const theme = useTheme()
-  const [activeId, setActiveId] = useState('')
-  const [list, setList] = useState<TagInfo['tags']>([])
-  const t = useI18n()
-  const prevSource = useRef('')
-  const generation = useRef(0)
-  const [error, setError] = useState('')
+  const [ji_huo_biao_shi, ji_he_ji_huo_biao_shi] = useState('')
+  const [lie_biao, ji_he_lie_biao] = useState<TagInfo['tags']>([])
+  const fan_yi_2 = useI18n()
+  const shang_yi_lai_yuan = useRef('')
+  const bian_liang_generation = useRef(0)
+  const [cuo_wu, ji_he_cuo_wu] = useState('')
 
-  const isUnmountedRef = useRef(false)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  useImperativeHandle(ref, () => ({
-    loadTag(source, id) {
-      if (id != activeId) setActiveId(id)
-      if (source != prevSource.current) {
-        const request = ++generation.current
-        setError('')
-        setList([{ name: '', list: [{ name: t('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] }])
-        void getTags(source).then(tagInfo => {
-          if (isUnmountedRef.current || request != generation.current) return
-          prevSource.current = source
-          setList([
-            { name: '', list: [{ name: t('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] },
-            { name: t('songlist_tag_hot'), list: [...tagInfo.hotTag] },
-            ...tagInfo.tags,
-          ].filter(t => t.list.length))
-        }).catch(() => { if (!isUnmountedRef.current && request == generation.current) setError('分类加载失败，请关闭分类后重试') })
+  useImperativeHandle(yin_yong, () => ({
+    loadTag(lai_yuan, biao_shi) {
+      if (biao_shi != ji_huo_biao_shi) ji_he_ji_huo_biao_shi(biao_shi)
+      if (lai_yuan != shang_yi_lai_yuan.current) {
+        const qing_qiu = ++bian_liang_generation.current
+        ji_he_cuo_wu('')
+        ji_he_lie_biao([{ name: '', list: [{ name: fan_yi_2('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source: lai_yuan }] }])
+        void getTags(lai_yuan).then(biao_qian_xin_xi => {
+          if (shi_fou_yi_xie_zai_yin_yong.current || qing_qiu != bian_liang_generation.current) return
+          shang_yi_lai_yuan.current = lai_yuan
+          ji_he_lie_biao([
+            { name: '', list: [{ name: fan_yi_2('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source: lai_yuan }] },
+            { name: fan_yi_2('songlist_tag_hot'), list: [...biao_qian_xin_xi.hotTag] },
+            ...biao_qian_xin_xi.tags,
+          ].filter(fan_yi => fan_yi.list.length))
+        }).catch(() => { if (!shi_fou_yi_xie_zai_yin_yong.current && qing_qiu == bian_liang_generation.current) ji_he_cuo_wu('分类加载失败，请关闭分类后重试') })
       }
     },
   }))
@@ -57,23 +57,23 @@ export default forwardRef<ListType, ListProps>(({ onTagChange }, ref) => {
 
   return (
     <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} keyboardShouldPersistTaps={'always'}>
-      <View style={styles.tagContainer} onStartShouldSetResponder={() => true}>
+      <View style={yang_shi.tagContainer} onStartShouldSetResponder={() => true}>
         {
-          list.map((type, index) => (
+          lie_biao.map((lei_xing, suo_yin) => (
             <TagGroup
-              key={index}
-              name={type.name}
-              list={type.list}
-              activeId={activeId}
-              onTagChange={onTagChange}
+              key={suo_yin}
+              name={lei_xing.name}
+              list={lei_xing.list}
+              activeId={ji_huo_biao_shi}
+              onTagChange={xiang_ying_biao_qian_bian_geng}
             />
           ))
         }
         {
-          list.length == 1
+          lie_biao.length == 1
             ? (
-                <View style={styles.blankView}>
-                  <Text>{error || t('list_loading')}</Text>
+                <View style={yang_shi.blankView}>
+                  <Text>{cuo_wu || fan_yi_2('list_loading')}</Text>
                 </View>
               )
             : null
@@ -84,7 +84,7 @@ export default forwardRef<ListType, ListProps>(({ onTagChange }, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   tagContainer: {
     paddingTop: 15,
     paddingLeft: 15,

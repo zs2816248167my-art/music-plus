@@ -3,7 +3,7 @@ import { isHorizontalMode } from '../tools'
 
 
 export default () => {
-  const windowSize = useWindowSize()
+  const chuang_kou_da_xiao = useWindowSize()
 
-  return isHorizontalMode(windowSize.width, windowSize.height)
+  return isHorizontalMode(chuang_kou_da_xiao.width, chuang_kou_da_xiao.height)
 }

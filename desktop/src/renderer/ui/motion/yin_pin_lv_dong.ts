@@ -29,10 +29,10 @@ export function ping_hua_pin_pu_zhen(mu_biao: ArrayLike<number>, shang_yi: Float
 const shi_jue_hui_diao_ji = new Set<(zhen: Shi_jue_zhen_xin_xi) => boolean>()
 let shi_jue_zhen_hao = 0
 let shang_ci_zhen_shi_ke: number | null = null
-let shi_jue_raf_id: number | undefined
+let shi_jue_bian_liang_raf_biao_shi: number | undefined
 
 function zhi_xing_shi_jue_zhen(shi_ke: number) {
-  shi_jue_raf_id = undefined
+  shi_jue_bian_liang_raf_biao_shi = undefined
   if (!shi_jue_hui_diao_ji.size) {
     shang_ci_zhen_shi_ke = null
     return
@@ -53,7 +53,7 @@ function zhi_xing_shi_jue_zhen(shi_ke: number) {
     if (hui_diao(zhen_xin_xi)) xu_yao_ji_xu = true
   }
   if (xu_yao_ji_xu && shi_jue_hui_diao_ji.size) {
-    shi_jue_raf_id = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
+    shi_jue_bian_liang_raf_biao_shi = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
   } else {
     shang_ci_zhen_shi_ke = null
   }
@@ -61,8 +61,8 @@ function zhi_xing_shi_jue_zhen(shi_ke: number) {
 
 export function huan_xing_shi_jue_zhen(): void {
   if (typeof window === 'undefined' || !shi_jue_hui_diao_ji.size) return
-  if (shi_jue_raf_id === undefined) {
-    shi_jue_raf_id = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
+  if (shi_jue_bian_liang_raf_biao_shi === undefined) {
+    shi_jue_bian_liang_raf_biao_shi = window.requestAnimationFrame(zhi_xing_shi_jue_zhen)
   }
 }
 
@@ -71,9 +71,9 @@ export function zhu_ce_shi_jue_zhen(hui_diao: (zhen: Shi_jue_zhen_xin_xi) => boo
   huan_xing_shi_jue_zhen()
   return () => {
     shi_jue_hui_diao_ji.delete(hui_diao)
-    if (!shi_jue_hui_diao_ji.size && shi_jue_raf_id !== undefined) {
-      window.cancelAnimationFrame(shi_jue_raf_id)
-      shi_jue_raf_id = undefined
+    if (!shi_jue_hui_diao_ji.size && shi_jue_bian_liang_raf_biao_shi !== undefined) {
+      window.cancelAnimationFrame(shi_jue_bian_liang_raf_biao_shi)
+      shi_jue_bian_liang_raf_biao_shi = undefined
       shang_ci_zhen_shi_ke = null
     }
   }

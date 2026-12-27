@@ -14,40 +14,40 @@ import { useListInfo } from './state'
 // import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 
 export default memo(() => {
-  const theme = useTheme()
-  const t = useI18n()
-  const info = useListInfo()
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const xin_xi = useListInfo()
 
-  const back = () => {
+  const fan_hui = () => {
     void pop(commonState.componentIds.songlistDetail!)
   }
 
-  const handlePlayAll = () => {
+  const chu_li_bo_fang_quan_bu = () => {
     if (!songlistState.listDetailInfo.info.name) return
-    void handlePlay(info.id, info.source, songlistState.listDetailInfo.list)
+    void handlePlay(xin_xi.id, xin_xi.source, songlistState.listDetailInfo.list)
   }
 
-  const handleCollection = () => {
+  const chu_li_bian_liang_collection = () => {
     if (!songlistState.listDetailInfo.info.name) return
-    void handleCollect(info.id, info.source, songlistState.listDetailInfo.info.name || info.name)
+    void handleCollect(xin_xi.id, xin_xi.source, songlistState.listDetailInfo.info.name || xin_xi.name)
   }
 
   return (
-    <View style={styles.container}>
-      <Button onPress={handleCollection} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('collect_songlist')}</Text>
+    <View style={yang_shi.container}>
+      <Button onPress={chu_li_bian_liang_collection} style={yang_shi.controlBtn}>
+        <Text style={{ ...yang_shi.controlBtnText, color: zhu_ti['c-button-font'] }}>{fan_yi('collect_songlist')}</Text>
       </Button>
-      <Button onPress={handlePlayAll} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('play_all')}</Text>
+      <Button onPress={chu_li_bo_fang_quan_bu} style={yang_shi.controlBtn}>
+        <Text style={{ ...yang_shi.controlBtnText, color: zhu_ti['c-button-font'] }}>{fan_yi('play_all')}</Text>
       </Button>
-      <Button onPress={back} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('back')}</Text>
+      <Button onPress={fan_hui} style={yang_shi.controlBtn}>
+        <Text style={{ ...yang_shi.controlBtnText, color: zhu_ti['c-button-font'] }}>{fan_yi('back')}</Text>
       </Button>
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexDirection: 'row',
     width: '100%',

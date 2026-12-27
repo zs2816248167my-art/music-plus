@@ -61,16 +61,16 @@ export interface UserApiEditModalType {
   show: () => void
 }
 
-export default forwardRef<UserApiEditModalType, {}>((props, ref) => {
-  const dialogRef = useRef<DialogType>(null)
+export default forwardRef<UserApiEditModalType, {}>((shu_xing, yin_yong) => {
+  const dui_hua_kuang_yin_yong = useRef<DialogType>(null)
   // const sourceSelectorRef = useRef<SourceSelectorType>(null)
   // const inputRef = useRef<UrlInputType>(null)
-  const [visible, setVisible] = useState(false)
-  const theme = useTheme()
-  const t = useI18n()
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
 
-  const handleShow = () => {
-    dialogRef.current?.setVisible(true)
+  const chu_li_xian_shi = () => {
+    dui_hua_kuang_yin_yong.current?.setVisible(true)
     // requestAnimationFrame(() => {
     // inputRef.current?.setText('')
     // sourceSelectorRef.current?.setSource(source)
@@ -79,51 +79,51 @@ export default forwardRef<UserApiEditModalType, {}>((props, ref) => {
     // }, 300)
     // })
   }
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     show() {
-      if (visible) handleShow()
+      if (ke_jian) chu_li_xian_shi()
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow()
+          chu_li_xian_shi()
         })
       }
     },
   }))
 
-  const handleCancel = () => {
-    dialogRef.current?.setVisible(false)
+  const chu_li_qu_xiao = () => {
+    dui_hua_kuang_yin_yong.current?.setVisible(false)
   }
 
-  const openFAQPage = () => {
+  const da_kai_bian_liang_faq_ye_ma = () => {
     void openUrl('https://lyswhut.github.io/lx-music-doc/mobile/custom-source')
   }
 
   return (
-    visible
+    ke_jian
       ? (
-          <Dialog ref={dialogRef} bgHide={false}>
-            <View style={styles.content}>
+          <Dialog ref={dui_hua_kuang_yin_yong} bgHide={false}>
+            <View style={yang_shi.content}>
               {/* <UrlInput ref={inputRef} /> */}
-              <Text size={16} style={styles.title}>{t('user_api_title')}</Text>
+              <Text size={16} style={yang_shi.title}>{fan_yi('user_api_title')}</Text>
               <List />
-              <View style={styles.tips}>
-                <Text style={styles.tipsText} size={12}>
-                  {t('user_api_readme')}
+              <View style={yang_shi.tips}>
+                <Text style={yang_shi.tipsText} size={12}>
+                  {fan_yi('user_api_readme')}
                 </Text>
-                <TouchableOpacity onPress={openFAQPage}>
-                  <Text style={{ ...styles.tipsText, textDecorationLine: 'underline' }} size={12} color={theme['c-primary-font']}>FAQ</Text>
+                <TouchableOpacity onPress={da_kai_bian_liang_faq_ye_ma}>
+                  <Text style={{ ...yang_shi.tipsText, textDecorationLine: 'underline' }} size={12} color={zhu_ti['c-primary-font']}>FAQ</Text>
                 </TouchableOpacity>
                 <View>
-                  <Text style={styles.tipsText} size={12}>{t('user_api_note')}</Text>
+                  <Text style={yang_shi.tipsText} size={12}>{fan_yi('user_api_note')}</Text>
                 </View>
               </View>
             </View>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
-                <Text size={14} color={theme['c-button-font']}>{t('close')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_qu_xiao}>
+                <Text size={14} color={zhu_ti['c-button-font']}>{fan_yi('close')}</Text>
               </Button>
-              <ImportBtn btnStyle={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} />
+              <ImportBtn btnStyle={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} />
             </View>
           </Dialog>
         ) : null
@@ -131,7 +131,7 @@ export default forwardRef<UserApiEditModalType, {}>((props, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     // flexGrow: 1,
     flexShrink: 1,

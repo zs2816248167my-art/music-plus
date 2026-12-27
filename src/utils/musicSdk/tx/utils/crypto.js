@@ -1,24 +1,24 @@
 import { hashSHA1 } from '@/utils/nativeModules/crypto'
 
-const PART_1_INDEXES = [23, 14, 6, 36, 16, 40, 7, 19]
-const PART_2_INDEXES = [16, 1, 32, 12, 19, 27, 8, 5]
-const SCRAMBLE_VALUES = [89, 39, 179, 150, 218, 82, 58, 252, 177, 52, 186, 123, 120, 64, 242, 133, 143, 161, 121, 179]
+const bu_fen_1_bian_liang_indexes = [23, 14, 6, 36, 16, 40, 7, 19]
+const bu_fen_2_bian_liang_indexes = [16, 1, 32, 12, 19, 27, 8, 5]
+const bian_liang_scramble_shu_zhi_zu = [89, 39, 179, 150, 218, 82, 58, 252, 177, 52, 186, 123, 120, 64, 242, 133, 143, 161, 121, 179]
 
-function pickHashByIdx(hash, indexes) {
-  return indexes.map((idx) => hash[idx]).join('')
+function tiao_xuan_ha_xi_bian_liang_by_suo_yin(ha_xi_2, bian_liang_indexes) {
+  return bian_liang_indexes.map((suo_yin_2) => ha_xi_2[suo_yin_2]).join('')
 }
 
-function base64Encode(data) {
-  return Buffer.from(data)
+function bian_ma_bian_ma(shu_ju) {
+  return Buffer.from(shu_ju)
     .toString('base64')
     .replace(/[\\/+=]/g, '')
 }
 
-export async function zzcSign(text) {
-  const hash = await hashSHA1(text)
-  const part1 = pickHashByIdx(hash, PART_1_INDEXES)
-  const part2 = pickHashByIdx(hash, PART_2_INDEXES)
-  const part3 = SCRAMBLE_VALUES.map((value, i) => value ^ parseInt(hash.slice(i * 2, i * 2 + 2), 16))
-  const b64Part = base64Encode(part3).replace(/[\\/+=]/g, '')
-  return `zzc${part1}${b64Part}${part2}`.toLowerCase()
+export async function zzcSign(wen_ben) {
+  const ha_xi = await hashSHA1(wen_ben)
+  const bu_fen_1 = tiao_xuan_ha_xi_bian_liang_by_suo_yin(ha_xi, bu_fen_1_bian_liang_indexes)
+  const bu_fen_2 = tiao_xuan_ha_xi_bian_liang_by_suo_yin(ha_xi, bu_fen_2_bian_liang_indexes)
+  const bu_fen_3 = bian_liang_scramble_shu_zhi_zu.map((shu_zhi, suo_yin) => shu_zhi ^ parseInt(ha_xi.slice(suo_yin * 2, suo_yin * 2 + 2), 16))
+  const yi_64_bu_fen = bian_ma_bian_ma(bu_fen_3).replace(/[\\/+=]/g, '')
+  return `zzc${bu_fen_1}${yi_64_bu_fen}${bu_fen_2}`.toLowerCase()
 }

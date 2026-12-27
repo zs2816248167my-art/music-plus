@@ -6,7 +6,7 @@ import Header from './Header'
 import Main from './Main'
 import { createStyle } from '@/utils/tools'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
     flexDirection: 'row',
@@ -21,9 +21,9 @@ export default () => {
   return (
     <>
       <StatusBar />
-      <View style={styles.container}>
+      <View style={yang_shi.container}>
         <Aside />
-        <View style={styles.content}>
+        <View style={yang_shi.content}>
           <Header />
           <Main />
           <PlayerBar isHome />

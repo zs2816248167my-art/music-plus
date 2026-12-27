@@ -13,32 +13,32 @@ import Image from '@/components/common/Image'
 import CommentImage from './CommentImage'
 import CommentText from './CommentText'
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const defaultUser = require('@/resources/images/defaultUser.jpg')
+const mo_ren_yong_hu = require('@/resources/images/defaultUser.jpg')
 
-const GAP = 16
-const avatarWidth = scaleSizeW(44)
+const jian_ju = 16
+const tou_xiang_kuan_du = scaleSizeW(44)
 
-const CommentFloor = memo(({ comment, isLast }: {
+const CommentFloor = memo(({ comment: ping_lun, isLast: shi_fou_mo_wei }: {
   comment: Comment
   isLast?: boolean
 }) => {
-  const theme = useTheme()
-  const [isAvatarError, setIsAvatarError] = useState(false)
-  const { onLayout, width } = useLayout()
-  const t = useI18n()
+  const zhu_ti = useTheme()
+  const [shi_fou_tou_xiang_cuo_wu, ji_he_shi_fou_tou_xiang_cuo_wu] = useState(false)
+  const { onLayout: xiang_ying_bu_ju, width: kuan_du } = useLayout()
+  const fan_yi = useI18n()
 
-  const handleAvatarError = useCallback(() => {
-    setIsAvatarError(true)
+  const chu_li_tou_xiang_cuo_wu = useCallback(() => {
+    ji_he_shi_fou_tou_xiang_cuo_wu(true)
   }, [])
 
-  const replyComments = useMemo(() => {
-    if (!comment.reply?.length) return null
-    const endIndex = comment.reply.length - 1
+  const hui_fu_ping_lun_lie_biao = useMemo(() => {
+    if (!ping_lun.reply?.length) return null
+    const jie_shu_suo_yin = ping_lun.reply.length - 1
     return (
-      <View style={{ ...styles.replyFloor, borderTopColor: theme['c-list-header-border-bottom'] }}>
+      <View style={{ ...yang_shi.replyFloor, borderTopColor: zhu_ti['c-list-header-border-bottom'] }}>
         {
-          comment.reply.map((c, index) => (
-            <CommentFloor comment={c} isLast={index === endIndex} key={`${comment.id}_${c.id}`} />
+          ping_lun.reply.map((xiang, suo_yin_2) => (
+            <CommentFloor comment={xiang} isLast={suo_yin_2 === jie_shu_suo_yin} key={`${ping_lun.id}_${xiang.id}`} />
           ))
         }
       </View>
@@ -47,46 +47,46 @@ const CommentFloor = memo(({ comment, isLast }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const likedCount = useMemo(() => {
-    if (comment.likedCount == null) return null
+  const yi_dian_zan_ji_shu = useMemo(() => {
+    if (ping_lun.likedCount == null) return null
     return (
-      <View style={styles.like}>
-        <Icon name="thumbs-up" style={{ color: theme['c-450'] }} size={12} />
-        <Text style={styles.likedCount} size={12} color={ theme['c-450'] }>{comment.likedCount}</Text>
+      <View style={yang_shi.like}>
+        <Icon name="thumbs-up" style={{ color: zhu_ti['c-450'] }} size={12} />
+        <Text style={yang_shi.likedCount} size={12} color={ zhu_ti['c-450'] }>{ping_lun.likedCount}</Text>
       </View>
     )
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
-    <View style={{ ...styles.container, borderBottomColor: theme['c-list-header-border-bottom'], borderBottomWidth: isLast ? 0 : BorderWidths.normal, paddingBottom: isLast ? 0 : GAP }}>
-      <View style={styles.comment}>
+    <View style={{ ...yang_shi.container, borderBottomColor: zhu_ti['c-list-header-border-bottom'], borderBottomWidth: shi_fou_mo_wei ? 0 : BorderWidths.normal, paddingBottom: shi_fou_mo_wei ? 0 : jian_ju }}>
+      <View style={yang_shi.comment}>
         <View>
           <Image
-            url={comment.avatar && !isAvatarError ? comment.avatar : defaultUser}
-            onError={handleAvatarError}
-            style={stylesRaw.avatar} />
+            url={ping_lun.avatar && !shi_fou_tou_xiang_cuo_wu ? ping_lun.avatar : mo_ren_yong_hu}
+            onError={chu_li_tou_xiang_cuo_wu}
+            style={yang_shi_yuan_shi.avatar} />
         </View>
-        <View style={styles.right}>
-          <View style={styles.info}>
+        <View style={yang_shi.right}>
+          <View style={yang_shi.info}>
             <View style={{ flex: 1, paddingRight: 8 }}>
               <Text selectable numberOfLines={1} size={15}>
-                {comment.userName}
+                {ping_lun.userName}
               </Text>
-              <View style={styles.metaInfo}>
-                <Text numberOfLines={1} size={12} color={theme['c-450']}>{comment.timeStr}</Text>
-                { comment.location ? <Text numberOfLines={1} style={styles.location} size={12} color={theme['c-450']}>{t('location', { location: comment.location })}</Text> : null }
+              <View style={yang_shi.metaInfo}>
+                <Text numberOfLines={1} size={12} color={zhu_ti['c-450']}>{ping_lun.timeStr}</Text>
+                { ping_lun.location ? <Text numberOfLines={1} style={yang_shi.location} size={12} color={zhu_ti['c-450']}>{fan_yi('location', { location: ping_lun.location })}</Text> : null }
               </View>
             </View>
-            {likedCount}
+            {yi_dian_zan_ji_shu}
           </View>
-          <CommentText text={comment.text} />
+          <CommentText text={ping_lun.text} />
           {
-            comment.images?.length
+            ping_lun.images?.length
               ? (
-                  <View style={styles.images} onLayout={onLayout}>
+                  <View style={yang_shi.images} onLayout={xiang_ying_bu_ju}>
                     {
-                      comment.images.map((url, index) => <CommentImage key={String(index)} url={url} maxWidth={width} />)
+                      ping_lun.images.map((di_zhi, suo_yin) => <CommentImage key={String(suo_yin)} url={di_zhi} maxWidth={kuan_du} />)
                     }
                   </View>
                 )
@@ -94,16 +94,16 @@ const CommentFloor = memo(({ comment, isLast }: {
           }
         </View>
       </View>
-      {replyComments}
+      {hui_fu_ping_lun_lie_biao}
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
-    marginTop: GAP,
-    paddingBottom: GAP,
+    marginTop: jian_ju,
+    paddingBottom: jian_ju,
     borderBottomWidth: BorderWidths.normal,
   },
   comment: {
@@ -142,17 +142,17 @@ const styles = createStyle({
     flexDirection: 'row',
   },
   replyFloor: {
-    marginTop: GAP,
+    marginTop: jian_ju,
     marginLeft: 20,
     borderTopWidth: BorderWidths.normal,
   },
 })
 
-const stylesRaw = StyleSheet.create({
+const yang_shi_yuan_shi = StyleSheet.create({
   avatar: {
-    height: avatarWidth,
-    width: avatarWidth,
-    borderRadius: avatarWidth / 2,
+    height: tou_xiang_kuan_du,
+    width: tou_xiang_kuan_du,
+    borderRadius: tou_xiang_kuan_du / 2,
   },
 })
 

@@ -35,9 +35,9 @@ export function mergePlaylists(ben_di_shu_ju: PlaylistsDomainData, yun_duan_shu_
     ge_dan_xiang => String(ge_dan_xiang.id ?? ge_dan_xiang.name ?? JSON.stringify(ge_dan_xiang)),
   )
   const he_bing_ge_qu_ying_she: PlaylistsDomainData['lists'] = {}
-  for (const ge_dan_id of new Set([...Object.keys(ben_di_shu_ju.lists), ...Object.keys(yun_duan_shu_ju.lists)])) {
-    he_bing_ge_qu_ying_she[ge_dan_id] = an_jian_qu_zhong(
-      [...(ben_di_shu_ju.lists[ge_dan_id] ?? []), ...(yun_duan_shu_ju.lists[ge_dan_id] ?? [])],
+  for (const ge_dan_biao_shi of new Set([...Object.keys(ben_di_shu_ju.lists), ...Object.keys(yun_duan_shu_ju.lists)])) {
+    he_bing_ge_qu_ying_she[ge_dan_biao_shi] = an_jian_qu_zhong(
+      [...(ben_di_shu_ju.lists[ge_dan_biao_shi] ?? []), ...(yun_duan_shu_ju.lists[ge_dan_biao_shi] ?? [])],
       huo_qu_tiao_mu_jian,
     )
   }
@@ -95,7 +95,7 @@ function he_bing_tui_jian_fan_kui(ben_di_fan_kui?: RecommendationFeedbackState, 
   const you_ce_zhuang_tai = yun_duan_fan_kui ?? {
     dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 0,
   }
-  const bu_xi_huan_ge_qu_id_lie_biao = [...new Set([...zuo_ce_zhuang_tai.dislikedTrackIds, ...you_ce_zhuang_tai.dislikedTrackIds].filter(Boolean))].slice(0, 500)
+  const bu_xi_huan_ge_qu_biao_shi_lie_biao = [...new Set([...zuo_ce_zhuang_tai.dislikedTrackIds, ...you_ce_zhuang_tai.dislikedTrackIds].filter(Boolean))].slice(0, 500)
   const bu_xi_huan_ge_shou_ying_she: RecommendationFeedbackState['dislikedArtists'] = {}
   for (const [ge_shou_jian, ge_shou_xiang] of Object.entries({ ...zuo_ce_zhuang_tai.dislikedArtists, ...you_ce_zhuang_tai.dislikedArtists })) {
     const yi_you_xiang = bu_xi_huan_ge_shou_ying_she[ge_shou_jian]
@@ -136,7 +136,7 @@ function he_bing_tui_jian_fan_kui(ben_di_fan_kui?: RecommendationFeedbackState, 
     ? (zuo_ce_zhuang_tai.mode ?? you_ce_zhuang_tai.mode)
     : (you_ce_zhuang_tai.mode ?? zuo_ce_zhuang_tai.mode)
   const he_bing_fan_kui: RecommendationFeedbackState = {
-    dislikedTrackIds: bu_xi_huan_ge_qu_id_lie_biao,
+    dislikedTrackIds: bu_xi_huan_ge_qu_biao_shi_lie_biao,
     dislikedArtists: xian_liang_ge_shou_ying_she,
     skippedTracks: xian_liang_tiao_guo_ying_she,
     recentImpressions: xian_liang_pu_guang_ying_she,
@@ -154,12 +154,12 @@ export function mergeUserApis(ben_di_shu_ju: UserApisDomainData, yun_duan_shu_ju
   for (const jie_kou_xiang of ben_di_shu_ju.apis) {
     jie_kou_ying_she.set(jie_kou_xiang.id, { ...jie_kou_ying_she.get(jie_kou_xiang.id), ...jie_kou_xiang })
   }
-  const xuan_zhong_jie_kou_id = ben_di_shu_ju.selectedApiId && jie_kou_ying_she.has(ben_di_shu_ju.selectedApiId)
+  const xuan_zhong_jie_kou_biao_shi = ben_di_shu_ju.selectedApiId && jie_kou_ying_she.has(ben_di_shu_ju.selectedApiId)
     ? ben_di_shu_ju.selectedApiId
     : yun_duan_shu_ju.selectedApiId
   return {
     apis: [...jie_kou_ying_she.values()],
-    selectedApiId: xuan_zhong_jie_kou_id,
+    selectedApiId: xuan_zhong_jie_kou_biao_shi,
     updatedAt: Math.max(ben_di_shu_ju.updatedAt, yun_duan_shu_ju.updatedAt),
   }
 }

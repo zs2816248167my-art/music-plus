@@ -13,32 +13,32 @@ interface NameInputType {
   getText: () => string
   focus: () => void
 }
-const NameInput = forwardRef<NameInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const [placeholder, setPlaceholder] = useState('')
-  const inputRef = useRef<InputType>(null)
+const NameInput = forwardRef<NameInputType, {}>((shu_xing_2, yin_yong_2) => {
+  const zhu_ti = useTheme()
+  const [wen_ben_2, ji_he_wen_ben] = useState('')
+  const [bian_liang_placeholder, ji_he_bian_liang_placeholder] = useState('')
+  const shu_ru_yin_yong = useRef<InputType>(null)
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong_2, () => ({
     getText() {
-      return text.trim()
+      return wen_ben_2.trim()
     },
-    setName(text) {
-      setText(text)
-      setPlaceholder(text || global.i18n.t('list_create_input_placeholder'))
+    setName(wen_ben) {
+      ji_he_wen_ben(wen_ben)
+      ji_he_bian_liang_placeholder(wen_ben || global.i18n.t('list_create_input_placeholder'))
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong.current?.focus()
     },
   }))
 
   return (
     <Input
-      ref={inputRef}
-      placeholder={placeholder}
-      value={text}
-      onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      ref={shu_ru_yin_yong}
+      placeholder={bian_liang_placeholder}
+      value={wen_ben_2}
+      onChangeText={ji_he_wen_ben}
+      style={{ ...yang_shi.input, backgroundColor: zhu_ti['c-primary-input-background'] }}
     />
   )
 })
@@ -48,76 +48,76 @@ export interface ListNameEditType {
   showCreate: (position: number) => void
   show: (listInfo: LX.List.UserListInfo) => void
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
 
-export default forwardRef<ListNameEditType, {}>((props, ref) => {
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const nameInputRef = useRef<NameInputType>(null)
-  const [position, setPosition] = useState(0)
-  const selectedListInfo = useRef<LX.List.UserListInfo>(initSelectInfo as LX.List.UserListInfo)
-  const [visible, setVisible] = useState(false)
+export default forwardRef<ListNameEditType, {}>((shu_xing, yin_yong) => {
+  const jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const ming_cheng_shu_ru_yin_yong = useRef<NameInputType>(null)
+  const [wei_zhi_2, ji_he_wei_zhi] = useState(0)
+  const xuan_zhong_lie_biao_xin_xi = useRef<LX.List.UserListInfo>(chu_shi_hua_xuan_ze_xin_xi as LX.List.UserListInfo)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
 
-  const handleShow = (name: string) => {
-    alertRef.current?.setVisible(true)
+  const chu_li_xian_shi = (ming_cheng_2: string) => {
+    jing_gao_yin_yong.current?.setVisible(true)
     requestAnimationFrame(() => {
-      nameInputRef.current?.setName(name)
+      ming_cheng_shu_ru_yin_yong.current?.setName(ming_cheng_2)
       setTimeout(() => {
-        nameInputRef.current?.focus()
+        ming_cheng_shu_ru_yin_yong.current?.focus()
       }, 300)
     })
   }
-  useImperativeHandle(ref, () => ({
-    showCreate(position) {
-      setPosition(position)
-      if (visible) handleShow('')
+  useImperativeHandle(yin_yong, () => ({
+    showCreate(wei_zhi) {
+      ji_he_wei_zhi(wei_zhi)
+      if (ke_jian) chu_li_xian_shi('')
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow('')
+          chu_li_xian_shi('')
         })
       }
     },
-    show(listInfo) {
-      setPosition(-1)
-      selectedListInfo.current = listInfo
-      if (visible) handleShow(listInfo.name)
+    show(lie_biao_xin_xi) {
+      ji_he_wei_zhi(-1)
+      xuan_zhong_lie_biao_xin_xi.current = lie_biao_xin_xi
+      if (ke_jian) chu_li_xian_shi(lie_biao_xin_xi.name)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow(listInfo.name)
+          chu_li_xian_shi(lie_biao_xin_xi.name)
         })
       }
     },
   }))
 
-  const handleRename = () => {
-    let name = nameInputRef.current?.getText() ?? ''
-    if (!name.length) return
-    if (name.length > 100) name = name.substring(0, 100)
-    if (position == -1) {
-      void updateUserList([{ ...selectedListInfo.current, name }])
+  const chu_li_chong_ming = () => {
+    let ming_cheng = ming_cheng_shu_ru_yin_yong.current?.getText() ?? ''
+    if (!ming_cheng.length) return
+    if (ming_cheng.length > 100) ming_cheng = ming_cheng.substring(0, 100)
+    if (wei_zhi_2 == -1) {
+      void updateUserList([{ ...xuan_zhong_lie_biao_xin_xi.current, name: ming_cheng }])
     } else {
-      void (listState.userList.some(l => l.name == name) ? confirmDialog({
+      void (listState.userList.some(chang_du => chang_du.name == ming_cheng) ? confirmDialog({
         message: global.i18n.t('list_duplicate_tip'),
-      }) : Promise.resolve(true)).then(confirmed => {
-        if (!confirmed) return
-        const now = Date.now()
-        void createUserList(position, [{ id: `userlist_${now}`, name, locationUpdateTime: now }])
+      }) : Promise.resolve(true)).then(yi_que_ren => {
+        if (!yi_que_ren) return
+        const bian_liang_now = Date.now()
+        void createUserList(wei_zhi_2, [{ id: `userlist_${bian_liang_now}`, name: ming_cheng, locationUpdateTime: bian_liang_now }])
       })
     }
-    alertRef.current?.setVisible(false)
+    jing_gao_yin_yong.current?.setVisible(false)
   }
 
   return (
-    visible
+    ke_jian
       ? <ConfirmAlert
-          ref={alertRef}
-          onConfirm={handleRename}
+          ref={jing_gao_yin_yong}
+          onConfirm={chu_li_chong_ming}
         >
-          <View style={styles.renameContent}>
-            <Text style={{ marginBottom: 5 }}>{ position == -1 ? global.i18n.t('list_rename_title') : global.i18n.t('list_create')}</Text>
-            <NameInput ref={nameInputRef} />
+          <View style={yang_shi.renameContent}>
+            <Text style={{ marginBottom: 5 }}>{ wei_zhi_2 == -1 ? global.i18n.t('list_rename_title') : global.i18n.t('list_create')}</Text>
+            <NameInput ref={ming_cheng_shu_ru_yin_yong} />
           </View>
         </ConfirmAlert>
       : null
@@ -125,7 +125,7 @@ export default forwardRef<ListNameEditType, {}>((props, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   renameContent: {
     flexGrow: 1,
     flexShrink: 1,

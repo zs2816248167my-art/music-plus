@@ -2,24 +2,24 @@ import type { TagInfo, ListDetailInfo, ListInfo, Source } from './state'
 import state from './state'
 
 export default {
-  setTags(tagInfo: TagInfo, source: LX.OnlineSource) {
-    state.tags[source] = tagInfo
+  setTags(biao_qian_xin_xi: TagInfo, lai_yuan_3: LX.OnlineSource) {
+    state.tags[lai_yuan_3] = biao_qian_xin_xi
   },
-  setListInfo(source: Source, tagId: string, sortId: string) {
-    state.listInfo.source = source
-    state.listInfo.tagId = tagId
-    state.listInfo.sortId = sortId
+  setListInfo(lai_yuan_2: Source, biao_qian_biao_shi_2: string, pai_xu_biao_shi_2: string) {
+    state.listInfo.source = lai_yuan_2
+    state.listInfo.tagId = biao_qian_biao_shi_2
+    state.listInfo.sortId = pai_xu_biao_shi_2
   },
-  setList(result: ListInfo, tagId: string, sortId: string, page: number) {
-    state.listInfo.list = page == 1 ? [...result.list] : [...state.listInfo.list, ...result.list]
-    if (page == 1 || (result.total && result.list.length)) state.listInfo.total = result.total
-    else state.listInfo.total = result.limit * page
-    state.listInfo.limit = result.limit
-    state.listInfo.page = page
-    state.listInfo.source = result.source
-    state.listInfo.tagId = tagId
-    state.listInfo.sortId = sortId
-    state.listInfo.maxPage = Math.ceil(state.listInfo.total / result.limit)
+  setList(jie_guo_2: ListInfo, biao_qian_biao_shi: string, pai_xu_biao_shi: string, ye_ma_2: number) {
+    state.listInfo.list = ye_ma_2 == 1 ? [...jie_guo_2.list] : [...state.listInfo.list, ...jie_guo_2.list]
+    if (ye_ma_2 == 1 || (jie_guo_2.total && jie_guo_2.list.length)) state.listInfo.total = jie_guo_2.total
+    else state.listInfo.total = jie_guo_2.limit * ye_ma_2
+    state.listInfo.limit = jie_guo_2.limit
+    state.listInfo.page = ye_ma_2
+    state.listInfo.source = jie_guo_2.source
+    state.listInfo.tagId = biao_qian_biao_shi
+    state.listInfo.sortId = pai_xu_biao_shi
+    state.listInfo.maxPage = Math.ceil(state.listInfo.total / jie_guo_2.limit)
 
     return state.listInfo
   },
@@ -30,20 +30,20 @@ export default {
     state.listInfo.key = ''
     state.listInfo.maxPage = 1
   },
-  setListDetailInfo(source: Source, id: string) {
-    state.listDetailInfo.source = source
-    state.listDetailInfo.id = id
+  setListDetailInfo(lai_yuan: Source, biao_shi_2: string) {
+    state.listDetailInfo.source = lai_yuan
+    state.listDetailInfo.id = biao_shi_2
   },
-  setListDetail(result: ListDetailInfo, id: string, page: number) {
-    state.listDetailInfo.list = page == 1 ? [...result.list] : [...state.listDetailInfo.list, ...result.list]
-    state.listDetailInfo.id = id
-    state.listDetailInfo.source = result.source
-    if (page == 1 || (result.total && result.list.length)) state.listDetailInfo.total = result.total
-    else state.listDetailInfo.total = result.limit * page
-    state.listDetailInfo.limit = result.limit
-    state.listDetailInfo.page = page
-    state.listDetailInfo.info = { ...result.info }
-    state.listDetailInfo.maxPage = Math.ceil(state.listDetailInfo.total / result.limit)
+  setListDetail(jie_guo: ListDetailInfo, biao_shi: string, ye_ma: number) {
+    state.listDetailInfo.list = ye_ma == 1 ? [...jie_guo.list] : [...state.listDetailInfo.list, ...jie_guo.list]
+    state.listDetailInfo.id = biao_shi
+    state.listDetailInfo.source = jie_guo.source
+    if (ye_ma == 1 || (jie_guo.total && jie_guo.list.length)) state.listDetailInfo.total = jie_guo.total
+    else state.listDetailInfo.total = jie_guo.limit * ye_ma
+    state.listDetailInfo.limit = jie_guo.limit
+    state.listDetailInfo.page = ye_ma
+    state.listDetailInfo.info = { ...jie_guo.info }
+    state.listDetailInfo.maxPage = Math.ceil(state.listDetailInfo.total / jie_guo.limit)
 
     return state.listDetailInfo
   },

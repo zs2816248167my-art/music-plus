@@ -1,11 +1,11 @@
-const logs: string[] = []
+const ri_zhi_zu: string[] = []
 
 
-export const bootLog = (...msgs: any[]) => {
-  logs.push(msgs.map(m => typeof m == 'string' ? m : JSON.stringify(m)).join(' '))
+export const bootLog = (...xiao_xi_zu: any[]) => {
+  ri_zhi_zu.push(xiao_xi_zu.map(qu_mu => typeof qu_mu == 'string' ? qu_mu : JSON.stringify(qu_mu)).join(' '))
 }
 
 export const getBootLog = () => {
-  return logs.join('\n')
+  return ri_zhi_zu.join('\n')
 }
 

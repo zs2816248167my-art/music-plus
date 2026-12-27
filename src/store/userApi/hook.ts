@@ -3,27 +3,27 @@ import { state } from './state'
 import { event } from './event'
 
 export const useStatus = () => {
-  const [value, update] = useState(state.status)
+  const [shu_zhi_2, geng_xin_2] = useState(state.status)
 
   useEffect(() => {
-    event.on('status_changed', update)
+    event.on('status_changed', geng_xin_2)
     return () => {
-      event.off('status_changed', update)
+      event.off('status_changed', geng_xin_2)
     }
   }, [])
 
-  return value
+  return shu_zhi_2
 }
 
 export const useUserApiList = () => {
-  const [value, update] = useState(state.list)
+  const [shu_zhi, geng_xin] = useState(state.list)
 
   useEffect(() => {
-    event.on('list_changed', update)
+    event.on('list_changed', geng_xin)
     return () => {
-      event.off('list_changed', update)
+      event.off('list_changed', geng_xin)
     }
   }, [])
 
-  return value
+  return shu_zhi
 }

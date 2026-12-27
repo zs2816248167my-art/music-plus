@@ -6,16 +6,16 @@ import { formatSinger, objStr2JSON } from './util'
 export default {
   limit_list: 36,
   limit_song: 1000,
-  filterListDetail(rawList, albumName, albumId) {
+  filterListDetail(yuan_shi_lie_biao, zhuan_ji_ming_cheng, zhuan_ji_biao_shi) {
     // console.log(rawList)
     // console.log(rawList.length, rawList2.length)
-    return rawList.map((item, inedx) => {
-      let formats = item.formats.split('|')
-      let types = []
-      let _types = {}
-      if (formats.includes('MP3128')) {
-        types.push({ type: '128k', size: null })
-        _types['128k'] = {
+    return yuan_shi_lie_biao.map((tiao_mu, bian_liang_inedx) => {
+      let ge_shi_hua_zu = tiao_mu.formats.split('|')
+      let lei_xing_zu = []
+      let nei_bu_lei_xing_zu = {}
+      if (ge_shi_hua_zu.includes('MP3128')) {
+        lei_xing_zu.push({ type: '128k', size: null })
+        nei_bu_lei_xing_zu['128k'] = {
           size: null,
         }
       }
@@ -25,9 +25,9 @@ export default {
       //     size: null,
       //   }
       // }
-      if (formats.includes('MP3H')) {
-        types.push({ type: '320k', size: null })
-        _types['320k'] = {
+      if (ge_shi_hua_zu.includes('MP3H')) {
+        lei_xing_zu.push({ type: '320k', size: null })
+        nei_bu_lei_xing_zu['320k'] = {
           size: null,
         }
       }
@@ -37,65 +37,65 @@ export default {
       //     size: null,
       //   }
       // }
-      if (formats.includes('ALFLAC')) {
-        types.push({ type: 'flac', size: null })
-        _types.flac = {
+      if (ge_shi_hua_zu.includes('ALFLAC')) {
+        lei_xing_zu.push({ type: 'flac', size: null })
+        nei_bu_lei_xing_zu.flac = {
           size: null,
         }
       }
-      if (formats.includes('HIRFLAC')) {
-        types.push({ type: 'flac24bit', size: null })
-        _types.flac24bit = {
+      if (ge_shi_hua_zu.includes('HIRFLAC')) {
+        lei_xing_zu.push({ type: 'flac24bit', size: null })
+        nei_bu_lei_xing_zu.flac24bit = {
           size: null,
         }
       }
       // types.reverse()
       return {
-        singer: formatSinger(decodeName(item.artist)),
-        name: decodeName(item.name),
-        albumName,
-        albumId,
-        songmid: item.id,
+        singer: formatSinger(decodeName(tiao_mu.artist)),
+        name: decodeName(tiao_mu.name),
+        albumName: zhuan_ji_ming_cheng,
+        albumId: zhuan_ji_biao_shi,
+        songmid: tiao_mu.id,
         source: 'kw',
         interval: null,
-        img: item.pic,
+        img: tiao_mu.pic,
         lrc: null,
         otherSource: null,
-        types,
-        _types,
+        types: lei_xing_zu,
+        _types: nei_bu_lei_xing_zu,
         typeUrl: {},
       }
     })
   },
   /**
    * 格式化播放数量
-   * @param {*} num
+   * @param {*} shu_zi
    */
-  formatPlayCount(num) {
-    if (num > 100000000) return parseInt(num / 10000000) / 10 + '亿'
-    if (num > 10000) return parseInt(num / 1000) / 10 + '万'
-    return num
+  formatPlayCount(shu_zi) {
+    if (shu_zi > 100000000) return parseInt(shu_zi / 10000000) / 10 + '亿'
+    if (shu_zi > 10000) return parseInt(shu_zi / 1000) / 10 + '万'
+    return shu_zi
   },
-  getAlbumListDetail(id, page, retryNum = 0) {
-    if (retryNum > 2) return Promise.reject(new Error('try max num'))
-    const requestObj_listDetail = httpFetch(`http://search.kuwo.cn/r.s?pn=${page - 1}&rn=${this.limit_song}&stype=albuminfo&albumid=${id}&show_copyright_off=0&encoding=utf&vipver=MUSIC_9.1.0`)
-    return requestObj_listDetail.promise.then(({ statusCode, body }) => {
-      if (statusCode !== 200) return this.getAlbumListDetail(id, page, ++retryNum)
-      body = objStr2JSON(body)
+  getAlbumListDetail(biao_shi, ye_ma, chong_shi_shu_zi = 0) {
+    if (chong_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing = httpFetch(`http://search.kuwo.cn/r.s?pn=${ye_ma - 1}&rn=${this.limit_song}&stype=albuminfo&albumid=${biao_shi}&show_copyright_off=0&encoding=utf&vipver=MUSIC_9.1.0`)
+    return qing_qiu_dui_xiang_lie_biao_xiang_qing.promise.then(({ statusCode: zhuang_tai_dai_ma, body: zheng_wen }) => {
+      if (zhuang_tai_dai_ma !== 200) return this.getAlbumListDetail(biao_shi, ye_ma, ++chong_shi_shu_zi)
+      zheng_wen = objStr2JSON(zheng_wen)
       // console.log(body)
-      if (!body.musiclist) return this.getAlbumListDetail(id, page, ++retryNum)
-      body.name = decodeName(body.name)
+      if (!zheng_wen.musiclist) return this.getAlbumListDetail(biao_shi, ye_ma, ++chong_shi_shu_zi)
+      zheng_wen.name = decodeName(zheng_wen.name)
       return {
-        list: this.filterListDetail(body.musiclist, body.name, body.albumid),
-        page,
+        list: this.filterListDetail(zheng_wen.musiclist, zheng_wen.name, zheng_wen.albumid),
+        page: ye_ma,
         limit: this.limit_song,
-        total: parseInt(body.songnum),
+        total: parseInt(zheng_wen.songnum),
         source: 'kw',
         info: {
-          name: body.name,
-          img: body.img || body.hts_img,
-          desc: decodeName(body.info),
-          author: decodeName(body.artist),
+          name: zheng_wen.name,
+          img: zheng_wen.img || zheng_wen.hts_img,
+          desc: decodeName(zheng_wen.info),
+          author: decodeName(zheng_wen.artist),
           // play_count: this.formatPlayCount(body.playnum),
         },
       }

@@ -9,7 +9,7 @@ import { supportQuality } from './api-source'
 import { rankMusicVersions } from '../musicVersionMatch'
 
 
-const sources = {
+const lai_yuan_zu = {
   sources: [
     {
       name: '酷我音乐',
@@ -45,34 +45,34 @@ const sources = {
   xm,
 }
 export default {
-  ...sources,
+  ...lai_yuan_zu,
   supportQuality,
 }
 
 export const init = () => {
-  const tasks = []
-  for (let source of sources.sources) {
-    let sm = sources[source.id]
-    sm && sm.init && tasks.push(sm.init())
+  const ren_wu_zu_2 = []
+  for (let lai_yuan_3 of lai_yuan_zu.sources) {
+    let bian_liang_sm = lai_yuan_zu[lai_yuan_3.id]
+    bian_liang_sm && bian_liang_sm.init && ren_wu_zu_2.push(bian_liang_sm.init())
   }
-  return Promise.all(tasks)
+  return Promise.all(ren_wu_zu_2)
 }
 
 
-export const searchMusic = async({ name, singer, source: s, limit = 25 }) => {
-  const trimStr = str => typeof str == 'string' ? str.trim() : str
-  const musicName = trimStr(name)
-  const tasks = []
-  const excludeSource = ['xm']
-  for (const source of sources.sources) {
-    if (!sources[source.id].musicSearch || source.id == s || excludeSource.includes(source.id)) continue
-    tasks.push(sources[source.id].musicSearch.search(`${musicName} ${singer || ''}`.trim(), 1, limit).catch(_ => null))
+export const searchMusic = async({ name: ming_cheng, singer: ge_shou, source: wen_ben_2, limit: xian_zhi = 25 }) => {
+  const qu_kong_zi_fu_chuan = zi_fu_chuan => typeof zi_fu_chuan == 'string' ? zi_fu_chuan.trim() : zi_fu_chuan
+  const yin_yue_ming_cheng = qu_kong_zi_fu_chuan(ming_cheng)
+  const ren_wu_zu = []
+  const bian_liang_exclude_lai_yuan = ['xm']
+  for (const lai_yuan_2 of lai_yuan_zu.sources) {
+    if (!lai_yuan_zu[lai_yuan_2.id].musicSearch || lai_yuan_2.id == wen_ben_2 || bian_liang_exclude_lai_yuan.includes(lai_yuan_2.id)) continue
+    ren_wu_zu.push(lai_yuan_zu[lai_yuan_2.id].musicSearch.search(`${yin_yue_ming_cheng} ${ge_shou || ''}`.trim(), 1, xian_zhi).catch(_ => null))
   }
-  return (await Promise.all(tasks)).filter(s => s)
+  return (await Promise.all(ren_wu_zu)).filter(wen_ben => wen_ben)
 }
 
-export const findMusic = async(musicInfo) => {
-  const lists = await searchMusic({ name: musicInfo.name, singer: musicInfo.singer, source: musicInfo.source, limit: 25 })
-  const candidates = lists.flatMap(source => rankMusicVersions(musicInfo, Array.isArray(source.list) ? source.list : []).slice(0, 1))
-  return rankMusicVersions(musicInfo, candidates)
+export const findMusic = async(yin_yue_xin_xi) => {
+  const lie_biao_zu = await searchMusic({ name: yin_yue_xin_xi.name, singer: yin_yue_xin_xi.singer, source: yin_yue_xin_xi.source, limit: 25 })
+  const hou_xuan_zu = lie_biao_zu.flatMap(lai_yuan => rankMusicVersions(yin_yue_xin_xi, Array.isArray(lai_yuan.list) ? lai_yuan.list : []).slice(0, 1))
+  return rankMusicVersions(yin_yue_xin_xi, hou_xuan_zu)
 }

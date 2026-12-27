@@ -12,7 +12,7 @@ import CheckBox from '@/components/common/CheckBox'
 import { setSyncModeComponentId } from '@/core/sync'
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   main: {
     // flexGrow: 0,
     flexShrink: 1,
@@ -70,67 +70,67 @@ const styles = createStyle({
 
 
 const ListModeModal = () => {
-  const theme = useTheme()
-  const t = useI18n()
-  const [isOverwrite, setOverwrite] = useState(false)
+  const zhu_ti_2 = useTheme()
+  const fan_yi_2 = useI18n()
+  const [shi_fou_bian_liang_overwrite, ji_he_bian_liang_overwrite] = useState(false)
 
-  const handleSelectMode = (mode: LX.Sync.List.SyncMode) => {
-    if (mode.startsWith('overwrite') && isOverwrite) mode += '_full'
-    global.app_event.selectSyncMode({ type: 'list', mode })
+  const chu_li_xuan_ze_mo_shi_2 = (mo_shi_2: LX.Sync.List.SyncMode) => {
+    if (mo_shi_2.startsWith('overwrite') && shi_fou_bian_liang_overwrite) mo_shi_2 += '_full'
+    global.app_event.selectSyncMode({ type: 'list', mode: mo_shi_2 })
   }
 
   return (
     <>
-      <View style={styles.main}>
-        <Text style={styles.title} size={16}>{t('sync__list_mode_title', { name: syncState.serverName })}</Text>
-        <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-          <View style={{ ...styles.btnGroup, marginTop: 0 }}>
-            <Text size={14}>{t('sync__mode_merge_tip')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('merge_local_remote') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_merge_btn_local_remote')}</Text>
+      <View style={yang_shi.main}>
+        <Text style={yang_shi.title} size={16}>{fan_yi_2('sync__list_mode_title', { name: syncState.serverName })}</Text>
+        <ScrollView style={yang_shi.content} keyboardShouldPersistTaps={'always'}>
+          <View style={{ ...yang_shi.btnGroup, marginTop: 0 }}>
+            <Text size={14}>{fan_yi_2('sync__mode_merge_tip')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti_2['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi_2('merge_local_remote') }}>
+                <Text size={13} color={zhu_ti_2['c-button-font']}>{fan_yi_2('sync__mode_merge_btn_local_remote')}</Text>
               </Button>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('merge_remote_local') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_merge_btn_remote_local')}</Text>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti_2['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi_2('merge_remote_local') }}>
+                <Text size={13} color={zhu_ti_2['c-button-font']}>{fan_yi_2('sync__mode_merge_btn_remote_local')}</Text>
               </Button>
             </View>
           </View>
-          <View style={styles.btnGroup}>
-            <Text size={14}>{t('sync__mode_overwrite_label')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('overwrite_local_remote') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_local_remote')}</Text>
+          <View style={yang_shi.btnGroup}>
+            <Text size={14}>{fan_yi_2('sync__mode_overwrite_label')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti_2['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi_2('overwrite_local_remote') }}>
+                <Text size={13} color={zhu_ti_2['c-button-font']}>{fan_yi_2('sync__mode_overwrite_btn_local_remote')}</Text>
               </Button>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('overwrite_remote_local') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_remote_local')}</Text>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti_2['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi_2('overwrite_remote_local') }}>
+                <Text size={13} color={zhu_ti_2['c-button-font']}>{fan_yi_2('sync__mode_overwrite_btn_remote_local')}</Text>
               </Button>
             </View>
             <View>
-              <CheckBox check={isOverwrite} onChange={setOverwrite} label={t('sync__mode_overwrite')} />
+              <CheckBox check={shi_fou_bian_liang_overwrite} onChange={ji_he_bian_liang_overwrite} label={fan_yi_2('sync__mode_overwrite')} />
             </View>
           </View>
-          <View style={styles.btnGroup}>
-            <Text size={14}>{t('sync__mode_other_label')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('cancel') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_cancel')}</Text>
+          <View style={yang_shi.btnGroup}>
+            <Text size={14}>{fan_yi_2('sync__mode_other_label')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti_2['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi_2('cancel') }}>
+                <Text size={13} color={zhu_ti_2['c-button-font']}>{fan_yi_2('sync__mode_overwrite_btn_cancel')}</Text>
               </Button>
             </View>
           </View>
         </ScrollView>
       </View>
-      <View style={styles.tips}>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_merge_tip')}</Text>
-          {t('sync__list_mode_merge_tip_desc')}
+      <View style={yang_shi.tips}>
+        <Text style={yang_shi.tip} size={12} color={zhu_ti_2['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi_2('sync__mode_merge_tip')}</Text>
+          {fan_yi_2('sync__list_mode_merge_tip_desc')}
         </Text>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_overwrite_tip')}</Text>
-          {t('sync__list_mode_overwrite_tip_desc')}
+        <Text style={yang_shi.tip} size={12} color={zhu_ti_2['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi_2('sync__mode_overwrite_tip')}</Text>
+          {fan_yi_2('sync__list_mode_overwrite_tip_desc')}
         </Text>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_other_tip')}</Text>
-          {t('sync__list_mode_other_tip_desc')}
+        <Text style={yang_shi.tip} size={12} color={zhu_ti_2['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi_2('sync__mode_other_tip')}</Text>
+          {fan_yi_2('sync__list_mode_other_tip_desc')}
         </Text>
       </View>
     </>
@@ -139,70 +139,70 @@ const ListModeModal = () => {
 
 
 const DislikeModeModal = () => {
-  const theme = useTheme()
-  const t = useI18n()
-  const handleSelectMode = (mode: LX.Sync.Dislike.SyncMode) => {
-    global.app_event.selectSyncMode({ type: 'dislike', mode })
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const chu_li_xuan_ze_mo_shi = (mo_shi: LX.Sync.Dislike.SyncMode) => {
+    global.app_event.selectSyncMode({ type: 'dislike', mode: mo_shi })
   }
 
   return (
     <>
-      <View style={styles.main}>
-        <Text style={styles.title} size={16}>{t('sync__dislike_mode_title', { name: syncState.serverName })}</Text>
-        <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-          <View style={{ ...styles.btnGroup, marginTop: 0 }}>
-            <Text size={14}>{t('sync__mode_merge_tip')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('merge_local_remote') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_merge_btn_local_remote')}</Text>
+      <View style={yang_shi.main}>
+        <Text style={yang_shi.title} size={16}>{fan_yi('sync__dislike_mode_title', { name: syncState.serverName })}</Text>
+        <ScrollView style={yang_shi.content} keyboardShouldPersistTaps={'always'}>
+          <View style={{ ...yang_shi.btnGroup, marginTop: 0 }}>
+            <Text size={14}>{fan_yi('sync__mode_merge_tip')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi('merge_local_remote') }}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{fan_yi('sync__mode_merge_btn_local_remote')}</Text>
               </Button>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('merge_remote_local') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_merge_btn_remote_local')}</Text>
-              </Button>
-            </View>
-          </View>
-          <View style={styles.btnGroup}>
-            <Text size={14}>{t('sync__mode_overwrite_label')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('overwrite_local_remote') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_local_remote')}</Text>
-              </Button>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('overwrite_remote_local') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_remote_local')}</Text>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi('merge_remote_local') }}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{fan_yi('sync__mode_merge_btn_remote_local')}</Text>
               </Button>
             </View>
           </View>
-          <View style={styles.btnGroup}>
-            <Text size={14}>{t('sync__mode_other_label')}</Text>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={() => { handleSelectMode('cancel') }}>
-                <Text size={13} color={theme['c-button-font']}>{t('sync__mode_overwrite_btn_cancel')}</Text>
+          <View style={yang_shi.btnGroup}>
+            <Text size={14}>{fan_yi('sync__mode_overwrite_label')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi('overwrite_local_remote') }}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{fan_yi('sync__mode_overwrite_btn_local_remote')}</Text>
+              </Button>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi('overwrite_remote_local') }}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{fan_yi('sync__mode_overwrite_btn_remote_local')}</Text>
+              </Button>
+            </View>
+          </View>
+          <View style={yang_shi.btnGroup}>
+            <Text size={14}>{fan_yi('sync__mode_other_label')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { chu_li_xuan_ze_mo_shi('cancel') }}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{fan_yi('sync__mode_overwrite_btn_cancel')}</Text>
               </Button>
             </View>
           </View>
         </ScrollView>
       </View>
-      <View style={styles.tips}>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_merge_tip')}</Text>
-          {t('sync__dislike_mode_merge_tip_desc')}
+      <View style={yang_shi.tips}>
+        <Text style={yang_shi.tip} size={12} color={zhu_ti['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi('sync__mode_merge_tip')}</Text>
+          {fan_yi('sync__dislike_mode_merge_tip_desc')}
         </Text>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_overwrite_tip')}</Text>
-          {t('sync__dislike_mode_overwrite_tip_desc')}
+        <Text style={yang_shi.tip} size={12} color={zhu_ti['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi('sync__mode_overwrite_tip')}</Text>
+          {fan_yi('sync__dislike_mode_overwrite_tip_desc')}
         </Text>
-        <Text style={styles.tip} size={12} color={theme['c-600']}>
-          <Text style={styles.tipTitle} size={12}>{t('sync__mode_other_tip')}</Text>
-          {t('sync__dislike_mode_other_tip_desc')}
+        <Text style={yang_shi.tip} size={12} color={zhu_ti['c-600']}>
+          <Text style={yang_shi.tipTitle} size={12}>{fan_yi('sync__mode_other_tip')}</Text>
+          {fan_yi('sync__dislike_mode_other_tip_desc')}
         </Text>
       </View>
     </>
   )
 }
 
-export default ({ componentId }: { componentId: string }) => {
+export default ({ componentId: zu_jian_biao_shi }: { componentId: string }) => {
   useEffect(() => {
-    setSyncModeComponentId(componentId)
+    setSyncModeComponentId(zu_jian_biao_shi)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

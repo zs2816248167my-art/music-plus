@@ -45,39 +45,39 @@ export interface ModalType {
 }
 
 export default forwardRef<ModalType, ModalProps>(({
-  onHide = () => {},
-  keyHide = true,
-  bgHide = true,
-  bgColor = 'rgba(0,0,0,0)',
-  statusBarPadding = true,
-  children,
-  ...props
-}: ModalProps, ref) => {
-  const [visible, setVisible] = useState(false)
+  onHide: xiang_ying_yin_cang = () => {},
+  keyHide: jian_ming_yin_cang = true,
+  bgHide: bei_jing_yin_cang = true,
+  bgColor: bei_jing_yan_se = 'rgba(0,0,0,0)',
+  statusBarPadding: zhuang_tai_lan_nei_bian_ju = true,
+  children: zi_jie_dian,
+  ...shu_xing
+}: ModalProps, yin_yong) => {
+  const [ke_jian, ji_he_ke_jian] = useState(false)
   // const { window: windowSize } = useWindowSize()
-  const statusBarHeight = useStatusbarHeight()
-  const handleRequestClose = () => {
-    if (keyHide) {
-      setVisible(false)
-      onHide()
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
+  const chu_li_qing_qiu_guan_bi = () => {
+    if (jian_ming_yin_cang) {
+      ji_he_ke_jian(false)
+      xiang_ying_yin_cang()
     }
   }
-  const handleBgClose = () => {
-    if (bgHide) {
-      setVisible(false)
-      onHide()
+  const chu_li_bei_jing_guan_bi = () => {
+    if (bei_jing_yin_cang) {
+      ji_he_ke_jian(false)
+      xiang_ying_yin_cang()
     }
   }
 
-  useImperativeHandle(ref, () => ({
-    setVisible(_visible) {
-      if (visible == _visible) return
-      setVisible(_visible)
-      if (!_visible) onHide()
+  useImperativeHandle(yin_yong, () => ({
+    setVisible(nei_bu_ke_jian) {
+      if (ke_jian == nei_bu_ke_jian) return
+      ji_he_ke_jian(nei_bu_ke_jian)
+      if (!nei_bu_ke_jian) xiang_ying_yin_cang()
     },
   }))
 
-  const memoChildren = useMemo(() => children, [children])
+  const bian_liang_memo_zi_jie_dian = useMemo(() => zi_jie_dian, [zi_jie_dian])
 
   return (
     <Modal
@@ -85,15 +85,15 @@ export default forwardRef<ModalType, ModalProps>(({
       transparent={true}
       hardwareAccelerated={true}
       statusBarTranslucent={true}
-      visible={visible}
-      onRequestClose={handleRequestClose}
-      {...props}
+      visible={ke_jian}
+      onRequestClose={chu_li_qing_qiu_guan_bi}
+      {...shu_xing}
     >
       {/* <StatusBar /> */}
       {/* <View style={{ flex: 1, paddingTop: statusBarPadding ? StatusBar.currentHeight : 0 }}> */}
-      <TouchableWithoutFeedback style={{ flex: 1, paddingTop: statusBarPadding ? statusBarHeight : 0 }} onPress={handleBgClose}>
-        <View style={{ flex: 1, backgroundColor: bgColor }}>
-          {memoChildren}
+      <TouchableWithoutFeedback style={{ flex: 1, paddingTop: zhuang_tai_lan_nei_bian_ju ? zhuang_tai_lan_gao_du : 0 }} onPress={chu_li_bei_jing_guan_bi}>
+        <View style={{ flex: 1, backgroundColor: bei_jing_yan_se }}>
+          {bian_liang_memo_zi_jie_dian}
         </View>
       </TouchableWithoutFeedback>
       {/* </View> */}

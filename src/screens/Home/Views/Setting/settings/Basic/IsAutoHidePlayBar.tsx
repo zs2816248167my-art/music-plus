@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
-  const setAutoHidePlayBar = (autoHidePlayBar: boolean) => {
-    updateSetting({ 'common.autoHidePlayBar': autoHidePlayBar })
+  const fan_yi = useI18n()
+  const zi_dong_yin_cang_bo_fang_lan_2 = useSettingValue('common.autoHidePlayBar')
+  const ji_he_zi_dong_yin_cang_bo_fang_lan = (zi_dong_yin_cang_bo_fang_lan: boolean) => {
+    updateSetting({ 'common.autoHidePlayBar': zi_dong_yin_cang_bo_fang_lan })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={autoHidePlayBar} label={t('setting_basic_auto_hide_play_bar')} onChange={setAutoHidePlayBar} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={zi_dong_yin_cang_bo_fang_lan_2} label={fan_yi('setting_basic_auto_hide_play_bar')} onChange={ji_he_zi_dong_yin_cang_bo_fang_lan} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     // marginBottom: 15,

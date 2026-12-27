@@ -9,87 +9,87 @@ import { PixelRatio } from 'react-native'
 import { windowSizeTools } from './windowSizeTools'
 
 // 高保真的宽度和高度
-const designWidth = 375.0
-const designHeight = 667.0
+const bian_liang_design_kuan_du = 375.0
+const bian_liang_design_gao_du = 667.0
 
 // 获取屏幕的dp
-const size = windowSizeTools.getSize()
+const da_xiao_8 = windowSizeTools.getSize()
 // console.log('size', size)
-let screenW = size.width
-let screenH = size.height
-if (screenW > screenH) {
-  const temp = screenW
-  screenW = screenH
-  screenH = temp
+let ye_mian_kuan_du = da_xiao_8.width
+let ye_mian_gao_du = da_xiao_8.height
+if (ye_mian_kuan_du > ye_mian_gao_du) {
+  const lin_shi = ye_mian_kuan_du
+  ye_mian_kuan_du = ye_mian_gao_du
+  ye_mian_gao_du = lin_shi
 }
-let fontScale = PixelRatio.getFontScale()
-let pixelRatio = PixelRatio.get()
+let zi_ti_bi_li = PixelRatio.getFontScale()
+let bian_liang_pixel_bi_li = PixelRatio.get()
 // 根据dp获取屏幕的px
-let screenPxW = PixelRatio.getPixelSizeForLayoutSize(screenW)
-let screenPxH = PixelRatio.getPixelSizeForLayoutSize(screenH)
+let ye_mian_xiang_su_kuan_du = PixelRatio.getPixelSizeForLayoutSize(ye_mian_kuan_du)
+let ye_mian_xiang_su_gao_du = PixelRatio.getPixelSizeForLayoutSize(ye_mian_gao_du)
 // console.log(screenPxW, screenPxH)
 
-const scaleW = screenPxW / designWidth
-const scaleH = screenPxH / designHeight
-const scale = Math.min(scaleW, scaleH, 3.1)
+const bi_li_kuan_du_3 = ye_mian_xiang_su_kuan_du / bian_liang_design_kuan_du
+const bi_li_gao_du_4 = ye_mian_xiang_su_gao_du / bian_liang_design_gao_du
+const bi_li_2 = Math.min(bi_li_kuan_du_3, bi_li_gao_du_4, 3.1)
 // console.log(scale)
 
 /**
  * 设置text
- * @param size  px
+ * @param da_xiao_7  px
  * @returns dp
  */
-export function getTextSize(size: number) {
+export function getTextSize(da_xiao_7: number) {
   // console.log('screenW======' + screenW)
   // console.log('screenPxW======' + screenPxW)
-  let scaleWidth = screenW / designWidth
-  let scaleHeight = screenH / designHeight
+  let bi_li_kuan_du_2 = ye_mian_kuan_du / bian_liang_design_kuan_du
+  let bi_li_gao_du_3 = ye_mian_gao_du / bian_liang_design_gao_du
   // console.log(scaleWidth, scaleHeight)
-  let scale = Math.min(scaleWidth, scaleHeight, 1.3)
-  size = Math.floor(size * scale / fontScale)
+  let bi_li = Math.min(bi_li_kuan_du_2, bi_li_gao_du_3, 1.3)
+  da_xiao_7 = Math.floor(da_xiao_7 * bi_li / zi_ti_bi_li)
   // console.log(size)
-  return size
+  return da_xiao_7
 }
-export function setSpText(size: number) {
-  return getTextSize(size) * global.lx.fontSize
+export function setSpText(da_xiao_6: number) {
+  return getTextSize(da_xiao_6) * global.lx.fontSize
 }
 
 /**
  * 设置高度
- * @param size  px
+ * @param da_xiao_5  px
  * @returns dp
  */
-export function scaleSizeH(size: number) {
+export function scaleSizeH(da_xiao_5: number) {
   // console.log(screenPxH / designHeight)
   // let scaleHeight = size * Math.min(screenPxH / designHeight, 3.1)
-  let scaleHeight = size * scale
-  size = Math.floor(scaleHeight / pixelRatio)
-  return size * global.lx.fontSize
+  let bi_li_gao_du_2 = da_xiao_5 * bi_li_2
+  da_xiao_5 = Math.floor(bi_li_gao_du_2 / bian_liang_pixel_bi_li)
+  return da_xiao_5 * global.lx.fontSize
 }
 
 /**
  * 设置宽度
- * @param size  px
+ * @param da_xiao_4  px
  * @returns dp
  */
-export function scaleSizeW(size: number) {
+export function scaleSizeW(da_xiao_4: number) {
   // console.log(screenPxW / designWidth)
   // let scaleWidth = size * Math.min(screenPxW / designWidth, 3.1)
-  let scaleWidth = size * scale
-  size = Math.floor(scaleWidth / pixelRatio)
-  return size * global.lx.fontSize
+  let bi_li_kuan_du = da_xiao_4 * bi_li_2
+  da_xiao_4 = Math.floor(bi_li_kuan_du / bian_liang_pixel_bi_li)
+  return da_xiao_4 * global.lx.fontSize
 }
 
 
-export const scaleSizeWR = (size: number) => {
-  return size * 2 - scaleSizeW(size)
+export const scaleSizeWR = (da_xiao_3: number) => {
+  return da_xiao_3 * 2 - scaleSizeW(da_xiao_3)
 }
 
-export const scaleSizeHR = (size: number) => {
-  return size * 2 - scaleSizeH(size)
+export const scaleSizeHR = (da_xiao_2: number) => {
+  return da_xiao_2 * 2 - scaleSizeH(da_xiao_2)
 }
 
-export const scaleSizeAbsHR = (size: number) => {
-  let scaleHeight = size * scale
-  return size * 2 - Math.floor(scaleHeight / pixelRatio)
+export const scaleSizeAbsHR = (da_xiao: number) => {
+  let bi_li_gao_du = da_xiao * bi_li_2
+  return da_xiao * 2 - Math.floor(bi_li_gao_du / bian_liang_pixel_bi_li)
 }

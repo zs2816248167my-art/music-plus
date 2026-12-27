@@ -9,37 +9,37 @@ import { useTheme } from '@/store/theme/hook'
 import { getSearchSetting } from '@/utils/data'
 import { BorderWidths } from '@/theme'
 
-const SEARCH_TYPE_LIST = [
+const sou_suo_lei_xing_lie_biao = [
   'music',
   'songlist',
 ] as const
 
 export default () => {
-  const t = useI18n()
-  const theme = useTheme()
-  const [type, setType] = useState<SearchType>('music')
+  const fan_yi_2 = useI18n()
+  const zhu_ti = useTheme()
+  const [lei_xing_3, ji_he_lei_xing] = useState<SearchType>('music')
 
   useEffect(() => {
-    void getSearchSetting().then(info => {
-      setType(info.type)
+    void getSearchSetting().then(xin_xi => {
+      ji_he_lei_xing(xin_xi.type)
     })
   }, [])
 
-  const list = useMemo(() => {
-    return SEARCH_TYPE_LIST.map(type => ({ label: t(`search_type_${type}`), id: type }))
-  }, [t])
+  const lie_biao = useMemo(() => {
+    return sou_suo_lei_xing_lie_biao.map(lei_xing_2 => ({ label: fan_yi_2(`search_type_${lei_xing_2}`), id: lei_xing_2 }))
+  }, [fan_yi_2])
 
-  const handleTypeChange = (type: SearchType) => {
-    setType(type)
-    global.app_event.searchTypeChanged(type)
+  const chu_li_lei_xing_bian_geng = (lei_xing: SearchType) => {
+    ji_he_lei_xing(lei_xing)
+    global.app_event.searchTypeChanged(lei_xing)
   }
 
   return (
-    <ScrollView accessibilityRole="tablist" style={styles.container} keyboardShouldPersistTaps={'always'} horizontal={true}>
+    <ScrollView accessibilityRole="tablist" style={yang_shi.container} keyboardShouldPersistTaps={'always'} horizontal={true}>
       {
-        list.map(t => (
-          <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: type == t.id }} style={styles.button} onPress={() => { handleTypeChange(t.id) }} key={t.id}>
-            <Text style={{ ...styles.buttonText, borderBottomColor: type == t.id ? theme['c-font'] : 'transparent', fontWeight: type == t.id ? '600' : '400' }} color={type == t.id ? theme['c-font'] : theme['c-font-label']}>{t.label}</Text>
+        lie_biao.map(fan_yi => (
+          <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: lei_xing_3 == fan_yi.id }} style={yang_shi.button} onPress={() => { chu_li_lei_xing_bian_geng(fan_yi.id) }} key={fan_yi.id}>
+            <Text style={{ ...yang_shi.buttonText, borderBottomColor: lei_xing_3 == fan_yi.id ? zhu_ti['c-font'] : 'transparent', fontWeight: lei_xing_3 == fan_yi.id ? '600' : '400' }} color={lei_xing_3 == fan_yi.id ? zhu_ti['c-font'] : zhu_ti['c-font-label']}>{fan_yi.label}</Text>
           </TouchableOpacity>
         ))
       }
@@ -47,7 +47,7 @@ export default () => {
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     height: 48,
     flexGrow: 0,

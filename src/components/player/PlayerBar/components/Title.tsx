@@ -11,32 +11,32 @@ import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang'
 
 
-export default ({ isHome, componentId }: { isHome: boolean, componentId?: string }) => {
+export default ({ isHome: shi_fou_bian_liang_home, componentId: zu_jian_biao_shi }: { isHome: boolean, componentId?: string }) => {
   // const { t } = useTranslation()
-  const musicInfo = usePlayerMusicInfo()
-  const t = useI18n()
-  const theme = useTheme()
+  const yin_yue_xin_xi = usePlayerMusicInfo()
+  const fan_yi = useI18n()
+  const zhu_ti = useTheme()
 
-  const handlePress = () => {
+  const chu_li_an_xia = () => {
     // console.log('')
     // console.log(playMusicInfo)
-    navigations.pushPlayDetailScreen(componentId ?? commonState.componentIds.home!)
+    navigations.pushPlayDetailScreen(zu_jian_biao_shi ?? commonState.componentIds.home!)
     // toast(global.i18n.t('play_detail_todo_tip'), 'long')
   }
 
-  const handleLongPress = () => {
-    const listId = playerState.playMusicInfo.listId
-    if (!listId || listId == LIST_IDS.DOWNLOAD) return
+  const chu_li_chang_an_xia = () => {
+    const lie_biao_shi = playerState.playMusicInfo.listId
+    if (!lie_biao_shi || lie_biao_shi == LIST_IDS.DOWNLOAD) return
     global.app_event.jumpListPosition()
   }
   // console.log('render title')
 
-  const title = musicInfo.id ? musicInfo.name : t('ui_player_empty')
+  const biao_ti = yin_yue_xin_xi.id ? yin_yue_xin_xi.name : fan_yi('ui_player_empty')
   // console.log(playMusicInfo)
   return (
-    <TouchableOpacity style={styles.container} onLongPress={handleLongPress} onPress={handlePress} activeOpacity={0.7} >
-      <Text size={14} style={{ fontWeight: '500' }} color={theme['c-font']} numberOfLines={1}>
-        {title}{musicInfo.singer ? <Text size={14} color={theme['c-font-label']}> · {musicInfo.singer}</Text> : null}
+    <TouchableOpacity style={yang_shi.container} onLongPress={chu_li_chang_an_xia} onPress={chu_li_an_xia} activeOpacity={0.7} >
+      <Text size={14} style={{ fontWeight: '500' }} color={zhu_ti['c-font']} numberOfLines={1}>
+        {biao_ti}{yin_yue_xin_xi.singer ? <Text size={14} color={zhu_ti['c-font-label']}> · {yin_yue_xin_xi.singer}</Text> : null}
       </Text>
     </TouchableOpacity>
   )
@@ -62,7 +62,7 @@ export default ({ isHome, componentId }: { isHome: boolean, componentId?: string
 //   )
 // }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     width: '100%',
     paddingHorizontal: 2,

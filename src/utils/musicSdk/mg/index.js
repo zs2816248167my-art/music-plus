@@ -15,17 +15,17 @@ const mg = {
   leaderboard,
   hotSearch,
   comment,
-  getMusicUrl(songInfo, type) {
-    return apis('mg').getMusicUrl(songInfo, type)
+  getMusicUrl(ge_qu_xin_xi_4, lei_xing) {
+    return apis('mg').getMusicUrl(ge_qu_xin_xi_4, lei_xing)
   },
-  getLyric(songInfo) {
-    return lyric.getLyric(songInfo)
+  getLyric(ge_qu_xin_xi_3) {
+    return lyric.getLyric(ge_qu_xin_xi_3)
   },
-  getPic(songInfo) {
-    return pic.getPic(songInfo)
+  getPic(ge_qu_xin_xi_2) {
+    return pic.getPic(ge_qu_xin_xi_2)
   },
-  getMusicDetailPageUrl(songInfo) {
-    return `http://music.migu.cn/v3/music/song/${songInfo.copyrightId}`
+  getMusicDetailPageUrl(ge_qu_xin_xi) {
+    return `http://music.migu.cn/v3/music/song/${ge_qu_xin_xi.copyrightId}`
   },
 }
 

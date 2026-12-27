@@ -17,29 +17,29 @@ export interface BtnType {
   measure: (callback: (x: number, y: number, width: number, height: number, pageX: number, pageY: number) => void) => void
 }
 
-export default forwardRef<BtnType, BtnProps>(({ ripple: propsRipple = {}, disabled, children, style, ...props }, ref) => {
-  const theme = useTheme()
-  const btnRef = useRef<View>(null)
-  const ripple = useMemo(() => ({
-    color: theme['c-primary-light-200-alpha-700'],
-    ...propsRipple,
-  }), [theme, propsRipple])
+export default forwardRef<BtnType, BtnProps>(({ ripple: shu_xing_bian_liang_ripple = {}, disabled: yi_jin_yong, children: zi_jie_dian, style: feng_ge, ...shu_xing }, yin_yong) => {
+  const zhu_ti = useTheme()
+  const an_niu_yin_yong = useRef<View>(null)
+  const bian_liang_ripple = useMemo(() => ({
+    color: zhu_ti['c-primary-light-200-alpha-700'],
+    ...shu_xing_bian_liang_ripple,
+  }), [zhu_ti, shu_xing_bian_liang_ripple])
 
-  useImperativeHandle(ref, () => ({
-    measure(callback) {
-      btnRef.current?.measure(callback)
+  useImperativeHandle(yin_yong, () => ({
+    measure(hui_diao) {
+      an_niu_yin_yong.current?.measure(hui_diao)
     },
   }))
 
   return (
     <Pressable
-      android_ripple={ripple}
-      disabled={disabled}
-      style={StyleSheet.compose({ opacity: disabled ? 0.3 : 1 }, style)}
-      {...props}
-      ref={btnRef}
+      android_ripple={bian_liang_ripple}
+      disabled={yi_jin_yong}
+      style={StyleSheet.compose({ opacity: yi_jin_yong ? 0.3 : 1 }, feng_ge)}
+      {...shu_xing}
+      ref={an_niu_yin_yong}
     >
-      {children}
+      {zi_jie_dian}
     </Pressable>
   )
 })

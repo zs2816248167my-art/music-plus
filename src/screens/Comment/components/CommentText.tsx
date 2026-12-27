@@ -4,51 +4,51 @@ import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 
-const TEXT_LIMIT = 160
-const SUB_TEXT_LIMIT = TEXT_LIMIT * 1.2
+const wen_ben_xian_zhi = 160
+const zi_wen_ben_xian_zhi = wen_ben_xian_zhi * 1.2
 // const CHAR_RXP = /\n/g
 
-export default memo(({ text }: { text: string }) => {
-  const [show, setShow] = useState(false)
-  const theme = useTheme()
+export default memo(({ text: wen_ben }: { text: string }) => {
+  const [xian_shi, ji_he_xian_shi] = useState(false)
+  const zhu_ti = useTheme()
 
-  const length = useMemo(() => {
+  const chang_du = useMemo(() => {
     // text.length + (text.match(CHAR_RXP)?.length ?? 0) * 40
-    let count = 0
-    let bCount = 0
-    let subLength = 0
-    for (let i = 0; i < text.length; i++) {
-      let char = text.charAt(i)
-      if (char == '\n') {
-        count += bCount * 24 + 20
-        bCount++
+    let ji_shu = 0
+    let yi_ji_shu = 0
+    let zi_chang_du = 0
+    for (let suo_yin = 0; suo_yin < wen_ben.length; suo_yin++) {
+      let bian_liang_char = wen_ben.charAt(suo_yin)
+      if (bian_liang_char == '\n') {
+        ji_shu += yi_ji_shu * 24 + 20
+        yi_ji_shu++
       } else {
-        count++
-        if (char.trim() != '') bCount &&= 0
+        ji_shu++
+        if (bian_liang_char.trim() != '') yi_ji_shu &&= 0
       }
-      if (!subLength && count > TEXT_LIMIT) subLength = i
-      if (count >= SUB_TEXT_LIMIT) return subLength
+      if (!zi_chang_du && ji_shu > wen_ben_xian_zhi) zi_chang_du = suo_yin
+      if (ji_shu >= zi_wen_ben_xian_zhi) return zi_chang_du
     }
     return 0
-  }, [text])
+  }, [wen_ben])
 
   return (
-    length ? (
+    chang_du ? (
       <View>
         {
-          show ? <Text selectable style={styles.text}>{text}</Text>
-            : <Text selectable style={styles.text}>{text.substring(0, length)} <Text color={theme['c-font-label']}>……</Text></Text>
+          xian_shi ? <Text selectable style={yang_shi.text}>{wen_ben}</Text>
+            : <Text selectable style={yang_shi.text}>{wen_ben.substring(0, chang_du)} <Text color={zhu_ti['c-font-label']}>……</Text></Text>
         }
-        <TouchableOpacity style={styles.toggle} onPress={() => { setShow(!show) }}>
-          <Text color={theme['c-primary-font']}>{show ? global.i18n.t('comment_hide_text') : global.i18n.t('comment_show_text')}</Text>
+        <TouchableOpacity style={yang_shi.toggle} onPress={() => { ji_he_xian_shi(!xian_shi) }}>
+          <Text color={zhu_ti['c-primary-font']}>{xian_shi ? global.i18n.t('comment_hide_text') : global.i18n.t('comment_show_text')}</Text>
         </TouchableOpacity>
 
       </View>
-    ) : <Text selectable style={styles.text}>{text}</Text>
+    ) : <Text selectable style={yang_shi.text}>{wen_ben}</Text>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   text: {
     marginTop: 8,
     lineHeight: 24,

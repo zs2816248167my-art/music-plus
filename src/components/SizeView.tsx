@@ -5,43 +5,43 @@ import settingState from '@/store/setting/state'
 import { setStatusbarHeight } from '@/core/common'
 import { windowSizeTools, getWindowSize } from '@/utils/windowSizeTools'
 
-const getStatusbarHeight = (winHeight: number, layoutHeight: number) => {
-  const height = (!settingState.setting['common.alwaysKeepStatusbarHeight'] &&
-          parseFloat(winHeight.toFixed(2)) >= parseFloat(layoutHeight.toFixed(2)))
+const huo_qu_bian_liang_statusbar_gao_du = (bian_liang_win_gao_du: number, bu_ju_gao_du: number) => {
+  const gao_du_3 = (!settingState.setting['common.alwaysKeepStatusbarHeight'] &&
+          parseFloat(bian_liang_win_gao_du.toFixed(2)) >= parseFloat(bu_ju_gao_du.toFixed(2)))
     ? 0
     : (StatusBar.currentHeight ?? 0)
 
-  return height
+  return gao_du_3
 }
 
 export default memo(() => {
-  const currentHeightRef = useRef(commonState.statusbarHeight)
-  const sizeRef = useRef([0, 0])
-  const dimensionsChangedRef = useRef(true)
-  const handleLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent | { nativeEvent: { layout: { width: number, height: number } } }) => {
+  const dang_qian_gao_du_yin_yong = useRef(commonState.statusbarHeight)
+  const da_xiao_yin_yong = useRef([0, 0])
+  const bian_liang_dimensions_yi_bian_geng_yin_yong = useRef(true)
+  const chu_li_bu_ju = useCallback(({ nativeEvent: { layout: bu_ju } }: LayoutChangeEvent | { nativeEvent: { layout: { width: number, height: number } } }) => {
     // console.log('handleLayout')
-    if (!dimensionsChangedRef.current) return
-    void getWindowSize().then(size => {
-      dimensionsChangedRef.current = false
+    if (!bian_liang_dimensions_yi_bian_geng_yin_yong.current) return
+    void getWindowSize().then(da_xiao => {
+      bian_liang_dimensions_yi_bian_geng_yin_yong.current = false
       // console.log(layout, size)
-      sizeRef.current = [size.height, layout.height]
-      const height = getStatusbarHeight(size.height, layout.height)
+      da_xiao_yin_yong.current = [da_xiao.height, bu_ju.height]
+      const gao_du_2 = huo_qu_bian_liang_statusbar_gao_du(da_xiao.height, bu_ju.height)
 
-      if (currentHeightRef.current != height) {
-        currentHeightRef.current = height
-        setStatusbarHeight(height)
+      if (dang_qian_gao_du_yin_yong.current != gao_du_2) {
+        dang_qian_gao_du_yin_yong.current = gao_du_2
+        setStatusbarHeight(gao_du_2)
       }
       // console.log(layout, size)
-      const currentSize = windowSizeTools.getSize()
-      if (currentSize.width != layout.width || currentSize.height != layout.height) {
-        windowSizeTools.setWindowSize(layout.width, layout.height)
+      const dang_qian_da_xiao = windowSizeTools.getSize()
+      if (dang_qian_da_xiao.width != bu_ju.width || dang_qian_da_xiao.height != bu_ju.height) {
+        windowSizeTools.setWindowSize(bu_ju.width, bu_ju.height)
       }
     })
   }, [])
   useEffect(() => {
     // let timeout: NodeJS.Timeout | null = null
-    const subscription = Dimensions.addEventListener('change', () => {
-      dimensionsChangedRef.current = true
+    const bian_liang_subscription = Dimensions.addEventListener('change', () => {
+      bian_liang_dimensions_yi_bian_geng_yin_yong.current = true
       // if (timeout) clearTimeout(timeout)
       // timeout = setTimeout(() => {
       //   timeout = null
@@ -51,22 +51,22 @@ export default memo(() => {
       // }, 100)
     })
 
-    const handleSettingUpdate = (keys: Array<keyof LX.AppSetting>) => {
-      if (!keys.includes('common.alwaysKeepStatusbarHeight') || !sizeRef.current[1]) return
-      const height = getStatusbarHeight(sizeRef.current[0], sizeRef.current[1])
+    const chu_li_she_zhi_geng_xin = (jian_ming_zu: Array<keyof LX.AppSetting>) => {
+      if (!jian_ming_zu.includes('common.alwaysKeepStatusbarHeight') || !da_xiao_yin_yong.current[1]) return
+      const gao_du = huo_qu_bian_liang_statusbar_gao_du(da_xiao_yin_yong.current[0], da_xiao_yin_yong.current[1])
 
-      if (currentHeightRef.current != height) {
-        currentHeightRef.current = height
-        setStatusbarHeight(height)
+      if (dang_qian_gao_du_yin_yong.current != gao_du) {
+        dang_qian_gao_du_yin_yong.current = gao_du
+        setStatusbarHeight(gao_du)
       }
     }
-    global.state_event.on('configUpdated', handleSettingUpdate)
+    global.state_event.on('configUpdated', chu_li_she_zhi_geng_xin)
 
     return () => {
-      subscription.remove()
-      global.state_event.off('configUpdated', handleSettingUpdate)
+      bian_liang_subscription.remove()
+      global.state_event.off('configUpdated', chu_li_she_zhi_geng_xin)
     }
   }, [])
-  return (<View style={StyleSheet.absoluteFill} onLayout={handleLayout} />)
+  return (<View style={StyleSheet.absoluteFill} onLayout={chu_li_bu_ju} />)
 }, () => true)
 

@@ -16,68 +16,68 @@ import { bootLog } from '@/utils/bootLog'
 import { initAccountSync } from '@/core/accountSync'
 import { preinitPlayer } from '@/plugins/player'
 
-let isFirstPush = true
-let playerInitSetting: LX.AppSetting | null = null
-const handlePushedHomeScreen = async() => {
-  if (!isFirstPush) return
-  isFirstPush = false
+let shi_fou_shou_ge_tui_ru = true
+let bo_fang_qi_chu_shi_hua_she_zhi: LX.AppSetting | null = null
+const chu_li_yi_tui_ru_bian_liang_home_ye_mian = async() => {
+  if (!shi_fou_shou_ge_tui_ru) return
+  shi_fou_shou_ge_tui_ru = false
   startAutoUpdateCheck()
   startAutoListSync()
   void initAccountSync()
-  if (playerInitSetting) {
+  if (bo_fang_qi_chu_shi_hua_she_zhi) {
     void preinitPlayer({
-      volume: playerInitSetting['player.volume'],
-      playRate: playerInitSetting['player.playbackRate'],
-      cacheSize: playerInitSetting['player.cacheSize'] ? parseInt(playerInitSetting['player.cacheSize']) : 0,
-      isHandleAudioFocus: playerInitSetting['player.isHandleAudioFocus'],
-      isEnableAudioOffload: playerInitSetting['player.isEnableAudioOffload'],
-    }).catch(error => {
-      console.warn('Background player preinit failed', error)
+      volume: bo_fang_qi_chu_shi_hua_she_zhi['player.volume'],
+      playRate: bo_fang_qi_chu_shi_hua_she_zhi['player.playbackRate'],
+      cacheSize: bo_fang_qi_chu_shi_hua_she_zhi['player.cacheSize'] ? parseInt(bo_fang_qi_chu_shi_hua_she_zhi['player.cacheSize']) : 0,
+      isHandleAudioFocus: bo_fang_qi_chu_shi_hua_she_zhi['player.isHandleAudioFocus'],
+      isEnableAudioOffload: bo_fang_qi_chu_shi_hua_she_zhi['player.isEnableAudioOffload'],
+    }).catch(cuo_wu => {
+      console.warn('Background player preinit failed', cuo_wu)
     })
   }
   await initDeeplink()
 }
 
-let isInited = false
+let shi_fou_yi_chu_shi_hua = false
 export default async() => {
-  if (isInited) return handlePushedHomeScreen
+  if (shi_fou_yi_chu_shi_hua) return chu_li_yi_tui_ru_bian_liang_home_ye_mian
   bootLog('Initing...')
   commonActions.setFontSize(global.lx.fontSize)
   bootLog('Font size changed.')
-  const setting = await initSetting()
-  playerInitSetting = setting
+  const she_zhi = await initSetting()
+  bo_fang_qi_chu_shi_hua_she_zhi = she_zhi
   bootLog('Setting inited.')
   // console.log(setting)
 
-  const themePromise = initTheme(setting)
-  const i18nPromise = initI18n(setting)
-  await Promise.all([themePromise, i18nPromise])
+  const zhu_ti_cheng_nuo = initTheme(she_zhi)
+  const bian_liang_i18n_cheng_nuo = initI18n(she_zhi)
+  await Promise.all([zhu_ti_cheng_nuo, bian_liang_i18n_cheng_nuo])
   bootLog('Theme inited.')
   bootLog('I18n inited.')
 
-  await initUserApi(setting)
+  await initUserApi(she_zhi)
   bootLog('User Api inited.')
 
-  setApiSource(setting['common.apiSource'])
+  setApiSource(she_zhi['common.apiSource'])
   bootLog('Api inited.')
 
   registerPlaybackService()
   bootLog('Playback Service Registered.')
-  const dataPromise = dataInit(setting)
-  const commonStatePromise = initCommonState(setting)
-  await dataPromise
+  const shu_ju_cheng_nuo = dataInit(she_zhi)
+  const bian_liang_common_zhuang_tai_cheng_nuo = initCommonState(she_zhi)
+  await shu_ju_cheng_nuo
   bootLog('Data inited.')
-  await commonStatePromise
+  await bian_liang_common_zhuang_tai_cheng_nuo
   bootLog('Common State inited.')
-  await initPlayer(setting)
+  await initPlayer(she_zhi)
   bootLog('Player inited.')
 
-  void initSync(setting)
+  void initSync(she_zhi)
   bootLog('Sync inited.')
 
   // syncSetting()
 
-  isInited ||= true
+  shi_fou_yi_chu_shi_hua ||= true
 
-  return handlePushedHomeScreen
+  return chu_li_yi_tui_ru_bian_liang_home_ye_mian
 }

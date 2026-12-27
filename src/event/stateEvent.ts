@@ -17,110 +17,110 @@ import { type I18n } from '@/lang'
 
 export class StateEvent extends Event {
   accountSyncUpdated() { this.emit('accountSyncUpdated') }
-  configUpdated(keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) {
-    this.emit('configUpdated', keys, setting)
+  configUpdated(jian_ming_zu: Array<keyof LX.AppSetting>, she_zhi: Partial<LX.AppSetting>) {
+    this.emit('configUpdated', jian_ming_zu, she_zhi)
   }
 
-  languageChanged(locale: I18n['locale']) {
-    this.emit('languageChanged', locale)
+  languageChanged(di_qu: I18n['locale']) {
+    this.emit('languageChanged', di_qu)
   }
 
-  fontSizeUpdated(size: number) {
-    this.emit('fontSizeUpdated', size)
+  fontSizeUpdated(da_xiao_2: number) {
+    this.emit('fontSizeUpdated', da_xiao_2)
   }
 
-  statusbarHeightUpdated(size: number) {
-    this.emit('statusbarHeightUpdated', size)
+  statusbarHeightUpdated(da_xiao: number) {
+    this.emit('statusbarHeightUpdated', da_xiao)
   }
 
-  apiSourceUpdated(source: LX.AppSetting['common.apiSource']) {
-    this.emit('apiSourceUpdated', source)
+  apiSourceUpdated(lai_yuan: LX.AppSetting['common.apiSource']) {
+    this.emit('apiSourceUpdated', lai_yuan)
   }
 
-  themeUpdated(theme: LX.ActiveTheme) {
-    this.emit('themeUpdated', theme)
+  themeUpdated(zhu_ti: LX.ActiveTheme) {
+    this.emit('themeUpdated', zhu_ti)
   }
 
-  bgPicUpdated(bgPic: string | null) {
-    this.emit('bgPicUpdated', bgPic)
+  bgPicUpdated(bei_jing_tu_pian: string | null) {
+    this.emit('bgPicUpdated', bei_jing_tu_pian)
   }
 
-  playerMusicInfoChanged(musicInfo: PlayerState['musicInfo']) {
-    this.emit('playerMusicInfoChanged', musicInfo)
+  playerMusicInfoChanged(yin_yue_xin_xi: PlayerState['musicInfo']) {
+    this.emit('playerMusicInfoChanged', yin_yue_xin_xi)
   }
 
-  playMusicInfoChanged(playMusicInfo: PlayerState['playMusicInfo']) {
-    this.emit('playMusicInfoChanged', playMusicInfo)
+  playMusicInfoChanged(bo_fang_yin_yue_xin_xi: PlayerState['playMusicInfo']) {
+    this.emit('playMusicInfoChanged', bo_fang_yin_yue_xin_xi)
   }
 
-  playInfoChanged(playInfo: PlayerState['playInfo']) {
-    this.emit('playInfoChanged', playInfo)
+  playInfoChanged(bo_fang_xin_xi: PlayerState['playInfo']) {
+    this.emit('playInfoChanged', bo_fang_xin_xi)
   }
 
-  playStateTextChanged(text: PlayerState['statusText']) {
-    this.emit('playStateTextChanged', text)
+  playStateTextChanged(wen_ben: PlayerState['statusText']) {
+    this.emit('playStateTextChanged', wen_ben)
   }
 
-  playStateChanged(state: PlayerState['isPlay']) {
-    this.emit('playStateChanged', state)
+  playStateChanged(zhuang_tai_2: PlayerState['isPlay']) {
+    this.emit('playStateChanged', zhuang_tai_2)
   }
 
-  playProgressChanged(progress: PlayerState['progress']) {
-    this.emit('playProgressChanged', progress)
+  playProgressChanged(jin_du_2: PlayerState['progress']) {
+    this.emit('playProgressChanged', jin_du_2)
   }
 
-  playPlayedListChanged(playedList: PlayerState['playedList']) {
-    this.emit('playPlayedListChanged', playedList)
+  playPlayedListChanged(yi_bo_fang_lie_biao: PlayerState['playedList']) {
+    this.emit('playPlayedListChanged', yi_bo_fang_lie_biao)
   }
 
-  playTempPlayListChanged(tempPlayList: PlayerState['tempPlayList']) {
-    this.emit('playTempPlayListChanged', tempPlayList)
+  playTempPlayListChanged(lin_shi_bo_fang_lie_biao: PlayerState['tempPlayList']) {
+    this.emit('playTempPlayListChanged', lin_shi_bo_fang_lie_biao)
   }
 
   /**
    * 我的列表更新
    */
-  mylistUpdated(lists: Array<LX.List.MyDefaultListInfo | LX.List.MyLoveListInfo | LX.List.UserListInfo>) {
-    this.emit('mylistUpdated', lists)
+  mylistUpdated(lie_biao_zu: Array<LX.List.MyDefaultListInfo | LX.List.MyLoveListInfo | LX.List.UserListInfo>) {
+    this.emit('mylistUpdated', lie_biao_zu)
   }
 
   /**
    * 我的列表切换
    */
-  mylistToggled(id: string) {
-    this.emit('mylistToggled', id)
+  mylistToggled(biao_shi_2: string) {
+    this.emit('mylistToggled', biao_shi_2)
   }
 
-  fetchingListStatusUpdated(fetchingListStatus: ListState['fetchingListStatus']) {
-    this.emit('fetchingListStatusUpdated', fetchingListStatus)
+  fetchingListStatusUpdated(la_qu_zhong_lie_biao_zhuang_tai: ListState['fetchingListStatus']) {
+    this.emit('fetchingListStatusUpdated', la_qu_zhong_lie_biao_zhuang_tai)
   }
 
-  syncStatusUpdated(status: LX.Sync.Status) {
-    this.emit('syncStatusUpdated', status)
+  syncStatusUpdated(zhuang_tai: LX.Sync.Status) {
+    this.emit('syncStatusUpdated', zhuang_tai)
   }
 
-  versionInfoUpdated(info: VersionState['versionInfo']) {
-    this.emit('versionInfoUpdated', info)
+  versionInfoUpdated(xin_xi: VersionState['versionInfo']) {
+    this.emit('versionInfoUpdated', xin_xi)
   }
 
-  versionInfoIgnoreVersionUpdated(version: VersionState['ignoreVersion']) {
-    this.emit('versionInfoIgnoreVersionUpdated', version)
+  versionInfoIgnoreVersionUpdated(ban_ben: VersionState['ignoreVersion']) {
+    this.emit('versionInfoIgnoreVersionUpdated', ban_ben)
   }
 
-  versionDownloadProgressUpdated(progress: VersionState['progress']) {
-    this.emit('versionDownloadProgressUpdated', progress)
+  versionDownloadProgressUpdated(jin_du: VersionState['progress']) {
+    this.emit('versionDownloadProgressUpdated', jin_du)
   }
 
-  componentIdsUpdated(ids: CommonState['componentIds']) {
-    this.emit('componentIdsUpdated', ids)
+  componentIdsUpdated(biao_shi_zu: CommonState['componentIds']) {
+    this.emit('componentIdsUpdated', biao_shi_zu)
   }
 
-  navActiveIdUpdated(id: CommonState['navActiveId']) {
-    this.emit('navActiveIdUpdated', id)
+  navActiveIdUpdated(biao_shi: CommonState['navActiveId']) {
+    this.emit('navActiveIdUpdated', biao_shi)
   }
 
-  sourceNamesUpdated(names: CommonState['sourceNames']) {
-    this.emit('sourceNamesUpdated', names)
+  sourceNamesUpdated(ming_cheng_zu: CommonState['sourceNames']) {
+    this.emit('sourceNamesUpdated', ming_cheng_zu)
   }
 }
 

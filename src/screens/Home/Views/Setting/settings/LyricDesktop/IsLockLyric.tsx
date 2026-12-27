@@ -10,23 +10,23 @@ import { toggleDesktopLyricLock } from '@/core/desktopLyric'
 import { updateSetting } from '@/core/common'
 
 export default memo(() => {
-  const t = useI18n()
-  const isLock = useSettingValue('desktopLyric.isLock')
-  const setLock = (isLock: boolean) => {
-    void toggleDesktopLyricLock(isLock).then(() => {
-      updateSetting({ 'desktopLyric.isLock': isLock })
+  const fan_yi = useI18n()
+  const shi_fou_suo_2 = useSettingValue('desktopLyric.isLock')
+  const ji_he_suo = (shi_fou_suo: boolean) => {
+    void toggleDesktopLyricLock(shi_fou_suo).then(() => {
+      updateSetting({ 'desktopLyric.isLock': shi_fou_suo })
     })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isLock} onChange={setLock} label={t('setting_lyric_desktop_lock')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_suo_2} onChange={ji_he_suo} label={fan_yi('setting_lyric_desktop_lock')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

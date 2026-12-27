@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const isS2t = useSettingValue('player.isS2t')
-  const setS2T = (isS2t: boolean) => {
-    updateSetting({ 'player.isS2t': isS2t })
+  const fan_yi = useI18n()
+  const shi_fou_bian_liang_s2t_2 = useSettingValue('player.isS2t')
+  const ji_he_wen_ben_2_fan_yi = (shi_fou_bian_liang_s2t: boolean) => {
+    updateSetting({ 'player.isS2t': shi_fou_bian_liang_s2t })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isS2t} onChange={setS2T} label={t('setting_play_s2t')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_bian_liang_s2t_2} onChange={ji_he_wen_ben_2_fan_yi} label={fan_yi('setting_play_s2t')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

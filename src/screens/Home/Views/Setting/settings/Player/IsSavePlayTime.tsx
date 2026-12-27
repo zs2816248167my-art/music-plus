@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const isSavePlayTime = useSettingValue('player.isSavePlayTime')
-  const setSavePlayTime = (isSavePlayTime: boolean) => {
-    updateSetting({ 'player.isSavePlayTime': isSavePlayTime })
+  const fan_yi = useI18n()
+  const shi_fou_bao_cun_bo_fang_shi_jian_2 = useSettingValue('player.isSavePlayTime')
+  const ji_he_bao_cun_bo_fang_shi_jian = (shi_fou_bao_cun_bo_fang_shi_jian: boolean) => {
+    updateSetting({ 'player.isSavePlayTime': shi_fou_bao_cun_bo_fang_shi_jian })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isSavePlayTime} label={t('setting_player_save_play_time')} onChange={setSavePlayTime} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_bao_cun_bo_fang_shi_jian_2} label={fan_yi('setting_player_save_play_time')} onChange={ji_he_bao_cun_bo_fang_shi_jian} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

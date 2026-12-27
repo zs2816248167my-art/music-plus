@@ -14,9 +14,9 @@ export default {
   page: 0,
   allPage: 1,
   // cancelFn: null,
-  musicSearch(str, page, limit) {
-    const musicSearchRequestObj = httpFetch(`http://search.kuwo.cn/r.s?client=kt&all=${encodeURIComponent(str)}&pn=${page - 1}&rn=${limit}&uid=794762570&ver=kwplayer_ar_9.2.2.1&vipver=1&show_copyright_off=1&newver=1&ft=music&cluster=0&strategy=2012&encoding=utf8&rformat=json&vermerge=1&mobi=1&issubtitle=1`)
-    return musicSearchRequestObj.promise
+  musicSearch(zi_fu_chuan_2, ye_ma_2, xian_zhi_2) {
+    const yin_yue_sou_suo_qing_qiu_dui_xiang = httpFetch(`http://search.kuwo.cn/r.s?client=kt&all=${encodeURIComponent(zi_fu_chuan_2)}&pn=${ye_ma_2 - 1}&rn=${xian_zhi_2}&uid=794762570&ver=kwplayer_ar_9.2.2.1&vipver=1&show_copyright_off=1&newver=1&ft=music&cluster=0&strategy=2012&encoding=utf8&rformat=json&vermerge=1&mobi=1&issubtitle=1`)
+    return yin_yue_sou_suo_qing_qiu_dui_xiang.promise
   },
   // getImg(songId) {
   //   return httpGet(`http://player.kuwo.cn/webmusic/sj/dtflagdate?flag=6&rid=MUSIC_${songId}`)
@@ -24,101 +24,101 @@ export default {
   // getLrc(songId) {
   //   return httpGet(`http://mobile.kuwo.cn/mpage/html5/songinfoandlrc?mid=${songId}&flag=0`)
   // },
-  handleResult(rawData) {
-    const result = []
-    if (!rawData) return result
+  handleResult(yuan_shi_shu_ju) {
+    const jie_guo_2 = []
+    if (!yuan_shi_shu_ju) return jie_guo_2
     // console.log(rawData)
-    for (let i = 0; i < rawData.length; i++) {
-      const info = rawData[i]
-      let songId = info.MUSICRID.replace('MUSIC_', '')
+    for (let suo_yin = 0; suo_yin < yuan_shi_shu_ju.length; suo_yin++) {
+      const xin_xi_2 = yuan_shi_shu_ju[suo_yin]
+      let ge_qu_biao_shi = xin_xi_2.MUSICRID.replace('MUSIC_', '')
       // const format = (info.FORMATS || info.formats).split('|')
 
-      if (!info.N_MINFO) {
+      if (!xin_xi_2.N_MINFO) {
         console.log('N_MINFO is undefined')
         return null
       }
 
-      const types = []
-      const _types = {}
+      const lei_xing_zu = []
+      const nei_bu_lei_xing_zu = {}
 
-      let infoArr = info.N_MINFO.split(';')
-      for (let info of infoArr) {
-        info = info.match(this.regExps.mInfo)
-        if (info) {
-          switch (info[2]) {
+      let xin_xi_shu_zu = xin_xi_2.N_MINFO.split(';')
+      for (let xin_xi of xin_xi_shu_zu) {
+        xin_xi = xin_xi.match(this.regExps.mInfo)
+        if (xin_xi) {
+          switch (xin_xi[2]) {
             case '4000':
-              types.push({ type: 'flac24bit', size: info[4] })
-              _types.flac24bit = {
-                size: info[4].toLocaleUpperCase(),
+              lei_xing_zu.push({ type: 'flac24bit', size: xin_xi[4] })
+              nei_bu_lei_xing_zu.flac24bit = {
+                size: xin_xi[4].toLocaleUpperCase(),
               }
               break
             case '2000':
-              types.push({ type: 'flac', size: info[4] })
-              _types.flac = {
-                size: info[4].toLocaleUpperCase(),
+              lei_xing_zu.push({ type: 'flac', size: xin_xi[4] })
+              nei_bu_lei_xing_zu.flac = {
+                size: xin_xi[4].toLocaleUpperCase(),
               }
               break
             case '320':
-              types.push({ type: '320k', size: info[4] })
-              _types['320k'] = {
-                size: info[4].toLocaleUpperCase(),
+              lei_xing_zu.push({ type: '320k', size: xin_xi[4] })
+              nei_bu_lei_xing_zu['320k'] = {
+                size: xin_xi[4].toLocaleUpperCase(),
               }
               break
             case '128':
-              types.push({ type: '128k', size: info[4] })
-              _types['128k'] = {
-                size: info[4].toLocaleUpperCase(),
+              lei_xing_zu.push({ type: '128k', size: xin_xi[4] })
+              nei_bu_lei_xing_zu['128k'] = {
+                size: xin_xi[4].toLocaleUpperCase(),
               }
               break
           }
         }
       }
-      types.reverse()
+      lei_xing_zu.reverse()
 
-      let interval = parseInt(info.DURATION)
+      let shi_chang = parseInt(xin_xi_2.DURATION)
 
-      result.push({
-        name: decodeName(info.SONGNAME),
-        singer: formatSinger(decodeName(info.ARTIST)),
+      jie_guo_2.push({
+        name: decodeName(xin_xi_2.SONGNAME),
+        singer: formatSinger(decodeName(xin_xi_2.ARTIST)),
         source: 'kw',
         // img = (info.album.name === '' || info.album.name === '空')
         //   ? `http://player.kuwo.cn/webmusic/sj/dtflagdate?flag=6&rid=MUSIC_160911.jpg`
         //   : `https://y.gtimg.cn/music/photo_new/T002R500x500M000${info.album.mid}.jpg`
-        songmid: songId,
-        albumId: decodeName(info.ALBUMID || ''),
-        interval: Number.isNaN(interval) ? 0 : formatPlayTime(interval),
-        albumName: info.ALBUM ? decodeName(info.ALBUM) : '',
+        songmid: ge_qu_biao_shi,
+        albumId: decodeName(xin_xi_2.ALBUMID || ''),
+        interval: Number.isNaN(shi_chang) ? 0 : formatPlayTime(shi_chang),
+        albumName: xin_xi_2.ALBUM ? decodeName(xin_xi_2.ALBUM) : '',
         lrc: null,
         img: null,
         otherSource: null,
-        types,
-        _types,
+        types: lei_xing_zu,
+        _types: nei_bu_lei_xing_zu,
         typeUrl: {},
       })
     }
     // console.log(result)
-    return result
+    return jie_guo_2
   },
-  search(str, page = 1, limit, retryNum = 0) {
-    if (retryNum > 2) return Promise.reject(new Error('try max num'))
-    if (limit == null) limit = this.limit
+  search(zi_fu_chuan, ye_ma = 1, xian_zhi, chong_shi_shu_zi = 0) {
+    if (chong_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
+    if (xian_zhi == null) xian_zhi = this.limit
     // http://newlyric.kuwo.cn/newlyric.lrc?62355680
-    return this.musicSearch(str, page, limit).then(({ body: result }) => {
+    return this.musicSearch(zi_fu_chuan, ye_ma, xian_zhi).then(({ body: jie_guo }) => {
       // console.log(result)
-      if (!result || (result.TOTAL !== '0' && result.SHOW === '0')) return this.search(str, page, limit, ++retryNum)
-      let list = this.handleResult(result.abslist)
+      if (!jie_guo || (jie_guo.TOTAL !== '0' && jie_guo.SHOW === '0')) return this.search(zi_fu_chuan, ye_ma, xian_zhi, ++chong_shi_shu_zi)
+      let lie_biao = this.handleResult(jie_guo.abslist)
 
-      if (list == null) return this.search(str, page, limit, ++retryNum)
+      if (lie_biao == null) return this.search(zi_fu_chuan, ye_ma, xian_zhi, ++chong_shi_shu_zi)
 
-      this.total = parseInt(result.TOTAL)
-      this.page = page
-      this.allPage = Math.ceil(this.total / limit)
+      this.total = parseInt(jie_guo.TOTAL)
+      this.page = ye_ma
+      this.allPage = Math.ceil(this.total / xian_zhi)
 
       return Promise.resolve({
-        list,
+        list: lie_biao,
         allPage: this.allPage,
         total: this.total,
-        limit,
+        limit: xian_zhi,
         source: 'kw',
       })
     })

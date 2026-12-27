@@ -20,8 +20,8 @@ const gui_fan_hua_gong_yao_pem = (yuan_shi_gong_yao: string): string => {
 }
 
 // 将 Base64 字符串解码并对齐为 16 字节固定块
-const gui_fan_hua_shi_liu_zi_jie_kuai = (base64_shu_ju: string): Buffer => {
-  const yuan_shi_zi_jie = Buffer.from(base64_shu_ju, 'base64')
+const gui_fan_hua_shi_liu_zi_jie_kuai = (bian_ma_shu_ju: string): Buffer => {
+  const yuan_shi_zi_jie = Buffer.from(bian_ma_shu_ju, 'base64')
   if (yuan_shi_zi_jie.length === 16) return yuan_shi_zi_jie
   const mu_biao_huan_chong = Buffer.alloc(16)
   yuan_shi_zi_jie.copy(mu_biao_huan_chong, 0, 0, Math.min(yuan_shi_zi_jie.length, 16))

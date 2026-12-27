@@ -10,10 +10,10 @@ export interface SelectInfo {
   index: number
   single: boolean
 }
-const initSelectInfo = {}
+const chu_shi_hua_xuan_ze_xin_xi = {}
 
-const hasUrlCache = async(musicInfo: LX.Music.MusicInfo) => {
-  return hasMusicUrlByMusic(musicInfo)
+const you_di_zhi_huan_cun_2 = async(yin_yue_xin_xi_2: LX.Music.MusicInfo) => {
+  return hasMusicUrlByMusic(yin_yue_xin_xi_2)
 }
 export interface ListMenuProps {
   onPlay: (selectInfo: SelectInfo) => void
@@ -32,76 +32,76 @@ export type {
   Position,
 }
 
-export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, ref) => {
-  const t = useI18n()
-  const [visible, setVisible] = useState(false)
-  const menuRef = useRef<MenuType>(null)
-  const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
-  const [menus, setMenus] = useState<Menus>([])
+export default forwardRef<ListMenuType, ListMenuProps>((shu_xing: ListMenuProps, yin_yong) => {
+  const fan_yi = useI18n()
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const cai_dan_yin_yong = useRef<MenuType>(null)
+  const xuan_ze_xin_xi_yin_yong = useRef<SelectInfo>(chu_shi_hua_xuan_ze_xin_xi as SelectInfo)
+  const [cai_dan_zu, ji_he_cai_dan_zu] = useState<Menus>([])
 
-  useImperativeHandle(ref, () => ({
-    show(selectInfo, position) {
-      selectInfoRef.current = selectInfo
-      handleSetMenu(selectInfo.musicInfo)
-      if (visible) menuRef.current?.show(position)
+  useImperativeHandle(yin_yong, () => ({
+    show(xuan_ze_xin_xi_2, wei_zhi) {
+      xuan_ze_xin_xi_yin_yong.current = xuan_ze_xin_xi_2
+      chu_li_ji_he_cai_dan(xuan_ze_xin_xi_2.musicInfo)
+      if (ke_jian) cai_dan_yin_yong.current?.show(wei_zhi)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          menuRef.current?.show(position)
+          cai_dan_yin_yong.current?.show(wei_zhi)
         })
       }
     },
   }))
 
-  const handleSetMenu = (musicInfo: LX.Music.MusicInfo) => {
-    let has_url_cache = false
-    const menu = [
-      { action: 'play', label: t('play') },
-      { action: 'playLater', label: t('play_later') },
+  const chu_li_ji_he_cai_dan = (yin_yue_xin_xi: LX.Music.MusicInfo) => {
+    let you_di_zhi_huan_cun = false
+    const cai_dan = [
+      { action: 'play', label: fan_yi('play') },
+      { action: 'playLater', label: fan_yi('play_later') },
       // { action: 'download', label: '下载' },
-      { action: 'add', label: t('add_to') },
-      { action: 'copyName', label: t('copy_name') },
-      { action: 'musicSourceDetail', label: t('music_source_detail') },
-      { action: 'removeCache', disabled: !has_url_cache, label: t('list_remove_cache') },
-      { action: 'dislike', label: t('dislike'), disabled: hasDislike(musicInfo) },
+      { action: 'add', label: fan_yi('add_to') },
+      { action: 'copyName', label: fan_yi('copy_name') },
+      { action: 'musicSourceDetail', label: fan_yi('music_source_detail') },
+      { action: 'removeCache', disabled: !you_di_zhi_huan_cun, label: fan_yi('list_remove_cache') },
+      { action: 'dislike', label: fan_yi('dislike'), disabled: hasDislike(yin_yue_xin_xi) },
     ]
-    setMenus(menu)
-    void hasUrlCache(musicInfo).then((_has_url_cache) => {
-      let isUpdated = false
-      if (has_url_cache != _has_url_cache) {
-        has_url_cache = _has_url_cache
-        menu[menu.findIndex(m => m.action == 'removeCache')].disabled = !has_url_cache
-        isUpdated ||= true
+    ji_he_cai_dan_zu(cai_dan)
+    void you_di_zhi_huan_cun_2(yin_yue_xin_xi).then((nei_bu_you_di_zhi_huan_cun) => {
+      let shi_fou_yi_geng_xin = false
+      if (you_di_zhi_huan_cun != nei_bu_you_di_zhi_huan_cun) {
+        you_di_zhi_huan_cun = nei_bu_you_di_zhi_huan_cun
+        cai_dan[cai_dan.findIndex(qu_mu => qu_mu.action == 'removeCache')].disabled = !you_di_zhi_huan_cun
+        shi_fou_yi_geng_xin ||= true
       }
 
-      if (isUpdated) setMenus([...menu])
+      if (shi_fou_yi_geng_xin) ji_he_cai_dan_zu([...cai_dan])
     })
   }
 
-  const handleMenuPress = ({ action }: typeof menus[number]) => {
-    const selectInfo = selectInfoRef.current
-    switch (action) {
+  const chu_li_cai_dan_an_xia = ({ action: dong_zuo }: typeof cai_dan_zu[number]) => {
+    const xuan_ze_xin_xi = xuan_ze_xin_xi_yin_yong.current
+    switch (dong_zuo) {
       case 'play':
-        props.onPlay(selectInfo)
+        shu_xing.onPlay(xuan_ze_xin_xi)
         break
       case 'playLater':
-        props.onPlayLater(selectInfo)
+        shu_xing.onPlayLater(xuan_ze_xin_xi)
         break
       case 'add':
-        props.onAdd(selectInfo)
+        shu_xing.onAdd(xuan_ze_xin_xi)
         break
       case 'copyName':
-        props.onCopyName(selectInfo)
+        shu_xing.onCopyName(xuan_ze_xin_xi)
         break
       case 'musicSourceDetail':
-        props.onMusicSourceDetail(selectInfo)
+        shu_xing.onMusicSourceDetail(xuan_ze_xin_xi)
         // setVIsibleMusicPosition(true)
         break
       case 'removeCache':
-        props.onRemoveCache(selectInfo)
+        shu_xing.onRemoveCache(xuan_ze_xin_xi)
         break
       case 'dislike':
-        props.onDislikeMusic(selectInfo)
+        shu_xing.onDislikeMusic(xuan_ze_xin_xi)
         break
       default:
         break
@@ -109,8 +109,8 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
   }
 
   return (
-    visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} />
+    ke_jian
+      ? <Menu ref={cai_dan_yin_yong} menus={cai_dan_zu} onPress={chu_li_cai_dan_an_xia} />
       : null
   )
 })

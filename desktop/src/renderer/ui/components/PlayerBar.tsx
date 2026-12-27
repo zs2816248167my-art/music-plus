@@ -191,7 +191,7 @@ export default function PlayerBar({
             </>
           ) : (
             <>
-              <strong>MUSIC++</strong>
+              <strong>Auralis · 星聆</strong>
               <span>选择一首歌曲开始聆听</span>
             </>
           )}

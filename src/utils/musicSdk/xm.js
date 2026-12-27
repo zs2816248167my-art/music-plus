@@ -23,19 +23,19 @@ const xm = {
       return Promise.reject(new Error('fail'))
     },
   },
-  getMusicUrl(songInfo, type) {
+  getMusicUrl(ge_qu_xin_xi_3, lei_xing) {
     return {
       promise: Promise.reject(new Error('fail')),
     }
     // return apis('xm').getMusicUrl(songInfo, type)
   },
-  getLyric(songInfo) {
+  getLyric(ge_qu_xin_xi_2) {
     return {
       promise: Promise.reject(new Error('fail')),
     }
     // return lyric.getLyric(songInfo)
   },
-  getPic(songInfo) {
+  getPic(ge_qu_xin_xi) {
     return Promise.reject(new Error('fail'))
     // return pic.getPic(songInfo)
   },

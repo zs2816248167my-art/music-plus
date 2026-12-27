@@ -3,24 +3,24 @@ import TrackPlayer, { State, Event } from 'react-native-track-player'
 
 /** Get current playback state and subsequent updatates  */
 export const usePlaybackState = () => {
-  const [state, setState] = useState(State.None)
+  const [zhuang_tai_4, ji_he_zhuang_tai_2] = useState(State.None)
 
   useEffect(() => {
-    async function setPlayerState() {
-      const playerState = await TrackPlayer.getState()
-      setState(playerState)
+    async function ji_he_bo_fang_qi_zhuang_tai() {
+      const bo_fang_qi_zhuang_tai_2 = await TrackPlayer.getState()
+      ji_he_zhuang_tai_2(bo_fang_qi_zhuang_tai_2)
     }
 
-    void setPlayerState()
+    void ji_he_bo_fang_qi_zhuang_tai()
 
-    const sub = TrackPlayer.addEventListener(Event.PlaybackState, data => {
-      setState(data.state as State)
+    const zi_2 = TrackPlayer.addEventListener(Event.PlaybackState, shu_ju_2 => {
+      ji_he_zhuang_tai_2(shu_ju_2.state as State)
     })
 
-    return () => { sub.remove() }
+    return () => { zi_2.remove() }
   }, [])
 
-  return state
+  return zhuang_tai_4
 }
 
 /**
@@ -58,92 +58,92 @@ export const usePlaybackState = () => {
 //   }, [events])
 // }
 
-const pollTrackPlayerStates = [
+const bian_liang_poll_qu_mu_bo_fang_qi_zhuang_tai_zu = [
   State.Playing,
   State.Buffering,
 ] as const
 /**
  * Poll for track progress for the given interval (in miliseconds)
- * @param updateInterval - ms interval
+ * @param geng_xin_shi_chang - ms interval
  */
-export function useProgress(updateInterval: number) {
-  const [state, setState] = useState({ position: 0, duration: 0, buffered: 0 })
-  const playerState = usePlaybackState()
-  const stateRef = useRef(state)
-  const isUnmountedRef = useRef(true)
+export function useProgress(geng_xin_shi_chang: number) {
+  const [zhuang_tai_3, ji_he_zhuang_tai] = useState({ position: 0, duration: 0, buffered: 0 })
+  const bo_fang_qi_zhuang_tai = usePlaybackState()
+  const zhuang_tai_yin_yong = useRef(zhuang_tai_3)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(true)
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  const getProgress = async() => {
-    const [position, duration, buffered] = await Promise.all([
+  const huo_qu_jin_du = async() => {
+    const [wei_zhi, shi_chang_3, yi_huan_chong_3] = await Promise.all([
       TrackPlayer.getPosition(),
       TrackPlayer.getDuration(),
       TrackPlayer.getBufferedPosition(),
     ])
     // After the asynchronous code is executed, if the component has been uninstalled, do not update the status
-    if (isUnmountedRef.current) return
+    if (shi_fou_yi_xie_zai_yin_yong.current) return
 
     if (
-      position === stateRef.current.position &&
-      duration === stateRef.current.duration &&
-      buffered === stateRef.current.buffered
+      wei_zhi === zhuang_tai_yin_yong.current.position &&
+      shi_chang_3 === zhuang_tai_yin_yong.current.duration &&
+      yi_huan_chong_3 === zhuang_tai_yin_yong.current.buffered
     ) return
 
-    const state = { position, duration, buffered }
-    stateRef.current = state
-    setState(state)
+    const zhuang_tai_2 = { position: wei_zhi, duration: shi_chang_3, buffered: yi_huan_chong_3 }
+    zhuang_tai_yin_yong.current = zhuang_tai_2
+    ji_he_zhuang_tai(zhuang_tai_2)
   }
 
   useEffect(() => {
     // @ts-expect-error
-    if (!pollTrackPlayerStates.includes(playerState)) return
+    if (!bian_liang_poll_qu_mu_bo_fang_qi_zhuang_tai_zu.includes(bo_fang_qi_zhuang_tai)) return
 
-    void getProgress()
+    void huo_qu_jin_du()
 
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    const poll = setInterval(getProgress, updateInterval || 1000)
-    return () => { clearInterval(poll) }
-  }, [playerState, updateInterval])
+    const bian_liang_poll = setInterval(huo_qu_jin_du, geng_xin_shi_chang || 1000)
+    return () => { clearInterval(bian_liang_poll) }
+  }, [bo_fang_qi_zhuang_tai, geng_xin_shi_chang])
 
-  return state
+  return zhuang_tai_3
 }
 
 export function useBufferProgress() {
-  const [progress, setProgress] = useState(0)
+  const [jin_du, ji_he_jin_du] = useState(0)
 
   useEffect(() => {
-    let isUnmounted = false
-    let preBuffered = 0
-    let duration = 0
-    let interval: ReturnType<typeof setInterval> | null = null
+    let shi_fou_yi_xie_zai = false
+    let bian_liang_pre_yi_huan_chong = 0
+    let shi_chang_2 = 0
+    let shi_chang: ReturnType<typeof setInterval> | null = null
 
-    const clearItv = () => {
-      if (!interval) return
-      clearInterval(interval)
-      interval = null
+    const qing_kong_bian_liang_itv = () => {
+      if (!shi_chang) return
+      clearInterval(shi_chang)
+      shi_chang = null
     }
-    const updateBuffer = async() => {
-      const buffered = await (duration ? TrackPlayer.getBufferedPosition() : Promise.all([TrackPlayer.getBufferedPosition(), TrackPlayer.getDuration()]).then(([buffered, _duration]) => {
-        duration = _duration
-        return buffered
+    const geng_xin_huan_chong = async() => {
+      const yi_huan_chong_2 = await (shi_chang_2 ? TrackPlayer.getBufferedPosition() : Promise.all([TrackPlayer.getBufferedPosition(), TrackPlayer.getDuration()]).then(([yi_huan_chong, nei_bu_shi_chang]) => {
+        shi_chang_2 = nei_bu_shi_chang
+        return yi_huan_chong
       }))
       // console.log('updateBuffer', buffered, duration, buffered > 0, buffered == duration)
       // After the asynchronous code is executed, if the component has been uninstalled, do not update the status
-      if (buffered > 0 && buffered == duration) clearItv()
-      if (buffered == preBuffered || isUnmounted) return
-      preBuffered = buffered
-      setProgress(duration ? (buffered / duration) : 0)
+      if (yi_huan_chong_2 > 0 && yi_huan_chong_2 == shi_chang_2) qing_kong_bian_liang_itv()
+      if (yi_huan_chong_2 == bian_liang_pre_yi_huan_chong || shi_fou_yi_xie_zai) return
+      bian_liang_pre_yi_huan_chong = yi_huan_chong_2
+      ji_he_jin_du(shi_chang_2 ? (yi_huan_chong_2 / shi_chang_2) : 0)
     }
 
-    const sub = TrackPlayer.addEventListener(Event.PlaybackState, data => {
-      switch (data.state) {
+    const zi = TrackPlayer.addEventListener(Event.PlaybackState, shu_ju => {
+      switch (shu_ju.state) {
         case State.None:
           // console.log('state', 'None')
-          setProgress(0)
+          ji_he_jin_du(0)
           break
         // case State.Ready:
         //   console.log('state', 'Ready')
@@ -159,10 +159,10 @@ export function useBufferProgress() {
         //   break
         case State.Buffering:
           // console.log('state', 'Buffering')
-          clearItv()
-          duration = 0
-          interval = setInterval(updateBuffer, 1000)
-          void updateBuffer()
+          qing_kong_bian_liang_itv()
+          shi_chang_2 = 0
+          shi_chang = setInterval(geng_xin_huan_chong, 1000)
+          void geng_xin_huan_chong()
           break
         // case State.Connecting:
         //   console.log('state', 'Connecting')
@@ -173,16 +173,16 @@ export function useBufferProgress() {
       }
     })
 
-    void updateBuffer()
-    void TrackPlayer.getState().then((state) => {
-      if (state == State.Buffering) interval = setInterval(updateBuffer, 1000)
+    void geng_xin_huan_chong()
+    void TrackPlayer.getState().then((zhuang_tai) => {
+      if (zhuang_tai == State.Buffering) shi_chang = setInterval(geng_xin_huan_chong, 1000)
     })
     return () => {
-      isUnmounted = true
-      sub.remove()
-      clearItv()
+      shi_fou_yi_xie_zai = true
+      zi.remove()
+      qing_kong_bian_liang_itv()
     }
   }, [])
 
-  return progress
+  return jin_du
 }

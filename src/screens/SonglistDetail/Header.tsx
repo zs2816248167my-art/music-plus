@@ -14,45 +14,45 @@ import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { decode } from 'he'
 
-const IMAGE_WIDTH = scaleSizeW(88)
+const tu_pian_kuan_du = scaleSizeW(88)
 
-const CountText = memo(({ count }: { count: string }) => {
-  const [animFade] = useAnimateOnecNumber(0, 1, 250, false)
-  const [animTranslateY] = useAnimateOnecNumber(10, 0, 250, false)
+const CountText = memo(({ count: ji_shu }: { count: string }) => {
+  const [dong_hua_bian_liang_fade] = useAnimateOnecNumber(0, 1, 250, false)
+  const [dong_hua_bian_liang_translate_zong_zhi] = useAnimateOnecNumber(10, 0, 250, false)
   return (
     <AnimatedText style={{
-      ...styles.playCount,
-      opacity: animFade,
+      ...yang_shi.playCount,
+      opacity: dong_hua_bian_liang_fade,
       transform: [
-        { translateY: animTranslateY },
+        { translateY: dong_hua_bian_liang_translate_zong_zhi },
       ],
-    }} numberOfLines={ 1 }>{count}</AnimatedText>
+    }} numberOfLines={ 1 }>{ji_shu}</AnimatedText>
   )
-}, (prevProps, nextProps) => {
+}, (shang_yi_shu_xing, xia_yi_shu_xing) => {
   return true
 })
 
-const Pic = ({ componentId, playCount, imgUrl }: {
+const Pic = ({ componentId: zu_jian_biao_shi_2, playCount: bo_fang_ji_shu, imgUrl: tu_pian_di_zhi }: {
   componentId: string
   playCount: string
   imgUrl?: string
 }) => {
-  const [pic, setPic] = useState(imgUrl)
-  const [animated, setAnimated] = useState(false)
-  const info = useListInfo()
+  const [tu_pian, ji_he_tu_pian] = useState(tu_pian_di_zhi)
+  const [bian_liang_animated, ji_he_bian_liang_animated] = useState(false)
+  const xin_xi_3 = useListInfo()
   useEffect(() => {
-    if (animated) setPic(imgUrl)
-  }, [imgUrl, animated])
+    if (bian_liang_animated) ji_he_tu_pian(tu_pian_di_zhi)
+  }, [tu_pian_di_zhi, bian_liang_animated])
 
-  useNavigationComponentDidAppear(componentId, () => {
-    setAnimated(true)
+  useNavigationComponentDidAppear(zu_jian_biao_shi_2, () => {
+    ji_he_bian_liang_animated(true)
   })
 
   return (
-    <View style={{ ...styles.listItemImg, width: IMAGE_WIDTH, height: IMAGE_WIDTH }}>
-      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 4 }} />
+    <View style={{ ...yang_shi.listItemImg, width: tu_pian_kuan_du, height: tu_pian_kuan_du }}>
+      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${xin_xi_3.id}`} url={tu_pian} style={{ flex: 1, borderRadius: 4 }} />
       {
-        playCount && animated ? <CountText count={playCount} /> : null
+        bo_fang_ji_shu && bian_liang_animated ? <CountText count={bo_fang_ji_shu} /> : null
       }
     </View>
   )
@@ -72,26 +72,26 @@ export interface DetailInfo {
   imgUrl?: string
 }
 
-export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { componentId: string }, ref) => {
-  const statusBarHeight = useStatusbarHeight()
-  const theme = useTheme()
-  const info = useListInfo()
-  const [detailInfo, setDetailInfo] = useState<DetailInfo>({ name: '', desc: '', playCount: '', imgUrl: info.img })
+export default forwardRef<HeaderType, HeaderProps>(({ componentId: zu_jian_biao_shi }: { componentId: string }, yin_yong) => {
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
+  const zhu_ti = useTheme()
+  const xin_xi_2 = useListInfo()
+  const [xiang_qing_xin_xi, ji_he_xiang_qing_xin_xi] = useState<DetailInfo>({ name: '', desc: '', playCount: '', imgUrl: xin_xi_2.img })
 
-  useImperativeHandle(ref, () => ({
-    setInfo(info) {
-      setDetailInfo(info)
+  useImperativeHandle(yin_yong, () => ({
+    setInfo(xin_xi) {
+      ji_he_xiang_qing_xin_xi(xin_xi)
     },
   }), [])
 
   return (
-    <View style={{ ...styles.container, paddingTop: statusBarHeight, borderBottomColor: theme['c-border-background'] }}>
+    <View style={{ ...yang_shi.container, paddingTop: zhuang_tai_lan_gao_du, borderBottomColor: zhu_ti['c-border-background'] }}>
       <View style={{ flexDirection: 'row', flexGrow: 0, flexShrink: 0, padding: 10 }}>
-        <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
+        <Pic componentId={zu_jian_biao_shi} playCount={xiang_qing_xin_xi.playCount} imgUrl={xiang_qing_xin_xi.imgUrl} />
         <View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, paddingLeft: 16, justifyContent: 'center', gap: 6 }} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
-          <Text size={20} style={{ fontWeight: '500' }} numberOfLines={ 2 }>{detailInfo.name}</Text>
+          <Text size={20} style={{ fontWeight: '500' }} numberOfLines={ 2 }>{xiang_qing_xin_xi.name}</Text>
           <View style={{ flexGrow: 0, flexShrink: 1 }}>
-            <Text size={13} color={theme['c-font-label']} numberOfLines={ 4 }>{decode(detailInfo.desc.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]+>/g, ''))}</Text>
+            <Text size={13} color={zhu_ti['c-font-label']} numberOfLines={ 4 }>{decode(xiang_qing_xin_xi.desc.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]+>/g, ''))}</Text>
           </View>
         </View>
       </View>
@@ -106,7 +106,7 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',

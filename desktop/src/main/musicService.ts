@@ -147,27 +147,27 @@ export function parsePlaylistInput(shu_ru_nei_rong: string, hou_bei_ping_tai: On
   const lai_yuan: OnlineMusicSource | null = zhu_ji_ming.includes('163.com') ? 'wy' : zhu_ji_ming.includes('y.qq.com') || zhu_ji_ming.includes('qq.com') ? 'tx' : zhu_ji_ming.includes('kuwo.cn') ? 'kw' : zhu_ji_ming.includes('kugou.com') ? 'kg' : zhu_ji_ming.includes('migu.cn') ? 'mg' : null
   if (!lai_yuan) return null
   const mao_dian_cha_xun = di_zhi.hash.includes('?') ? new URLSearchParams(di_zhi.hash.slice(di_zhi.hash.indexOf('?') + 1)) : null
-  const cha_xun_id = di_zhi.searchParams.get('id') || di_zhi.searchParams.get('playlistId') || di_zhi.searchParams.get('listid') || mao_dian_cha_xun?.get('id') || mao_dian_cha_xun?.get('playlistId') || mao_dian_cha_xun?.get('listid')
+  const cha_xun_biao_shi = di_zhi.searchParams.get('id') || di_zhi.searchParams.get('playlistId') || di_zhi.searchParams.get('listid') || mao_dian_cha_xun?.get('id') || mao_dian_cha_xun?.get('playlistId') || mao_dian_cha_xun?.get('listid')
   const zu_he_lu_jing = `${di_zhi.pathname} ${di_zhi.hash}`
   const lu_jing_pi_pei = zu_he_lu_jing.match(/(?:playlist|playlist_detail|list|songlist)[\\/_-]?(\d+)/i)
-  const biao_shi_id = cha_xun_id || lu_jing_pi_pei?.[1] || zu_he_lu_jing.match(/(\d{4,})/)?.[1]
-  return biao_shi_id ? { source: lai_yuan, id: biao_shi_id } : null
+  const biao_shi_biao_shi_11 = cha_xun_biao_shi || lu_jing_pi_pei?.[1] || zu_he_lu_jing.match(/(\d{4,})/)?.[1]
+  return biao_shi_biao_shi_11 ? { source: lai_yuan, id: biao_shi_biao_shi_11 } : null
 }
 
 export function normalizeTrack(yuan_shi_shu_ju: any, lai_yuan: string): Track {
   const yuan_shu_ju = yuan_shi_shu_ju?.meta && typeof yuan_shi_shu_ju.meta === 'object' ? yuan_shi_shu_ju.meta : {}
   const shu_zhi = { ...yuan_shu_ju, ...(yuan_shi_shu_ju ?? {}) }
-  const ge_qu_mei_ti_id = shu_zhi.songmid ?? yuan_shu_ju.songId ?? shu_zhi.songId ?? shu_zhi.id
-  const biao_shi_id = zhuan_zi_fu_chuan(shu_zhi.id ?? (ge_qu_mei_ti_id ? `${lai_yuan}_${ge_qu_mei_ti_id}` : shu_zhi.hash ?? yuan_shu_ju.id))
-  const { picUrl, ...metadata } = readTrackMetadata(shu_zhi, shu_zhi.source ?? lai_yuan)
+  const ge_qu_mei_ti_biao_shi = shu_zhi.songmid ?? yuan_shu_ju.songId ?? shu_zhi.songId ?? shu_zhi.id
+  const biao_shi_biao_shi_10 = zhuan_zi_fu_chuan(shu_zhi.id ?? (ge_qu_mei_ti_biao_shi ? `${lai_yuan}_${ge_qu_mei_ti_biao_shi}` : shu_zhi.hash ?? yuan_shu_ju.id))
+  const { picUrl: tu_pian_di_zhi, ...yuan_shu_ju_2 } = readTrackMetadata(shu_zhi, shu_zhi.source ?? lai_yuan)
   const yin_zhi_shu_zu = shu_zhi.types ?? yuan_shu_ju.qualitys ?? []
   const yin_zhi_ying_she = shu_zhi._types ?? yuan_shu_ju._qualitys ?? {}
   const qu_mu: Track = {
     ...yuan_shi_shu_ju,
-    id: biao_shi_id || `${lai_yuan}:${zhuan_zi_fu_chuan(shu_zhi.name ?? shu_zhi.songname)}`,
-    songmid: ge_qu_mei_ti_id,
+    id: biao_shi_biao_shi_10 || `${lai_yuan}:${zhuan_zi_fu_chuan(shu_zhi.name ?? shu_zhi.songname)}`,
+    songmid: ge_qu_mei_ti_biao_shi,
     source: shu_zhi.source ?? lai_yuan,
-    ...metadata,
+    ...yuan_shu_ju_2,
     albumMid: shu_zhi.albumMid ?? yuan_shu_ju.albumMid,
     hash: shu_zhi.hash ?? yuan_shu_ju.hash,
     strMediaMid: shu_zhi.strMediaMid ?? yuan_shu_ju.strMediaMid,
@@ -180,10 +180,10 @@ export function normalizeTrack(yuan_shi_shu_ju: any, lai_yuan: string): Track {
     _types: yin_zhi_ying_she,
     meta: {
       ...yuan_shu_ju,
-      songId: ge_qu_mei_ti_id,
-      albumName: metadata.albumName,
-      picUrl,
-      albumId: metadata.albumId,
+      songId: ge_qu_mei_ti_biao_shi,
+      albumName: yuan_shu_ju_2.albumName,
+      picUrl: tu_pian_di_zhi,
+      albumId: yuan_shu_ju_2.albumId,
       albumMid: shu_zhi.albumMid ?? yuan_shu_ju.albumMid,
       qualitys: shu_zhi.qualitys ?? yin_zhi_shu_zu,
       _qualitys: shu_zhi._qualitys ?? yin_zhi_ying_she,
@@ -275,39 +275,39 @@ const wang_yi_yun_sou_suo_hou_bei = async (guan_jian_ci: string, ye_ma: number):
   return { list: lie_biao, total: Number(jie_guo.songCount ?? lie_biao.length), page: ye_ma, limit: 30, source: 'wy' }
 }
 
-const wang_yi_yun_ge_dan_hou_bei = async (biao_shi_id: string, ye_ma: number): Promise<PlaylistDetailResult> => {
-  const xiang_ying = await fetch(`https://music.163.com/api/v6/playlist/detail?id=${encodeURIComponent(biao_shi_id)}&n=1000`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
+const wang_yi_yun_ge_dan_hou_bei = async (biao_shi_biao_shi_9: string, ye_ma: number): Promise<PlaylistDetailResult> => {
+  const xiang_ying = await fetch(`https://music.163.com/api/v6/playlist/detail?id=${encodeURIComponent(biao_shi_biao_shi_9)}&n=1000`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
   if (!xiang_ying.ok) throw new Error(`网易云歌单请求失败（${xiang_ying.status}）`)
   const qing_qiu_ti = await xiang_ying.json() as any
   const ge_dan_shu_ju = qing_qiu_ti.playlist
   if (!ge_dan_shu_ju) throw new Error('网易云未返回歌单详情')
   let qu_mu_lie_biao = Array.isArray(ge_dan_shu_ju.tracks) ? ge_dan_shu_ju.tracks : []
-  const qu_mu_id_lie_biao: string[] = Array.isArray(ge_dan_shu_ju.trackIds) ? ge_dan_shu_ju.trackIds.map((tiao_mu: any) => zhuan_zi_fu_chuan(tiao_mu?.id ?? tiao_mu)).filter(Boolean) : []
-  const qu_mu_id_ying_she = new Map<string, any>(qu_mu_lie_biao.map((ge_qu_xiang: any) => [zhuan_zi_fu_chuan(ge_qu_xiang?.id), ge_qu_xiang]))
-  const que_shi_id_lie_biao = qu_mu_id_lie_biao.filter(biao_shi_id => !qu_mu_id_ying_she.has(biao_shi_id))
-  if (que_shi_id_lie_biao.length) {
+  const qu_mu_biao_shi_lie_biao: string[] = Array.isArray(ge_dan_shu_ju.trackIds) ? ge_dan_shu_ju.trackIds.map((tiao_mu: any) => zhuan_zi_fu_chuan(tiao_mu?.id ?? tiao_mu)).filter(Boolean) : []
+  const qu_mu_biao_shi_ying_she = new Map<string, any>(qu_mu_lie_biao.map((ge_qu_xiang: any) => [zhuan_zi_fu_chuan(ge_qu_xiang?.id), ge_qu_xiang]))
+  const que_shi_biao_shi_lie_biao = qu_mu_biao_shi_lie_biao.filter(biao_shi_biao_shi_8 => !qu_mu_biao_shi_ying_she.has(biao_shi_biao_shi_8))
+  if (que_shi_biao_shi_lie_biao.length) {
     try {
-      const xiang_qing_shu_ju = await fetch(`https://music.163.com/api/song/detail?ids=${encodeURIComponent(JSON.stringify(que_shi_id_lie_biao))}`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
+      const xiang_qing_shu_ju = await fetch(`https://music.163.com/api/song/detail?ids=${encodeURIComponent(JSON.stringify(que_shi_biao_shi_lie_biao))}`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
       if (xiang_qing_shu_ju.ok) {
         const qing_qiu_ti = await xiang_qing_shu_ju.json() as any
         for (const ge_qu_xiang of Array.isArray(qing_qiu_ti.songs) ? qing_qiu_ti.songs : []) {
-          const ge_qu_id = zhuan_zi_fu_chuan(ge_qu_xiang?.id)
-          if (ge_qu_id && !qu_mu_id_ying_she.has(ge_qu_id)) qu_mu_id_ying_she.set(ge_qu_id, ge_qu_xiang)
+          const ge_qu_biao_shi_2 = zhuan_zi_fu_chuan(ge_qu_xiang?.id)
+          if (ge_qu_biao_shi_2 && !qu_mu_biao_shi_ying_she.has(ge_qu_biao_shi_2)) qu_mu_biao_shi_ying_she.set(ge_qu_biao_shi_2, ge_qu_xiang)
         }
       }
     } catch {
       // 歌单已返回部分歌曲时保留可用结果。
     }
   }
-  if (qu_mu_id_lie_biao.length) {
-    const sheng_ming_id_lie_biao = new Set(qu_mu_id_lie_biao)
-    qu_mu_lie_biao = qu_mu_id_lie_biao.flatMap(biao_shi_id => qu_mu_id_ying_she.has(biao_shi_id) ? [qu_mu_id_ying_she.get(biao_shi_id)] : [])
-      .concat(qu_mu_lie_biao.filter((ge_qu_xiang: any) => !sheng_ming_id_lie_biao.has(zhuan_zi_fu_chuan(ge_qu_xiang?.id))))
+  if (qu_mu_biao_shi_lie_biao.length) {
+    const sheng_ming_biao_shi_lie_biao = new Set(qu_mu_biao_shi_lie_biao)
+    qu_mu_lie_biao = qu_mu_biao_shi_lie_biao.flatMap(biao_shi_biao_shi_7 => qu_mu_biao_shi_ying_she.has(biao_shi_biao_shi_7) ? [qu_mu_biao_shi_ying_she.get(biao_shi_biao_shi_7)] : [])
+      .concat(qu_mu_lie_biao.filter((ge_qu_xiang: any) => !sheng_ming_biao_shi_lie_biao.has(zhuan_zi_fu_chuan(ge_qu_xiang?.id))))
   }
   const mei_ye_tiao_shu = 1000
   return {
     list: gui_fan_lie_biao(qu_mu_lie_biao.slice((ye_ma - 1) * mei_ye_tiao_shu, ye_ma * mei_ye_tiao_shu), 'wy'),
-    total: Number(ge_dan_shu_ju.trackCount ?? (qu_mu_id_lie_biao.length || qu_mu_lie_biao.length)),
+    total: Number(ge_dan_shu_ju.trackCount ?? (qu_mu_biao_shi_lie_biao.length || qu_mu_lie_biao.length)),
     page: ye_ma,
     limit: mei_ye_tiao_shu,
     source: 'wy',
@@ -342,10 +342,10 @@ export class MusicService {
     ])
   }
 
-  async prefetchDetail(lai_yuan: OnlineMusicSource, lei_xing: 'playlist' | 'chartTracks', biao_shi_id: string): Promise<void> {
-    if (!biao_shi_id) return
-    if (lei_xing === 'playlist') await this.playlist(lai_yuan, biao_shi_id, 1)
-    else await this.chartTracks(lai_yuan, biao_shi_id, 1)
+  async prefetchDetail(lai_yuan: OnlineMusicSource, lei_xing: 'playlist' | 'chartTracks', biao_shi_biao_shi_6: string): Promise<void> {
+    if (!biao_shi_biao_shi_6) return
+    if (lei_xing === 'playlist') await this.playlist(lai_yuan, biao_shi_biao_shi_6, 1)
+    else await this.chartTracks(lai_yuan, biao_shi_biao_shi_6, 1)
   }
 
   private huan_cun_dui_xiang<T>(jian_ming: string, jia_zai_han_shu: () => Promise<T>, xin_xian_you_xiao_hao_miao: number, guo_qi_rong_ren_hao_miao: number, qiang_zhi_shua_xin = false, chi_jiu_hua = false): Promise<T> {
@@ -356,16 +356,16 @@ export class MusicService {
     return this.cun_chu.getSnapshot?.() ?? this.cun_chu.get()
   }
 
-  async playlists(lai_yuan: string, pai_xu_id?: string, ye_ma = 1, biao_qian_id?: string, xuan_xiang?: { refresh?: boolean }): Promise<{ list: PlaylistCard[]; sortList: Array<{ id: string; name: string }>; total: number; page: number }> {
-    const jian_ming = `playlists:${lai_yuan}:${pai_xu_id ?? ''}:${ye_ma}:${biao_qian_id ?? ''}`
-    return this.huan_cun_dui_xiang(jian_ming, () => this.ge_dan_lie_biao_xin_xian(lai_yuan, pai_xu_id, ye_ma, biao_qian_id), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh, true)
+  async playlists(lai_yuan: string, pai_xu_biao_shi_2?: string, ye_ma = 1, biao_qian_biao_shi_2?: string, xuan_xiang?: { refresh?: boolean }): Promise<{ list: PlaylistCard[]; sortList: Array<{ id: string; name: string }>; total: number; page: number }> {
+    const jian_ming = `playlists:${lai_yuan}:${pai_xu_biao_shi_2 ?? ''}:${ye_ma}:${biao_qian_biao_shi_2 ?? ''}`
+    return this.huan_cun_dui_xiang(jian_ming, () => this.ge_dan_lie_biao_xin_xian(lai_yuan, pai_xu_biao_shi_2, ye_ma, biao_qian_biao_shi_2), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh, true)
   }
 
-  private async ge_dan_lie_biao_xin_xian(lai_yuan: string, pai_xu_id?: string, ye_ma = 1, biao_qian_id?: string): Promise<{ list: PlaylistCard[]; sortList: Array<{ id: string; name: string }>; total: number; page: number }> {
+  private async ge_dan_lie_biao_xin_xian(lai_yuan: string, pai_xu_biao_shi?: string, ye_ma = 1, biao_qian_biao_shi?: string): Promise<{ list: PlaylistCard[]; sortList: Array<{ id: string; name: string }>; total: number; page: number }> {
     const sdk_ping_tai = sdk_ping_tai_biao[lai_yuan]
     if (!sdk_ping_tai?.songList?.getList) throw new Error('音乐平台不支持歌单')
-    const shi_ji_pai_xu_id = pai_xu_id ?? sdk_ping_tai.songList.sortList?.[0]?.id ?? 'hot'
-    const jie_guo = await sdk_ping_tai.songList.getList(shi_ji_pai_xu_id, biao_qian_id ?? '', ye_ma)
+    const shi_ji_pai_xu_biao_shi = pai_xu_biao_shi ?? sdk_ping_tai.songList.sortList?.[0]?.id ?? 'hot'
+    const jie_guo = await sdk_ping_tai.songList.getList(shi_ji_pai_xu_biao_shi, biao_qian_biao_shi ?? '', ye_ma)
     const qing_qiu_ti = jie_bao_shu_ju(jie_guo) ?? {}
     const yuan_shi_lie_biao = Array.isArray(qing_qiu_ti.list) ? qing_qiu_ti.list : []
     const pai_xu_lie_biao = (sdk_ping_tai.songList.sortList ?? qing_qiu_ti.sortList ?? []).map((tiao_mu: any) => ({ id: zhuan_zi_fu_chuan(tiao_mu.id ?? tiao_mu.tid), name: zhuan_zi_fu_chuan(tiao_mu.name) }))
@@ -466,19 +466,19 @@ export class MusicService {
     return this.playlist(jie_xi_dui_xiang.source, jie_xi_dui_xiang.id)
   }
 
-  async playlist(lai_yuan: string, biao_shi_id: string, ye_ma = 1, xuan_xiang?: { refresh?: boolean }): Promise<PlaylistDetailResult> {
-    return this.huan_cun_dui_xiang(`playlist:${lai_yuan}:${biao_shi_id}:${ye_ma}`, () => this.ge_dan_xin_xian(lai_yuan, biao_shi_id, ye_ma), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh)
+  async playlist(lai_yuan: string, biao_shi_biao_shi_5: string, ye_ma = 1, xuan_xiang?: { refresh?: boolean }): Promise<PlaylistDetailResult> {
+    return this.huan_cun_dui_xiang(`playlist:${lai_yuan}:${biao_shi_biao_shi_5}:${ye_ma}`, () => this.ge_dan_xin_xian(lai_yuan, biao_shi_biao_shi_5, ye_ma), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh)
   }
 
-  private async ge_dan_xin_xian(lai_yuan: string, biao_shi_id: string, ye_ma = 1): Promise<PlaylistDetailResult> {
+  private async ge_dan_xin_xian(lai_yuan: string, biao_shi_biao_shi_4: string, ye_ma = 1): Promise<PlaylistDetailResult> {
     try {
-      const jie_guo = await sdk_ping_tai_biao[lai_yuan]?.songList?.getListDetail(biao_shi_id, ye_ma)
+      const jie_guo = await sdk_ping_tai_biao[lai_yuan]?.songList?.getListDetail(biao_shi_biao_shi_4, ye_ma)
       const qing_qiu_ti = jie_bao_shu_ju(jie_guo) ?? {}
       const lie_biao = gui_fan_lie_biao(Array.isArray(qing_qiu_ti.list) ? qing_qiu_ti.list : [], lai_yuan)
       return { list: lie_biao, total: Number(qing_qiu_ti.total ?? lie_biao.length), page: Number(qing_qiu_ti.page ?? ye_ma), limit: Number(qing_qiu_ti.limit ?? 1000), source: lai_yuan as PlaylistDetailResult['source'], info: { name: zhuan_zi_fu_chuan(qing_qiu_ti.info?.name), cover: zhuan_zi_fu_chuan(qing_qiu_ti.info?.cover ?? qing_qiu_ti.info?.img), desc: qing_qiu_ti.info?.desc, author: qing_qiu_ti.info?.author, playCount: qing_qiu_ti.info?.playCount ?? qing_qiu_ti.info?.play_count } }
     } catch (cuo_wu) {
       if (lai_yuan !== 'wy') throw cuo_wu
-      return wang_yi_yun_ge_dan_hou_bei(biao_shi_id, ye_ma)
+      return wang_yi_yun_ge_dan_hou_bei(biao_shi_biao_shi_4, ye_ma)
     }
   }
 
@@ -495,58 +495,220 @@ export class MusicService {
     return hang_lie_biao.map((tiao_mu: any, suo_yin: number) => ({ id: zhuan_zi_fu_chuan(tiao_mu.id ?? tiao_mu.bangid ?? suo_yin), bangid: zhuan_zi_fu_chuan(tiao_mu.bangid ?? tiao_mu.id), name: zhuan_zi_fu_chuan(tiao_mu.name ?? tiao_mu.title), source: lai_yuan as ChartInfo['source'] }))
   }
 
-  async chartTracks(lai_yuan: string, bang_dan_id: string, ye_ma = 1, xuan_xiang?: { refresh?: boolean }): Promise<SearchResult> {
-    return this.huan_cun_dui_xiang(`chartTracks:${lai_yuan}:${bang_dan_id}:${ye_ma}`, () => this.bang_dan_qu_mu_xin_xian(lai_yuan, bang_dan_id, ye_ma), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh)
+  async chartTracks(lai_yuan: string, bang_dan_biao_shi_2: string, ye_ma = 1, xuan_xiang?: { refresh?: boolean }): Promise<SearchResult> {
+    return this.huan_cun_dui_xiang(`chartTracks:${lai_yuan}:${bang_dan_biao_shi_2}:${ye_ma}`, () => this.bang_dan_qu_mu_xin_xian(lai_yuan, bang_dan_biao_shi_2, ye_ma), 5 * 60_000, 30 * 60_000, xuan_xiang?.refresh)
   }
 
-  private async bang_dan_qu_mu_xin_xian(lai_yuan: string, bang_dan_id: string, ye_ma = 1): Promise<SearchResult> {
-    const jie_guo = await sdk_ping_tai_biao[lai_yuan]?.leaderboard?.getList(bang_dan_id, ye_ma)
+  private async bang_dan_qu_mu_xin_xian(lai_yuan: string, bang_dan_biao_shi: string, ye_ma = 1): Promise<SearchResult> {
+    const jie_guo = await sdk_ping_tai_biao[lai_yuan]?.leaderboard?.getList(bang_dan_biao_shi, ye_ma)
     const gui_fan_jie_guo = gui_fan_xiang_ying(jie_guo, lai_yuan)
     return { ...gui_fan_jie_guo, source: lai_yuan as SearchResult['source'] }
   }
 
   async comments(qu_mu: Track, xuan_xiang?: { source?: 'wy' | 'tx'; type?: 'hot' | 'new'; page?: number; refresh?: boolean }): Promise<CommentPageResult> {
     const lai_yuan = xuan_xiang?.source ?? (qu_mu.source === 'tx' ? 'tx' : 'wy')
-    const lei_xing_ming = xuan_xiang?.type ?? 'new'
-    const ye_ma = xuan_xiang?.page ?? 1
+    const lei_xing_ming = xuan_xiang?.type ?? 'hot'
+    const ye_ma = Math.max(1, Number(xuan_xiang?.page ?? 1) || 1)
     const jian_ming = `comments:${lai_yuan}:${lei_xing_ming}:${ye_ma}:${qu_mu.source}:${qu_mu.id}`
-    return this.huan_cun_dui_xiang(jian_ming, () => this.ping_lun_xin_xian(qu_mu, lai_yuan, lei_xing_ming, ye_ma), 3 * 60_000, 10 * 60_000, xuan_xiang?.refresh)
+    const jie_guo = await this.huan_cun_dui_xiang(jian_ming, () => this.ping_lun_xin_xian(qu_mu, lai_yuan, lei_xing_ming, ye_ma), 3 * 60_000, 10 * 60_000, xuan_xiang?.refresh)
+    if (!jie_guo.list.length) this.jie_kou_huan_cun.delete(jian_ming)
+    return jie_guo
+  }
+
+  private pi_pei_ping_lun_qu_mu(yuan_qu: Track, hou_xuan_lie_biao: Track[]): Track | null {
+    if (!hou_xuan_lie_biao.length) return null
+    const jing_que = yin_yue_sdk.rankMusicVersions(yuan_qu, hou_xuan_lie_biao)
+    if (jing_que[0]) return jing_que[0]
+    const gui_yi = (wen_ben: unknown) => String(wen_ben ?? '')
+      .toLowerCase()
+      .replace(/[(（[【][^()（）[\]【】]*[)）\]】]/g, '')
+      .replace(/[\s'’"“”,，、.。!！?？:：;；_\-/&|]+/g, '')
+    const fen_ge_shou = (wen_ben: unknown) => String(wen_ben ?? '')
+      .toLowerCase()
+      .split(/、|,|，|\/|&|\+|;/)
+      .map(xiang => gui_yi(xiang))
+      .filter(Boolean)
+    const shi_za_yin = (biao_ti: string) => /伴奏|纯音乐|无人声|dj版|remix|翻唱|cover|karaoke|instrumental/i.test(biao_ti)
+    const mu_biao_biao_ti = gui_yi(yuan_qu.name)
+    const mu_biao_ge_shou = fen_ge_shou(yuan_qu.singer)
+    const yuan_shi_za_yin = shi_za_yin(yuan_qu.name)
+    let zui_jia: Track | null = null
+    let zui_gao_fen = -Infinity
+    for (const hou_xuan of hou_xuan_lie_biao) {
+      const hou_xuan_biao_ti = gui_yi(hou_xuan.name)
+      if (!hou_xuan_biao_ti) continue
+      let fen_shu = 0
+      if (mu_biao_biao_ti && hou_xuan_biao_ti === mu_biao_biao_ti) fen_shu += 60
+      else if (mu_biao_biao_ti && (hou_xuan_biao_ti.includes(mu_biao_biao_ti) || mu_biao_biao_ti.includes(hou_xuan_biao_ti))) fen_shu += 35
+      else continue
+      const hou_xuan_ge_shou = fen_ge_shou(hou_xuan.singer)
+      const ming_zhong = mu_biao_ge_shou.filter(ge_shou => hou_xuan_ge_shou.some(xiang => xiang === ge_shou || xiang.includes(ge_shou) || ge_shou.includes(xiang))).length
+      if (ming_zhong > 0) fen_shu += 40 + ming_zhong * 5
+      else if (mu_biao_ge_shou.length > 0 && hou_xuan_biao_ti !== mu_biao_biao_ti) continue
+      if (!yuan_shi_za_yin && shi_za_yin(hou_xuan.name)) fen_shu -= 30
+      if (fen_shu > zui_gao_fen) {
+        zui_gao_fen = fen_shu
+        zui_jia = hou_xuan
+      }
+    }
+    return zui_jia
+  }
+
+  private async jie_xi_qq_shu_zi_id(qu_mu: Track): Promise<string> {
+    const hou_xuan_biao_shi = [qu_mu.songId, (qu_mu.meta as any)?.id, qu_mu.id?.replace(/^tx_/, '')]
+    for (const zhi of hou_xuan_biao_shi) {
+      const wen_ben = zhuan_zi_fu_chuan(zhi).trim()
+      if (/^\d+$/.test(wen_ben)) return wen_ben
+    }
+    const cha_xun_mid = zhuan_zi_fu_chuan(qu_mu.songmid ?? qu_mu.meta?.songId ?? '').trim()
+    if (!cha_xun_mid) return ''
+    try {
+      const sdk_qq_ping_lun = sdk_ping_tai_biao.tx?.comment
+      if (typeof sdk_qq_ping_lun?.getSongId === 'function') {
+        const jie_guo = await sdk_qq_ping_lun.getSongId({ songmid: cha_xun_mid })
+        if (/^\d+$/.test(String(jie_guo ?? ''))) return String(jie_guo)
+      }
+    } catch { /* 继续直连解析 */ }
+    try {
+      const qing_qiu_shu_ju = { comm: { ct: '19', cv: '1859', uin: '0' }, req: { module: 'music.pf_song_detail_svr', method: 'get_song_detail_yqq', param: { song_type: 0, song_mid: cha_xun_mid } } }
+      const xiang_ying = await fetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0', referer: 'https://y.qq.com/', origin: 'https://y.qq.com' },
+        body: JSON.stringify(qing_qiu_shu_ju),
+        signal: AbortSignal.timeout(12000),
+      })
+      if (xiang_ying.ok) {
+        const qing_qiu_ti = await xiang_ying.json() as any
+        const shu_zi_biao_shi = qing_qiu_ti?.req?.data?.track_info?.id
+        if (/^\d+$/.test(String(shu_zi_biao_shi ?? ''))) return String(shu_zi_biao_shi)
+      }
+    } catch { /* 忽略 */ }
+    return ''
   }
 
   private async ping_lun_xin_xian(qu_mu: Track, lai_yuan: 'wy' | 'tx', lei_xing_ming: 'hot' | 'new', ye_ma: number): Promise<CommentPageResult> {
-    let pi_pei_qu_mu = qu_mu
+    let pi_pei_qu_mu: Track | null = qu_mu
     if (qu_mu.source !== lai_yuan) {
-      const jie_guo = await this.search(`${qu_mu.name} ${qu_mu.singer}`.trim(), lai_yuan, 1)
-      pi_pei_qu_mu = yin_yue_sdk.rankMusicVersions(qu_mu, jie_guo.list).slice(0, 1)[0]
-      if (!pi_pei_qu_mu) throw new Error('未找到对应平台歌曲，无法读取评论')
+      const qing_xi_ge_ming = String(qu_mu.name ?? '').replace(/[(（[【][^()（）[\]【】]*[)）\]】]/g, '').trim()
+      const sou_suo_ci_zu = [
+        `${qu_mu.name} ${qu_mu.singer}`.trim(),
+        qing_xi_ge_ming,
+      ].filter((ci, suo_yin, shu_zu) => Boolean(ci) && shu_zu.indexOf(ci) === suo_yin)
+      pi_pei_qu_mu = null
+      for (const guan_jian_ci of sou_suo_ci_zu) {
+        try {
+          const jie_guo = await this.search(guan_jian_ci, lai_yuan, 1)
+          const zhao_dao = this.pi_pei_ping_lun_qu_mu(qu_mu, jie_guo.list)
+          if (zhao_dao) {
+            pi_pei_qu_mu = zhao_dao
+            break
+          }
+        } catch { /* 尝试下一关键词 */ }
+      }
+      if (!pi_pei_qu_mu) throw new Error(`未在${lai_yuan === 'wy' ? '网易云音乐' : 'QQ 音乐'}匹配到该歌曲，无法读取评论`)
     }
-    const mu_biao_qu_mu = sdk_ping_tai_biao[lai_yuan]
-    const sdk_ping_lun_han_shu = lei_xing_ming === 'hot' ? mu_biao_qu_mu?.comment?.getHotComment : mu_biao_qu_mu?.comment?.getComment
+    const pi_pei_xin_xi = qu_mu.source !== lai_yuan ? { name: pi_pei_qu_mu.name, singer: pi_pei_qu_mu.singer, source: lai_yuan } : undefined
+    const mu_biao_ping_tai = sdk_ping_tai_biao[lai_yuan]
+    const sdk_ping_lun_han_shu = lei_xing_ming === 'hot' ? mu_biao_ping_tai?.comment?.getHotComment : mu_biao_ping_tai?.comment?.getComment
     if (typeof sdk_ping_lun_han_shu === 'function') {
       try {
-        const yuan_shi_shu_ju = sdk_ping_lun_han_shu.call(mu_biao_qu_mu.comment, this.zhuan_sdk_qu_mu(pi_pei_qu_mu), ye_ma, 20)
+        const yuan_shi_shu_ju = sdk_ping_lun_han_shu.call(mu_biao_ping_tai.comment, this.zhuan_sdk_qu_mu(pi_pei_qu_mu), ye_ma, 20)
         const deng_dai_jie_guo = yuan_shi_shu_ju?.promise ? await yuan_shi_shu_ju.promise : await yuan_shi_shu_ju
         const shu_zhi = jie_bao_shu_ju(deng_dai_jie_guo) ?? {}
         const hang_lie_biao = Array.isArray(shu_zhi) ? shu_zhi : shu_zhi.comments ?? shu_zhi.list ?? shu_zhi.data ?? []
-        return { list: hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)), total: Number(shu_zhi.total ?? hang_lie_biao.length), page: ye_ma, limit: 20, source: lai_yuan, type: lei_xing_ming, webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu) }
+        const gui_fan_lie_biao_shu_ju = hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)).filter((xiang: CommentItem) => xiang.text || (xiang.reply && xiang.reply.length > 0))
+        const zong_shu = Number(shu_zhi.total)
+        const you_xiao_zong_shu = Number.isFinite(zong_shu) && zong_shu > 0 ? zong_shu : gui_fan_lie_biao_shu_ju.length
+        const you_xia_yi_ye = Number.isFinite(Number(shu_zhi.maxPage)) ? ye_ma < Number(shu_zhi.maxPage) : gui_fan_lie_biao_shu_ju.length >= 20
+        return {
+          list: gui_fan_lie_biao_shu_ju,
+          total: you_xiao_zong_shu,
+          page: ye_ma,
+          limit: 20,
+          source: lai_yuan,
+          type: lei_xing_ming,
+          hasMore: you_xia_yi_ye,
+          matchedTrack: pi_pei_xin_xi,
+          webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu),
+        }
       } catch { /* 尝试 HTTP 兜底 */ }
     }
-    const biao_shi_id = String(pi_pei_qu_mu.songId ?? pi_pei_qu_mu.songmid ?? pi_pei_qu_mu.meta?.songId ?? '').replace(/[^0-9]/g, '')
-    if (!biao_shi_id) throw new Error('歌曲缺少可用评论 ID')
     if (lai_yuan === 'wy') {
+      const biao_shi_biao_shi_3 = String(pi_pei_qu_mu.songmid ?? pi_pei_qu_mu.songId ?? pi_pei_qu_mu.meta?.songId ?? pi_pei_qu_mu.id ?? '').replace(/^wy_/, '').replace(/[^0-9]/g, '')
+      if (!biao_shi_biao_shi_3) throw new Error('歌曲缺少可用网易云评论 ID')
       const pian_yi_liang = (ye_ma - 1) * 20
-      const pai_xu_lei_xing = lei_xing_ming === 'hot' ? 2 : 3
-      const xiang_ying = await fetch(`https://music.163.com/api/v1/resource/comments/R_SO_4_${encodeURIComponent(biao_shi_id)}?limit=20&offset=${pian_yi_liang}&sortType=${pai_xu_lei_xing}`, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
+      const di_zhi = lei_xing_ming === 'hot'
+        ? `https://music.163.com/api/v1/resource/hotcomments/R_SO_4_${encodeURIComponent(biao_shi_biao_shi_3)}?limit=20&offset=${pian_yi_liang}&beforeTime=0`
+        : `https://music.163.com/api/v1/resource/comments/R_SO_4_${encodeURIComponent(biao_shi_biao_shi_3)}?limit=20&offset=${pian_yi_liang}`
+      const xiang_ying = await fetch(di_zhi, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', origin: 'https://music.163.com', referer: 'https://music.163.com/' }, signal: AbortSignal.timeout(15000) })
       if (!xiang_ying.ok) throw new Error(`网易云评论请求失败（${xiang_ying.status}）`)
       const qing_qiu_ti = await xiang_ying.json() as any
-      const hang_lie_biao = Array.isArray(lei_xing_ming === 'hot' ? qing_qiu_ti.hotComments ?? qing_qiu_ti.comments : qing_qiu_ti.comments) ? (lei_xing_ming === 'hot' ? qing_qiu_ti.hotComments ?? qing_qiu_ti.comments : qing_qiu_ti.comments) : []
-      return { list: hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)), total: Number(qing_qiu_ti.total ?? hang_lie_biao.length), page: ye_ma, limit: 20, source: lai_yuan, type: lei_xing_ming, webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu) }
+      if (qing_qiu_ti?.code !== 200) throw new Error(`网易云评论接口返回异常（${qing_qiu_ti?.code ?? 'unknown'}）`)
+      const yuan_shi_lie_biao = lei_xing_ming === 'hot' ? (qing_qiu_ti.hotComments ?? qing_qiu_ti.comments) : qing_qiu_ti.comments
+      const hang_lie_biao = Array.isArray(yuan_shi_lie_biao) ? yuan_shi_lie_biao : []
+      const gui_fan_lie_biao_shu_ju = hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)).filter((xiang: CommentItem) => xiang.text || (xiang.reply && xiang.reply.length > 0))
+      const zong_shu = Number(qing_qiu_ti.total ?? gui_fan_lie_biao_shu_ju.length) || 0
+      return {
+        list: gui_fan_lie_biao_shu_ju,
+        total: zong_shu,
+        page: ye_ma,
+        limit: 20,
+        source: lai_yuan,
+        type: lei_xing_ming,
+        hasMore: Boolean(qing_qiu_ti.hasMore ?? (ye_ma * 20 < zong_shu)),
+        matchedTrack: pi_pei_xin_xi,
+        webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu),
+      }
     }
-    const xiang_ying = await fetch(`https://c.y.qq.com/base/fcgi-bin/fcg_global_comment_h5.fcg?g_tk=5381&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&needNewCode=1&cid=205360772&reqtype=2&biztype=1&topid=${encodeURIComponent(biao_shi_id)}&cmd=${lei_xing_ming === 'hot' ? 8 : 6}&needmusiccrit=1&pagenum=${ye_ma - 1}&pagesize=20`, { signal: AbortSignal.timeout(15000) })
+    const bian_liang_qq_shu_zi_biao_shi = await this.jie_xi_qq_shu_zi_id(pi_pei_qu_mu)
+    if (!bian_liang_qq_shu_zi_biao_shi) throw new Error('歌曲缺少可用 QQ 音乐数字评论 ID')
+    if (lei_xing_ming === 'hot') {
+      const xiang_ying = await fetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', referer: 'https://y.qq.com/', origin: 'https://y.qq.com' },
+        body: JSON.stringify({
+          comm: { cv: 4747474, ct: 24, format: 'json', inCharset: 'utf-8', outCharset: 'utf-8', notice: 0, platform: 'yqq.json', needNewCode: 1, uin: 0 },
+          req: { module: 'music.globalComment.CommentRead', method: 'GetHotCommentList', param: { BizType: 1, BizId: bian_liang_qq_shu_zi_biao_shi, LastCommentSeqNo: '', PageSize: 20, PageNum: ye_ma - 1, HotType: 1, WithAirborne: 0, PicEnable: 1 } },
+        }),
+        signal: AbortSignal.timeout(15000),
+      })
+      if (!xiang_ying.ok) throw new Error(`QQ 音乐热门评论请求失败（${xiang_ying.status}）`)
+      const qing_qiu_ti = await xiang_ying.json() as any
+      if (qing_qiu_ti?.code !== 0 || qing_qiu_ti?.req?.code !== 0) throw new Error('QQ 音乐热门评论获取失败')
+      const ping_lun_kuai = qing_qiu_ti?.req?.data?.CommentList ?? {}
+      const hang_lie_biao = Array.isArray(ping_lun_kuai.Comments) ? ping_lun_kuai.Comments : []
+      const gui_fan_lie_biao_shu_ju = hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)).filter((xiang: CommentItem) => xiang.text || (xiang.reply && xiang.reply.length > 0))
+      const zong_shu = Number(ping_lun_kuai.Total ?? gui_fan_lie_biao_shu_ju.length) || 0
+      return {
+        list: gui_fan_lie_biao_shu_ju,
+        total: zong_shu,
+        page: ye_ma,
+        limit: 20,
+        source: lai_yuan,
+        type: lei_xing_ming,
+        hasMore: zong_shu > 0 ? ye_ma * 20 < zong_shu : gui_fan_lie_biao_shu_ju.length >= 20,
+        matchedTrack: pi_pei_xin_xi,
+        webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu),
+      }
+    }
+    const xiang_ying = await fetch(`https://c.y.qq.com/base/fcgi-bin/fcg_global_comment_h5.fcg?g_tk=5381&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&needNewCode=1&cid=205360772&reqtype=2&biztype=1&topid=${encodeURIComponent(bian_liang_qq_shu_zi_biao_shi)}&cmd=8&needmusiccrit=1&pagenum=${ye_ma - 1}&pagesize=20`, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) })
     if (!xiang_ying.ok) throw new Error(`QQ 音乐评论请求失败（${xiang_ying.status}）`)
     const qing_qiu_ti = await xiang_ying.json() as any
-    const hang_lie_biao = qing_qiu_ti.comment?.commentlist ?? qing_qiu_ti.commentlist ?? []
-    return { list: hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)), total: Number(qing_qiu_ti.comment?.commenttotal ?? hang_lie_biao.length), page: ye_ma, limit: 20, source: lai_yuan, type: lei_xing_ming, webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu) }
+    if (qing_qiu_ti?.code !== 0) throw new Error('QQ 音乐评论获取失败')
+    const hang_lie_biao = Array.isArray(qing_qiu_ti.comment?.commentlist) ? qing_qiu_ti.comment.commentlist : (Array.isArray(qing_qiu_ti.commentlist) ? qing_qiu_ti.commentlist : [])
+    const gui_fan_lie_biao_shu_ju = hang_lie_biao.map((tiao_mu: any) => this.gui_fan_ping_lun(tiao_mu)).filter((xiang: CommentItem) => xiang.text || (xiang.reply && xiang.reply.length > 0))
+    const zong_shu = Number(qing_qiu_ti.comment?.commenttotal ?? gui_fan_lie_biao_shu_ju.length) || 0
+    return {
+      list: gui_fan_lie_biao_shu_ju,
+      total: zong_shu,
+      page: ye_ma,
+      limit: 20,
+      source: lai_yuan,
+      type: lei_xing_ming,
+      hasMore: zong_shu > 0 ? ye_ma * 20 < zong_shu : gui_fan_lie_biao_shu_ju.length >= 20,
+      matchedTrack: pi_pei_xin_xi,
+      webUrl: this.ping_lun_wang_ye_lian_jie(lai_yuan, pi_pei_qu_mu),
+    }
   }
 
   async artist(ming_cheng: string, lai_yuan: OnlineMusicSource = 'wy', xuan_xiang?: { refresh?: boolean }): Promise<ArtistDetailResult> {
@@ -572,14 +734,14 @@ export class MusicService {
 
   async officialInfo(qu_mu: Track): Promise<OfficialSongInfo> {
     const lai_yuan = typeof qu_mu.source === 'string' ? qu_mu.source : ''
-    const ge_qu_id = [qu_mu.songId, qu_mu.songmid, qu_mu.meta?.songId, qu_mu.id].find(shu_zhi =>
+    const ge_qu_biao_shi = [qu_mu.songId, qu_mu.songmid, qu_mu.meta?.songId, qu_mu.id].find(shu_zhi =>
       typeof shu_zhi === 'string' ? shu_zhi.trim() !== '' : typeof shu_zhi === 'number' && Number.isFinite(shu_zhi))
-    const biao_shi_id = zhuan_zi_fu_chuan(ge_qu_id)
-    const wang_ye_di_zhi = !biao_shi_id ? undefined : lai_yuan === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(biao_shi_id)}` : lai_yuan === 'tx' ? `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(biao_shi_id)}` : lai_yuan === 'kw' ? `https://www.kuwo.cn/play_detail/${encodeURIComponent(biao_shi_id)}` : lai_yuan === 'kg' ? `https://www.kugou.com/song/#${encodeURIComponent(biao_shi_id)}` : lai_yuan === 'mg' ? `https://music.migu.cn/v3/music/song/${encodeURIComponent(biao_shi_id)}` : undefined
-    const { name: ming_cheng, singer, albumName: zhuan_ji_ming_cheng, interval, img } = readTrackMetadata(qu_mu, lai_yuan)
+    const biao_shi_biao_shi_2 = zhuan_zi_fu_chuan(ge_qu_biao_shi)
+    const wang_ye_di_zhi = !biao_shi_biao_shi_2 ? undefined : lai_yuan === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(biao_shi_biao_shi_2)}` : lai_yuan === 'tx' ? `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(biao_shi_biao_shi_2)}` : lai_yuan === 'kw' ? `https://www.kuwo.cn/play_detail/${encodeURIComponent(biao_shi_biao_shi_2)}` : lai_yuan === 'kg' ? `https://www.kugou.com/song/#${encodeURIComponent(biao_shi_biao_shi_2)}` : lai_yuan === 'mg' ? `https://music.migu.cn/v3/music/song/${encodeURIComponent(biao_shi_biao_shi_2)}` : undefined
+    const { name: ming_cheng, singer: ge_shou_2, albumName: zhuan_ji_ming_cheng, interval: shi_chang, img: tu_pian } = readTrackMetadata(qu_mu, lai_yuan)
     const yin_zhi_shu_zu = Array.isArray(qu_mu.types) ? qu_mu.types : Array.isArray(qu_mu.meta?.qualitys) ? qu_mu.meta.qualitys : []
     const yin_zhi_lie_biao = yin_zhi_shu_zu.flatMap(tiao_mu => typeof tiao_mu?.type === 'string' && tiao_mu.type.trim() ? [tiao_mu.type] : [])
-    return { name: ming_cheng, singer, albumName: zhuan_ji_ming_cheng, interval, source: lai_yuan, songId: biao_shi_id || undefined, picUrl: img, webUrl: wang_ye_di_zhi, qualities: yin_zhi_lie_biao }
+    return { name: ming_cheng, singer: ge_shou_2, albumName: zhuan_ji_ming_cheng, interval: shi_chang, source: lai_yuan, songId: biao_shi_biao_shi_2 || undefined, picUrl: tu_pian, webUrl: wang_ye_di_zhi, qualities: yin_zhi_lie_biao }
   }
 
   async recommendations(shou_xuan_ping_tai?: OnlineMusicSource, xuan_xiang: { refresh?: boolean; mode?: RecommendationMode } = {}): Promise<RecommendResult> {
@@ -607,7 +769,7 @@ export class MusicService {
       fan_kui_zhuang_tai = recordFeedbackAction(fan_kui_zhuang_tai, { type: 'set_mode', mode: dang_qian_mo_shi, now: dang_qian_shi_jian })
     }
     const xia_yi_ye = huan_cun_xiang?.date === ri_qi && huan_cun_xiang.source === lai_yuan && huan_cun_mo_shi === dang_qian_mo_shi ? Math.max(1, huan_cun_xiang.page + 1) : 1
-    const [tui_jian_jie_guo, playlists] = await Promise.all([
+    const [tui_jian_jie_guo, ge_dan_lie_biao] = await Promise.all([
       recommendTracks(tui_jian_gong_ying_qi, ting_ge_xin_hao_lie_biao, { now: dang_qian_shi_jian, feedback: fan_kui_zhuang_tai, mode: dang_qian_mo_shi, page: xia_yi_ye, limit: 30, maxResults: 160 }),
       recommendPlaylists(tui_jian_gong_ying_qi, ting_ge_xin_hao_lie_biao, { now: dang_qian_shi_jian, feedback: fan_kui_zhuang_tai, mode: dang_qian_mo_shi, page: xia_yi_ye, limit: 12, maxResults: 60 }),
     ])
@@ -623,7 +785,7 @@ export class MusicService {
     const shou_xiang = ting_ge_xin_hao_lie_biao[0]?.track
     const jie_guo: RecommendResult = {
       songs: ge_qu_lie_biao,
-      playlists: playlists.map(gui_fan_qu_mu => {
+      playlists: ge_dan_lie_biao.map(gui_fan_qu_mu => {
         const yuan_shi_shu_ju = gui_fan_qu_mu.raw && typeof gui_fan_qu_mu.raw === 'object' ? gui_fan_qu_mu.raw as PlaylistCard : undefined
         const bo_fang_ci_shu = yuan_shi_shu_ju?.playCount ?? (gui_fan_qu_mu.playCount != null && Number.isFinite(gui_fan_qu_mu.playCount) ? String(gui_fan_qu_mu.playCount) : undefined)
         return { ...(yuan_shi_shu_ju ?? {}), id: gui_fan_qu_mu.id, name: gui_fan_qu_mu.name, source: gui_fan_qu_mu.source as OnlineMusicSource, cover: gui_fan_qu_mu.cover ?? '', author: gui_fan_qu_mu.author, desc: gui_fan_qu_mu.desc, total: gui_fan_qu_mu.total, playCount: bo_fang_ci_shu }
@@ -673,13 +835,13 @@ export class MusicService {
       this.man_you_bu_chong_ji_he = null
       this.man_you_li_you_biao.clear()
     }
-    const qing_qiu_hui_hua_id = this.man_you_hui_hua_id
-    await this.que_bao_man_you_dui_lie(lai_yuan, qing_qiu_hui_hua_id, zhuang_tai)
-    return this.chu_dui_man_you_qu_mu(qing_qiu_hui_hua_id)
+    const qing_qiu_hui_hua_biao_shi = this.man_you_hui_hua_id
+    await this.que_bao_man_you_dui_lie(lai_yuan, qing_qiu_hui_hua_biao_shi, zhuang_tai)
+    return this.chu_dui_man_you_qu_mu(qing_qiu_hui_hua_biao_shi)
   }
 
-  private chu_dui_man_you_qu_mu(hui_hua_id = this.man_you_hui_hua_id): FMNextResult {
-    if (!this.fmSession || this.man_you_hui_hua_id !== hui_hua_id) return { tracks: [], reasonsByTrackId: {}, timeBucket: getTimeBucket(Date.now()), consecutiveSkips: 0, mode: 'balanced' }
+  private chu_dui_man_you_qu_mu(hui_hua_biao_shi_4 = this.man_you_hui_hua_id): FMNextResult {
+    if (!this.fmSession || this.man_you_hui_hua_id !== hui_hua_biao_shi_4) return { tracks: [], reasonsByTrackId: {}, timeBucket: getTimeBucket(Date.now()), consecutiveSkips: 0, mode: 'balanced' }
     const ben_pi_qu_mu = this.fmSession.queue.splice(0, 15)
     this.fmSession.history = [...this.fmSession.history, ...ben_pi_qu_mu].slice(-100)
     // 记录跨批次下发的歌手冷却滑窗与 FM 曝光疲劳
@@ -710,9 +872,9 @@ export class MusicService {
     }
   }
 
-  private async tian_chong_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_id: number, zhuang_tai = this.du_qu_cun_chu()): Promise<void> {
+  private async tian_chong_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_biao_shi_3: number, zhuang_tai = this.du_qu_cun_chu()): Promise<void> {
     const mu_biao_hui_hua = this.fmSession
-    if (!mu_biao_hui_hua || this.man_you_hui_hua_id !== hui_hua_id) return
+    if (!mu_biao_hui_hua || this.man_you_hui_hua_id !== hui_hua_biao_shi_3) return
     const ting_ge_xin_hao_lie_biao = buildSignalsFromState(zhuang_tai)
     const tui_jian_gong_ying_qi = this.chuang_jian_tui_jian_gong_ying_qi(lai_yuan)
     const fan_kui_zhuang_tai = zhuang_tai.recommendationFeedback ?? createEmptyFeedbackState(Date.now())
@@ -721,7 +883,7 @@ export class MusicService {
     const ye_ma = mu_biao_hui_hua.history.length > 0 ? Math.floor(mu_biao_hui_hua.history.length / 15) + 1 : 1
     const tui_jian_jie_guo = await recommendTracks(tui_jian_gong_ying_qi, ting_ge_xin_hao_lie_biao, { now: Date.now(), feedback: fan_kui_zhuang_tai, mode: dang_qian_mo_shi, page: ye_ma, limit: 60, maxResults: 180 })
     // 校验会话标识：若期间已切换音源、重置或切换推荐模式，立即丢弃过期补池结果
-    if (this.man_you_hui_hua_id !== hui_hua_id || this.fmSession !== mu_biao_hui_hua) return
+    if (this.man_you_hui_hua_id !== hui_hua_biao_shi_3 || this.fmSession !== mu_biao_hui_hua) return
     mu_biao_hui_hua.state.mode = dang_qian_mo_shi
     mu_biao_hui_hua.state.seedArtistKeys = hua_xiang.seedArtistKeys ?? []
     const yi_zhi_ji_he = new Set([...mu_biao_hui_hua.history, ...mu_biao_hui_hua.queue].map(qu_mu => `${qu_mu.source}:${qu_mu.id}`))
@@ -742,20 +904,20 @@ export class MusicService {
     mu_biao_hui_hua.queue = pai_xu_hou_lie_biao
   }
 
-  private async bu_chong_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_id: number): Promise<void> {
-    if (this.man_you_hui_hua_id !== hui_hua_id) return
+  private async bu_chong_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_biao_shi_2: number): Promise<void> {
+    if (this.man_you_hui_hua_id !== hui_hua_biao_shi_2) return
     if (this.man_you_bu_chong_ji_he) return this.man_you_bu_chong_ji_he
-    const ren_wu = this.que_bao_man_you_dui_lie(lai_yuan, hui_hua_id).finally(() => {
+    const ren_wu = this.que_bao_man_you_dui_lie(lai_yuan, hui_hua_biao_shi_2).finally(() => {
       if (this.man_you_bu_chong_ji_he === ren_wu) this.man_you_bu_chong_ji_he = null
     })
     this.man_you_bu_chong_ji_he = ren_wu
     await ren_wu
   }
 
-  private async que_bao_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_id: number, zhuang_tai = this.du_qu_cun_chu()): Promise<void> {
-    if (this.man_you_hui_hua_id !== hui_hua_id) return
+  private async que_bao_man_you_dui_lie(lai_yuan: OnlineMusicSource, hui_hua_biao_shi: number, zhuang_tai = this.du_qu_cun_chu()): Promise<void> {
+    if (this.man_you_hui_hua_id !== hui_hua_biao_shi) return
     if (this.man_you_bu_chi_ren_wu) return this.man_you_bu_chi_ren_wu
-    const ren_wu = this.tian_chong_man_you_dui_lie(lai_yuan, hui_hua_id, zhuang_tai).finally(() => {
+    const ren_wu = this.tian_chong_man_you_dui_lie(lai_yuan, hui_hua_biao_shi, zhuang_tai).finally(() => {
       if (this.man_you_bu_chi_ren_wu === ren_wu) this.man_you_bu_chi_ren_wu = null
     })
     this.man_you_bu_chi_ren_wu = ren_wu
@@ -797,16 +959,16 @@ export class MusicService {
   }
 
   private async jie_xi_wy_zhong_zi_id(zhong_zi: CanonicalTrack): Promise<string | null> {
-    const yuan_shi_id = String((zhong_zi.raw as any)?.songmid ?? (zhong_zi.raw as any)?.songId ?? zhong_zi.id ?? '').replace(/^wy_/, '').trim()
-    if (zhong_zi.source === 'wy' && /^\d+$/.test(yuan_shi_id)) return yuan_shi_id
+    const yuan_shi_biao_shi = String((zhong_zi.raw as any)?.songmid ?? (zhong_zi.raw as any)?.songId ?? zhong_zi.id ?? '').replace(/^wy_/, '').trim()
+    if (zhong_zi.source === 'wy' && /^\d+$/.test(yuan_shi_biao_shi)) return yuan_shi_biao_shi
     const cha_xun = `${zhong_zi.name} ${zhong_zi.singer}`.trim()
     if (!cha_xun) return null
     return this.huan_cun_dui_xiang(`wy-seed-id:${cha_xun.toLowerCase()}`, async () => {
       try {
         const jie_guo = await this.search(cha_xun, 'wy', 1)
         const shou_xiang = jie_guo.list[0]
-        const pi_pei_id = String(shou_xiang?.songmid ?? shou_xiang?.songId ?? shou_xiang?.id ?? '').replace(/^wy_/, '').trim()
-        return /^\d+$/.test(pi_pei_id) ? pi_pei_id : null
+        const pi_pei_biao_shi = String(shou_xiang?.songmid ?? shou_xiang?.songId ?? shou_xiang?.id ?? '').replace(/^wy_/, '').trim()
+        return /^\d+$/.test(pi_pei_biao_shi) ? pi_pei_biao_shi : null
       } catch {
         return null
       }
@@ -830,11 +992,11 @@ export class MusicService {
             if (jian && !qu_zhong_ying_she.has(jian)) qu_zhong_ying_she.set(jian, xiang)
           }
         }
-        const wy_id = await this.jie_xi_wy_zhong_zi_id(zhong_zi)
-        if (wy_id && sdk_ping_tai_biao.wy?.simi?.getSimilarSongs) {
-          const wy_jie_guo = await this.huan_cun_dui_xiang(`simi:songs:wy:${wy_id}:${shang_xian}`, async () => {
+        const bian_liang_wy_biao_shi_2 = await this.jie_xi_wy_zhong_zi_id(zhong_zi)
+        if (bian_liang_wy_biao_shi_2 && sdk_ping_tai_biao.wy?.simi?.getSimilarSongs) {
+          const wy_jie_guo = await this.huan_cun_dui_xiang(`simi:songs:wy:${bian_liang_wy_biao_shi_2}:${shang_xian}`, async () => {
             try {
-              const xiang_ying = await sdk_ping_tai_biao.wy.simi.getSimilarSongs(wy_id, shang_xian)
+              const xiang_ying = await sdk_ping_tai_biao.wy.simi.getSimilarSongs(bian_liang_wy_biao_shi_2, shang_xian)
               return gui_fan_xiang_ying(xiang_ying, 'wy').list.map(zhuan_gui_fan_qu_mu)
             } catch {
               return []
@@ -846,8 +1008,8 @@ export class MusicService {
           const tx_jian = `${zhong_zi.source === 'tx' ? zhong_zi.id : ''}:${zhong_zi.name}:${zhong_zi.singer}`.toLowerCase()
           const tx_jie_guo = await this.huan_cun_dui_xiang(`simi:songs:tx:${tx_jian}:${shang_xian}`, async () => {
             try {
-              const yuan_shi_tx_id = zhong_zi.source === 'tx' ? ((zhong_zi.raw as any)?.songId ?? (zhong_zi.raw as any)?.meta?.songId ?? zhong_zi.id) : undefined
-              const xiang_ying = await sdk_ping_tai_biao.tx.simi.getSimilarSongs({ songId: yuan_shi_tx_id, name: zhong_zi.name, singer: zhong_zi.singer }, shang_xian)
+              const yuan_shi_bian_liang_tx_biao_shi = zhong_zi.source === 'tx' ? ((zhong_zi.raw as any)?.songId ?? (zhong_zi.raw as any)?.meta?.songId ?? zhong_zi.id) : undefined
+              const xiang_ying = await sdk_ping_tai_biao.tx.simi.getSimilarSongs({ songId: yuan_shi_bian_liang_tx_biao_shi, name: zhong_zi.name, singer: zhong_zi.singer }, shang_xian)
               return gui_fan_xiang_ying(xiang_ying, 'tx').list.map(zhuan_gui_fan_qu_mu)
             } catch {
               return []
@@ -858,11 +1020,11 @@ export class MusicService {
         return [...qu_zhong_ying_she.values()].slice(0, shang_xian)
       },
       getSimilarPlaylists: async (zhong_zi, shang_xian = 8) => {
-        const wy_id = await this.jie_xi_wy_zhong_zi_id(zhong_zi)
-        if (!wy_id || !sdk_ping_tai_biao.wy?.simi?.getSimilarPlaylists) return []
-        return this.huan_cun_dui_xiang(`simi:playlists:wy:${wy_id}:${shang_xian}`, async () => {
+        const bian_liang_wy_biao_shi = await this.jie_xi_wy_zhong_zi_id(zhong_zi)
+        if (!bian_liang_wy_biao_shi || !sdk_ping_tai_biao.wy?.simi?.getSimilarPlaylists) return []
+        return this.huan_cun_dui_xiang(`simi:playlists:wy:${bian_liang_wy_biao_shi}:${shang_xian}`, async () => {
           try {
-            const xiang_ying = await sdk_ping_tai_biao.wy.simi.getSimilarPlaylists(wy_id, shang_xian)
+            const xiang_ying = await sdk_ping_tai_biao.wy.simi.getSimilarPlaylists(bian_liang_wy_biao_shi, shang_xian)
             const lie_biao = Array.isArray(xiang_ying?.list) ? xiang_ying.list : []
             return lie_biao.map((xiang: any) => zhuan_gui_fan_ge_dan({
               id: zhuan_zi_fu_chuan(xiang.id),
@@ -890,22 +1052,40 @@ export class MusicService {
   }
 
   private gui_fan_ping_lun(tiao_mu: any): CommentItem {
-    const yong_hu = tiao_mu.user ?? tiao_mu.u ?? tiao_mu.nick ?? {}
-    const hui_fu_lie_biao = tiao_mu.beReplied ?? tiao_mu.reply ?? tiao_mu.replies ?? []
+    const yong_hu = (tiao_mu.user && typeof tiao_mu.user === 'object' ? tiao_mu.user : null) ?? (tiao_mu.u && typeof tiao_mu.u === 'object' ? tiao_mu.u : null) ?? {}
+    const hui_fu_lie_biao = tiao_mu.beReplied ?? tiao_mu.reply ?? tiao_mu.replies ?? tiao_mu.SubComments ?? tiao_mu.middlecommentcontent ?? []
+    const qq_ni_cheng = typeof tiao_mu.rootcommentnick === 'string'
+      ? tiao_mu.rootcommentnick.replace(/^@/, '')
+      : (typeof tiao_mu.replynick === 'string' ? tiao_mu.replynick.replace(/^@/, '') : '')
+    const yuan_shi_shi_jian = tiao_mu.time ?? tiao_mu.PubTime
+    const shi_jian_hao_miao = yuan_shi_shi_jian != null && Number.isFinite(Number(yuan_shi_shi_jian))
+      ? (String(yuan_shi_shi_jian).length <= 10 ? Number(yuan_shi_shi_jian) * 1000 : Number(yuan_shi_shi_jian))
+      : null
+    const yuan_shi_wen_ben = zhuan_zi_fu_chuan(
+      tiao_mu.content ?? tiao_mu.Content ?? tiao_mu.text ?? tiao_mu.comment ?? tiao_mu.rootcommentcontent ?? tiao_mu.subcommentcontent,
+    ).replace(/\\n/g, '\n')
+    const hui_fu_gui_fan = Array.isArray(hui_fu_lie_biao)
+      ? hui_fu_lie_biao.filter(Boolean).map((hui_fu_xiang: any) => this.gui_fan_ping_lun(hui_fu_xiang)).filter(xiang => xiang.text)
+      : []
+    const zhi_wen_hou_bei = `${tiao_mu.SeqNo ?? ''}_${tiao_mu.PubTime ?? yuan_shi_shi_jian ?? ''}_${yuan_shi_wen_ben.slice(0, 24)}`
     return {
-      id: zhuan_zi_fu_chuan(tiao_mu.commentId ?? tiao_mu.id ?? tiao_mu.cid),
-      text: zhuan_zi_fu_chuan(tiao_mu.content ?? tiao_mu.text ?? tiao_mu.comment),
-      userName: zhuan_zi_fu_chuan(yong_hu.nickname ?? yong_hu.nick ?? tiao_mu.userName ?? tiao_mu.nick),
-      avatar: yong_hu.avatarUrl ?? yong_hu.avatar ?? tiao_mu.avatar,
-      timeStr: tiao_mu.timeStr ?? (tiao_mu.time ? new Date(Number(tiao_mu.time)).toLocaleString() : undefined),
-      likedCount: Number(tiao_mu.likedCount ?? tiao_mu.likeCount ?? tiao_mu.praisenum ?? 0),
-      reply: Array.isArray(hui_fu_lie_biao) ? hui_fu_lie_biao.map((hui_fu_xiang: any) => this.gui_fan_ping_lun(hui_fu_xiang)) : undefined,
+      id: zhuan_zi_fu_chuan(
+        tiao_mu.commentId ?? tiao_mu.id ?? tiao_mu.cid ?? tiao_mu.CmId ?? tiao_mu.subcommentid ?? (tiao_mu.rootcommentid ? `${tiao_mu.rootcommentid}_${tiao_mu.commentid ?? ''}` : zhi_wen_hou_bei),
+      ),
+      text: yuan_shi_wen_ben,
+      userName: zhuan_zi_fu_chuan(yong_hu.nickname ?? yong_hu.nick ?? tiao_mu.userName ?? tiao_mu.Nick ?? tiao_mu.nick ?? qq_ni_cheng) || '匿名听友',
+      avatar: yong_hu.avatarUrl ?? yong_hu.avatar ?? tiao_mu.avatar ?? tiao_mu.Avatar ?? tiao_mu.avatarurl,
+      timeStr: tiao_mu.timeStr ?? (shi_jian_hao_miao ? new Date(shi_jian_hao_miao).toLocaleString() : undefined),
+      likedCount: Number(tiao_mu.likedCount ?? tiao_mu.likeCount ?? tiao_mu.PraiseNum ?? tiao_mu.praisenum ?? 0) || 0,
+      reply: hui_fu_gui_fan.length ? hui_fu_gui_fan : undefined,
     }
   }
 
   private ping_lun_wang_ye_lian_jie(lai_yuan: 'wy' | 'tx', qu_mu: Track): string {
-    const biao_shi_id = String(qu_mu.songId ?? qu_mu.songmid ?? qu_mu.meta?.songId ?? qu_mu.id)
-    return lai_yuan === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(biao_shi_id)}` : `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(biao_shi_id)}`
+    const biao_shi_biao_shi = lai_yuan === 'wy'
+      ? String(qu_mu.songmid ?? qu_mu.songId ?? qu_mu.meta?.songId ?? qu_mu.id).replace(/^wy_/, '')
+      : String(qu_mu.songmid ?? qu_mu.meta?.songId ?? qu_mu.songId ?? qu_mu.id).replace(/^tx_/, '')
+    return lai_yuan === 'wy' ? `https://music.163.com/song?id=${encodeURIComponent(biao_shi_biao_shi)}` : `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(biao_shi_biao_shi)}`
   }
 
   async search(guan_jian_ci: string, lai_yuan: string, ye_ma = 1, xuan_xiang?: { refresh?: boolean }): Promise<SearchResult> {
@@ -1047,10 +1227,10 @@ export class MusicService {
         ? false
         : true
     const yin_yuan_ji_lu_lie_biao = this.yin_yuan_guan_li_qi.getRuntimeList(dang_qian_cun_chu.userApis, nei_zhi_kai_guan).filter(yin_yuan_ji_lu => yin_yuan_ji_lu.enabled !== false)
-    const yi_xuan_yin_yuan_id = dang_qian_cun_chu.selectedApiId ?? yin_yue_sdk.BUILTIN_USER_API_ID
-    const yi_xuan_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id === yi_xuan_yin_yuan_id)
-    const zi_ding_yi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_id && yin_yuan_ji_lu.builtin !== true)
-    const nei_zhi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_id && yin_yuan_ji_lu.builtin === true)
+    const yi_xuan_yin_yuan_biao_shi = dang_qian_cun_chu.selectedApiId ?? yin_yue_sdk.BUILTIN_USER_API_ID
+    const yi_xuan_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id === yi_xuan_yin_yuan_biao_shi)
+    const zi_ding_yi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_biao_shi && yin_yuan_ji_lu.builtin !== true)
+    const nei_zhi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_biao_shi && yin_yuan_ji_lu.builtin === true)
     return [...yi_xuan_yin_yuan, ...zi_ding_yi_yin_yuan, ...nei_zhi_yin_yuan]
   }
 
@@ -1185,7 +1365,12 @@ export class MusicService {
   }
 
   private zhuan_sdk_qu_mu(qu_mu: Track): any {
-    return { ...qu_mu, ...(qu_mu.meta ?? {}), source: qu_mu.source, songmid: qu_mu.songmid ?? qu_mu.meta?.songId, id: qu_mu.id }
+    const yuan_shu_ju = qu_mu.meta ?? {}
+    const yuan_shi_songmid = qu_mu.songmid ?? yuan_shu_ju.songId
+    const yuan_shi_ge_qu_biao_shi = qu_mu.source === 'tx'
+      ? ([qu_mu.songId, (yuan_shu_ju as any).id].find(zhi => zhi != null && /^\d+$/.test(String(zhi).trim())))
+      : (qu_mu.songId ?? yuan_shu_ju.songId)
+    return { ...qu_mu, ...yuan_shu_ju, source: qu_mu.source, songmid: yuan_shi_songmid, songId: yuan_shi_ge_qu_biao_shi, id: qu_mu.id }
   }
 }
 

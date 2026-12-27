@@ -7,7 +7,7 @@ type Message = Record<keyof typeof zh_cn, string>
 | Record<keyof typeof en_us, string>
 
 
-const langs = [
+const yu_yan_zu = [
   {
     name: '简体中文',
     locale: 'zh_cn',
@@ -31,28 +31,28 @@ const langs = [
   },
 ] as const
 
-const langList: Array<{
+const yu_yan_lie_biao: Array<{
   name: string
-  locale: (typeof langs)[number]['locale']
+  locale: (typeof yu_yan_zu)[number]['locale']
   // alternate?: string
 }> = []
-type Messages = Record<(typeof langs)[number]['locale'], Message>
+type Messages = Record<(typeof yu_yan_zu)[number]['locale'], Message>
 
 // @ts-expect-error
-const messages: Messages = {}
+const xiao_xi_zu: Messages = {}
 
-langs.forEach(item => {
-  langList.push({
-    name: item.name,
-    locale: item.locale,
+yu_yan_zu.forEach(tiao_mu => {
+  yu_yan_lie_biao.push({
+    name: tiao_mu.name,
+    locale: tiao_mu.locale,
     // alternate: item.alternate,
   })
-  messages[item.locale] = item.message
+  xiao_xi_zu[tiao_mu.locale] = tiao_mu.message
 })
 
 export {
-  langList,
-  messages,
+  yu_yan_lie_biao as langList,
+  xiao_xi_zu as messages,
 }
 
 export type {

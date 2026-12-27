@@ -30,17 +30,17 @@ export { default as decodeLyric } from './decodeLyric'
 //   return JSON.parse(str.replace(/(^{'|'}\n$|'}$|':'|','|':\[{'|'}\],'|':{'|'},'|'},{'|':\['|':\[\],'|':{},'|'}]})/g, s => translationMap[s]))
 // }
 
-export const objStr2JSON = str => {
-  return JSON.parse(str.replace(/('(?=(,\s*')))|('(?=:))|((?<=([:,]\s*))')|((?<={)')|('(?=}))/g, '"'))
+export const objStr2JSON = zi_fu_chuan_4 => {
+  return JSON.parse(zi_fu_chuan_4.replace(/('(?=(,\s*')))|('(?=:))|((?<=([:,]\s*))')|((?<={)')|('(?=}))/g, '"'))
 }
 
 
-export const formatSinger = rawData => rawData.replace(/&/g, '、')
+export const formatSinger = yuan_shi_shu_ju => yuan_shi_shu_ju.replace(/&/g, '、')
 
-export const matchToken = headers => {
+export const matchToken = qing_qiu_tou => {
   try {
-    return headers['set-cookie'].match(/kw_token=(\w+)/)[1]
-  } catch (err) {
+    return qing_qiu_tou['set-cookie'].match(/kw_token=(\w+)/)[1]
+  } catch (cuo_wu) {
     return null
   }
 }
@@ -96,87 +96,87 @@ export const lrcTools = {
   isOK: false,
   lines: [],
   tags: [],
-  getWordInfo(str, str2, prevWord) {
-    const offset = parseInt(str)
-    const offset2 = parseInt(str2)
-    let startTime = Math.trunc(Math.abs((offset + offset2) / (this.offset * 2)))
-    let endTime = Math.trunc(Math.abs((offset - offset2) / (this.offset2 * 2)) + startTime)
-    if (prevWord) {
-      if (startTime < prevWord.endTime) {
-        prevWord.endTime = startTime
-        if (prevWord.startTime > prevWord.endTime) {
-          prevWord.startTime = prevWord.endTime
+  getWordInfo(zi_fu_chuan_3, zi_fu_chuan_2, shang_yi_ci) {
+    const pian_yi = parseInt(zi_fu_chuan_3)
+    const pian_yi_2 = parseInt(zi_fu_chuan_2)
+    let qi_shi_jian = Math.trunc(Math.abs((pian_yi + pian_yi_2) / (this.offset * 2)))
+    let jie_shu_shi_jian = Math.trunc(Math.abs((pian_yi - pian_yi_2) / (this.offset2 * 2)) + qi_shi_jian)
+    if (shang_yi_ci) {
+      if (qi_shi_jian < shang_yi_ci.endTime) {
+        shang_yi_ci.endTime = qi_shi_jian
+        if (shang_yi_ci.startTime > shang_yi_ci.endTime) {
+          shang_yi_ci.startTime = shang_yi_ci.endTime
         }
 
-        prevWord.newTimeStr = `<${prevWord.startTime},${Math.trunc(prevWord.endTime - prevWord.startTime)}>`
+        shang_yi_ci.newTimeStr = `<${shang_yi_ci.startTime},${Math.trunc(shang_yi_ci.endTime - shang_yi_ci.startTime)}>`
         // console.log(prevWord)
       }
     }
     return {
-      startTime,
-      endTime,
-      timeStr: `<${startTime},${Math.trunc(endTime - startTime)}>`,
+      startTime: qi_shi_jian,
+      endTime: jie_shu_shi_jian,
+      timeStr: `<${qi_shi_jian},${Math.trunc(jie_shu_shi_jian - qi_shi_jian)}>`,
     }
   },
-  parseLine(line) {
-    if (line.length < 6) return
-    let result = this.rxps.wordLine.exec(line)
-    if (result) {
-      const time = result[1]
-      let words = result[2]
-      if (words == null) {
-        words = ''
+  parseLine(hang_2) {
+    if (hang_2.length < 6) return
+    let jie_guo_2 = this.rxps.wordLine.exec(hang_2)
+    if (jie_guo_2) {
+      const shi_jian_3 = jie_guo_2[1]
+      let ci_lie_biao = jie_guo_2[2]
+      if (ci_lie_biao == null) {
+        ci_lie_biao = ''
       }
-      const wordTimes = words.match(this.rxps.wordTimeAll)
-      if (!wordTimes) return
+      const ci_shi_jian_zu = ci_lie_biao.match(this.rxps.wordTimeAll)
+      if (!ci_shi_jian_zu) return
       // console.log(wordTimes)
-      let preTimeInfo
-      for (const timeStr of wordTimes) {
-        const result = this.rxps.wordTime.exec(timeStr)
-        const wordInfo = this.getWordInfo(result[1], result[2], preTimeInfo)
-        words = words.replace(timeStr, wordInfo.timeStr)
-        if (preTimeInfo?.newTimeStr) words = words.replace(preTimeInfo.timeStr, preTimeInfo.newTimeStr)
-        preTimeInfo = wordInfo
+      let bian_liang_pre_shi_jian_xin_xi
+      for (const shi_jian_zi_fu_chuan of ci_shi_jian_zu) {
+        const jie_guo = this.rxps.wordTime.exec(shi_jian_zi_fu_chuan)
+        const ci_xin_xi = this.getWordInfo(jie_guo[1], jie_guo[2], bian_liang_pre_shi_jian_xin_xi)
+        ci_lie_biao = ci_lie_biao.replace(shi_jian_zi_fu_chuan, ci_xin_xi.timeStr)
+        if (bian_liang_pre_shi_jian_xin_xi?.newTimeStr) ci_lie_biao = ci_lie_biao.replace(bian_liang_pre_shi_jian_xin_xi.timeStr, bian_liang_pre_shi_jian_xin_xi.newTimeStr)
+        bian_liang_pre_shi_jian_xin_xi = ci_xin_xi
       }
-      this.lines.push(time + words)
+      this.lines.push(shi_jian_3 + ci_lie_biao)
       return
     }
-    result = this.rxps.tagLine.exec(line)
-    if (!result) return
-    if (result[1] == 'kuwo') {
-      let content = result[2]
-      if (content != null && content.includes('][')) {
-        content = content.substring(0, content.indexOf(']['))
+    jie_guo_2 = this.rxps.tagLine.exec(hang_2)
+    if (!jie_guo_2) return
+    if (jie_guo_2[1] == 'kuwo') {
+      let nei_rong = jie_guo_2[2]
+      if (nei_rong != null && nei_rong.includes('][')) {
+        nei_rong = nei_rong.substring(0, nei_rong.indexOf(']['))
       }
-      const valueOf = parseInt(content, 8)
-      this.offset = Math.trunc(valueOf / 10)
-      this.offset2 = Math.trunc(valueOf % 10)
+      const shu_zhi_bian_liang_of = parseInt(nei_rong, 8)
+      this.offset = Math.trunc(shu_zhi_bian_liang_of / 10)
+      this.offset2 = Math.trunc(shu_zhi_bian_liang_of % 10)
       if (this.offset == 0 || Number.isNaN(this.offset) || this.offset2 == 0 || Number.isNaN(this.offset2)) {
         this.isOK = false
       }
     } else {
-      this.tags.push(line)
+      this.tags.push(hang_2)
     }
   },
-  parse(lrc) {
+  parse(ge_ci) {
     // console.log(lrc)
-    const lines = lrc.split(/\r\n|\r|\n/)
-    const tools = Object.create(this)
-    tools.isOK = true
-    tools.offset = 1
-    tools.offset2 = 1
-    tools.lines = []
-    tools.tags = []
+    const hang_lie_biao = ge_ci.split(/\r\n|\r|\n/)
+    const gong_ju = Object.create(this)
+    gong_ju.isOK = true
+    gong_ju.offset = 1
+    gong_ju.offset2 = 1
+    gong_ju.lines = []
+    gong_ju.tags = []
 
-    for (const line of lines) {
-      if (!tools.isOK) throw new Error('failed')
-      tools.parseLine(line)
+    for (const hang of hang_lie_biao) {
+      if (!gong_ju.isOK) throw new Error('failed')
+      gong_ju.parseLine(hang)
     }
-    if (!tools.lines.length) return ''
-    let lrcs = tools.lines.join('\n')
-    if (tools.tags.length) lrcs = `${tools.tags.join('\n')}\n${lrcs}`
+    if (!gong_ju.lines.length) return ''
+    let ge_ci_zu = gong_ju.lines.join('\n')
+    if (gong_ju.tags.length) ge_ci_zu = `${gong_ju.tags.join('\n')}\n${ge_ci_zu}`
     // console.log(lrcs)
-    return lrcs
+    return ge_ci_zu
   },
 }
 
@@ -197,27 +197,27 @@ export const wbdCrypto = {
   aesKey: 'cFcnPcf6Kb85RC1y3V6M5A==',
   aesIv: '',
   appId: 'y67sprxhhpws',
-  decodeData(base64Result) {
+  decodeData(bian_ma_jie_guo) {
     // const data = Buffer.from(decodeURIComponent(base64Result), 'base64')
     // return JSON.parse(createAesDecrypt(data, this.aesMode, this.aesKey, this.aesIv).toString())
-    const data = decodeURIComponent(base64Result)
-    return JSON.parse(aesDecryptSync(data, this.aesKey, this.aesIv, AES_MODE.ECB_128_NoPadding))
+    const shu_ju_3 = decodeURIComponent(bian_ma_jie_guo)
+    return JSON.parse(aesDecryptSync(shu_ju_3, this.aesKey, this.aesIv, AES_MODE.ECB_128_NoPadding))
   },
-  createSign(data, time) {
-    const str = `${this.appId}${data}${time}`
-    return toMD5(str).toUpperCase()
+  createSign(shu_ju_2, shi_jian_2) {
+    const zi_fu_chuan = `${this.appId}${shu_ju_2}${shi_jian_2}`
+    return toMD5(zi_fu_chuan).toUpperCase()
   },
-  buildParam(jsonData) {
+  buildParam(shu_ju_chuan_shu_ju) {
     // const data = Buffer.from(JSON.stringify(jsonData))
     // const time = Date.now()
 
     // const encodeData = createAesEncrypt(data, this.aesMode, this.aesKey, this.aesIv).toString('base64')
-    const data = Buffer.from(JSON.stringify(jsonData)).toString('base64')
-    const time = Date.now()
+    const shu_ju = Buffer.from(JSON.stringify(shu_ju_chuan_shu_ju)).toString('base64')
+    const shi_jian = Date.now()
 
-    const encodeData = aesEncryptSync(data, this.aesKey, this.aesIv, AES_MODE.ECB_128_NoPadding)
-    const sign = this.createSign(encodeData, time)
+    const bian_ma_shu_ju = aesEncryptSync(shu_ju, this.aesKey, this.aesIv, AES_MODE.ECB_128_NoPadding)
+    const qian_ming = this.createSign(bian_ma_shu_ju, shi_jian)
 
-    return `data=${encodeURIComponent(encodeData)}&time=${time}&appId=${this.appId}&sign=${sign}`
+    return `data=${encodeURIComponent(bian_ma_shu_ju)}&time=${shi_jian}&appId=${this.appId}&sign=${qian_ming}`
   },
 }

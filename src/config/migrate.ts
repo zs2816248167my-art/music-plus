@@ -63,50 +63,50 @@ export const getAllListData = async(): Promise<{
   tempList?: { list: any[] }
   userList?: OldUserListInfo[]
 }> => {
-  const defaultListKey = storageDataPrefixOld.list + 'default'
-  const loveListKey = storageDataPrefixOld.list + 'love'
-  let defaultList
-  let loveList
-  let userList = []
-  let keys = await getAllKeys()
-  const listKeys: string[] = []
-  for (const key of keys) {
-    if (key.startsWith(storageDataPrefixOld.list)) {
-      listKeys.push(key)
+  const mo_ren_lie_biao_jian_ming = storageDataPrefixOld.list + 'default'
+  const xi_huan_lie_biao_jian_ming = storageDataPrefixOld.list + 'love'
+  let mo_ren_lie_biao
+  let xi_huan_lie_biao
+  let yong_hu_lie_biao = []
+  let jian_ming_zu = await getAllKeys()
+  const lie_biao_jian_ming_zu: string[] = []
+  for (const jian_ming_2 of jian_ming_zu) {
+    if (jian_ming_2.startsWith(storageDataPrefixOld.list)) {
+      lie_biao_jian_ming_zu.push(jian_ming_2)
     }
   }
-  const listData = await getDataMultiple(listKeys) as Array<[string, any]>
-  for (const [key, value] of listData) {
-    switch (key) {
-      case defaultListKey:
-        defaultList = value
+  const lie_biao_shu_ju = await getDataMultiple(lie_biao_jian_ming_zu) as Array<[string, any]>
+  for (const [jian_ming, shu_zhi] of lie_biao_shu_ju) {
+    switch (jian_ming) {
+      case mo_ren_lie_biao_jian_ming:
+        mo_ren_lie_biao = shu_zhi
         break
-      case loveListKey:
-        loveList = value
+      case xi_huan_lie_biao_jian_ming:
+        xi_huan_lie_biao = shu_zhi
         break
       default:
-        userList.push(value)
+        yong_hu_lie_biao.push(shu_zhi)
         break
     }
   }
 
-  const listSort: Record<string, number> = await getData(storageDataPrefixOld.listSort) ?? {}
+  const lie_biao_pai_xu: Record<string, number> = await getData(storageDataPrefixOld.listSort) ?? {}
 
-  userList.sort((a, b) => {
-    if (listSort[a.id] == null) return listSort[b.id] == null ? -1 : 1
-    return listSort[b.id] == null ? 1 : listSort[a.id] - listSort[b.id]
+  yong_hu_lie_biao.sort((jia, yi) => {
+    if (lie_biao_pai_xu[jia.id] == null) return lie_biao_pai_xu[yi.id] == null ? -1 : 1
+    return lie_biao_pai_xu[yi.id] == null ? 1 : lie_biao_pai_xu[jia.id] - lie_biao_pai_xu[yi.id]
   })
-  userList.forEach((list, index) => {
-    if (listSort[list.id] == null) {
-      listSort[list.id] = index
-      delete list.location
+  yong_hu_lie_biao.forEach((lie_biao, suo_yin) => {
+    if (lie_biao_pai_xu[lie_biao.id] == null) {
+      lie_biao_pai_xu[lie_biao.id] = suo_yin
+      delete lie_biao.location
     }
   })
 
   return {
-    defaultList,
-    loveList,
-    userList,
+    defaultList: mo_ren_lie_biao,
+    loveList: xi_huan_lie_biao,
+    userList: yong_hu_lie_biao,
   }
 }
 
@@ -115,60 +115,60 @@ export const getAllListData = async(): Promise<{
  * @returns
  */
 export const migrateListData = async() => {
-  const playList = await getAllListData()
-  let listDataAll: LX.List.ListDataFull = {
+  const bo_fang_lie_biao = await getAllListData()
+  let lie_biao_shu_ju_quan_bu: LX.List.ListDataFull = {
     defaultList: [],
     loveList: [],
     userList: [],
     tempList: [],
   }
-  if (playList.defaultList) listDataAll.defaultList = filterMusicList(playList.defaultList.list.map(m => toNewMusicInfo(m)))
-  if (playList.loveList) listDataAll.loveList = filterMusicList(playList.loveList.list.map(m => toNewMusicInfo(m)))
-  if (playList.userList) {
-    listDataAll.userList = playList.userList.map(l => {
+  if (bo_fang_lie_biao.defaultList) lie_biao_shu_ju_quan_bu.defaultList = filterMusicList(bo_fang_lie_biao.defaultList.list.map(qu_mu_3 => toNewMusicInfo(qu_mu_3)))
+  if (bo_fang_lie_biao.loveList) lie_biao_shu_ju_quan_bu.loveList = filterMusicList(bo_fang_lie_biao.loveList.list.map(qu_mu_2 => toNewMusicInfo(qu_mu_2)))
+  if (bo_fang_lie_biao.userList) {
+    lie_biao_shu_ju_quan_bu.userList = bo_fang_lie_biao.userList.map(chang_du_2 => {
       return {
-        ...l,
-        locationUpdateTime: l.locationUpdateTime ?? null,
-        list: filterMusicList(l.list.map(m => toNewMusicInfo(m))),
+        ...chang_du_2,
+        locationUpdateTime: chang_du_2.locationUpdateTime ?? null,
+        list: filterMusicList(chang_du_2.list.map(qu_mu => toNewMusicInfo(qu_mu))),
       }
     })
   }
-  listDataOverwrite(listDataAll)
+  listDataOverwrite(lie_biao_shu_ju_quan_bu)
   await saveUserList(userLists)
-  const allListIds = [LIST_IDS.DEFAULT, LIST_IDS.LOVE, ...userLists.map(l => l.id)]
-  await saveListMusics([...allListIds.map(id => ({ id, musics: allMusicList.get(id) as LX.List.ListMusics }))])
+  const quan_bu_lie_biao_shi_zu = [LIST_IDS.DEFAULT, LIST_IDS.LOVE, ...userLists.map(chang_du => chang_du.id)]
+  await saveListMusics([...quan_bu_lie_biao_shi_zu.map(biao_shi => ({ id: biao_shi, musics: allMusicList.get(biao_shi) as LX.List.ListMusics }))])
   await removeData(storageDataPrefixOld.listSort)
 
-  const listPosition = await getData(storageDataPrefixOld.listPosition)
-  if (listPosition != null) {
-    await saveData(storageDataPrefix.listScrollPosition, listPosition)
+  const lie_biao_wei_zhi = await getData(storageDataPrefixOld.listPosition)
+  if (lie_biao_wei_zhi != null) {
+    await saveData(storageDataPrefix.listScrollPosition, lie_biao_wei_zhi)
     await removeData(storageDataPrefixOld.listPosition)
   }
 }
 
-const timeStr2Intv = (timeStr: string) => {
-  let intvArr = timeStr.split(':')
-  let intv = 0
-  let unit = 1
-  while (intvArr.length) {
-    intv += parseInt(intvArr.pop()!) * unit
-    unit *= 60
+const shi_jian_zi_fu_chuan_2_jian_ge = (shi_jian_zi_fu_chuan: string) => {
+  let jian_ge_shu_zu = shi_jian_zi_fu_chuan.split(':')
+  let jian_ge = 0
+  let bian_liang_unit = 1
+  while (jian_ge_shu_zu.length) {
+    jian_ge += parseInt(jian_ge_shu_zu.pop()!) * bian_liang_unit
+    bian_liang_unit *= 60
   }
-  return intv
+  return jian_ge
 }
-const migratePlayInfo = async() => {
-  const playInfo = await getData<any>(storageDataPrefixOld.playInfo)
-  if (playInfo == null) return
-  if (playInfo.list !== undefined) delete playInfo.list
-  if (playInfo.maxTime) playInfo.maxTime = timeStr2Intv(playInfo.maxTime as string)
-  await saveData(storageDataPrefix.playInfo, playInfo)
+const bian_liang_migrate_bo_fang_xin_xi = async() => {
+  const bo_fang_xin_xi = await getData<any>(storageDataPrefixOld.playInfo)
+  if (bo_fang_xin_xi == null) return
+  if (bo_fang_xin_xi.list !== undefined) delete bo_fang_xin_xi.list
+  if (bo_fang_xin_xi.maxTime) bo_fang_xin_xi.maxTime = shi_jian_zi_fu_chuan_2_jian_ge(bo_fang_xin_xi.maxTime as string)
+  await saveData(storageDataPrefix.playInfo, bo_fang_xin_xi)
 }
 /**
  * 迁移 v1.0.0 之前的 meta 数据
  * @returns
  */
 export const migrateMetaData = async() => {
-  await migratePlayInfo()
+  await bian_liang_migrate_bo_fang_xin_xi()
   // const [playInfo] = await getDataMultiple([
   //   storageDataPrefixOld.listPosition,
   //   storageDataPrefixOld.playInfo,

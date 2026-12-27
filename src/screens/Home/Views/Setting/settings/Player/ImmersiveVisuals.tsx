@@ -9,7 +9,7 @@ import SubTitle from '../../components/SubTitle'
 import ColorPickerButton from '@/components/common/ColorPickerButton'
 import ReactiveVisualControls from './ReactiveVisualControls'
 
-const lyricColors = [
+const ge_ci_yan_se_zu = [
   { color: '#A8F6FF', label: 'setting_play_lyric_color_0' },
   { color: '#FFFFFF', label: 'setting_play_lyric_color_1' },
   { color: '#FFE7A6', label: 'setting_play_lyric_color_2' },
@@ -18,79 +18,79 @@ const lyricColors = [
 ] as const
 
 // One named, checked accessibility node per control, using the existing checkbox visuals.
-const Control = ({ label, checked, disabled = false, radio = false, onChange, children }: {
+const Control = ({ label: biao_qian_3, checked: yi_gou_xuan, disabled: yi_jin_yong_2 = false, radio: dian_tai = false, onChange: xiang_ying_bian_geng, children: zi_jie_dian }: {
   label: string
   checked: boolean
   disabled?: boolean
   radio?: boolean
   onChange: () => void
   children: React.ReactNode
-}) => <View accessible accessibilityRole={radio ? 'radio' : 'checkbox'} accessibilityLabel={label}
-  accessibilityState={{ checked, disabled }} accessibilityActions={disabled ? [] : [{ name: 'activate' }]}
-  onAccessibilityAction={({ nativeEvent }) => { if (!disabled && nativeEvent.actionName == 'activate') onChange() }}>
-  <View importantForAccessibility="no-hide-descendants">{children}</View>
+}) => <View accessible accessibilityRole={dian_tai ? 'radio' : 'checkbox'} accessibilityLabel={biao_qian_3}
+  accessibilityState={{ checked: yi_gou_xuan, disabled: yi_jin_yong_2 }} accessibilityActions={yi_jin_yong_2 ? [] : [{ name: 'activate' }]}
+  onAccessibilityAction={({ nativeEvent: bian_liang_native_shi_jian }) => { if (!yi_jin_yong_2 && bian_liang_native_shi_jian.actionName == 'activate') xiang_ying_bian_geng() }}>
+  <View importantForAccessibility="no-hide-descendants">{zi_jie_dian}</View>
 </View>
 
 export default memo(() => {
-  const t = useI18n()
-  const enabled = useSettingValue('player.immersiveVisualsEnabled')
-  const lyricMotion = useSettingValue('player.lyricMotionEnabled')
-  const lyricPulse = useSettingValue('player.lyricPulseEnabled')
-  const starPulse = useSettingValue('player.starPulseEnabled')
-  const backgroundMotion = useSettingValue('player.backgroundMotion')
-  const respectReducedMotion = useSettingValue('player.respectReducedMotion')
-  const quality = useSettingValue('player.particleQuality')
-  const displayMode = useSettingValue('player.lyricDisplayMode')
-  const lyricColor = useSettingValue('player.lyricColor')
-  const switches = [
-    { key: 'player.immersiveVisualsEnabled', check: enabled, label: t('setting_play_immersive_enabled'), disabled: false },
-    { key: 'player.lyricMotionEnabled', check: lyricMotion, label: t('setting_play_immersive_lyric_motion'), disabled: !enabled },
-    { key: 'player.lyricPulseEnabled', check: lyricPulse, label: t('setting_play_immersive_lyric_pulse'), disabled: !enabled },
-    { key: 'player.starPulseEnabled', check: starPulse, label: t('setting_play_immersive_star_pulse'), disabled: !enabled },
-    { key: 'player.backgroundMotion', check: backgroundMotion, label: t('setting_play_immersive_background_motion'), disabled: !enabled },
-    { key: 'player.respectReducedMotion', check: respectReducedMotion, label: t('setting_play_immersive_reduced_motion'), disabled: !enabled },
+  const fan_yi = useI18n()
+  const yi_qi_yong = useSettingValue('player.immersiveVisualsEnabled')
+  const ge_ci_dong_xiao = useSettingValue('player.lyricMotionEnabled')
+  const ge_ci_bian_liang_pulse = useSettingValue('player.lyricPulseEnabled')
+  const xing_chen_bian_liang_pulse = useSettingValue('player.starPulseEnabled')
+  const bei_jing_dong_xiao = useSettingValue('player.backgroundMotion')
+  const bian_liang_respect_bian_liang_reduced_dong_xiao = useSettingValue('player.respectReducedMotion')
+  const yin_zhi = useSettingValue('player.particleQuality')
+  const bian_liang_display_mo_shi = useSettingValue('player.lyricDisplayMode')
+  const ge_ci_yan_se = useSettingValue('player.lyricColor')
+  const bian_liang_switches = [
+    { key: 'player.immersiveVisualsEnabled', check: yi_qi_yong, label: fan_yi('setting_play_immersive_enabled'), disabled: false },
+    { key: 'player.lyricMotionEnabled', check: ge_ci_dong_xiao, label: fan_yi('setting_play_immersive_lyric_motion'), disabled: !yi_qi_yong },
+    { key: 'player.lyricPulseEnabled', check: ge_ci_bian_liang_pulse, label: fan_yi('setting_play_immersive_lyric_pulse'), disabled: !yi_qi_yong },
+    { key: 'player.starPulseEnabled', check: xing_chen_bian_liang_pulse, label: fan_yi('setting_play_immersive_star_pulse'), disabled: !yi_qi_yong },
+    { key: 'player.backgroundMotion', check: bei_jing_dong_xiao, label: fan_yi('setting_play_immersive_background_motion'), disabled: !yi_qi_yong },
+    { key: 'player.respectReducedMotion', check: bian_liang_respect_bian_liang_reduced_dong_xiao, label: fan_yi('setting_play_immersive_reduced_motion'), disabled: !yi_qi_yong },
   ] as const
-  return <View style={styles.content}>
-    <SubTitle title={t('setting_play_lyric_display')}>
-      <View style={styles.qualities}>
-        {(['single', 'multiple'] as const).map(mode => <Control key={mode} radio label={t(`setting_play_lyric_${mode}`)}
-          checked={displayMode == mode} onChange={() => { updateSetting({ 'player.lyricDisplayMode': mode }) }}>
-          <CheckBox label={t(`setting_play_lyric_${mode}`)} check={displayMode == mode} marginRight={16} need
-            onChange={() => { updateSetting({ 'player.lyricDisplayMode': mode }) }} />
+  return <View style={yang_shi.content}>
+    <SubTitle title={fan_yi('setting_play_lyric_display')}>
+      <View style={yang_shi.qualities}>
+        {(['single', 'multiple'] as const).map(mo_shi => <Control key={mo_shi} radio label={fan_yi(`setting_play_lyric_${mo_shi}`)}
+          checked={bian_liang_display_mo_shi == mo_shi} onChange={() => { updateSetting({ 'player.lyricDisplayMode': mo_shi }) }}>
+          <CheckBox label={fan_yi(`setting_play_lyric_${mo_shi}`)} check={bian_liang_display_mo_shi == mo_shi} marginRight={16} need
+            onChange={() => { updateSetting({ 'player.lyricDisplayMode': mo_shi }) }} />
         </Control>)}
       </View>
     </SubTitle>
-    <SubTitle title={t('setting_play_lyric_color')}>
-      <View style={styles.qualities}>
-        {lyricColors.map(({ color, label }) => <TouchableOpacity key={color} accessibilityRole="radio"
-          accessibilityLabel={t(label)} accessibilityState={{ checked: lyricColor == color }}
-          onPress={() => { updateSetting({ 'player.lyricColor': color }) }}
-          style={[styles.colorButton, { borderColor: lyricColor == color ? color : 'transparent' }]}>
-          <View style={[styles.swatch, { backgroundColor: color }]} />
+    <SubTitle title={fan_yi('setting_play_lyric_color')}>
+      <View style={yang_shi.qualities}>
+        {ge_ci_yan_se_zu.map(({ color: yan_se_2, label: biao_qian_2 }) => <TouchableOpacity key={yan_se_2} accessibilityRole="radio"
+          accessibilityLabel={fan_yi(biao_qian_2)} accessibilityState={{ checked: ge_ci_yan_se == yan_se_2 }}
+          onPress={() => { updateSetting({ 'player.lyricColor': yan_se_2 }) }}
+          style={[yang_shi.colorButton, { borderColor: ge_ci_yan_se == yan_se_2 ? yan_se_2 : 'transparent' }]}>
+          <View style={[yang_shi.swatch, { backgroundColor: yan_se_2 }]} />
         </TouchableOpacity>)}
-        <ColorPickerButton label="歌词颜色色盘" value={lyricColor} onChange={color => { updateSetting({ 'player.lyricColor': color }) }} />
+        <ColorPickerButton label="歌词颜色色盘" value={ge_ci_yan_se} onChange={yan_se => { updateSetting({ 'player.lyricColor': yan_se }) }} />
       </View>
     </SubTitle>
-    {switches.map(({ key, check, label, disabled }) => <Control key={key} label={label} checked={check} disabled={disabled}
-      onChange={() => { updateSetting({ [key]: !check }) }}>
-      <CheckBoxItem label={label} check={check} disabled={disabled} marginBottom={8}
-        helpDesc={key == 'player.immersiveVisualsEnabled' ? t('setting_play_immersive_help') : undefined}
-        onChange={value => { updateSetting({ [key]: value }) }} />
+    {bian_liang_switches.map(({ key: jian_ming, check: jian_cha, label: biao_qian, disabled: yi_jin_yong }) => <Control key={jian_ming} label={biao_qian} checked={jian_cha} disabled={yi_jin_yong}
+      onChange={() => { updateSetting({ [jian_ming]: !jian_cha }) }}>
+      <CheckBoxItem label={biao_qian} check={jian_cha} disabled={yi_jin_yong} marginBottom={8}
+        helpDesc={jian_ming == 'player.immersiveVisualsEnabled' ? fan_yi('setting_play_immersive_help') : undefined}
+        onChange={shu_zhi => { updateSetting({ [jian_ming]: shu_zhi }) }} />
     </Control>)}
-    <SubTitle title={t('setting_play_immersive_particles')}>
-      <View style={styles.qualities}>
-        {(['auto', 'low', 'high', 'off'] as const).map(id => <Control key={id} radio label={t(`setting_play_immersive_${id}`)}
-          checked={quality == id} disabled={!enabled} onChange={() => { updateSetting({ 'player.particleQuality': id }) }}>
-          <CheckBox label={t(`setting_play_immersive_${id}`)} check={quality == id} disabled={!enabled} marginRight={8} need
-            onChange={() => { updateSetting({ 'player.particleQuality': id }) }} />
+    <SubTitle title={fan_yi('setting_play_immersive_particles')}>
+      <View style={yang_shi.qualities}>
+        {(['auto', 'low', 'high', 'off'] as const).map(biao_shi => <Control key={biao_shi} radio label={fan_yi(`setting_play_immersive_${biao_shi}`)}
+          checked={yin_zhi == biao_shi} disabled={!yi_qi_yong} onChange={() => { updateSetting({ 'player.particleQuality': biao_shi }) }}>
+          <CheckBox label={fan_yi(`setting_play_immersive_${biao_shi}`)} check={yin_zhi == biao_shi} disabled={!yi_qi_yong} marginRight={8} need
+            onChange={() => { updateSetting({ 'player.particleQuality': biao_shi }) }} />
         </Control>)}
       </View>
     </SubTitle>
-    <ReactiveVisualControls enabled={enabled} />
+    <ReactiveVisualControls enabled={yi_qi_yong} />
   </View>
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   content: { marginTop: 5 },
   qualities: { flexDirection: 'row', flexWrap: 'wrap' },
   colorButton: { width: 44, height: 44, marginRight: 8, marginVertical: 4, borderWidth: 2, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

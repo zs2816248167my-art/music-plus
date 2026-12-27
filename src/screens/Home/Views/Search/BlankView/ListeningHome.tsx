@@ -29,257 +29,257 @@ interface ListeningHomeProps {
   onRefreshComplete: (key: number, part: 'catalog' | 'songs') => void
 }
 
-export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
-  const colors = getDesignTokens(useTheme())
-  const t = useI18n()
-  const current = usePlayerMusicInfo()
-  const playback = usePlaybackState()
-  const { width: windowWidth } = useWindowDimensions()
-  const [playlists, setPlaylists] = useState<ListInfoItem[]>([])
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [songs, setSongs] = useState<LX.Music.MusicInfo[]>([])
-  const [recent, setRecent] = useState<RecentTrack[]>([])
-  const [recommendationItems, setRecommendationItems] = useState<RecommendedTrack[]>([])
-  const recommendations = useMemo(() => recommendationItems.map(item => item.music), [recommendationItems])
+export default ({ refreshKey: shua_xin_jian_ming, onRefreshComplete: xiang_ying_shua_xin_wan_cheng }: ListeningHomeProps) => {
+  const yan_se_zu = getDesignTokens(useTheme())
+  const fan_yi = useI18n()
+  const dang_qian_2 = usePlayerMusicInfo()
+  const bo_fang_2 = usePlaybackState()
+  const { width: chuang_kou_kuan_du } = useWindowDimensions()
+  const [ge_dan_lie_biao, ji_he_ge_dan_lie_biao] = useState<ListInfoItem[]>([])
+  const [zhuang_tai, ji_he_zhuang_tai] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [ge_qu_lie_biao, ji_he_ge_qu_lie_biao] = useState<LX.Music.MusicInfo[]>([])
+  const [zui_jin, ji_he_zui_jin] = useState<RecentTrack[]>([])
+  const [tui_jian_tiao_mu_zu, ji_he_tui_jian_tiao_mu_zu] = useState<RecommendedTrack[]>([])
+  const tui_jian_lie_biao = useMemo(() => tui_jian_tiao_mu_zu.map(tiao_mu_9 => tiao_mu_9.music), [tui_jian_tiao_mu_zu])
   useEffect(() => {
-    updateHomeWidgetRecommendationArtwork(recommendations[0]?.meta?.picUrl)
-  }, [recommendations])
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
-  const [favoritesLoaded, setFavoritesLoaded] = useState(false)
-  const [favorites, setFavorites] = useState<LX.Music.MusicInfo[]>([])
-  const [feedback, setFeedback] = useState<Awaited<ReturnType<typeof getRecommendationFeedback>> | null>(null)
-  const recommendationMode: RecommendationMode = feedback?.mode === 'taste' || feedback?.mode === 'discovery' ? feedback.mode : 'balanced'
-  const [dislikeRules, setDislikeRules] = useState<string[]>([])
-  const [playingAll, setPlayingAll] = useState(false)
-  const [recommendationStatus, setRecommendationStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const recommendationSource = getRecommendationSource(recent)
-  const listId = LIST_IDS.LOVE
-  const profile = useMemo(() => buildListeningProfile(recent), [recent])
-  const rankedPlaylists = playlists
-  const rankedSongs = useMemo(() => recommendations.map(music => ({ music })), [recommendations])
-  const songPages = useMemo(() => {
-    const pages: Array<typeof rankedSongs> = []
-    for (let i = 0; i < rankedSongs.length; i += 3) pages.push(rankedSongs.slice(i, i + 3))
-    return pages
-  }, [rankedSongs])
-  const songPageWidth = Math.max(240, windowWidth - 36 - 30)
-  const languageId = getTopLanguage(profile)
-  const languageLabel = languageId == 'zh' ? t('ui_recommend_language_zh') : languageId == 'yue' ? t('ui_recommend_language_yue') : languageId == 'en' ? t('ui_recommend_language_en') : languageId == 'ja' ? t('ui_recommend_language_ja') : languageId == 'ko' ? t('ui_recommend_language_ko') : ''
-  const recentRef = useRef(recent)
-  const playAllPendingRef = useRef(false)
-  const recommendationHistoryRef = useRef(new Set<string>())
-  const playlistHistoryRef = useRef(new Set<string>())
-  recentRef.current = recent
-  const recommendationKey = getRecommendationProfileKey(recent)
-  const favoriteKey = favoriteIds.join('|')
-  const completeRefresh = useCallback((part: 'catalog' | 'songs') => {
-    if (refreshKey > 0) onRefreshComplete(refreshKey, part)
-  }, [refreshKey, onRefreshComplete])
+    updateHomeWidgetRecommendationArtwork(tui_jian_lie_biao[0]?.meta?.picUrl)
+  }, [tui_jian_lie_biao])
+  const [shou_cang_biao_shi_zu, ji_he_shou_cang_biao_shi_zu] = useState<string[]>([])
+  const [shou_cang_lie_biao_yi_jia_zai, ji_he_shou_cang_lie_biao_yi_jia_zai] = useState(false)
+  const [shou_cang_lie_biao_2, ji_he_shou_cang_lie_biao] = useState<LX.Music.MusicInfo[]>([])
+  const [bian_liang_feedback, ji_he_bian_liang_feedback] = useState<Awaited<ReturnType<typeof getRecommendationFeedback>> | null>(null)
+  const tui_jian_mo_shi: RecommendationMode = bian_liang_feedback?.mode === 'taste' || bian_liang_feedback?.mode === 'discovery' ? bian_liang_feedback.mode : 'balanced'
+  const [bu_xi_huan_gui_ze_zu, ji_he_bu_xi_huan_gui_ze_zu] = useState<string[]>([])
+  const [bo_fang_zhong_quan_bu, ji_he_bo_fang_zhong_quan_bu] = useState(false)
+  const [tui_jian_zhuang_tai, ji_he_tui_jian_zhuang_tai] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const tui_jian_lai_yuan = getRecommendationSource(zui_jin)
+  const lie_biao_shi = LIST_IDS.LOVE
+  const hua_xiang = useMemo(() => buildListeningProfile(zui_jin), [zui_jin])
+  const yi_pai_hang_ge_dan_lie_biao = ge_dan_lie_biao
+  const yi_pai_hang_ge_qu_lie_biao = useMemo(() => tui_jian_lie_biao.map(yin_yue_2 => ({ music: yin_yue_2 })), [tui_jian_lie_biao])
+  const ge_qu_ye_shu = useMemo(() => {
+    const ye_shu: Array<typeof yi_pai_hang_ge_qu_lie_biao> = []
+    for (let suo_yin_3 = 0; suo_yin_3 < yi_pai_hang_ge_qu_lie_biao.length; suo_yin_3 += 3) ye_shu.push(yi_pai_hang_ge_qu_lie_biao.slice(suo_yin_3, suo_yin_3 + 3))
+    return ye_shu
+  }, [yi_pai_hang_ge_qu_lie_biao])
+  const ge_qu_ye_ma_kuan_du = Math.max(240, chuang_kou_kuan_du - 36 - 30)
+  const bian_liang_language_biao_shi = getTopLanguage(hua_xiang)
+  const bian_liang_language_biao_qian = bian_liang_language_biao_shi == 'zh' ? fan_yi('ui_recommend_language_zh') : bian_liang_language_biao_shi == 'yue' ? fan_yi('ui_recommend_language_yue') : bian_liang_language_biao_shi == 'en' ? fan_yi('ui_recommend_language_en') : bian_liang_language_biao_shi == 'ja' ? fan_yi('ui_recommend_language_ja') : bian_liang_language_biao_shi == 'ko' ? fan_yi('ui_recommend_language_ko') : ''
+  const zui_jin_yin_yong = useRef(zui_jin)
+  const bo_fang_quan_bu_deng_dai_zhong_yin_yong = useRef(false)
+  const tui_jian_li_shi_yin_yong = useRef(new Set<string>())
+  const ge_dan_li_shi_yin_yong = useRef(new Set<string>())
+  zui_jin_yin_yong.current = zui_jin
+  const tui_jian_ming = getRecommendationProfileKey(zui_jin)
+  const shou_cang_jian_ming = shou_cang_biao_shi_zu.join('|')
+  const wan_cheng_shua_xin = useCallback((bu_fen: 'catalog' | 'songs') => {
+    if (shua_xin_jian_ming > 0) xiang_ying_shua_xin_wan_cheng(shua_xin_jian_ming, bu_fen)
+  }, [shua_xin_jian_ming, xiang_ying_shua_xin_wan_cheng])
 
   useEffect(() => {
-    let active = true
-    const loadRecent = () => { void getRecentTracks().then(items => { if (active) setRecent(items) }) }
-    loadRecent()
-    const listener = DeviceEventEmitter.addListener(LIBRARY_EVENT, loadRecent)
-    return () => { active = false; listener.remove() }
+    let ji_huo_6 = true
+    const jia_zai_zui_jin = () => { void getRecentTracks().then(tiao_mu_zu_4 => { if (ji_huo_6) ji_he_zui_jin(tiao_mu_zu_4) }) }
+    jia_zai_zui_jin()
+    const jian_ting_qi_2 = DeviceEventEmitter.addListener(LIBRARY_EVENT, jia_zai_zui_jin)
+    return () => { ji_huo_6 = false; jian_ting_qi_2.remove() }
   }, [])
 
   useEffect(() => {
-    let active = true
-    const loadFeedback = () => {
-      void Promise.all([getRecommendationFeedback(), getDislikeListRules()]).then(([nextFeedback, rules]) => {
-        if (!active) return
-        setFeedback(nextFeedback)
-        setDislikeRules(rules.split('\n').map(item => item.trim()).filter(Boolean))
+    let ji_huo_5 = true
+    const jia_zai_bian_liang_feedback = () => {
+      void Promise.all([getRecommendationFeedback(), getDislikeListRules()]).then(([xia_yi_bian_liang_feedback, gui_ze_zu]) => {
+        if (!ji_huo_5) return
+        ji_he_bian_liang_feedback(xia_yi_bian_liang_feedback)
+        ji_he_bu_xi_huan_gui_ze_zu(gui_ze_zu.split('\n').map(tiao_mu_8 => tiao_mu_8.trim()).filter(Boolean))
       }).catch(() => undefined)
     }
-    loadFeedback()
-    const listener = DeviceEventEmitter.addListener(RECOMMENDATION_FEEDBACK_EVENT, loadFeedback)
-    return () => { active = false; listener.remove() }
+    jia_zai_bian_liang_feedback()
+    const jian_ting_qi = DeviceEventEmitter.addListener(RECOMMENDATION_FEEDBACK_EVENT, jia_zai_bian_liang_feedback)
+    return () => { ji_huo_5 = false; jian_ting_qi.remove() }
   }, [])
 
   useEffect(() => {
-    recommendationHistoryRef.current.clear()
-    playlistHistoryRef.current.clear()
-  }, [recommendationKey, favoriteKey, recommendationSource, recommendationMode, feedback?.updatedAt])
+    tui_jian_li_shi_yin_yong.current.clear()
+    ge_dan_li_shi_yin_yong.current.clear()
+  }, [tui_jian_ming, shou_cang_jian_ming, tui_jian_lai_yuan, tui_jian_mo_shi, bian_liang_feedback?.updatedAt])
 
   useEffect(() => {
-    let active = true
-    setStatus('loading')
+    let ji_huo_4 = true
+    ji_he_zhuang_tai('loading')
     void (async() => {
-      const page = refreshKey ? refreshKey % 5 + 1 : 1
-      let items = await getRecommendedPlaylists(recentRef.current, [...playlistHistoryRef.current], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
-      if (!items.length && playlistHistoryRef.current.size) {
-        items = await getRecommendedPlaylists(recentRef.current, [], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
-        if (active && items.length) playlistHistoryRef.current.clear()
+      const ye_ma_3 = shua_xin_jian_ming ? shua_xin_jian_ming % 5 + 1 : 1
+      let tiao_mu_zu_3 = await getRecommendedPlaylists(zui_jin_yin_yong.current, [...ge_dan_li_shi_yin_yong.current], ye_ma_3, { favorites: shou_cang_lie_biao_2, feedback: bian_liang_feedback ?? undefined, mode: tui_jian_mo_shi, dislikeRules: bu_xi_huan_gui_ze_zu, now: Date.now() })
+      if (!tiao_mu_zu_3.length && ge_dan_li_shi_yin_yong.current.size) {
+        tiao_mu_zu_3 = await getRecommendedPlaylists(zui_jin_yin_yong.current, [], ye_ma_3, { favorites: shou_cang_lie_biao_2, feedback: bian_liang_feedback ?? undefined, mode: tui_jian_mo_shi, dislikeRules: bu_xi_huan_gui_ze_zu, now: Date.now() })
+        if (ji_huo_4 && tiao_mu_zu_3.length) ge_dan_li_shi_yin_yong.current.clear()
       }
-      if (!active) return
-      for (const item of items) playlistHistoryRef.current.add(`${item.source}_${item.id}`)
-      setPlaylists(items)
-      setStatus('ready')
-    })().catch(() => { if (active) setStatus('error') }).finally(() => { if (active) completeRefresh('catalog') })
-    return () => { active = false }
-  }, [recommendationKey, recommendationSource, recommendationMode, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
+      if (!ji_huo_4) return
+      for (const tiao_mu_7 of tiao_mu_zu_3) ge_dan_li_shi_yin_yong.current.add(`${tiao_mu_7.source}_${tiao_mu_7.id}`)
+      ji_he_ge_dan_lie_biao(tiao_mu_zu_3)
+      ji_he_zhuang_tai('ready')
+    })().catch(() => { if (ji_huo_4) ji_he_zhuang_tai('error') }).finally(() => { if (ji_huo_4) wan_cheng_shua_xin('catalog') })
+    return () => { ji_huo_4 = false }
+  }, [tui_jian_ming, tui_jian_lai_yuan, tui_jian_mo_shi, shua_xin_jian_ming, wan_cheng_shua_xin, shou_cang_lie_biao_2, bian_liang_feedback, bu_xi_huan_gui_ze_zu])
 
   useEffect(() => {
-    let active = true
-    setRecommendationStatus('loading')
-    if (!favoritesLoaded) return () => { active = false }
-    const previouslyShownIds = [...recommendationHistoryRef.current]
-    const savedIds = favoriteIds
-    const page = refreshKey ? refreshKey % 5 + 1 : 1
+    let ji_huo_3 = true
+    ji_he_tui_jian_zhuang_tai('loading')
+    if (!shou_cang_lie_biao_yi_jia_zai) return () => { ji_huo_3 = false }
+    const bian_liang_previously_bian_liang_shown = [...tui_jian_li_shi_yin_yong.current]
+    const yi_bao_cun_biao_shi_zu = shou_cang_biao_shi_zu
+    const ye_ma_2 = shua_xin_jian_ming ? shua_xin_jian_ming % 5 + 1 : 1
     void (async() => {
-      let items = await getRecommendedSongs(recentRef.current, recommendationSource, [...savedIds, ...previouslyShownIds], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
-      if (!items.length && previouslyShownIds.length) {
-        items = await getRecommendedSongs(recentRef.current, recommendationSource, savedIds, page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
-        if (items.length) recommendationHistoryRef.current.clear()
+      let tiao_mu_zu_2 = await getRecommendedSongs(zui_jin_yin_yong.current, tui_jian_lai_yuan, [...yi_bao_cun_biao_shi_zu, ...bian_liang_previously_bian_liang_shown], ye_ma_2, { favorites: shou_cang_lie_biao_2, feedback: bian_liang_feedback ?? undefined, mode: tui_jian_mo_shi, dislikeRules: bu_xi_huan_gui_ze_zu, now: Date.now() })
+      if (!tiao_mu_zu_2.length && bian_liang_previously_bian_liang_shown.length) {
+        tiao_mu_zu_2 = await getRecommendedSongs(zui_jin_yin_yong.current, tui_jian_lai_yuan, yi_bao_cun_biao_shi_zu, ye_ma_2, { favorites: shou_cang_lie_biao_2, feedback: bian_liang_feedback ?? undefined, mode: tui_jian_mo_shi, dislikeRules: bu_xi_huan_gui_ze_zu, now: Date.now() })
+        if (tiao_mu_zu_2.length) tui_jian_li_shi_yin_yong.current.clear()
       }
-      if (!active) return
-      const nextRecommendations = items
-      for (const item of nextRecommendations) recommendationHistoryRef.current.add(item.music.id)
-      setRecommendationItems(nextRecommendations.slice(0, MAX_RECOMMENDED_SONGS))
-      setRecommendationStatus('ready')
-    })().catch(() => { if (active) setRecommendationStatus('error') }).finally(() => { if (active) completeRefresh('songs') })
-    return () => { active = false }
-  }, [recommendationKey, favoriteKey, favoriteIds, favoritesLoaded, recommendationSource, recommendationMode, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
+      if (!ji_huo_3) return
+      const xia_yi_tui_jian_lie_biao = tiao_mu_zu_2
+      for (const tiao_mu_6 of xia_yi_tui_jian_lie_biao) tui_jian_li_shi_yin_yong.current.add(tiao_mu_6.music.id)
+      ji_he_tui_jian_tiao_mu_zu(xia_yi_tui_jian_lie_biao.slice(0, MAX_RECOMMENDED_SONGS))
+      ji_he_tui_jian_zhuang_tai('ready')
+    })().catch(() => { if (ji_huo_3) ji_he_tui_jian_zhuang_tai('error') }).finally(() => { if (ji_huo_3) wan_cheng_shua_xin('songs') })
+    return () => { ji_huo_3 = false }
+  }, [tui_jian_ming, shou_cang_jian_ming, shou_cang_biao_shi_zu, shou_cang_lie_biao_yi_jia_zai, tui_jian_lai_yuan, tui_jian_mo_shi, shua_xin_jian_ming, wan_cheng_shua_xin, shou_cang_lie_biao_2, bian_liang_feedback, bu_xi_huan_gui_ze_zu])
 
   useEffect(() => {
-    let active = true
-    const load = () => {
-      void getListMusics(LIST_IDS.LOVE).then(favorites => {
-        if (!active) return
-        setFavorites(favorites)
-        setFavoriteIds(favorites.map(song => song.id))
-        setSongs([...favorites].slice(0, 6))
-        setFavoritesLoaded(true)
+    let ji_huo_2 = true
+    const jia_zai = () => {
+      void getListMusics(LIST_IDS.LOVE).then(shou_cang_lie_biao => {
+        if (!ji_huo_2) return
+        ji_he_shou_cang_lie_biao(shou_cang_lie_biao)
+        ji_he_shou_cang_biao_shi_zu(shou_cang_lie_biao.map(ge_qu_3 => ge_qu_3.id))
+        ji_he_ge_qu_lie_biao([...shou_cang_lie_biao].slice(0, 6))
+        ji_he_shou_cang_lie_biao_yi_jia_zai(true)
       }).catch(() => {
-        if (!active) return
-        setSongs([])
-        setFavoriteIds([])
-        setFavoritesLoaded(true)
+        if (!ji_huo_2) return
+        ji_he_ge_qu_lie_biao([])
+        ji_he_shou_cang_biao_shi_zu([])
+        ji_he_shou_cang_lie_biao_yi_jia_zai(true)
       })
     }
-    const update = (ids: string[]) => { if (ids.includes(LIST_IDS.LOVE) || ids.includes(LIST_IDS.DEFAULT)) load() }
-    load()
-    global.app_event.on('myListMusicUpdate', update)
-    return () => { active = false; global.app_event.off('myListMusicUpdate', update) }
+    const geng_xin = (biao_shi_zu: string[]) => { if (biao_shi_zu.includes(LIST_IDS.LOVE) || biao_shi_zu.includes(LIST_IDS.DEFAULT)) jia_zai() }
+    jia_zai()
+    global.app_event.on('myListMusicUpdate', geng_xin)
+    return () => { ji_huo_2 = false; global.app_event.off('myListMusicUpdate', geng_xin) }
   }, [])
 
-  const openPlaylist = (item: ListInfoItem) => {
-    navigations.pushSonglistDetailScreen(commonState.componentIds.home!, item)
+  const da_kai_ge_dan = (tiao_mu_5: ListInfoItem) => {
+    navigations.pushSonglistDetailScreen(commonState.componentIds.home!, tiao_mu_5)
   }
-  const play = (song: LX.Music.MusicInfo, index: number) => {
-    if (current.id == song.id) togglePlay()
-    else void playList(listId, index)
+  const bo_fang = (ge_qu_2: LX.Music.MusicInfo, suo_yin_2: number) => {
+    if (dang_qian_2.id == ge_qu_2.id) togglePlay()
+    else void playList(lie_biao_shi, suo_yin_2)
   }
-  const playRecommendedSongs = useCallback(async() => {
-    if (!recommendations.length || playAllPendingRef.current) return
-    playAllPendingRef.current = true
-    setPlayingAll(true)
+  const bo_fang_yi_tui_jian_ge_qu_lie_biao = useCallback(async() => {
+    if (!tui_jian_lie_biao.length || bo_fang_quan_bu_deng_dai_zhong_yin_yong.current) return
+    bo_fang_quan_bu_deng_dai_zhong_yin_yong.current = true
+    ji_he_bo_fang_zhong_quan_bu(true)
     try {
-      await startRecommendedSongs(recommendations)
+      await startRecommendedSongs(tui_jian_lie_biao)
     } catch {
-      toast(t('ui_recommend_play_error'))
+      toast(fan_yi('ui_recommend_play_error'))
     } finally {
-      playAllPendingRef.current = false
-      setPlayingAll(false)
+      bo_fang_quan_bu_deng_dai_zhong_yin_yong.current = false
+      ji_he_bo_fang_zhong_quan_bu(false)
     }
-  }, [recommendations, t])
-  const playPrivateFMNow = useCallback(async() => {
-    if (playAllPendingRef.current) return
-    playAllPendingRef.current = true
-    setPlayingAll(true)
+  }, [tui_jian_lie_biao, fan_yi])
+  const bo_fang_bian_liang_private_man = useCallback(async() => {
+    if (bo_fang_quan_bu_deng_dai_zhong_yin_yong.current) return
+    bo_fang_quan_bu_deng_dai_zhong_yin_yong.current = true
+    ji_he_bo_fang_zhong_quan_bu(true)
     try {
-      const items = await getPrivateFMRecommendations(recentRef.current, recommendationSource, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now(), limit: MAX_RECOMMENDED_SONGS })
-      const started = await playPrivateFM(items.map(item => item.music))
-      if (!started) toast(t('ui_recommend_fm_error'))
+      const tiao_mu_zu = await getPrivateFMRecommendations(zui_jin_yin_yong.current, tui_jian_lai_yuan, { favorites: shou_cang_lie_biao_2, feedback: bian_liang_feedback ?? undefined, mode: tui_jian_mo_shi, dislikeRules: bu_xi_huan_gui_ze_zu, now: Date.now(), limit: MAX_RECOMMENDED_SONGS })
+      const yi_qi_shi = await playPrivateFM(tiao_mu_zu.map(tiao_mu_4 => tiao_mu_4.music))
+      if (!yi_qi_shi) toast(fan_yi('ui_recommend_fm_error'))
     } catch {
-      toast(t('ui_recommend_fm_error'))
+      toast(fan_yi('ui_recommend_fm_error'))
     } finally {
-      playAllPendingRef.current = false
-      setPlayingAll(false)
+      bo_fang_quan_bu_deng_dai_zhong_yin_yong.current = false
+      ji_he_bo_fang_zhong_quan_bu(false)
     }
-  }, [recommendationSource, recommendationMode, favorites, feedback, dislikeRules, t])
-  const changeRecommendationMode = useCallback((mode: RecommendationMode) => {
-    if (mode == recommendationMode) return
-    recommendationHistoryRef.current.clear()
-    playlistHistoryRef.current.clear()
-    void recordRecommendationFeedbackAction({ type: 'set_mode', mode }).catch(() => undefined)
-  }, [recommendationMode])
-  const dislikeRecommendation = useCallback((item: RecommendedTrack) => {
-    void recordRecommendationFeedbackAction({ type: 'dislike_track', track: item.music as unknown as any }).catch(() => undefined)
-    setRecommendationItems(current => current.filter(candidate => candidate.music.id != item.music.id))
-    toast(t('ui_recommend_disliked_toast'))
-  }, [t])
+  }, [tui_jian_lai_yuan, tui_jian_mo_shi, shou_cang_lie_biao_2, bian_liang_feedback, bu_xi_huan_gui_ze_zu, fan_yi])
+  const bian_geng_tui_jian_mo_shi = useCallback((mo_shi_2: RecommendationMode) => {
+    if (mo_shi_2 == tui_jian_mo_shi) return
+    tui_jian_li_shi_yin_yong.current.clear()
+    ge_dan_li_shi_yin_yong.current.clear()
+    void recordRecommendationFeedbackAction({ type: 'set_mode', mode: mo_shi_2 }).catch(() => undefined)
+  }, [tui_jian_mo_shi])
+  const bu_xi_huan_tui_jian = useCallback((tiao_mu_3: RecommendedTrack) => {
+    void recordRecommendationFeedbackAction({ type: 'dislike_track', track: tiao_mu_3.music as unknown as any }).catch(() => undefined)
+    ji_he_tui_jian_tiao_mu_zu(dang_qian => dang_qian.filter(hou_xuan_2 => hou_xuan_2.music.id != tiao_mu_3.music.id))
+    toast(fan_yi('ui_recommend_disliked_toast'))
+  }, [fan_yi])
   return (
-    <View style={styles.container}>
-      <View style={styles.sectionHead}>
-        <Text size={19} style={styles.heading}>{languageLabel ? t('ui_recommend_songs_language', { language: languageLabel }) : t('ui_recommend_songs')}</Text>
-        <TouchableOpacity style={[styles.playAll, !recommendations.length || playingAll ? styles.playAllDisabled : null]} accessibilityRole="button"
-          accessibilityLabel={t('play_all')} accessibilityState={{ disabled: !recommendations.length || playingAll, busy: playingAll }}
-          disabled={!recommendations.length || playingAll} onPress={() => { void playRecommendedSongs() }}>
-          <Icon name="play" size={13} color={colors.text} />
-          <Text size={12} color={colors.text}>{t('play_all')}</Text>
+    <View style={yang_shi.container}>
+      <View style={yang_shi.sectionHead}>
+        <Text size={19} style={yang_shi.heading}>{bian_liang_language_biao_qian ? fan_yi('ui_recommend_songs_language', { language: bian_liang_language_biao_qian }) : fan_yi('ui_recommend_songs')}</Text>
+        <TouchableOpacity style={[yang_shi.playAll, !tui_jian_lie_biao.length || bo_fang_zhong_quan_bu ? yang_shi.playAllDisabled : null]} accessibilityRole="button"
+          accessibilityLabel={fan_yi('play_all')} accessibilityState={{ disabled: !tui_jian_lie_biao.length || bo_fang_zhong_quan_bu, busy: bo_fang_zhong_quan_bu }}
+          disabled={!tui_jian_lie_biao.length || bo_fang_zhong_quan_bu} onPress={() => { void bo_fang_yi_tui_jian_ge_qu_lie_biao() }}>
+          <Icon name="play" size={13} color={yan_se_zu.text} />
+          <Text size={12} color={yan_se_zu.text}>{fan_yi('play_all')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.playAll, playingAll ? styles.playAllDisabled : null]} accessibilityRole="button"
-          accessibilityLabel={t('ui_recommend_private_fm')} accessibilityState={{ disabled: playingAll, busy: playingAll }}
-          disabled={playingAll} onPress={() => { void playPrivateFMNow() }}>
-          <Icon name="play" size={13} color={colors.text} />
-          <Text size={12} color={colors.text}>{t('ui_recommend_private_fm')}</Text>
+        <TouchableOpacity style={[yang_shi.playAll, bo_fang_zhong_quan_bu ? yang_shi.playAllDisabled : null]} accessibilityRole="button"
+          accessibilityLabel={fan_yi('ui_recommend_private_fm')} accessibilityState={{ disabled: bo_fang_zhong_quan_bu, busy: bo_fang_zhong_quan_bu }}
+          disabled={bo_fang_zhong_quan_bu} onPress={() => { void bo_fang_bian_liang_private_man() }}>
+          <Icon name="play" size={13} color={yan_se_zu.text} />
+          <Text size={12} color={yan_se_zu.text}>{fan_yi('ui_recommend_private_fm')}</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.modeRow}>
-        {(['taste', 'balanced', 'discovery'] as const).map(mode => {
-          const active = recommendationMode == mode
-          const label = mode == 'taste'
-            ? t('ui_recommend_mode_taste')
-            : mode == 'discovery'
-              ? t('ui_recommend_mode_discovery')
-              : t('ui_recommend_mode_balanced')
+      <View style={yang_shi.modeRow}>
+        {(['taste', 'balanced', 'discovery'] as const).map(mo_shi => {
+          const ji_huo = tui_jian_mo_shi == mo_shi
+          const biao_qian = mo_shi == 'taste'
+            ? fan_yi('ui_recommend_mode_taste')
+            : mo_shi == 'discovery'
+              ? fan_yi('ui_recommend_mode_discovery')
+              : fan_yi('ui_recommend_mode_balanced')
           return (
             <TouchableOpacity
-              key={mode}
-              style={[styles.modePill, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.accent : 'transparent' }]}
+              key={mo_shi}
+              style={[yang_shi.modePill, { borderColor: ji_huo ? yan_se_zu.accent : yan_se_zu.border, backgroundColor: ji_huo ? yan_se_zu.accent : 'transparent' }]}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => { changeRecommendationMode(mode) }}
+              accessibilityState={{ selected: ji_huo }}
+              onPress={() => { bian_geng_tui_jian_mo_shi(mo_shi) }}
             >
-              <Text size={12} color={active ? colors.onAccent : colors.muted}>{label}</Text>
+              <Text size={12} color={ji_huo ? yan_se_zu.onAccent : yan_se_zu.muted}>{biao_qian}</Text>
             </TouchableOpacity>
           )
         })}
       </View>
-      {songPages.length ? (
+      {ge_qu_ye_shu.length ? (
         <ScrollView
-          key={`song-recommendations-${refreshKey}`}
+          key={`song-recommendations-${shua_xin_jian_ming}`}
           horizontal
           showsHorizontalScrollIndicator={false}
-          snapToInterval={songPageWidth}
+          snapToInterval={ge_qu_ye_ma_kuan_du}
           snapToAlignment="start"
           decelerationRate="fast"
           disableIntervalMomentum
         >
-          {songPages.map((page, pageIndex) => (
-            <View key={`recommendation-page-${pageIndex}`} style={{ width: songPageWidth }}>
-              {page.map(({ music }) => {
-                const item = recommendationItems.find(candidate => candidate.music.id == music.id)
-                const reasonText = item?.reasonText ?? item?.reasons.map(reason => t(reason)).join(' · ')
+          {ge_qu_ye_shu.map((ye_ma, ye_ma_suo_yin) => (
+            <View key={`recommendation-page-${ye_ma_suo_yin}`} style={{ width: ge_qu_ye_ma_kuan_du }}>
+              {ye_ma.map(({ music: yin_yue }) => {
+                const tiao_mu_2 = tui_jian_tiao_mu_zu.find(hou_xuan => hou_xuan.music.id == yin_yue.id)
+                const yuan_yin_wen_ben = tiao_mu_2?.reasonText ?? tiao_mu_2?.reasons.map(yuan_yin => fan_yi(yuan_yin)).join(' · ')
                 return (
-                <TouchableOpacity key={music.id} style={styles.song} activeOpacity={0.7} accessibilityRole="button"
-                  accessibilityLabel={`${t(current.id == music.id && playback == State.Playing ? 'ui_pause' : 'ui_play')} ${music.name}`}
-                  onPress={() => { if (current.id == music.id) togglePlay(); else void playLibraryMusic(music) }}>
-                  <Image url={music.meta.picUrl} style={styles.songCover} />
-                  <View style={styles.songInfo}>
-                    <Text size={15} numberOfLines={1}>{music.name}</Text>
-                    <Text size={12} numberOfLines={1} color={colors.muted} style={styles.singer}>{music.singer || t('ui_unknown_artist')}</Text>
-                    {reasonText ? <Text size={11} numberOfLines={1} color={colors.muted} style={styles.reason}>{reasonText}</Text> : null}
+                <TouchableOpacity key={yin_yue.id} style={yang_shi.song} activeOpacity={0.7} accessibilityRole="button"
+                  accessibilityLabel={`${fan_yi(dang_qian_2.id == yin_yue.id && bo_fang_2 == State.Playing ? 'ui_pause' : 'ui_play')} ${yin_yue.name}`}
+                  onPress={() => { if (dang_qian_2.id == yin_yue.id) togglePlay(); else void playLibraryMusic(yin_yue) }}>
+                  <Image url={yin_yue.meta.picUrl} style={yang_shi.songCover} />
+                  <View style={yang_shi.songInfo}>
+                    <Text size={15} numberOfLines={1}>{yin_yue.name}</Text>
+                    <Text size={12} numberOfLines={1} color={yan_se_zu.muted} style={yang_shi.singer}>{yin_yue.singer || fan_yi('ui_unknown_artist')}</Text>
+                    {yuan_yin_wen_ben ? <Text size={11} numberOfLines={1} color={yan_se_zu.muted} style={yang_shi.reason}>{yuan_yin_wen_ben}</Text> : null}
                   </View>
-                  <TouchableOpacity style={styles.dislike} accessibilityRole="button" accessibilityLabel={t('ui_recommend_dislike')}
-                    onPress={() => { if (item) dislikeRecommendation(item) }}>
-                    <Icon name="close" size={12} color={colors.muted} />
+                  <TouchableOpacity style={yang_shi.dislike} accessibilityRole="button" accessibilityLabel={fan_yi('ui_recommend_dislike')}
+                    onPress={() => { if (tiao_mu_2) bu_xi_huan_tui_jian(tiao_mu_2) }}>
+                    <Icon name="close" size={12} color={yan_se_zu.muted} />
                   </TouchableOpacity>
-                  <View style={styles.playTarget}>
-                    <Icon name={current.id == music.id && playback == State.Playing ? 'pause' : 'play'} size={17} color={colors.text} />
+                  <View style={yang_shi.playTarget}>
+                    <Icon name={dang_qian_2.id == yin_yue.id && bo_fang_2 == State.Playing ? 'pause' : 'play'} size={17} color={yan_se_zu.text} />
                   </View>
                 </TouchableOpacity>
                 )
@@ -288,61 +288,61 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
           ))}
         </ScrollView>
       ) : (
-        <View style={styles.recommendationState}>
-          <Text size={13} color={colors.muted}>
-            {recommendationStatus == 'loading' ? t('ui_recommend_loading') : recommendationStatus == 'error' ? t('ui_recommend_error') : recent.length ? t('ui_recommend_empty') : t('ui_recommend_start_listening')}
+        <View style={yang_shi.recommendationState}>
+          <Text size={13} color={yan_se_zu.muted}>
+            {tui_jian_zhuang_tai == 'loading' ? fan_yi('ui_recommend_loading') : tui_jian_zhuang_tai == 'error' ? fan_yi('ui_recommend_error') : zui_jin.length ? fan_yi('ui_recommend_empty') : fan_yi('ui_recommend_start_listening')}
           </Text>
         </View>
       )}
-      <View style={styles.sectionHead}>
-        <Text size={19} style={styles.heading}>{t('ui_recommended_playlists')}</Text>
-        <TouchableOpacity style={styles.more} accessibilityRole="button" onPress={() => { setNavActiveId('nav_songlist') }}>
-          <Text size={12} color={colors.muted}>{t('ui_browse_all')}</Text>
-          <Icon name="chevron-right" size={10} color={colors.muted} />
+      <View style={yang_shi.sectionHead}>
+        <Text size={19} style={yang_shi.heading}>{fan_yi('ui_recommended_playlists')}</Text>
+        <TouchableOpacity style={yang_shi.more} accessibilityRole="button" onPress={() => { setNavActiveId('nav_songlist') }}>
+          <Text size={12} color={yan_se_zu.muted}>{fan_yi('ui_browse_all')}</Text>
+          <Icon name="chevron-right" size={10} color={yan_se_zu.muted} />
         </TouchableOpacity>
       </View>
-      {rankedPlaylists.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.railContent}>
-          {rankedPlaylists.map(item => (
-            <TouchableOpacity key={`${item.source}_${item.id}`} style={styles.playlist} activeOpacity={0.75}
-              accessibilityRole="button" accessibilityLabel={item.name} onPress={() => { openPlaylist(item) }}>
-              <Image url={item.img} style={styles.playlistCover} />
-              <Text size={15} numberOfLines={2} style={styles.playlistName}>{item.name}</Text>
-              {item.author ? <Text size={11} numberOfLines={1} color={colors.muted}>{item.author}</Text> : null}
+      {yi_pai_hang_ge_dan_lie_biao.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={yang_shi.rail} contentContainerStyle={yang_shi.railContent}>
+          {yi_pai_hang_ge_dan_lie_biao.map(tiao_mu => (
+            <TouchableOpacity key={`${tiao_mu.source}_${tiao_mu.id}`} style={yang_shi.playlist} activeOpacity={0.75}
+              accessibilityRole="button" accessibilityLabel={tiao_mu.name} onPress={() => { da_kai_ge_dan(tiao_mu) }}>
+              <Image url={tiao_mu.img} style={yang_shi.playlistCover} />
+              <Text size={15} numberOfLines={2} style={yang_shi.playlistName}>{tiao_mu.name}</Text>
+              {tiao_mu.author ? <Text size={11} numberOfLines={1} color={yan_se_zu.muted}>{tiao_mu.author}</Text> : null}
             </TouchableOpacity>
           ))}
         </ScrollView>
       ) : (
-        <View style={styles.catalogState}>
-          <Text size={13} color={colors.muted}>{t(status == 'loading' ? 'ui_catalog_loading' : status == 'error' ? 'ui_catalog_error' : 'ui_catalog_empty')}</Text>
+        <View style={yang_shi.catalogState}>
+          <Text size={13} color={yan_se_zu.muted}>{fan_yi(zhuang_tai == 'loading' ? 'ui_catalog_loading' : zhuang_tai == 'error' ? 'ui_catalog_error' : 'ui_catalog_empty')}</Text>
         </View>
       )}
-      <View style={[styles.sectionHead, styles.libraryHead]}>
-        <Text size={19} style={styles.heading}>{t('ui_favorite_songs')}</Text>
-        <TouchableOpacity style={styles.more} accessibilityRole="button" onPress={() => { setNavActiveId('nav_love') }}>
-          <Text size={12} color={colors.muted}>{t('ui_browse_all')}</Text>
-          <Icon name="chevron-right" size={10} color={colors.muted} />
+      <View style={[yang_shi.sectionHead, yang_shi.libraryHead]}>
+        <Text size={19} style={yang_shi.heading}>{fan_yi('ui_favorite_songs')}</Text>
+        <TouchableOpacity style={yang_shi.more} accessibilityRole="button" onPress={() => { setNavActiveId('nav_love') }}>
+          <Text size={12} color={yan_se_zu.muted}>{fan_yi('ui_browse_all')}</Text>
+          <Icon name="chevron-right" size={10} color={yan_se_zu.muted} />
         </TouchableOpacity>
       </View>
-      {songs.length ? songs.map((song, index) => (
-        <TouchableOpacity key={song.id} style={styles.song} activeOpacity={0.7} accessibilityRole="button"
-          accessibilityLabel={`${t(current.id == song.id && playback == State.Playing ? 'ui_pause' : 'ui_play')} ${song.name}`}
-          onPress={() => { play(song, index) }}>
-          <Image url={song.meta.picUrl} style={styles.songCover} />
-          <View style={styles.songInfo}>
-            <Text size={16} numberOfLines={1}>{song.name}</Text>
-            <Text size={12} numberOfLines={1} color={colors.muted} style={styles.singer}>{song.singer || t('ui_unknown_artist')}</Text>
+      {ge_qu_lie_biao.length ? ge_qu_lie_biao.map((ge_qu, suo_yin) => (
+        <TouchableOpacity key={ge_qu.id} style={yang_shi.song} activeOpacity={0.7} accessibilityRole="button"
+          accessibilityLabel={`${fan_yi(dang_qian_2.id == ge_qu.id && bo_fang_2 == State.Playing ? 'ui_pause' : 'ui_play')} ${ge_qu.name}`}
+          onPress={() => { bo_fang(ge_qu, suo_yin) }}>
+          <Image url={ge_qu.meta.picUrl} style={yang_shi.songCover} />
+          <View style={yang_shi.songInfo}>
+            <Text size={16} numberOfLines={1}>{ge_qu.name}</Text>
+            <Text size={12} numberOfLines={1} color={yan_se_zu.muted} style={yang_shi.singer}>{ge_qu.singer || fan_yi('ui_unknown_artist')}</Text>
           </View>
-          <View style={styles.playTarget}>
-            <Icon name={current.id == song.id && playback == State.Playing ? 'pause' : 'play'} size={17} color={colors.text} />
+          <View style={yang_shi.playTarget}>
+            <Icon name={dang_qian_2.id == ge_qu.id && bo_fang_2 == State.Playing ? 'pause' : 'play'} size={17} color={yan_se_zu.text} />
           </View>
         </TouchableOpacity>
-      )) : <Text size={13} color={colors.muted} style={styles.empty}>{t('ui_library_empty')}</Text>}
+      )) : <Text size={13} color={yan_se_zu.muted} style={yang_shi.empty}>{fan_yi('ui_library_empty')}</Text>}
     </View>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: { paddingTop: 12, paddingBottom: 24 },
   sectionHead: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   heading: { fontWeight: '500', flexShrink: 1 },

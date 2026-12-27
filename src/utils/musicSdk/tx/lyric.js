@@ -2,16 +2,16 @@ import { httpFetch } from '../../request'
 import getMusicInfo from './musicInfo'
 import { decodeQrc } from './qrcDecode'
 
-const songIdMap = new Map()
-const promises = new Map()
-export const decodeLyric = async(lrc, tlrc, rlrc) => ({
-  lyric: await decodeQrc(lrc),
-  tlyric: await decodeQrc(tlrc),
-  rlyric: await decodeQrc(rlrc),
+const ge_qu_biao_shi_ying_she = new Map()
+const cheng_nuo_zu = new Map()
+export const decodeLyric = async(ge_ci_9, yi_wen_ge_ci_5, luo_ma_ge_ci_5) => ({
+  lyric: await decodeQrc(ge_ci_9),
+  tlyric: await decodeQrc(yi_wen_ge_ci_5),
+  rlyric: await decodeQrc(luo_ma_ge_ci_5),
 })
 
 
-const parseTools = {
+const jie_xi_gong_ju = {
   rxps: {
     info: /^{"/,
     lineTime: /^\[(\d+),\d+\]/,
@@ -20,117 +20,117 @@ const parseTools = {
     wordTimeAll: /(\(\d+,\d+\))/g,
     timeLabelFixRxp: /(?:\.0+|0+)$/,
   },
-  msFormat(timeMs) {
-    if (Number.isNaN(timeMs)) return ''
-    let ms = timeMs % 1000
-    timeMs /= 1000
-    let m = parseInt(timeMs / 60).toString().padStart(2, '0')
-    timeMs %= 60
-    let s = parseInt(timeMs).toString().padStart(2, '0')
-    return `[${m}:${s}.${String(ms).padStart(3, '0')}]`
+  msFormat(shi_jian_hao_miao) {
+    if (Number.isNaN(shi_jian_hao_miao)) return ''
+    let hao_miao_2 = shi_jian_hao_miao % 1000
+    shi_jian_hao_miao /= 1000
+    let qu_mu_2 = parseInt(shi_jian_hao_miao / 60).toString().padStart(2, '0')
+    shi_jian_hao_miao %= 60
+    let wen_ben_2 = parseInt(shi_jian_hao_miao).toString().padStart(2, '0')
+    return `[${qu_mu_2}:${wen_ben_2}.${String(hao_miao_2).padStart(3, '0')}]`
   },
-  parseLyric(lrc) {
-    lrc = lrc.trim()
-    lrc = lrc.replace(/\r/g, '')
-    if (!lrc) return { lyric: '', lxlyric: '' }
-    const lines = lrc.split('\n')
+  parseLyric(ge_ci_8) {
+    ge_ci_8 = ge_ci_8.trim()
+    ge_ci_8 = ge_ci_8.replace(/\r/g, '')
+    if (!ge_ci_8) return { lyric: '', lxlyric: '' }
+    const hang_lie_biao_2 = ge_ci_8.split('\n')
 
-    const lxlrcLines = []
-    const lrcLines = []
+    const zhu_zi_ge_ci_hang_lie_biao = []
+    const ge_ci_hang_lie_biao_4 = []
 
-    for (let line of lines) {
-      line = line.trim()
-      let result = this.rxps.lineTime.exec(line)
-      if (!result) {
-        if (line.startsWith('[offset')) {
-          lxlrcLines.push(line)
-          lrcLines.push(line)
+    for (let hang_4 of hang_lie_biao_2) {
+      hang_4 = hang_4.trim()
+      let jie_guo_5 = this.rxps.lineTime.exec(hang_4)
+      if (!jie_guo_5) {
+        if (hang_4.startsWith('[offset')) {
+          zhu_zi_ge_ci_hang_lie_biao.push(hang_4)
+          ge_ci_hang_lie_biao_4.push(hang_4)
         }
-        if (this.rxps.lineTime2.test(line)) {
+        if (this.rxps.lineTime2.test(hang_4)) {
           // lxlrcLines.push(line)
-          lrcLines.push(line)
+          ge_ci_hang_lie_biao_4.push(hang_4)
         }
         continue
       }
 
-      const startMsTime = parseInt(result[1])
-      const startTimeStr = this.msFormat(startMsTime)
-      if (!startTimeStr) continue
+      const qi_shi_hao_miao_shi_jian_2 = parseInt(jie_guo_5[1])
+      const qi_shi_jian_zi_fu_chuan_2 = this.msFormat(qi_shi_hao_miao_shi_jian_2)
+      if (!qi_shi_jian_zi_fu_chuan_2) continue
 
-      let words = line.replace(this.rxps.lineTime, '')
+      let ci_lie_biao_4 = hang_4.replace(this.rxps.lineTime, '')
 
-      lrcLines.push(`${startTimeStr}${words.replace(this.rxps.wordTimeAll, '')}`)
+      ge_ci_hang_lie_biao_4.push(`${qi_shi_jian_zi_fu_chuan_2}${ci_lie_biao_4.replace(this.rxps.wordTimeAll, '')}`)
 
-      let times = words.match(this.rxps.wordTimeAll)
-      if (!times) continue
-      times = times.map(time => {
-        const result = /\((\d+),(\d+)\)/.exec(time)
-        return `<${Math.max(parseInt(result[1]) - startMsTime, 0)},${result[2]}>`
+      let shi_jian_zu = ci_lie_biao_4.match(this.rxps.wordTimeAll)
+      if (!shi_jian_zu) continue
+      shi_jian_zu = shi_jian_zu.map(shi_jian_3 => {
+        const jie_guo_4 = /\((\d+),(\d+)\)/.exec(shi_jian_3)
+        return `<${Math.max(parseInt(jie_guo_4[1]) - qi_shi_hao_miao_shi_jian_2, 0)},${jie_guo_4[2]}>`
       })
-      const wordArr = words.split(this.rxps.wordTime)
-      const newWords = times.map((time, index) => `${time}${wordArr[index]}`).join('')
-      lxlrcLines.push(`${startTimeStr}${newWords}`)
+      const ci_shu_zu = ci_lie_biao_4.split(this.rxps.wordTime)
+      const xin_ci_lie_biao = shi_jian_zu.map((shi_jian_2, suo_yin) => `${shi_jian_2}${ci_shu_zu[suo_yin]}`).join('')
+      zhu_zi_ge_ci_hang_lie_biao.push(`${qi_shi_jian_zi_fu_chuan_2}${xin_ci_lie_biao}`)
     }
     return {
-      lyric: lrcLines.join('\n'),
-      lxlyric: lxlrcLines.join('\n'),
+      lyric: ge_ci_hang_lie_biao_4.join('\n'),
+      lxlyric: zhu_zi_ge_ci_hang_lie_biao.join('\n'),
     }
   },
-  parseRlyric(lrc) {
-    lrc = lrc.trim()
-    lrc = lrc.replace(/\r/g, '')
-    if (!lrc) return { lyric: '', lxlyric: '' }
-    const lines = lrc.split('\n')
+  parseRlyric(ge_ci_7) {
+    ge_ci_7 = ge_ci_7.trim()
+    ge_ci_7 = ge_ci_7.replace(/\r/g, '')
+    if (!ge_ci_7) return { lyric: '', lxlyric: '' }
+    const hang_lie_biao = ge_ci_7.split('\n')
 
-    const lrcLines = []
+    const ge_ci_hang_lie_biao_3 = []
 
-    for (let line of lines) {
-      line = line.trim()
-      let result = this.rxps.lineTime.exec(line)
-      if (!result) continue
+    for (let hang_3 of hang_lie_biao) {
+      hang_3 = hang_3.trim()
+      let jie_guo_3 = this.rxps.lineTime.exec(hang_3)
+      if (!jie_guo_3) continue
 
-      const startMsTime = parseInt(result[1])
-      const startTimeStr = this.msFormat(startMsTime)
-      if (!startTimeStr) continue
+      const qi_shi_hao_miao_shi_jian = parseInt(jie_guo_3[1])
+      const qi_shi_jian_zi_fu_chuan = this.msFormat(qi_shi_hao_miao_shi_jian)
+      if (!qi_shi_jian_zi_fu_chuan) continue
 
-      let words = line.replace(this.rxps.lineTime, '')
+      let ci_lie_biao_3 = hang_3.replace(this.rxps.lineTime, '')
 
-      lrcLines.push(`${startTimeStr}${words.replace(this.rxps.wordTimeAll, '')}`)
+      ge_ci_hang_lie_biao_3.push(`${qi_shi_jian_zi_fu_chuan}${ci_lie_biao_3.replace(this.rxps.wordTimeAll, '')}`)
     }
-    return lrcLines.join('\n')
+    return ge_ci_hang_lie_biao_3.join('\n')
   },
-  removeTag(str) {
-    return str.replace(/^[\S\s]*?LyricContent="/, '').replace(/"\/>[\S\s]*?$/, '')
+  removeTag(zi_fu_chuan) {
+    return zi_fu_chuan.replace(/^[\S\s]*?LyricContent="/, '').replace(/"\/>[\S\s]*?$/, '')
   },
-  getIntv(interval) {
-    if (!interval) return 0
-    if (!interval.includes('.')) interval += '.0'
-    let arr = interval.split(/:|\./)
-    while (arr.length < 3) arr.unshift('0')
-    const [m, s, ms] = arr
-    return parseInt(m) * 3600000 + parseInt(s) * 1000 + parseInt(ms)
+  getIntv(shi_chang) {
+    if (!shi_chang) return 0
+    if (!shi_chang.includes('.')) shi_chang += '.0'
+    let shu_zu = shi_chang.split(/:|\./)
+    while (shu_zu.length < 3) shu_zu.unshift('0')
+    const [qu_mu, wen_ben, hao_miao] = shu_zu
+    return parseInt(qu_mu) * 3600000 + parseInt(wen_ben) * 1000 + parseInt(hao_miao)
   },
-  fixRlrcTimeTag(rlrc, lrc) {
+  fixRlrcTimeTag(luo_ma_ge_ci_4, ge_ci_6) {
     // console.log(lrc)
     // console.log(rlrc)
-    const rlrcLines = rlrc.split('\n')
-    let lrcLines = lrc.split('\n')
+    const luo_ma_ge_ci_hang_lie_biao = luo_ma_ge_ci_4.split('\n')
+    let ge_ci_hang_lie_biao_2 = ge_ci_6.split('\n')
     // let temp = []
-    let newLrc = []
-    rlrcLines.forEach((line) => {
-      const result = this.rxps.lineTime2.exec(line)
-      if (!result) return
-      const words = line.replace(this.rxps.lineTime2, '')
-      if (!words.trim()) return
-      const t1 = this.getIntv(result[1])
+    let xin_ge_ci_2 = []
+    luo_ma_ge_ci_hang_lie_biao.forEach((hang_2) => {
+      const jie_guo_2 = this.rxps.lineTime2.exec(hang_2)
+      if (!jie_guo_2) return
+      const ci_lie_biao_2 = hang_2.replace(this.rxps.lineTime2, '')
+      if (!ci_lie_biao_2.trim()) return
+      const fan_yi_1_2 = this.getIntv(jie_guo_2[1])
 
-      while (lrcLines.length) {
-        const lrcLine = lrcLines.shift()
-        const lrcLineResult = this.rxps.lineTime2.exec(lrcLine)
-        if (!lrcLineResult) continue
-        const t2 = this.getIntv(lrcLineResult[1])
-        if (Math.abs(t1 - t2) < 100) {
-          newLrc.push(line.replace(this.rxps.lineTime2, lrcLineResult[0]))
+      while (ge_ci_hang_lie_biao_2.length) {
+        const ge_ci_hang_2 = ge_ci_hang_lie_biao_2.shift()
+        const ge_ci_hang_jie_guo_2 = this.rxps.lineTime2.exec(ge_ci_hang_2)
+        if (!ge_ci_hang_jie_guo_2) continue
+        const fan_yi_2_2 = this.getIntv(ge_ci_hang_jie_guo_2[1])
+        if (Math.abs(fan_yi_1_2 - fan_yi_2_2) < 100) {
+          xin_ge_ci_2.push(hang_2.replace(this.rxps.lineTime2, ge_ci_hang_jie_guo_2[0]))
           break
         }
         // temp.push(line)
@@ -138,33 +138,33 @@ const parseTools = {
       // lrcLines = [...temp, ...lrcLines]
       // temp = []
     })
-    return newLrc.join('\n')
+    return xin_ge_ci_2.join('\n')
   },
-  fixTlrcTimeTag(tlrc, lrc) {
+  fixTlrcTimeTag(yi_wen_ge_ci_4, ge_ci_5) {
     // console.log(lrc)
     // console.log(tlrc)
-    const tlrcLines = tlrc.split('\n')
-    let lrcLines = lrc.split('\n')
+    const yi_wen_ge_ci_hang_lie_biao = yi_wen_ge_ci_4.split('\n')
+    let ge_ci_hang_lie_biao = ge_ci_5.split('\n')
     // let temp = []
-    let newLrc = []
-    tlrcLines.forEach((line) => {
-      const result = this.rxps.lineTime2.exec(line)
-      if (!result) return
-      const words = line.replace(this.rxps.lineTime2, '')
-      if (!words.trim()) return
-      let time = result[1]
-      if (time.includes('.')) {
-        time += ''.padStart(3 - time.split('.')[1].length, '0')
+    let xin_ge_ci = []
+    yi_wen_ge_ci_hang_lie_biao.forEach((hang) => {
+      const jie_guo = this.rxps.lineTime2.exec(hang)
+      if (!jie_guo) return
+      const ci_lie_biao = hang.replace(this.rxps.lineTime2, '')
+      if (!ci_lie_biao.trim()) return
+      let shi_jian = jie_guo[1]
+      if (shi_jian.includes('.')) {
+        shi_jian += ''.padStart(3 - shi_jian.split('.')[1].length, '0')
       }
-      const t1 = this.getIntv(time)
+      const fan_yi_1 = this.getIntv(shi_jian)
 
-      while (lrcLines.length) {
-        const lrcLine = lrcLines.shift()
-        const lrcLineResult = this.rxps.lineTime2.exec(lrcLine)
-        if (!lrcLineResult) continue
-        const t2 = this.getIntv(lrcLineResult[1])
-        if (Math.abs(t1 - t2) < 100) {
-          newLrc.push(line.replace(this.rxps.lineTime2, lrcLineResult[0]))
+      while (ge_ci_hang_lie_biao.length) {
+        const ge_ci_hang = ge_ci_hang_lie_biao.shift()
+        const ge_ci_hang_jie_guo = this.rxps.lineTime2.exec(ge_ci_hang)
+        if (!ge_ci_hang_jie_guo) continue
+        const fan_yi_2 = this.getIntv(ge_ci_hang_jie_guo[1])
+        if (Math.abs(fan_yi_1 - fan_yi_2) < 100) {
+          xin_ge_ci.push(hang.replace(this.rxps.lineTime2, ge_ci_hang_jie_guo[0]))
           break
         }
         // temp.push(line)
@@ -172,66 +172,66 @@ const parseTools = {
       // lrcLines = [...temp, ...lrcLines]
       // temp = []
     })
-    return newLrc.join('\n')
+    return xin_ge_ci.join('\n')
   },
-  parse(lrc, tlrc, rlrc) {
-    const info = {
+  parse(ge_ci_4, yi_wen_ge_ci_3, luo_ma_ge_ci_3) {
+    const xin_xi_2 = {
       lyric: '',
       tlyric: '',
       rlyric: '',
       lxlyric: '',
     }
-    if (lrc) {
-      let { lyric, lxlyric } = this.parseLyric(this.removeTag(lrc))
-      info.lyric = lyric
-      info.lxlyric = lxlyric
+    if (ge_ci_4) {
+      let { lyric: ge_ci_3, lxlyric: zhu_zi_ge_ci } = this.parseLyric(this.removeTag(ge_ci_4))
+      xin_xi_2.lyric = ge_ci_3
+      xin_xi_2.lxlyric = zhu_zi_ge_ci
       // console.log(lyric)
       // console.log(lxlyric)
     }
-    if (rlrc) info.rlyric = this.fixRlrcTimeTag(this.parseRlyric(this.removeTag(rlrc)), info.lyric)
-    if (tlrc) info.tlyric = this.fixTlrcTimeTag(tlrc, info.lyric)
+    if (luo_ma_ge_ci_3) xin_xi_2.rlyric = this.fixRlrcTimeTag(this.parseRlyric(this.removeTag(luo_ma_ge_ci_3)), xin_xi_2.lyric)
+    if (yi_wen_ge_ci_3) xin_xi_2.tlyric = this.fixTlrcTimeTag(yi_wen_ge_ci_3, xin_xi_2.lyric)
     // console.log(info.lxlyric)
     // console.log(info.lyric)
     // console.log(info.tlyric)
     // console.log(info.rlyric)
 
-    return info
+    return xin_xi_2
   },
 }
 
 
 export default {
   successCode: 0,
-  async getSongId({ songId, songmid }) {
-    if (songId) return songId
-    if (songIdMap.has(songmid)) return songIdMap.get(songmid)
-    if (promises.has(songmid)) return (await promises.get(songmid)).songId
-    const promise = getMusicInfo(songmid)
-    promises.set(promise)
-    const info = await promise
-    songIdMap.set(songmid, info.songId)
-    promises.delete(songmid)
-    return info.songId
+  async getSongId({ songId: ge_qu_biao_shi_2, songmid: bian_liang_songmid }) {
+    if (ge_qu_biao_shi_2) return ge_qu_biao_shi_2
+    if (ge_qu_biao_shi_ying_she.has(bian_liang_songmid)) return ge_qu_biao_shi_ying_she.get(bian_liang_songmid)
+    if (cheng_nuo_zu.has(bian_liang_songmid)) return (await cheng_nuo_zu.get(bian_liang_songmid)).songId
+    const cheng_nuo = getMusicInfo(bian_liang_songmid)
+    cheng_nuo_zu.set(cheng_nuo)
+    const xin_xi = await cheng_nuo
+    ge_qu_biao_shi_ying_she.set(bian_liang_songmid, xin_xi.songId)
+    cheng_nuo_zu.delete(bian_liang_songmid)
+    return xin_xi.songId
   },
-  async parseLyric(lrc, tlrc, rlrc) {
-    const { lyric, tlyric, rlyric } = await decodeLyric(lrc, tlrc, rlrc)
+  async parseLyric(ge_ci_2, yi_wen_ge_ci_2, luo_ma_ge_ci_2) {
+    const { lyric: ge_ci, tlyric: yi_wen_ge_ci, rlyric: luo_ma_ge_ci } = await decodeLyric(ge_ci_2, yi_wen_ge_ci_2, luo_ma_ge_ci_2)
     // return {
 
     // }
     // console.log('lyric', lyric)
     // console.log('tlyric', tlyric)
     // console.log('rlyric', rlyric)
-    return parseTools.parse(lyric, tlyric, rlyric)
+    return jie_xi_gong_ju.parse(ge_ci, yi_wen_ge_ci, luo_ma_ge_ci)
   },
-  getLyric(mInfo, retryNum = 0) {
-    if (retryNum > 3) return Promise.reject(new Error('Get lyric failed'))
+  getLyric(qu_mu_xin_xi, chong_shi_shu_zi = 0) {
+    if (chong_shi_shu_zi > 3) return Promise.reject(new Error('Get lyric failed'))
 
     return {
       cancelHttp() {
 
       },
-      promise: this.getSongId(mInfo).then(songId => {
-        const requestObj = httpFetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+      promise: this.getSongId(qu_mu_xin_xi).then(ge_qu_biao_shi => {
+        const qing_qiu_dui_xiang = httpFetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
           method: 'post',
           headers: {
             referer: 'https://y.qq.com',
@@ -257,7 +257,7 @@ export default {
                 qrc_t: 0,
                 roma: 1,
                 roma_t: 0,
-                songID: songId,
+                songID: ge_qu_biao_shi,
                 trans: 1,
                 trans_t: 0,
                 type: -1,
@@ -265,11 +265,11 @@ export default {
             },
           },
         })
-        return requestObj.promise.then(({ body }) => {
+        return qing_qiu_dui_xiang.promise.then(({ body: zheng_wen }) => {
           // console.log(body)
-          if (body.code != this.successCode || body.req.code != this.successCode) return this.getLyric(songId, ++retryNum)
-          const data = body.req.data
-          return this.parseLyric(data.lyric, data.trans, data.roma)
+          if (zheng_wen.code != this.successCode || zheng_wen.req.code != this.successCode) return this.getLyric(ge_qu_biao_shi, ++chong_shi_shu_zi)
+          const shu_ju = zheng_wen.req.data
+          return this.parseLyric(shu_ju.lyric, shu_ju.trans, shu_ju.roma)
         })
       }),
     }

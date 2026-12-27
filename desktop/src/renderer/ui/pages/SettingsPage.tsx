@@ -58,7 +58,7 @@ export default function SettingsPage({
           <h1>设置</h1>
           <p>调整界面、播放与本地数据策略。</p>
         </div>
-        <span className="muted">MUSIC++ {ban_ben_hao}</span>
+        <span className="muted">Auralis · 星聆 {ban_ben_hao}</span>
       </div>
       <div className="setting-row">
         <h3>外观与主题</h3>

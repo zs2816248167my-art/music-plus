@@ -14,36 +14,36 @@ import ButtonPrimary from '@/components/common/ButtonPrimary'
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
 
-const MIN_VALUE = 60
-const MAX_VALUE = 200
+const zui_xiao_shu_zhi = 60
+const zui_da_shu_zhi = 200
 
 export default () => {
-  const theme = useTheme()
-  const playbackRate = Math.trunc(useSettingValue('player.playbackRate') * 100)
-  const [sliderSize, setSliderSize] = useState(playbackRate)
-  const [isSliding, setSliding] = useState(false)
-  const t = useI18n()
+  const zhu_ti = useTheme()
+  const bo_fang_bei_su = Math.trunc(useSettingValue('player.playbackRate') * 100)
+  const [bian_liang_slider_da_xiao, ji_he_bian_liang_slider_da_xiao] = useState(bo_fang_bei_su)
+  const [shi_fou_hua_dong_zhong, ji_he_hua_dong_zhong] = useState(false)
+  const fan_yi = useI18n()
 
-  const handleSlidingStart: SliderProps['onSlidingStart'] = value => {
-    setSliding(true)
+  const chu_li_hua_dong_zhong_qi_shi: SliderProps['onSlidingStart'] = shu_zhi_3 => {
+    ji_he_hua_dong_zhong(true)
   }
-  const handleValueChange: SliderProps['onValueChange'] = value => {
-    value = Math.trunc(value)
-    setSliderSize(value)
-    void setPlaybackRate(parseFloat((value / 100).toFixed(2)))
+  const chu_li_shu_zhi_bian_geng: SliderProps['onValueChange'] = shu_zhi_2 => {
+    shu_zhi_2 = Math.trunc(shu_zhi_2)
+    ji_he_bian_liang_slider_da_xiao(shu_zhi_2)
+    void setPlaybackRate(parseFloat((shu_zhi_2 / 100).toFixed(2)))
   }
-  const handleSlidingComplete: SliderProps['onSlidingComplete'] = value => {
-    setSliding(false)
-    value = Math.trunc(value)
-    const rate = value / 100
-    void setLyricPlaybackRate(rate)
+  const chu_li_hua_dong_zhong_wan_cheng: SliderProps['onSlidingComplete'] = shu_zhi => {
+    ji_he_hua_dong_zhong(false)
+    shu_zhi = Math.trunc(shu_zhi)
+    const bei_su = shu_zhi / 100
+    void setLyricPlaybackRate(bei_su)
     void updateMetaData(playerState.musicInfo, playerState.isPlay, true) // 更新通知栏的播放速率
-    if (playbackRate == value) return
-    updateSetting({ 'player.playbackRate': rate })
+    if (bo_fang_bei_su == shu_zhi) return
+    updateSetting({ 'player.playbackRate': bei_su })
   }
-  const handleReset = () => {
+  const chu_li_chong_zhi = () => {
     if (settingState.setting['player.playbackRate'] == 1) return
-    setSliderSize(100)
+    ji_he_bian_liang_slider_da_xiao(100)
     void setPlaybackRate(1).then(() => {
       void updateMetaData(playerState.musicInfo, playerState.isPlay, true) // 更新通知栏的播放速率
       void setLyricPlaybackRate(1)
@@ -53,20 +53,20 @@ export default () => {
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_playback_rate')}</Text>
+      <Text>{fan_yi('play_detail_setting_playback_rate')}</Text>
       <View style={styles.content}>
-        <Text style={styles.label} color={theme['c-font-label']}>{`${((isSliding ? sliderSize : playbackRate) / 100).toFixed(2)}x`}</Text>
+        <Text style={styles.label} color={zhu_ti['c-font-label']}>{`${((shi_fou_hua_dong_zhong ? bian_liang_slider_da_xiao : bo_fang_bei_su) / 100).toFixed(2)}x`}</Text>
         <Slider
-          minimumValue={MIN_VALUE}
-          maximumValue={MAX_VALUE}
-          onSlidingComplete={handleSlidingComplete}
-          onValueChange={handleValueChange}
-          onSlidingStart={handleSlidingStart}
+          minimumValue={zui_xiao_shu_zhi}
+          maximumValue={zui_da_shu_zhi}
+          onSlidingComplete={chu_li_hua_dong_zhong_wan_cheng}
+          onValueChange={chu_li_shu_zhi_bian_geng}
+          onSlidingStart={chu_li_hua_dong_zhong_qi_shi}
           step={1}
-          value={playbackRate}
+          value={bo_fang_bei_su}
         />
       </View>
-      <ButtonPrimary onPress={handleReset}>{t('play_detail_setting_playback_rate_reset')}</ButtonPrimary>
+      <ButtonPrimary onPress={chu_li_chong_zhi}>{fan_yi('play_detail_setting_playback_rate_reset')}</ButtonPrimary>
     </View>
   )
 }

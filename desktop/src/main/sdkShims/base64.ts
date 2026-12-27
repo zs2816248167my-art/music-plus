@@ -2,5 +2,5 @@
 export const btoa = (yuan_shi_wen_ben: string): string =>
   Buffer.from(String(yuan_shi_wen_ben), 'utf8').toString('base64')
 
-export const atob = (base64_wen_ben: string): string =>
-  Buffer.from(String(base64_wen_ben), 'base64').toString('utf8')
+export const atob = (bian_ma_wen_ben: string): string =>
+  Buffer.from(String(bian_ma_wen_ben), 'base64').toString('utf8')

@@ -43,53 +43,53 @@ const kong_yin_pin_yuan_su_lie_biao: Array<HTMLAudioElement | null> = []
 
 /** 极轻量 Canvas 2D 兜底预烘焙：用离屏深空银河底图 + 恒星精灵贴图彻底告别 6400 次 arc()。 */
 const chuang_jian_2d_jing_ling = (yan_se: string, chi_cun = 24) => {
-  const c = document.createElement('canvas')
-  c.width = chi_cun
-  c.height = chi_cun
-  const g = c.getContext('2d')
-  if (!g) return c
+  const xiang_2 = document.createElement('canvas')
+  xiang_2.width = chi_cun
+  xiang_2.height = chi_cun
+  const zu_2 = xiang_2.getContext('2d')
+  if (!zu_2) return xiang_2
   const zhong = chi_cun * 0.5
-  const grad = g.createRadialGradient(zhong, zhong, 0, zhong, zhong, zhong)
-  grad.addColorStop(0, '#ffffff')
-  grad.addColorStop(0.24, yan_se)
-  grad.addColorStop(0.6, 'rgba(130, 175, 230, 0.16)')
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, chi_cun, chi_cun)
-  return c
+  const bian_liang_grad = zu_2.createRadialGradient(zhong, zhong, 0, zhong, zhong, zhong)
+  bian_liang_grad.addColorStop(0, '#ffffff')
+  bian_liang_grad.addColorStop(0.24, yan_se)
+  bian_liang_grad.addColorStop(0.6, 'rgba(130, 175, 230, 0.16)')
+  bian_liang_grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  zu_2.fillStyle = bian_liang_grad
+  zu_2.fillRect(0, 0, chi_cun, chi_cun)
+  return xiang_2
 }
 
-const hong_bei_2d_bei_jing = (kuan: number, gao: number, accentRgb: readonly [number, number, number]) => {
-  const c = document.createElement('canvas')
-  c.width = Math.max(128, Math.round(kuan * 0.5))
-  c.height = Math.max(128, Math.round(gao * 0.5))
-  const g = c.getContext('2d')
-  if (!g) return c
-  const w = c.width
-  const h = c.height
-  const bg = g.createLinearGradient(0, 0, w, h)
-  bg.addColorStop(0, '#02040a')
-  bg.addColorStop(0.5, '#040914')
-  bg.addColorStop(1, '#010207')
-  g.fillStyle = bg
-  g.fillRect(0, 0, w, h)
+const hong_bei_2d_bei_jing = (kuan: number, gao: number, bian_liang_accent_bian_liang_rgb: readonly [number, number, number]) => {
+  const xiang = document.createElement('canvas')
+  xiang.width = Math.max(128, Math.round(kuan * 0.5))
+  xiang.height = Math.max(128, Math.round(gao * 0.5))
+  const zu = xiang.getContext('2d')
+  if (!zu) return xiang
+  const kuan_du = xiang.width
+  const gao_du = xiang.height
+  const bei_jing = zu.createLinearGradient(0, 0, kuan_du, gao_du)
+  bei_jing.addColorStop(0, '#02040a')
+  bei_jing.addColorStop(0.5, '#040914')
+  bei_jing.addColorStop(1, '#010207')
+  zu.fillStyle = bei_jing
+  zu.fillRect(0, 0, kuan_du, gao_du)
 
-  g.save()
-  g.translate(w * 0.5, h * 0.48)
-  g.rotate(-0.49)
-  const r = Math.round(accentRgb[0] * 255)
-  const gr = Math.round(accentRgb[1] * 255)
-  const b = Math.round(accentRgb[2] * 255)
-  const band = g.createLinearGradient(0, -h * 0.22, 0, h * 0.22)
-  band.addColorStop(0, 'rgba(0,0,0,0)')
-  band.addColorStop(0.35, `rgba(${Math.round(r * 0.5)},${Math.round(gr * 0.6)},${Math.round(b * 0.85)},0.16)`)
-  band.addColorStop(0.5, 'rgba(3,5,12,0.52)')
-  band.addColorStop(0.68, `rgba(${Math.round(r * 0.65)},${Math.round(gr * 0.6)},${Math.round(b * 0.72)},0.18)`)
-  band.addColorStop(1, 'rgba(0,0,0,0)')
-  g.fillStyle = band
-  g.fillRect(-w, -h * 0.24, w * 2, h * 0.48)
-  g.restore()
-  return c
+  zu.save()
+  zu.translate(kuan_du * 0.5, gao_du * 0.48)
+  zu.rotate(-0.49)
+  const jie_guo = Math.round(bian_liang_accent_bian_liang_rgb[0] * 255)
+  const bian_liang_gr = Math.round(bian_liang_accent_bian_liang_rgb[1] * 255)
+  const yi_2 = Math.round(bian_liang_accent_bian_liang_rgb[2] * 255)
+  const bian_liang_band = zu.createLinearGradient(0, -gao_du * 0.22, 0, gao_du * 0.22)
+  bian_liang_band.addColorStop(0, 'rgba(0,0,0,0)')
+  bian_liang_band.addColorStop(0.35, `rgba(${Math.round(jie_guo * 0.5)},${Math.round(bian_liang_gr * 0.6)},${Math.round(yi_2 * 0.85)},0.16)`)
+  bian_liang_band.addColorStop(0.5, 'rgba(3,5,12,0.52)')
+  bian_liang_band.addColorStop(0.68, `rgba(${Math.round(jie_guo * 0.65)},${Math.round(bian_liang_gr * 0.6)},${Math.round(yi_2 * 0.72)},0.18)`)
+  bian_liang_band.addColorStop(1, 'rgba(0,0,0,0)')
+  zu.fillStyle = bian_liang_band
+  zu.fillRect(-kuan_du, -gao_du * 0.24, kuan_du * 2, gao_du * 0.48)
+  zu.restore()
+  return xiang
 }
 
 export default function StarfieldCanvas({
@@ -380,7 +380,7 @@ export default function StarfieldCanvas({
         })
       } else if (hui_tu_2d) {
         // 轻量化 Canvas 2D 兜底：预烘焙背景 + 预烘焙精灵贴图，绝不用 6400 次 arc()
-        const se_biao_shi = dong_tai_zhuang_tai.accentRgb.map((v) => Math.round(v * 30)).join(',')
+        const se_biao_shi = dong_tai_zhuang_tai.accentRgb.map((shu_zhi) => Math.round(shu_zhi * 30)).join(',')
         if (!bei_jing_2d_huan_cun || se_biao_shi !== shang_ci_2d_se) {
           bei_jing_2d_huan_cun = hong_bei_2d_bei_jing(mu_biao_kuan, mu_biao_gao, dong_tai_zhuang_tai.accentRgb)
           shang_ci_2d_se = se_biao_shi
@@ -390,34 +390,34 @@ export default function StarfieldCanvas({
         if (shi_jue_can_shu.starRiver && shi_ji_xing_shu > 0) {
           const dou_di_shu = Math.min(1200, Math.round(shi_ji_xing_shu / 8))
           const xing_shu_zu = xing_xi_yin_yong.current.stars
-          const cy = Math.cos(pian_hang_hu_du)
-          const sy = Math.sin(pian_hang_hu_du)
-          const cp = Math.cos(fu_yang_hu_du)
-          const sp = Math.sin(fu_yang_hu_du)
-          const spin = dong_tai_zhuang_tai.phase * 0.011
-          const cs = Math.cos(spin)
-          const sn = Math.sin(spin)
-          const focal = 1.52 - shi_jue_can_shu.depth * 0.22
+          const bian_liang_cy = Math.cos(pian_hang_hu_du)
+          const bian_liang_sy = Math.sin(pian_hang_hu_du)
+          const bian_liang_cp = Math.cos(fu_yang_hu_du)
+          const bian_liang_sp = Math.sin(fu_yang_hu_du)
+          const bian_liang_spin = dong_tai_zhuang_tai.phase * 0.011
+          const bian_liang_cs = Math.cos(bian_liang_spin)
+          const bian_liang_sn = Math.sin(bian_liang_spin)
+          const bian_liang_focal = 1.52 - shi_jue_can_shu.depth * 0.22
           hui_tu_2d.globalCompositeOperation = 'lighter'
-          for (let i = 0; i < dou_di_shu; i += 1) {
-            const b = i * STAR_VERTEX_STRIDE
-            const rx = xing_shu_zu[b] * cs - xing_shu_zu[b + 2] * sn
-            const ry = xing_shu_zu[b + 1]
-            const rz = xing_shu_zu[b] * sn + xing_shu_zu[b + 2] * cs
-            const r1x = rx * cy + rz * sy
-            const r1z = rz * cy - rx * sy
-            const cmy = ry * cp - r1z * sp
-            const cmz = ry * sp + r1z * cp
-            if (cmz < 0.28) continue
-            const persp = focal / cmz
-            const px = mu_biao_kuan * 0.5 + r1x * persp * mu_biao_gao * 0.5
-            const py = mu_biao_gao * 0.5 - cmy * persp * mu_biao_gao * 0.5
-            if (px < -12 || px > mu_biao_kuan + 12 || py < -12 || py > mu_biao_gao + 12) continue
-            const mag = xing_shu_zu[b + 6]
-            const sz = (3.2 + mag * 5.2) * shi_jue_can_shu.particleSize * you_xiao_dpr
-            hui_tu_2d.globalAlpha = Math.min(0.95, (0.35 + mag * 0.65) * (1 - shi_jue_can_shu.backgroundDim * 0.5))
-            const sprite = jing_ling_se_ban[i % jing_ling_se_ban.length]
-            hui_tu_2d.drawImage(sprite, px - sz * 0.5, py - sz * 0.5, sz, sz)
+          for (let suo_yin = 0; suo_yin < dou_di_shu; suo_yin += 1) {
+            const yi = suo_yin * STAR_VERTEX_STRIDE
+            const bian_liang_rx = xing_shu_zu[yi] * bian_liang_cs - xing_shu_zu[yi + 2] * bian_liang_sn
+            const bian_liang_ry = xing_shu_zu[yi + 1]
+            const bian_liang_rz = xing_shu_zu[yi] * bian_liang_sn + xing_shu_zu[yi + 2] * bian_liang_cs
+            const bian_liang_r1x = bian_liang_rx * bian_liang_cy + bian_liang_rz * bian_liang_sy
+            const bian_liang_r1z = bian_liang_rz * bian_liang_cy - bian_liang_rx * bian_liang_sy
+            const bian_liang_cmy = bian_liang_ry * bian_liang_cp - bian_liang_r1z * bian_liang_sp
+            const bian_liang_cmz = bian_liang_ry * bian_liang_sp + bian_liang_r1z * bian_liang_cp
+            if (bian_liang_cmz < 0.28) continue
+            const bian_liang_persp = bian_liang_focal / bian_liang_cmz
+            const xiang_su = mu_biao_kuan * 0.5 + bian_liang_r1x * bian_liang_persp * mu_biao_gao * 0.5
+            const bian_liang_py = mu_biao_gao * 0.5 - bian_liang_cmy * bian_liang_persp * mu_biao_gao * 0.5
+            if (xiang_su < -12 || xiang_su > mu_biao_kuan + 12 || bian_liang_py < -12 || bian_liang_py > mu_biao_gao + 12) continue
+            const bian_liang_mag = xing_shu_zu[yi + 6]
+            const bian_liang_sz = (3.2 + bian_liang_mag * 5.2) * shi_jue_can_shu.particleSize * you_xiao_dpr
+            hui_tu_2d.globalAlpha = Math.min(0.95, (0.35 + bian_liang_mag * 0.65) * (1 - shi_jue_can_shu.backgroundDim * 0.5))
+            const bian_liang_sprite = jing_ling_se_ban[suo_yin % jing_ling_se_ban.length]
+            hui_tu_2d.drawImage(bian_liang_sprite, xiang_su - bian_liang_sz * 0.5, bian_liang_py - bian_liang_sz * 0.5, bian_liang_sz, bian_liang_sz)
           }
           hui_tu_2d.globalCompositeOperation = 'source-over'
           hui_tu_2d.globalAlpha = 1

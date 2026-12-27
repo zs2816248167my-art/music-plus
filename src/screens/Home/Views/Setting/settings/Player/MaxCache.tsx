@@ -8,45 +8,45 @@ import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 import { MAX_PLAYER_CACHE_SIZE_MIB } from '@/plugins/player/cache'
 
-const MAX_SIZE = MAX_PLAYER_CACHE_SIZE_MIB
+const zui_da_xiao = MAX_PLAYER_CACHE_SIZE_MIB
 export default memo(() => {
-  const t = useI18n()
-  const cacheSize = useSettingValue('player.cacheSize')
-  const setCacheSize = (size: string) => {
-    updateSetting({ 'player.cacheSize': size })
+  const fan_yi = useI18n()
+  const huan_cun_da_xiao = useSettingValue('player.cacheSize')
+  const ji_he_huan_cun_da_xiao = (da_xiao_4: string) => {
+    updateSetting({ 'player.cacheSize': da_xiao_4 })
   }
 
-  const size = useMemo(() => {
-    let size: number | string = parseInt(cacheSize)
-    if (size == 0 || Number.isNaN(size)) size = ''
-    else if (typeof size == 'number' && size > MAX_SIZE) size = MAX_SIZE
-    return size.toString()
-  }, [cacheSize])
+  const da_xiao_3 = useMemo(() => {
+    let da_xiao_2: number | string = parseInt(huan_cun_da_xiao)
+    if (da_xiao_2 == 0 || Number.isNaN(da_xiao_2)) da_xiao_2 = ''
+    else if (typeof da_xiao_2 == 'number' && da_xiao_2 > zui_da_xiao) da_xiao_2 = zui_da_xiao
+    return da_xiao_2.toString()
+  }, [huan_cun_da_xiao])
 
-  const setSize: InputItemProps['onChanged'] = (value, callback) => {
-    let size: number | string = parseInt(value)
-    if (Number.isNaN(size) || size < 0) size = ''
-    else if (size > MAX_SIZE) size = MAX_SIZE
-    size = size.toString()
-    callback(size)
-    if (cacheSize == size) return
-    setCacheSize(size)
-    toast(t('setting_play_cache_size_save_tip'))
+  const ji_he_da_xiao: InputItemProps['onChanged'] = (shu_zhi, hui_diao) => {
+    let da_xiao: number | string = parseInt(shu_zhi)
+    if (Number.isNaN(da_xiao) || da_xiao < 0) da_xiao = ''
+    else if (da_xiao > zui_da_xiao) da_xiao = zui_da_xiao
+    da_xiao = da_xiao.toString()
+    hui_diao(da_xiao)
+    if (huan_cun_da_xiao == da_xiao) return
+    ji_he_huan_cun_da_xiao(da_xiao)
+    toast(fan_yi('setting_play_cache_size_save_tip'))
   }
 
   return (
-    <View style={styles.content} >
+    <View style={yang_shi.content} >
       <InputItem
-        value={size}
-        label={t('setting_play_cache_size')}
-        onChanged={setSize}
+        value={da_xiao_3}
+        label={fan_yi('setting_play_cache_size')}
+        onChanged={ji_he_da_xiao}
         keyboardType="number-pad"
-        placeholder={t('setting_play_cache_size_no_cache')} />
+        placeholder={fan_yi('setting_play_cache_size_no_cache')} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 10,
   },

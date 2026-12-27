@@ -2,13 +2,13 @@ import playerActions from '@/store/player/action'
 import playerState from '@/store/player/state'
 
 
-export const setIsPlay = (val: boolean) => {
-  if (playerState.isPlay == val) return
-  playerActions.setIsPlay(val)
+export const setIsPlay = (shu_zhi_2: boolean) => {
+  if (playerState.isPlay == shu_zhi_2) return
+  playerActions.setIsPlay(shu_zhi_2)
 }
 
 
-export const setStatusText = (val: string) => {
-  if (playerState.statusText == val) return
-  playerActions.setStatusText(val)
+export const setStatusText = (shu_zhi: string) => {
+  if (playerState.statusText == shu_zhi) return
+  playerActions.setStatusText(shu_zhi)
 }

@@ -23,116 +23,116 @@ export interface MusicListType {
   loadList: (text: string, source: Source) => void
 }
 
-export default forwardRef<MusicListType, {}>((props, ref) => {
-  const listRef = useRef<OnlineListType>(null)
-  const searchInfoRef = useRef<{ text: string, source: Source }>({ text: '', source: 'kw' })
-  const isUnmountedRef = useRef(false)
-  const artistRequestRef = useRef(0)
-  const [artistResult, setArtistResult] = useState<ArtistSearchResult | null>(null)
-  const loadArtist = (text: string, source: Source) => {
-    const request = ++artistRequestRef.current
-    setArtistResult(null)
-    if (!text.trim()) return
-    void searchArtist(text, source).then(result => {
-      if (!isUnmountedRef.current && request == artistRequestRef.current) setArtistResult(result)
+export default forwardRef<MusicListType, {}>((shu_xing, yin_yong) => {
+  const lie_biao_yin_yong = useRef<OnlineListType>(null)
+  const sou_suo_xin_xi_yin_yong = useRef<{ text: string, source: Source }>({ text: '', source: 'kw' })
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
+  const ge_shou_qing_qiu_yin_yong = useRef(0)
+  const [ge_shou_jie_guo, ji_he_ge_shou_jie_guo] = useState<ArtistSearchResult | null>(null)
+  const jia_zai_ge_shou = (wen_ben_2: string, lai_yuan_2: Source) => {
+    const qing_qiu = ++ge_shou_qing_qiu_yin_yong.current
+    ji_he_ge_shou_jie_guo(null)
+    if (!wen_ben_2.trim()) return
+    void searchArtist(wen_ben_2, lai_yuan_2).then(jie_guo_2 => {
+      if (!shi_fou_yi_xie_zai_yin_yong.current && qing_qiu == ge_shou_qing_qiu_yin_yong.current) ji_he_ge_shou_jie_guo(jie_guo_2)
     }).catch(() => {})
   }
-  useImperativeHandle(ref, () => ({
-    async loadList(text, source) {
-      searchInfoRef.current = { text, source }
-      loadArtist(text, source)
+  useImperativeHandle(yin_yong, () => ({
+    async loadList(wen_ben, lai_yuan) {
+      sou_suo_xin_xi_yin_yong.current = { text: wen_ben, source: lai_yuan }
+      jia_zai_ge_shou(wen_ben, lai_yuan)
       // const listDetailInfo = searchMusicState.listDetailInfo
-      listRef.current?.setList([], false, source == 'all')
-      if (searchMusicState.searchText == text && searchMusicState.source == source && searchMusicState.listInfos[searchMusicState.source]!.list.length) {
+      lie_biao_yin_yong.current?.setList([], false, lai_yuan == 'all')
+      if (searchMusicState.searchText == wen_ben && searchMusicState.source == lai_yuan && searchMusicState.listInfos[searchMusicState.source]!.list.length) {
         requestAnimationFrame(() => {
-          listRef.current?.setList(searchMusicState.listInfos[searchMusicState.source]!.list, false, source == 'all')
+          lie_biao_yin_yong.current?.setList(searchMusicState.listInfos[searchMusicState.source]!.list, false, lai_yuan == 'all')
         })
       } else {
-        listRef.current?.setStatus('loading')
-        const page = 1
-        searchInfoRef.current.text = text
-        searchInfoRef.current.source = source
-        return search(text, page, source).then((list) => {
+        lie_biao_yin_yong.current?.setStatus('loading')
+        const ye_ma_3 = 1
+        sou_suo_xin_xi_yin_yong.current.text = wen_ben
+        sou_suo_xin_xi_yin_yong.current.source = lai_yuan
+        return search(wen_ben, ye_ma_3, lai_yuan).then((lie_biao_3) => {
           // const result = setListInfo(listDetail, id, page)
-          if (isUnmountedRef.current) return
+          if (shi_fou_yi_xie_zai_yin_yong.current) return
           requestAnimationFrame(() => {
-            listRef.current?.setList(list, false, source == 'all')
-            listRef.current?.setStatus(searchMusicState.listInfos[searchMusicState.source]!.maxPage <= page ? 'end' : 'idle')
+            lie_biao_yin_yong.current?.setList(lie_biao_3, false, lai_yuan == 'all')
+            lie_biao_yin_yong.current?.setStatus(searchMusicState.listInfos[searchMusicState.source]!.maxPage <= ye_ma_3 ? 'end' : 'idle')
           })
         }).catch(() => {
-          listRef.current?.setStatus('error')
+          lie_biao_yin_yong.current?.setStatus('error')
         })
       }
     },
   }), [])
 
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
 
-  const handleRefresh: OnlineListProps['onRefresh'] = () => {
-    const page = 1
-    loadArtist(searchInfoRef.current.text, searchInfoRef.current.source)
-    listRef.current?.setStatus('refreshing')
-    search(searchInfoRef.current.text, page, searchInfoRef.current.source).then((list) => {
+  const chu_li_shua_xin: OnlineListProps['onRefresh'] = () => {
+    const ye_ma_2 = 1
+    jia_zai_ge_shou(sou_suo_xin_xi_yin_yong.current.text, sou_suo_xin_xi_yin_yong.current.source)
+    lie_biao_yin_yong.current?.setStatus('refreshing')
+    search(sou_suo_xin_xi_yin_yong.current.text, ye_ma_2, sou_suo_xin_xi_yin_yong.current.source).then((lie_biao_2) => {
       // const result = setListInfo(listDetail, searchMusicState.listDetailInfo.id, page)
-      if (isUnmountedRef.current) return
-      listRef.current?.setList(list, false, searchInfoRef.current.source == 'all')
-      listRef.current?.setStatus(searchMusicState.listInfos[searchInfoRef.current.source]!.maxPage <= page ? 'end' : 'idle')
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      lie_biao_yin_yong.current?.setList(lie_biao_2, false, sou_suo_xin_xi_yin_yong.current.source == 'all')
+      lie_biao_yin_yong.current?.setStatus(searchMusicState.listInfos[sou_suo_xin_xi_yin_yong.current.source]!.maxPage <= ye_ma_2 ? 'end' : 'idle')
     }).catch(() => {
-      listRef.current?.setStatus('error')
+      lie_biao_yin_yong.current?.setStatus('error')
     })
   }
-  const handleLoadMore: OnlineListProps['onLoadMore'] = () => {
-    listRef.current?.setStatus('loading')
-    const info = searchMusicState.listInfos[searchInfoRef.current.source]!
-    const page = info?.list.length ? info.page + 1 : 1
-    search(searchInfoRef.current.text, page, searchInfoRef.current.source).then((list) => {
+  const chu_li_jia_zai_geng_duo: OnlineListProps['onLoadMore'] = () => {
+    lie_biao_yin_yong.current?.setStatus('loading')
+    const xin_xi = searchMusicState.listInfos[sou_suo_xin_xi_yin_yong.current.source]!
+    const ye_ma = xin_xi?.list.length ? xin_xi.page + 1 : 1
+    search(sou_suo_xin_xi_yin_yong.current.text, ye_ma, sou_suo_xin_xi_yin_yong.current.source).then((lie_biao) => {
       // const result = setListInfo(listDetail, searchMusicState.listDetailInfo.id, page)
-      if (isUnmountedRef.current) return
-      listRef.current?.setList(list, true, searchInfoRef.current.source == 'all')
-      listRef.current?.setStatus(info.maxPage <= page ? 'end' : 'idle')
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      lie_biao_yin_yong.current?.setList(lie_biao, true, sou_suo_xin_xi_yin_yong.current.source == 'all')
+      lie_biao_yin_yong.current?.setStatus(xin_xi.maxPage <= ye_ma ? 'end' : 'idle')
     }).catch(() => {
-      listRef.current?.setStatus('error')
+      lie_biao_yin_yong.current?.setStatus('error')
     })
   }
 
   return <OnlineList
-    ref={listRef}
-    onRefresh={handleRefresh}
-    onLoadMore={handleLoadMore}
-    ListHeaderComponent={artistResult ? <ArtistSearchCard result={artistResult} /> : null}
+    ref={lie_biao_yin_yong}
+    onRefresh={chu_li_shua_xin}
+    onLoadMore={chu_li_jia_zai_geng_duo}
+    ListHeaderComponent={ge_shou_jie_guo ? <ArtistSearchCard result={ge_shou_jie_guo} /> : null}
     checkHomePagerIdle
   />
 })
 
-const ArtistSearchCard = ({ result }: { result: ArtistSearchResult }) => {
-  const theme = useTheme()
-  const colors = getDesignTokens(theme)
-  const { artist, aliases, songCount, albumCount } = result
-  const openArtist = () => {
-    const homeId = commonState.componentIds.home
-    if (!homeId) return
-    void navigations.pushArtistScreen(homeId, artist).catch(() => { toast('歌手主页打开失败，请重试') })
+const ArtistSearchCard = ({ result: jie_guo }: { result: ArtistSearchResult }) => {
+  const zhu_ti = useTheme()
+  const yan_se_zu = getDesignTokens(zhu_ti)
+  const { artist: ge_shou, aliases: bian_liang_aliases, songCount: ge_qu_ji_shu, albumCount: zhuan_ji_shu } = jie_guo
+  const da_kai_ge_shou = () => {
+    const bian_liang_home_biao_shi = commonState.componentIds.home
+    if (!bian_liang_home_biao_shi) return
+    void navigations.pushArtistScreen(bian_liang_home_biao_shi, ge_shou).catch(() => { toast('歌手主页打开失败，请重试') })
   }
-  const details = [artist.source == 'wy' ? '网易云音乐' : 'QQ音乐', songCount != null ? `${songCount} 首歌曲` : '', albumCount != null ? `${albumCount} 张专辑` : ''].filter(Boolean).join(' · ')
+  const xiang_qing = [ge_shou.source == 'wy' ? '网易云音乐' : 'QQ音乐', ge_qu_ji_shu != null ? `${ge_qu_ji_shu} 首歌曲` : '', zhuan_ji_shu != null ? `${zhuan_ji_shu} 张专辑` : ''].filter(Boolean).join(' · ')
   return <View style={{ paddingHorizontal: 18, paddingTop: 4 }}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`打开 ${artist.name} 的歌手主页`} onPress={openArtist} activeOpacity={0.72}
-      style={{ minHeight: 92, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-      <Image url={artist.avatar} style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: colors.surface }} />
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`打开 ${ge_shou.name} 的歌手主页`} onPress={da_kai_ge_shou} activeOpacity={0.72}
+      style={{ minHeight: 92, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: yan_se_zu.border }}>
+      <Image url={ge_shou.avatar} style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: yan_se_zu.surface }} />
       <View style={{ flex: 1, minWidth: 0, marginLeft: 15, marginRight: 10 }}>
-        <Text size={12} color={colors.muted} numberOfLines={1}>歌手主页 · {artist.source == 'wy' ? '网易云音乐' : 'QQ音乐'}</Text>
+        <Text size={12} color={yan_se_zu.muted} numberOfLines={1}>歌手主页 · {ge_shou.source == 'wy' ? '网易云音乐' : 'QQ音乐'}</Text>
         <Text size={16} numberOfLines={1} style={{ marginTop: 4, fontWeight: '600' }}>
-          <Text size={16} color={colors.accent} style={{ fontWeight: '600' }}>{artist.name}</Text>
-          {aliases[0] ? <Text size={14} color={colors.muted}> ({aliases[0]})</Text> : null}
+          <Text size={16} color={yan_se_zu.accent} style={{ fontWeight: '600' }}>{ge_shou.name}</Text>
+          {bian_liang_aliases[0] ? <Text size={14} color={yan_se_zu.muted}> ({bian_liang_aliases[0]})</Text> : null}
         </Text>
-        <Text size={12} color={colors.muted} numberOfLines={1} style={{ marginTop: 4 }}>{details}</Text>
+        <Text size={12} color={yan_se_zu.muted} numberOfLines={1} style={{ marginTop: 4 }}>{xiang_qing}</Text>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.muted} />
+      <Icon name="chevron-right" size={18} color={yan_se_zu.muted} />
     </TouchableOpacity>
   </View>
 }

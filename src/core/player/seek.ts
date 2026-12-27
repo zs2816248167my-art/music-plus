@@ -43,9 +43,9 @@ export const createPlaybackSeeker = (yi_lai: SeekDependencies) => {
     get busy() { return yun_xing_zhong || dai_chu_li != null },
     invalidate() { ban_ben_hao++; dai_chu_li = null },
     request(shi_jian: number, jian_ting_wan_cheng?: () => void) {
-      const biao_shi_id = yi_lai.trackId()
-      if (!biao_shi_id || !Number.isFinite(shi_jian)) return
-      dai_chu_li = { time: Math.max(0, shi_jian), id: biao_shi_id, revision: ++ban_ben_hao, onComplete: jian_ting_wan_cheng }
+      const biao_shi_biao_shi = yi_lai.trackId()
+      if (!biao_shi_biao_shi || !Number.isFinite(shi_jian)) return
+      dai_chu_li = { time: Math.max(0, shi_jian), id: biao_shi_biao_shi, revision: ++ban_ben_hao, onComplete: jian_ting_wan_cheng }
       void pai_kong()
     },
   }

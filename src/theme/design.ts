@@ -22,14 +22,14 @@ export const VINYL_COLORS = {
   'c-list-header-border-bottom': '#27272D',
 }
 
-export const getDesignTokens = (theme: LX.ActiveTheme) => ({
-  background: theme.isDark ? '#0D0D12' : '#FAFAFC',
-  surface: theme.isDark ? '#1D1D22' : '#F0F0F3',
-  elevated: theme.isDark ? '#27272E' : '#E7E7EC',
-  border: theme.isDark ? '#27272D' : '#E3E3E8',
-  text: theme['c-font'],
-  muted: theme['c-font-label'],
-  accent: theme['c-primary'],
-  accentSoft: theme['c-primary-alpha-900'],
-  onAccent: theme.isDark ? '#15151A' : '#FFFFFF',
+export const getDesignTokens = (zhu_ti: LX.ActiveTheme) => ({
+  background: zhu_ti.isDark ? '#0D0D12' : '#FAFAFC',
+  surface: zhu_ti.isDark ? '#1D1D22' : '#F0F0F3',
+  elevated: zhu_ti.isDark ? '#27272E' : '#E7E7EC',
+  border: zhu_ti.isDark ? '#27272D' : '#E3E3E8',
+  text: zhu_ti['c-font'],
+  muted: zhu_ti['c-font-label'],
+  accent: zhu_ti['c-primary'],
+  accentSoft: zhu_ti['c-primary-alpha-900'],
+  onAccent: zhu_ti.isDark ? '#15151A' : '#FFFFFF',
 })

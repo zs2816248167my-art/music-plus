@@ -8,25 +8,25 @@ export interface MusicMultiAddModalType {
   show: (info: SelectInfo) => void
 }
 
-export default forwardRef<MusicMultiAddModalType, MusicAddModalProps>(({ onAdded }, ref) => {
-  const musicMultiAddModalRef = useRef<ModalType>(null)
-  const [visible, setVisible] = useState(false)
+export default forwardRef<MusicMultiAddModalType, MusicAddModalProps>(({ onAdded: xiang_ying_yi_tian_jia }, yin_yong) => {
+  const yin_yue_duo_xiang_tian_jia_dan_chuang_yin_yong = useRef<ModalType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
 
-  useImperativeHandle(ref, () => ({
-    show(listInfo) {
-      if (visible) musicMultiAddModalRef.current?.show(listInfo)
+  useImperativeHandle(yin_yong, () => ({
+    show(lie_biao_xin_xi) {
+      if (ke_jian) yin_yue_duo_xiang_tian_jia_dan_chuang_yin_yong.current?.show(lie_biao_xin_xi)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          musicMultiAddModalRef.current?.show(listInfo)
+          yin_yue_duo_xiang_tian_jia_dan_chuang_yin_yong.current?.show(lie_biao_xin_xi)
         })
       }
     },
   }))
 
   return (
-    visible
-      ? <Modal ref={musicMultiAddModalRef} onAdded={onAdded} />
+    ke_jian
+      ? <Modal ref={yin_yue_duo_xiang_tian_jia_dan_chuang_yin_yong} onAdded={xiang_ying_yi_tian_jia} />
       : null
   )
 })

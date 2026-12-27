@@ -21,11 +21,11 @@ import DrawerLayoutPosition from './DrawerLayoutPosition'
 import { useI18n } from '@/lang/i18n'
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
 
   return (
-    <Section title={t('setting_basic')}>
+    <Section title={fan_yi('setting_basic')}>
       <CheckUpdate />
       <IsStartupAutoPlay />
       <IsStartupPushPlayDetailScreen />

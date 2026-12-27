@@ -14,28 +14,28 @@ import Text from '@/components/common/Text'
 import { clearMusicUrl } from '@/utils/data'
 
 export default memo(() => {
-  const t = useI18n()
-  const [cleaning, setCleaning] = useState(false)
-  const [cacheSize, setCacheSize] = useState<string | null>(null)
+  const fan_yi = useI18n()
+  const [qing_li_zhong, ji_he_qing_li_zhong] = useState(false)
+  const [huan_cun_da_xiao, ji_he_huan_cun_da_xiao] = useState<string | null>(null)
   // const setting = useGetter('common', 'setting')
   // TODO clear list cache
   // const clearCache = useDispatch('list', 'clearCache')
 
-  const handleGetAppCacheSize = () => {
-    void Promise.all([getAppCacheSize(), getCacheSize()]).then(([size, size2]) => {
-      const count = size + size2
-      setCacheSize(sizeFormate(count))
+  const chu_li_huo_qu_ying_yong_huan_cun_da_xiao = () => {
+    void Promise.all([getAppCacheSize(), getCacheSize()]).then(([da_xiao, da_xiao_2]) => {
+      const ji_shu = da_xiao + da_xiao_2
+      ji_he_huan_cun_da_xiao(sizeFormate(ji_shu))
     })
   }
 
-  const handleCleanCache = () => {
-    if (cacheSize == null) return
+  const chu_li_qing_li_huan_cun = () => {
+    if (huan_cun_da_xiao == null) return
     void confirmDialog({
-      message: t('confirm_tip'),
-      confirmButtonText: t('list_remove_tip_button'),
-    }).then(confirm => {
-      if (!confirm) return
-      setCleaning(true)
+      message: fan_yi('confirm_tip'),
+      confirmButtonText: fan_yi('list_remove_tip_button'),
+    }).then(que_ren => {
+      if (!que_ren) return
+      ji_he_qing_li_zhong(true)
       void Promise.all([
         clearAppCache(),
         clearCache(),
@@ -43,34 +43,34 @@ export default memo(() => {
         resetNotificationPermissionCheck(),
         resetIgnoringBatteryOptimizationCheck(),
       ]).then(() => {
-        toast(t('setting_other_cache_clear_success_tip'))
+        toast(fan_yi('setting_other_cache_clear_success_tip'))
       }).finally(() => {
-        handleGetAppCacheSize()
-        setCleaning(false)
+        chu_li_huo_qu_ying_yong_huan_cun_da_xiao()
+        ji_he_qing_li_zhong(false)
       })
     })
   }
 
 
   useEffect(() => {
-    handleGetAppCacheSize()
+    chu_li_huo_qu_ying_yong_huan_cun_da_xiao()
   }, [])
 
   return (
     <>
-      <SubTitle title={t('setting__other_resource_cache')}>
-        <View style={styles.cacheSize}>
-          <Text>{cacheSize == null ? t('setting_other_cache_getting') : t('setting_other_cache_size') + cacheSize}</Text>
+      <SubTitle title={fan_yi('setting__other_resource_cache')}>
+        <View style={yang_shi.cacheSize}>
+          <Text>{huan_cun_da_xiao == null ? fan_yi('setting_other_cache_getting') : fan_yi('setting_other_cache_size') + huan_cun_da_xiao}</Text>
         </View>
-        <View style={styles.clearBtn}>
-          <Button disabled={cleaning} onPress={handleCleanCache}>{t('setting_other_cache_clear_btn')}</Button>
+        <View style={yang_shi.clearBtn}>
+          <Button disabled={qing_li_zhong} onPress={chu_li_qing_li_huan_cun}>{fan_yi('setting_other_cache_clear_btn')}</Button>
         </View>
       </SubTitle>
     </>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   cacheSize: {
     marginBottom: 5,
   },

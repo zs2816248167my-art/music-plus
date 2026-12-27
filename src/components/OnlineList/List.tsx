@@ -45,245 +45,245 @@ export type Status = 'loading' | 'refreshing' | 'end' | 'error' | 'idle'
 
 
 const List = forwardRef<ListType, ListProps>(({
-  onShowMenu,
-  onMuiltSelectMode,
-  onSelectAll,
-  onRefresh,
-  onLoadMore,
-  onPlayList,
-  progressViewOffset,
+  onShowMenu: xiang_ying_xian_shi_cai_dan,
+  onMuiltSelectMode: xiang_ying_bian_liang_muilt_xuan_ze_mo_shi,
+  onSelectAll: xiang_ying_xuan_ze_quan_bu,
+  onRefresh: xiang_ying_shua_xin,
+  onLoadMore: xiang_ying_jia_zai_geng_duo_2,
+  onPlayList: xiang_ying_bo_fang_lie_biao,
+  progressViewOffset: jin_du_shi_tu_pian_yi,
   ListHeaderComponent,
-  checkHomePagerIdle,
-  rowType,
-}, ref) => {
+  checkHomePagerIdle: jian_cha_bian_liang_home_bian,
+  rowType: hang_lei_xing,
+}, yin_yong) => {
   // const t = useI18n()
-  const theme = useTheme()
-  const flatListRef = useRef<FlatList>(null)
-  const [currentList, setList] = useState<LX.Music.MusicInfoOnline[]>([])
-  const [showSource, setShowSource] = useState(false)
-  const isMultiSelectModeRef = useRef(false)
-  const selectModeRef = useRef<SelectMode>('single')
-  const prevSelectIndexRef = useRef(-1)
-  const [selectedList, setSelectedList] = useState<LX.Music.MusicInfoOnline[]>([])
-  const selectedListRef = useRef<LX.Music.MusicInfoOnline[]>([])
-  const selectedIdSet = useMemo(() => new Set(selectedList.map(item => item.id)), [selectedList])
-  const [visibleMultiSelect, setVisibleMultiSelect] = useState(false)
-  const [status, setStatus] = useState<Status>('idle')
-  const rowInfo = useRef(getRowInfo(rowType))
-  const isShowAlbumName = useSettingValue('list.isShowAlbumName')
-  const isShowInterval = useSettingValue('list.isShowInterval')
+  const zhu_ti_2 = useTheme()
+  const bian_liang_flat_lie_biao_yin_yong = useRef<FlatList>(null)
+  const [dang_qian_lie_biao, ji_he_lie_biao] = useState<LX.Music.MusicInfoOnline[]>([])
+  const [xian_shi_lai_yuan_2, ji_he_xian_shi_lai_yuan] = useState(false)
+  const shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong = useRef(false)
+  const xuan_ze_mo_shi_yin_yong = useRef<SelectMode>('single')
+  const shang_yi_xuan_ze_suo_yin_yong = useRef(-1)
+  const [xuan_zhong_lie_biao, ji_he_xuan_zhong_lie_biao] = useState<LX.Music.MusicInfoOnline[]>([])
+  const xuan_zhong_lie_biao_yin_yong = useRef<LX.Music.MusicInfoOnline[]>([])
+  const xuan_zhong_biao_shi_ji_he = useMemo(() => new Set(xuan_zhong_lie_biao.map(tiao_mu_6 => tiao_mu_6.id)), [xuan_zhong_lie_biao])
+  const [ke_jian_duo_xiang_xuan_ze, ji_he_ke_jian_duo_xiang_xuan_ze] = useState(false)
+  const [zhuang_tai, ji_he_zhuang_tai] = useState<Status>('idle')
+  const hang_xin_xi = useRef(getRowInfo(hang_lei_xing))
+  const shi_fou_xian_shi_zhuan_ji_ming_cheng = useSettingValue('list.isShowAlbumName')
+  const shi_fou_xian_shi_chang = useSettingValue('list.isShowInterval')
   // const currentListIdRef = useRef('')
   // console.log('render music list')
 
-  useImperativeHandle(ref, () => ({
-    setList(list, isAppend, showSource) {
-      setList(list)
-      if (!isAppend) requestAnimationFrame(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: false }))
-      setShowSource(showSource)
-      if (!isAppend && selectedListRef.current.length) setSelectedList(selectedListRef.current = [])
+  useImperativeHandle(yin_yong, () => ({
+    setList(lie_biao_2, shi_fou_zhui_jia, xian_shi_lai_yuan) {
+      ji_he_lie_biao(lie_biao_2)
+      if (!shi_fou_zhui_jia) requestAnimationFrame(() => bian_liang_flat_lie_biao_yin_yong.current?.scrollToOffset({ offset: 0, animated: false }))
+      ji_he_xian_shi_lai_yuan(xian_shi_lai_yuan)
+      if (!shi_fou_zhui_jia && xuan_zhong_lie_biao_yin_yong.current.length) ji_he_xuan_zhong_lie_biao(xuan_zhong_lie_biao_yin_yong.current = [])
     },
-    setIsMultiSelectMode(isMultiSelectMode) {
-      isMultiSelectModeRef.current = isMultiSelectMode
-      if (!isMultiSelectMode) {
-        prevSelectIndexRef.current = -1
-        handleUpdateSelectedList([])
+    setIsMultiSelectMode(shi_fou_duo_xiang_xuan_ze_mo_shi) {
+      shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current = shi_fou_duo_xiang_xuan_ze_mo_shi
+      if (!shi_fou_duo_xiang_xuan_ze_mo_shi) {
+        shang_yi_xuan_ze_suo_yin_yong.current = -1
+        chu_li_geng_xin_xuan_zhong_lie_biao([])
       }
-      setVisibleMultiSelect(isMultiSelectMode)
+      ji_he_ke_jian_duo_xiang_xuan_ze(shi_fou_duo_xiang_xuan_ze_mo_shi)
     },
-    setSelectMode(mode) {
-      selectModeRef.current = mode
+    setSelectMode(mo_shi) {
+      xuan_ze_mo_shi_yin_yong.current = mo_shi
     },
-    selectAll(isAll) {
-      let list: LX.Music.MusicInfoOnline[]
-      if (isAll) {
-        list = [...currentList]
+    selectAll(shi_fou_quan_bu) {
+      let lie_biao: LX.Music.MusicInfoOnline[]
+      if (shi_fou_quan_bu) {
+        lie_biao = [...dang_qian_lie_biao]
       } else {
-        list = []
+        lie_biao = []
       }
-      selectedListRef.current = list
-      setSelectedList(list)
+      xuan_zhong_lie_biao_yin_yong.current = lie_biao
+      ji_he_xuan_zhong_lie_biao(lie_biao)
     },
     getSelectedList() {
-      return selectedListRef.current
+      return xuan_zhong_lie_biao_yin_yong.current
     },
     getList() {
-      return currentList
+      return dang_qian_lie_biao
     },
-    setStatus(val) {
-      setStatus(val)
+    setStatus(shu_zhi) {
+      ji_he_zhuang_tai(shu_zhi)
     },
   }))
 
 
-  const handleUpdateSelectedList = useCallback((newList: LX.Music.MusicInfoOnline[]) => {
-    if (selectedListRef.current.length && newList.length == currentList.length) onSelectAll(true)
-    else if (selectedListRef.current.length == currentList.length) onSelectAll(false)
-    selectedListRef.current = newList
-    setSelectedList(newList)
-  }, [currentList.length, onSelectAll])
-  const handleSelect = useCallback((item: LX.Music.MusicInfoOnline, pressIndex: number) => {
-    let newList: LX.Music.MusicInfoOnline[]
-    if (selectModeRef.current == 'single') {
-      prevSelectIndexRef.current = pressIndex
-      const index = selectedListRef.current.indexOf(item)
-      if (index < 0) {
-        newList = [...selectedListRef.current, item]
+  const chu_li_geng_xin_xuan_zhong_lie_biao = useCallback((xin_lie_biao_2: LX.Music.MusicInfoOnline[]) => {
+    if (xuan_zhong_lie_biao_yin_yong.current.length && xin_lie_biao_2.length == dang_qian_lie_biao.length) xiang_ying_xuan_ze_quan_bu(true)
+    else if (xuan_zhong_lie_biao_yin_yong.current.length == dang_qian_lie_biao.length) xiang_ying_xuan_ze_quan_bu(false)
+    xuan_zhong_lie_biao_yin_yong.current = xin_lie_biao_2
+    ji_he_xuan_zhong_lie_biao(xin_lie_biao_2)
+  }, [dang_qian_lie_biao.length, xiang_ying_xuan_ze_quan_bu])
+  const chu_li_xuan_ze = useCallback((tiao_mu_5: LX.Music.MusicInfoOnline, an_xia_suo_yin: number) => {
+    let xin_lie_biao: LX.Music.MusicInfoOnline[]
+    if (xuan_ze_mo_shi_yin_yong.current == 'single') {
+      shang_yi_xuan_ze_suo_yin_yong.current = an_xia_suo_yin
+      const suo_yin_6 = xuan_zhong_lie_biao_yin_yong.current.indexOf(tiao_mu_5)
+      if (suo_yin_6 < 0) {
+        xin_lie_biao = [...xuan_zhong_lie_biao_yin_yong.current, tiao_mu_5]
       } else {
-        newList = [...selectedListRef.current]
-        newList.splice(index, 1)
+        xin_lie_biao = [...xuan_zhong_lie_biao_yin_yong.current]
+        xin_lie_biao.splice(suo_yin_6, 1)
       }
     } else {
-      if (selectedListRef.current.length) {
-        const prevIndex = prevSelectIndexRef.current
-        const currentIndex = pressIndex
-        if (prevIndex == currentIndex) {
-          newList = []
-        } else if (currentIndex > prevIndex) {
-          newList = currentList.slice(prevIndex, currentIndex + 1)
+      if (xuan_zhong_lie_biao_yin_yong.current.length) {
+        const shang_yi_suo_yin = shang_yi_xuan_ze_suo_yin_yong.current
+        const dang_qian_suo_yin = an_xia_suo_yin
+        if (shang_yi_suo_yin == dang_qian_suo_yin) {
+          xin_lie_biao = []
+        } else if (dang_qian_suo_yin > shang_yi_suo_yin) {
+          xin_lie_biao = dang_qian_lie_biao.slice(shang_yi_suo_yin, dang_qian_suo_yin + 1)
         } else {
-          newList = currentList.slice(currentIndex, prevIndex + 1)
-          newList.reverse()
+          xin_lie_biao = dang_qian_lie_biao.slice(dang_qian_suo_yin, shang_yi_suo_yin + 1)
+          xin_lie_biao.reverse()
         }
       } else {
-        newList = [item]
-        prevSelectIndexRef.current = pressIndex
+        xin_lie_biao = [tiao_mu_5]
+        shang_yi_xuan_ze_suo_yin_yong.current = an_xia_suo_yin
       }
     }
 
-    handleUpdateSelectedList(newList)
-  }, [currentList, handleUpdateSelectedList])
+    chu_li_geng_xin_xuan_zhong_lie_biao(xin_lie_biao)
+  }, [dang_qian_lie_biao, chu_li_geng_xin_xuan_zhong_lie_biao])
 
-  const handlePlay = useCallback((index: number) => {
-    if (settingState.setting['list.isClickPlayList'] && onPlayList != null) {
-      onPlayList(index)
+  const chu_li_bo_fang = useCallback((suo_yin_5: number) => {
+    if (settingState.setting['list.isClickPlayList'] && xiang_ying_bo_fang_lie_biao != null) {
+      xiang_ying_bo_fang_lie_biao(suo_yin_5)
     } else {
-      playOnlineMusic(currentList[index])
+      playOnlineMusic(dang_qian_lie_biao[suo_yin_5])
     }
-  }, [currentList, onPlayList])
+  }, [dang_qian_lie_biao, xiang_ying_bo_fang_lie_biao])
 
-  const handlePress = useCallback((item: LX.Music.MusicInfoOnline, index: number) => {
+  const chu_li_an_xia_2 = useCallback((tiao_mu_4: LX.Music.MusicInfoOnline, suo_yin_4: number) => {
     requestAnimationFrame(() => {
-      if (checkHomePagerIdle && !global.lx.homePagerIdle) return
-      if (isMultiSelectModeRef.current) {
-        handleSelect(item, index)
+      if (jian_cha_bian_liang_home_bian && !global.lx.homePagerIdle) return
+      if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) {
+        chu_li_xuan_ze(tiao_mu_4, suo_yin_4)
       } else {
-        handlePlay(index)
+        chu_li_bo_fang(suo_yin_4)
       }
     })
-  }, [checkHomePagerIdle, handlePlay, handleSelect])
+  }, [jian_cha_bian_liang_home_bian, chu_li_bo_fang, chu_li_xuan_ze])
 
-  const handleLongPress = useCallback((item: LX.Music.MusicInfoOnline, index: number) => {
-    if (isMultiSelectModeRef.current) return
-    prevSelectIndexRef.current = index
-    handleUpdateSelectedList([item])
-    onMuiltSelectMode()
-  }, [handleUpdateSelectedList, onMuiltSelectMode])
+  const chu_li_chang_an_xia = useCallback((tiao_mu_3: LX.Music.MusicInfoOnline, suo_yin_3: number) => {
+    if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) return
+    shang_yi_xuan_ze_suo_yin_yong.current = suo_yin_3
+    chu_li_geng_xin_xuan_zhong_lie_biao([tiao_mu_3])
+    xiang_ying_bian_liang_muilt_xuan_ze_mo_shi()
+  }, [chu_li_geng_xin_xuan_zhong_lie_biao, xiang_ying_bian_liang_muilt_xuan_ze_mo_shi])
 
-  const handleLoadMore = useCallback(() => {
-    if (status != 'idle') return
-    onLoadMore()
-  }, [onLoadMore, status])
+  const chu_li_jia_zai_geng_duo = useCallback(() => {
+    if (zhuang_tai != 'idle') return
+    xiang_ying_jia_zai_geng_duo_2()
+  }, [xiang_ying_jia_zai_geng_duo_2, zhuang_tai])
 
 
-  const renderItem = useCallback<NonNullable<FlatListType['renderItem']>>(({ item, index }) => (
+  const xuan_ran_tiao_mu = useCallback<NonNullable<FlatListType['renderItem']>>(({ item: tiao_mu_2, index: suo_yin_2 }) => (
     <ListItem
-      item={item}
-      index={index}
-      showSource={showSource}
-      onPress={handlePress}
-      onLongPress={handleLongPress}
-      onShowMenu={onShowMenu}
-      isSelected={selectedIdSet.has(item.id)}
-      rowInfo={rowInfo.current}
-      isShowAlbumName={isShowAlbumName}
-      isShowInterval={isShowInterval}
+      item={tiao_mu_2}
+      index={suo_yin_2}
+      showSource={xian_shi_lai_yuan_2}
+      onPress={chu_li_an_xia_2}
+      onLongPress={chu_li_chang_an_xia}
+      onShowMenu={xiang_ying_xian_shi_cai_dan}
+      isSelected={xuan_zhong_biao_shi_ji_he.has(tiao_mu_2.id)}
+      rowInfo={hang_xin_xi.current}
+      isShowAlbumName={shi_fou_xian_shi_zhuan_ji_ming_cheng}
+      isShowInterval={shi_fou_xian_shi_chang}
     />
-  ), [handleLongPress, handlePress, isShowAlbumName, isShowInterval, onShowMenu, selectedIdSet, showSource])
-  const getkey = useCallback<NonNullable<FlatListType['keyExtractor']>>(item => item.id, [])
-  const getItemLayout = useCallback<NonNullable<FlatListType['getItemLayout']>>((data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  ), [chu_li_chang_an_xia, chu_li_an_xia_2, shi_fou_xian_shi_zhuan_ji_ming_cheng, shi_fou_xian_shi_chang, xiang_ying_xian_shi_cai_dan, xuan_zhong_biao_shi_ji_he, xian_shi_lai_yuan_2])
+  const huo_qu_jian = useCallback<NonNullable<FlatListType['keyExtractor']>>(tiao_mu => tiao_mu.id, [])
+  const huo_qu_tiao_mu_bu_ju = useCallback<NonNullable<FlatListType['getItemLayout']>>((shu_ju, suo_yin) => {
+    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * suo_yin, index: suo_yin }
   }, [])
-  const refreshControl = useMemo(() => (
+  const shua_xin_bian_liang_control = useMemo(() => (
     <RefreshControl
-      colors={[theme['c-primary']]}
+      colors={[zhu_ti_2['c-primary']]}
       // progressBackgroundColor={theme.primary}
-      refreshing={status == 'refreshing'}
-      onRefresh={onRefresh} />
-  ), [status, onRefresh, theme])
-  const footerComponent = useMemo(() => {
-    let label: FooterLabel
-    switch (status) {
+      refreshing={zhuang_tai == 'refreshing'}
+      onRefresh={xiang_ying_shua_xin} />
+  ), [zhuang_tai, xiang_ying_shua_xin, zhu_ti_2])
+  const di_bu_zu_jian = useMemo(() => {
+    let biao_qian_2: FooterLabel
+    switch (zhuang_tai) {
       case 'refreshing': return null
       case 'loading':
-        label = 'list_loading'
+        biao_qian_2 = 'list_loading'
         break
       case 'end':
-        label = 'list_end'
+        biao_qian_2 = 'list_end'
         break
       case 'error':
-        label = 'list_error'
+        biao_qian_2 = 'list_error'
         break
       case 'idle':
-        label = null
+        biao_qian_2 = null
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
-        <Footer label={label} onLoadMore={onLoadMore} />
+      <View style={{ width: '100%', paddingBottom: ke_jian_duo_xiang_xuan_ze ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+        <Footer label={biao_qian_2} onLoadMore={xiang_ying_jia_zai_geng_duo_2} />
       </View>
     )
-  }, [onLoadMore, status, visibleMultiSelect])
+  }, [xiang_ying_jia_zai_geng_duo_2, zhuang_tai, ke_jian_duo_xiang_xuan_ze])
 
   return (
     <FlatList
-      ref={flatListRef}
-      style={styles.list}
-      data={currentList}
-      numColumns={rowInfo.current.rowNum}
+      ref={bian_liang_flat_lie_biao_yin_yong}
+      style={yang_shi.list}
+      data={dang_qian_lie_biao}
+      numColumns={hang_xin_xi.current.rowNum}
       horizontal={false}
       maxToRenderPerBatch={4}
       updateCellsBatchingPeriod={32}
       windowSize={6}
       removeClippedSubviews={true}
       initialNumToRender={10}
-      renderItem={renderItem}
-      keyExtractor={getkey}
-      getItemLayout={getItemLayout}
+      renderItem={xuan_ran_tiao_mu}
+      keyExtractor={huo_qu_jian}
+      getItemLayout={huo_qu_tiao_mu_bu_ju}
       // onRefresh={onRefresh}
       // refreshing={refreshing}
       onEndReachedThreshold={0.5}
-      onEndReached={handleLoadMore}
-      progressViewOffset={progressViewOffset}
+      onEndReached={chu_li_jia_zai_geng_duo}
+      progressViewOffset={jin_du_shi_tu_pian_yi}
       ListHeaderComponent={ListHeaderComponent}
-      refreshControl={refreshControl}
-      ListFooterComponent={footerComponent}
+      refreshControl={shua_xin_bian_liang_control}
+      ListFooterComponent={di_bu_zu_jian}
     />
   )
 })
 
 type FooterLabel = 'list_loading' | 'list_end' | 'list_error' | null
-const Footer = ({ label, onLoadMore }: {
+const Footer = ({ label: biao_qian, onLoadMore: xiang_ying_jia_zai_geng_duo }: {
   label: FooterLabel
   onLoadMore: () => void
 }) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const handlePress = () => {
-    if (label != 'list_error') return
-    onLoadMore()
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const chu_li_an_xia = () => {
+    if (biao_qian != 'list_error') return
+    xiang_ying_jia_zai_geng_duo()
   }
   return (
-    label
+    biao_qian
       ? (
           <View>
-            <Text onPress={handlePress} style={styles.footer} color={theme['c-font-label']}>{t(label)}</Text>
+            <Text onPress={chu_li_an_xia} style={yang_shi.footer} color={zhu_ti['c-font-label']}>{fan_yi(biao_qian)}</Text>
           </View>
         )
       : null
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
   },

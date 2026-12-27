@@ -18,162 +18,162 @@ import { useStatus } from '@/store/sync/hook'
 import Text from '@/components/common/Text'
 import { SYNC_CODE } from '@/plugins/sync/constants'
 
-const addressRxp = /^https?:\/\/\S+/i
+const bian_liang_address_zheng_ze = /^https?:\/\/\S+/i
 
-const HostInput = memo(({ setHost, host, disabled }: {
+const HostInput = memo(({ setHost: ji_he_zhu_ji_2, host: zhu_ji_3, disabled: yi_jin_yong }: {
   setHost: (host: string) => void
   host: string
   disabled?: boolean
 }) => {
-  const t = useI18n()
+  const fan_yi_2 = useI18n()
 
-  const hostAddress = useMemo(() => {
-    return addressRxp.test(host) ? host : ''
-  }, [host])
+  const zhu_ji_bian_liang_address_2 = useMemo(() => {
+    return bian_liang_address_zheng_ze.test(zhu_ji_3) ? zhu_ji_3 : ''
+  }, [zhu_ji_3])
 
-  const setHostAddress = useCallback((value: string, callback: (host: string) => void) => {
-    let hostAddress: string
-    if (addressRxp.test(value)) hostAddress = value.trim()
+  const ji_he_zhu_ji_bian_liang_address = useCallback((shu_zhi: string, hui_diao: (host: string) => void) => {
+    let zhu_ji_bian_liang_address: string
+    if (bian_liang_address_zheng_ze.test(shu_zhi)) zhu_ji_bian_liang_address = shu_zhi.trim()
     else {
-      hostAddress = ''
-      if (value) toast(t('setting_sync_host_value_error_tip'), 'long')
+      zhu_ji_bian_liang_address = ''
+      if (shu_zhi) toast(fan_yi_2('setting_sync_host_value_error_tip'), 'long')
     }
-    callback(hostAddress)
-    if (host == hostAddress) return
-    setHost(hostAddress)
-  }, [host, setHost, t])
+    hui_diao(zhu_ji_bian_liang_address)
+    if (zhu_ji_3 == zhu_ji_bian_liang_address) return
+    ji_he_zhu_ji_2(zhu_ji_bian_liang_address)
+  }, [zhu_ji_3, ji_he_zhu_ji_2, fan_yi_2])
 
   return (
     <InputItem
-      editable={!disabled}
-      value={hostAddress}
-      label={t('setting_sync_host_label')}
-      onChanged={setHostAddress}
+      editable={!yi_jin_yong}
+      value={zhu_ji_bian_liang_address_2}
+      label={fan_yi_2('setting_sync_host_label')}
+      onChanged={ji_he_zhu_ji_bian_liang_address}
       inputMode="url"
       // keyboardType="url"
-      placeholder={t('setting_sync_host_value_tip')} />
+      placeholder={fan_yi_2('setting_sync_host_value_tip')} />
   )
 })
 
 
-export default memo(({ host, setHost }: {
+export default memo(({ host: zhu_ji_2, setHost: ji_he_zhu_ji }: {
   host: string
   setHost: (host: string) => void
 }) => {
-  const t = useI18n()
-  const setIsEnableSync = useCallback((enable: boolean) => {
-    updateSetting({ 'sync.enable': enable })
+  const fan_yi = useI18n()
+  const ji_he_shi_fou_qi_yong_tong_bu = useCallback((qi_yong_2: boolean) => {
+    updateSetting({ 'sync.enable': qi_yong_2 })
   }, [])
-  const syncStatus = useStatus()
-  const isEnableSync = useSettingValue('sync.enable')
-  const isUnmountedRef = useRef(true)
-  const theme = useTheme()
-  const [address, setAddress] = useState('')
-  const [authCode, setAuthCode] = useState('')
-  const confirmAlertRef = useRef<ConfirmAlertType>(null)
+  const tong_bu_zhuang_tai = useStatus()
+  const shi_fou_qi_yong_tong_bu = useSettingValue('sync.enable')
+  const shi_fou_yi_xie_zai_yin_yong = useRef(true)
+  const zhu_ti = useTheme()
+  const [bian_liang_address_2, ji_he_bian_liang_address] = useState('')
+  const [ren_zheng_dai_ma, ji_he_ren_zheng_dai_ma] = useState('')
+  const que_ren_jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
 
   useEffect(() => {
-    isUnmountedRef.current = false
-    void getSyncHost().then(host => {
-      if (isUnmountedRef.current) return
-      setHost(host)
+    shi_fou_yi_xie_zai_yin_yong.current = false
+    void getSyncHost().then(zhu_ji => {
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      ji_he_zhu_ji(zhu_ji)
     })
-    void getWIFIIPV4Address().then(address => {
-      if (isUnmountedRef.current) return
-      setAddress(address)
+    void getWIFIIPV4Address().then(bian_liang_address => {
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      ji_he_bian_liang_address(bian_liang_address)
     })
 
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    switch (syncStatus.message) {
+    switch (tong_bu_zhuang_tai.message) {
       case SYNC_CODE.authFailed:
-        toast(t('setting_sync_code_fail'))
+        toast(fan_yi('setting_sync_code_fail'))
       case SYNC_CODE.missingAuthCode:
-        confirmAlertRef.current?.setVisible(true)
+        que_ren_jing_gao_yin_yong.current?.setVisible(true)
         break
       case SYNC_CODE.msgBlockedIp:
-        toast(t('setting_sync_code_blocked_ip'))
+        toast(fan_yi('setting_sync_code_blocked_ip'))
         break
       default:
         break
     }
-  }, [syncStatus.message, t])
+  }, [tong_bu_zhuang_tai.message, fan_yi])
 
-  const handleSetEnableSync = useCallback((enable: boolean) => {
-    setIsEnableSync(enable)
+  const chu_li_ji_he_qi_yong_tong_bu = useCallback((qi_yong: boolean) => {
+    ji_he_shi_fou_qi_yong_tong_bu(qi_yong)
 
-    if (enable) void addSyncHostHistory(host)
+    if (qi_yong) void addSyncHostHistory(zhu_ji_2)
 
-    void (enable ? connectServer(host) : disconnectServer())
-  }, [host, setIsEnableSync])
-
-
-  const handleUpdateHost = useCallback((h: string) => {
-    if (h == host) return
-    void setSyncHost(h)
-    setHost(h)
-  }, [host, setHost])
+    void (qi_yong ? connectServer(zhu_ji_2) : disconnectServer())
+  }, [zhu_ji_2, ji_he_shi_fou_qi_yong_tong_bu])
 
 
-  const status = useMemo(() => {
-    let status
-    switch (syncStatus.message) {
+  const chu_li_geng_xin_zhu_ji = useCallback((gao_du: string) => {
+    if (gao_du == zhu_ji_2) return
+    void setSyncHost(gao_du)
+    ji_he_zhu_ji(gao_du)
+  }, [zhu_ji_2, ji_he_zhu_ji])
+
+
+  const zhuang_tai_2 = useMemo(() => {
+    let zhuang_tai
+    switch (tong_bu_zhuang_tai.message) {
       case SYNC_CODE.msgBlockedIp:
-        status = t('setting_sync_code_blocked_ip')
+        zhuang_tai = fan_yi('setting_sync_code_blocked_ip')
         break
       case SYNC_CODE.authFailed:
-        status = t('setting_sync_code_fail')
+        zhuang_tai = fan_yi('setting_sync_code_fail')
         break
       default:
-        status = syncStatus.message
-          ? syncStatus.message
-          : syncStatus.status
-            ? t('setting_sync_status_enabled')
-            : t('sync_status_disabled')
+        zhuang_tai = tong_bu_zhuang_tai.message
+          ? tong_bu_zhuang_tai.message
+          : tong_bu_zhuang_tai.status
+            ? fan_yi('setting_sync_status_enabled')
+            : fan_yi('sync_status_disabled')
         break
     }
-    return status
-  }, [syncStatus.message, syncStatus.status, t])
+    return zhuang_tai
+  }, [tong_bu_zhuang_tai.message, tong_bu_zhuang_tai.status, fan_yi])
 
-  const handleCancelSetCode = useCallback(() => {
+  const chu_li_qu_xiao_ji_he_dai_ma = useCallback(() => {
     setSyncMessage('')
-    confirmAlertRef.current?.setVisible(false)
+    que_ren_jing_gao_yin_yong.current?.setVisible(false)
   }, [])
-  const handleSetCode = useCallback(() => {
+  const chu_li_ji_he_dai_ma = useCallback(() => {
     // const code = authCode.trim()
     // if (code.length != 6) return
-    void connectServer(host, authCode)
-    setAuthCode('')
-    confirmAlertRef.current?.setVisible(false)
-  }, [host, authCode])
+    void connectServer(zhu_ji_2, ren_zheng_dai_ma)
+    ji_he_ren_zheng_dai_ma('')
+    que_ren_jing_gao_yin_yong.current?.setVisible(false)
+  }, [zhu_ji_2, ren_zheng_dai_ma])
 
   return (
     <>
-      <View style={styles.infoContent}>
-        <CheckBoxItem disabled={!host} check={isEnableSync} label={t('setting_sync_enable')} onChange={handleSetEnableSync} />
-        <Text style={styles.textAddr} size={13}>{t('setting_sync_address', { address })}</Text>
-        <Text style={styles.text} size={13}>{t('setting_sync_status', { status })}</Text>
+      <View style={yang_shi.infoContent}>
+        <CheckBoxItem disabled={!zhu_ji_2} check={shi_fou_qi_yong_tong_bu} label={fan_yi('setting_sync_enable')} onChange={chu_li_ji_he_qi_yong_tong_bu} />
+        <Text style={yang_shi.textAddr} size={13}>{fan_yi('setting_sync_address', { address: bian_liang_address_2 })}</Text>
+        <Text style={yang_shi.text} size={13}>{fan_yi('setting_sync_status', { status: zhuang_tai_2 })}</Text>
       </View>
-      <View style={styles.inputContent} >
-        <HostInput setHost={handleUpdateHost} host={host} disabled={isEnableSync} />
+      <View style={yang_shi.inputContent} >
+        <HostInput setHost={chu_li_geng_xin_zhu_ji} host={zhu_ji_2} disabled={shi_fou_qi_yong_tong_bu} />
       </View>
       <ConfirmAlert
-        onCancel={handleCancelSetCode}
-        onConfirm={handleSetCode}
-        ref={confirmAlertRef}
+        onCancel={chu_li_qu_xiao_ji_he_dai_ma}
+        onConfirm={chu_li_ji_he_dai_ma}
+        ref={que_ren_jing_gao_yin_yong}
         >
-        <View style={styles.authCodeContent}>
-          <Text style={styles.authCodeLabel}>{t('setting_sync_code_label')}</Text>
+        <View style={yang_shi.authCodeContent}>
+          <Text style={yang_shi.authCodeLabel}>{fan_yi('setting_sync_code_label')}</Text>
           <Input
-            placeholder={t('setting_sync_code_input_tip')}
-            value={authCode}
-            onChangeText={setAuthCode}
-            style={{ ...styles.authCodeInput, backgroundColor: theme['c-primary-background'] }}
+            placeholder={fan_yi('setting_sync_code_input_tip')}
+            value={ren_zheng_dai_ma}
+            onChangeText={ji_he_ren_zheng_dai_ma}
+            style={{ ...yang_shi.authCodeInput, backgroundColor: zhu_ti['c-primary-background'] }}
           />
         </View>
       </ConfirmAlert>
@@ -182,7 +182,7 @@ export default memo(({ host, setHost }: {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   infoContent: {
     marginTop: 5,
   },

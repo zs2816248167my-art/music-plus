@@ -38,18 +38,18 @@ const kw = {
   songList,
   hotSearch,
   comment,
-  getLyric(songInfo, isGetLyricx) {
+  getLyric(ge_qu_xin_xi_6, shi_fou_huo_qu_bian_liang_lyricx) {
     // let singer = songInfo.singer.indexOf('、') > -1 ? songInfo.singer.split('、')[0] : songInfo.singer
-    return lyric.getLyric(songInfo, isGetLyricx)
+    return lyric.getLyric(ge_qu_xin_xi_6, shi_fou_huo_qu_bian_liang_lyricx)
   },
-  handleMusicInfo(songInfo) {
-    return this.getMusicInfo(songInfo).then(info => {
+  handleMusicInfo(ge_qu_xin_xi_5) {
+    return this.getMusicInfo(ge_qu_xin_xi_5).then(xin_xi_2 => {
       // console.log(JSON.stringify(info))
-      songInfo.name = info.name
-      songInfo.singer = formatSinger(info.artist)
-      songInfo.img = info.pic
-      songInfo.albumName = info.album
-      return songInfo
+      ge_qu_xin_xi_5.name = xin_xi_2.name
+      ge_qu_xin_xi_5.singer = formatSinger(xin_xi_2.artist)
+      ge_qu_xin_xi_5.img = xin_xi_2.pic
+      ge_qu_xin_xi_5.albumName = xin_xi_2.album
+      return ge_qu_xin_xi_5
       // return Object.assign({}, songInfo, {
       //   name: info.name,
       //   singer: formatSinger(info.artist),
@@ -59,39 +59,39 @@ const kw = {
     })
   },
 
-  getMusicUrl(songInfo, type) {
-    return apis('kw').getMusicUrl(songInfo, type)
+  getMusicUrl(ge_qu_xin_xi_4, lei_xing_2) {
+    return apis('kw').getMusicUrl(ge_qu_xin_xi_4, lei_xing_2)
   },
 
-  getMusicInfo(songInfo) {
+  getMusicInfo(ge_qu_xin_xi_3) {
     if (this._musicInfoRequestObj) this._musicInfoRequestObj.cancelHttp()
-    this._musicInfoRequestObj = httpFetch(`http://www.kuwo.cn/api/www/music/musicInfo?mid=${songInfo.songmid}`)
-    return this._musicInfoRequestObj.promise.then(({ body }) => {
-      return body.code === 200 ? body.data : Promise.reject(new Error(body.msg))
+    this._musicInfoRequestObj = httpFetch(`http://www.kuwo.cn/api/www/music/musicInfo?mid=${ge_qu_xin_xi_3.songmid}`)
+    return this._musicInfoRequestObj.promise.then(({ body: zheng_wen }) => {
+      return zheng_wen.code === 200 ? zheng_wen.data : Promise.reject(new Error(zheng_wen.msg))
     })
   },
 
-  getMusicUrls(musicInfo, cb) {
-    let tasks = []
-    let songId = musicInfo.songmid
-    musicInfo.types.forEach(type => {
-      tasks.push(kw.getMusicUrl(songId, type.type).promise)
+  getMusicUrls(yin_yue_xin_xi, hui_diao) {
+    let ren_wu_zu = []
+    let ge_qu_biao_shi = yin_yue_xin_xi.songmid
+    yin_yue_xin_xi.types.forEach(lei_xing => {
+      ren_wu_zu.push(kw.getMusicUrl(ge_qu_biao_shi, lei_xing.type).promise)
     })
-    Promise.all(tasks).then(urlInfo => {
-      let typeUrl = {}
-      urlInfo.forEach(info => {
-        typeUrl[info.type] = info.url
+    Promise.all(ren_wu_zu).then(di_zhi_xin_xi => {
+      let lei_xing_di_zhi = {}
+      di_zhi_xin_xi.forEach(xin_xi => {
+        lei_xing_di_zhi[xin_xi.type] = xin_xi.url
       })
-      cb(typeUrl)
+      hui_diao(lei_xing_di_zhi)
     })
   },
 
-  getPic(songInfo) {
-    return pic.getPic(songInfo)
+  getPic(ge_qu_xin_xi_2) {
+    return pic.getPic(ge_qu_xin_xi_2)
   },
 
-  getMusicDetailPageUrl(songInfo) {
-    return `http://www.kuwo.cn/play_detail/${songInfo.songmid}`
+  getMusicDetailPageUrl(ge_qu_xin_xi) {
+    return `http://www.kuwo.cn/play_detail/${ge_qu_xin_xi.songmid}`
   },
 
   // init() {

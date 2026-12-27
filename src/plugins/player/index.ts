@@ -17,10 +17,10 @@ import { normalizePlayerCacheSize } from './cache'
 //   })
 // }
 
-let initPromise: Promise<void> | null = null
+let chu_shi_hua_cheng_nuo: Promise<void> | null = null
 
 /* eslint-disable @typescript-eslint/promise-function-async */
-const initial = ({ volume, playRate, cacheSize, isHandleAudioFocus, isEnableAudioOffload }: {
+const bian_liang_initial = ({ volume: yin_liang, playRate: bo_fang_bei_su, cacheSize: huan_cun_da_xiao, isHandleAudioFocus: shi_fou_chu_li_yin_pin_ju_jiao, isEnableAudioOffload: shi_fou_qi_yong_yin_pin_bian_liang_offload }: {
   volume: number
   playRate: number
   cacheSize: number
@@ -28,63 +28,63 @@ const initial = ({ volume, playRate, cacheSize, isHandleAudioFocus, isEnableAudi
   isEnableAudioOffload: boolean
 }) => {
   if (global.lx.playerStatus.isInitialized) return Promise.resolve()
-  if (initPromise) return initPromise
-  const promise = (async() => {
+  if (chu_shi_hua_cheng_nuo) return chu_shi_hua_cheng_nuo
+  const cheng_nuo = (async() => {
     global.lx.playerStatus.isIniting = true
     try {
-      const normalizedCacheSize = normalizePlayerCacheSize(cacheSize)
-      const maxCacheSize = normalizedCacheSize * 1024
-      console.log('Cache Size', maxCacheSize)
-      if (normalizedCacheSize > 0) await migratePlayerCache()
+      const bian_liang_normalized_huan_cun_da_xiao = normalizePlayerCacheSize(huan_cun_da_xiao)
+      const zui_da_huan_cun_da_xiao = bian_liang_normalized_huan_cun_da_xiao * 1024
+      console.log('Cache Size', zui_da_huan_cun_da_xiao)
+      if (bian_liang_normalized_huan_cun_da_xiao > 0) await migratePlayerCache()
       else await clearPlayerCacheFiles()
       await TrackPlayer.setupPlayer({
-        maxCacheSize,
+        maxCacheSize: zui_da_huan_cun_da_xiao,
         minBuffer: 3,
         maxBuffer: 1000,
         playBuffer: 0.25,
         waitForBuffer: false,
-        handleAudioFocus: isHandleAudioFocus,
-        audioOffload: isEnableAudioOffload,
+        handleAudioFocus: shi_fou_chu_li_yin_pin_ju_jiao,
+        audioOffload: shi_fou_qi_yong_yin_pin_bian_liang_offload,
         autoUpdateMetadata: false,
       })
-      if (maxCacheSize > 0) {
+      if (zui_da_huan_cun_da_xiao > 0) {
         try {
-          const currentCacheSize = await getCacheSize()
-          if (currentCacheSize > maxCacheSize * 1024) await clearCache()
-        } catch (error) {
-          console.warn('Player cache cleanup failed', error)
+          const dang_qian_huan_cun_da_xiao = await getCacheSize()
+          if (dang_qian_huan_cun_da_xiao > zui_da_huan_cun_da_xiao * 1024) await clearCache()
+        } catch (cuo_wu_2) {
+          console.warn('Player cache cleanup failed', cuo_wu_2)
         }
       }
       global.lx.playerStatus.isInitialized = true
       await updateOptions()
-      await setVolume(volume)
-      await setPlaybackRate(playRate)
+      await setVolume(yin_liang)
+      await setPlaybackRate(bo_fang_bei_su)
       // listenEvent()
     } finally {
       global.lx.playerStatus.isIniting = false
     }
-  })().catch(error => {
-    initPromise = null
-    throw error
+  })().catch(cuo_wu => {
+    chu_shi_hua_cheng_nuo = null
+    throw cuo_wu
   })
-  initPromise = promise
-  void promise.then(() => {
-    if (initPromise === promise) initPromise = null
+  chu_shi_hua_cheng_nuo = cheng_nuo
+  void cheng_nuo.then(() => {
+    if (chu_shi_hua_cheng_nuo === cheng_nuo) chu_shi_hua_cheng_nuo = null
   }, () => {})
-  return initPromise
+  return chu_shi_hua_cheng_nuo
 }
 /* eslint-enable @typescript-eslint/promise-function-async */
 
-const preinitPlayer = initial
+const bian_liang_preinit_bo_fang_qi = bian_liang_initial
 
 
-const isInitialized = () => global.lx.playerStatus.isInitialized
+const shi_fou_bian_liang_initialized = () => global.lx.playerStatus.isInitialized
 
 
 export {
-  initial,
-  preinitPlayer,
-  isInitialized,
+  bian_liang_initial as initial,
+  bian_liang_preinit_bo_fang_qi as preinitPlayer,
+  shi_fou_bian_liang_initialized as isInitialized,
   setVolume,
   setPlaybackRate,
 }

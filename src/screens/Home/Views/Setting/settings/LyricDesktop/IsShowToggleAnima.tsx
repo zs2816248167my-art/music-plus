@@ -10,23 +10,23 @@ import { setShowDesktopLyricToggleAnima } from '@/core/desktopLyric'
 import { updateSetting } from '@/core/common'
 
 export default memo(() => {
-  const t = useI18n()
-  const showToggleAnima = useSettingValue('desktopLyric.showToggleAnima')
-  const update = (showToggleAnima: boolean) => {
-    void setShowDesktopLyricToggleAnima(showToggleAnima).then(() => {
-      updateSetting({ 'desktopLyric.showToggleAnima': showToggleAnima })
+  const fan_yi = useI18n()
+  const xian_shi_qie_huan_bian_liang_anima_2 = useSettingValue('desktopLyric.showToggleAnima')
+  const geng_xin = (xian_shi_qie_huan_bian_liang_anima: boolean) => {
+    void setShowDesktopLyricToggleAnima(xian_shi_qie_huan_bian_liang_anima).then(() => {
+      updateSetting({ 'desktopLyric.showToggleAnima': xian_shi_qie_huan_bian_liang_anima })
     })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={showToggleAnima} onChange={update} label={t('setting_lyric_desktop_toggle_anima')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={xian_shi_qie_huan_bian_liang_anima_2} onChange={geng_xin} label={fan_yi('setting_lyric_desktop_toggle_anima')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

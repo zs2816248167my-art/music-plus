@@ -94,7 +94,7 @@ export const parseBackup = async(yuan_shi_shu_ju: unknown): Promise<BackupPayloa
     typeof yuan_shi_shu_ju.payload != 'string' ||
     yuan_shi_shu_ju.payload.length > zui_da_bei_fen_zi_jie_shu ||
     typeof yuan_shi_shu_ju.sha256 != 'string'
-  ) throw new Error('不是受支持的 MUSIC++ 备份文件')
+  ) throw new Error('不是受支持的 Auralis · 星聆 备份文件')
   if (Buffer.byteLength(yuan_shi_shu_ju.payload, 'utf8') > zui_da_bei_fen_zi_jie_shu) throw new Error('备份数据超过 50 MB')
   if (await hashSHA256(yuan_shi_shu_ju.payload) != yuan_shi_shu_ju.sha256) throw new Error('备份校验失败，文件可能不完整或已损坏')
   const jie_xi_dui_xiang: unknown = JSON.parse(yuan_shi_shu_ju.payload)

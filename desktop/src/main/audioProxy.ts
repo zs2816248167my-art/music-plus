@@ -5,7 +5,7 @@ import { basename, extname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
 
-const YIN_PIN_MIME_BIAO: Record<string, string> = {
+const yin_pin_bian_liang_mime_biao: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.flac': 'audio/flac',
   '.wav': 'audio/wav',
@@ -16,16 +16,16 @@ const YIN_PIN_MIME_BIAO: Record<string, string> = {
   '.wma': 'audio/x-ms-wma',
 }
 
-const LIU_LAN_QI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-const YU_RE_HUAN_CUN_TTL_HAO_MIAO = 15 * 60 * 1000
-const YU_RE_ZUI_DA_TIAO_MU = 32
-const YU_RE_ZUI_DA_ZI_JIE = 16 * 1024 * 1024
-const MO_REN_YU_RE_ZI_JIE = 320 * 1024
-const BEN_DI_WEN_JIAN_ZUI_DA_SHU_LIANG = 512
-const TU_PIAN_L1_ZUI_DA_TIAO_MU = 256
-const TU_PIAN_L1_ZUI_DA_ZI_JIE = 32 * 1024 * 1024
-const TU_PIAN_L2_ZUI_DA_ZI_JIE = 100 * 1024 * 1024
-const TU_PIAN_HUAN_CUN_KONG_ZHI = 'public, max-age=604800, immutable'
+const liu_lan_qi_bian_liang_ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
+const yu_re_huan_cun_bian_liang_ttl_hao_miao = 15 * 60 * 1000
+const yu_re_zui_da_tiao_mu = 32
+const yu_re_zui_da_zi_jie = 16 * 1024 * 1024
+const mo_ren_yu_re_zi_jie = 320 * 1024
+const ben_di_wen_jian_zui_da_shu_liang = 512
+const tu_pian_chang_du_1_zui_da_tiao_mu = 256
+const tu_pian_chang_du_1_zui_da_zi_jie = 32 * 1024 * 1024
+const tu_pian_chang_du_2_zui_da_zi_jie = 100 * 1024 * 1024
+const tu_pian_huan_cun_kong_zhi = 'public, max-age=604800, immutable'
 
 type TuPianHuanCunTiaoMu = { buffer: Buffer; contentType: string; lastUsedAt: number }
 type TuPianCiPanYuanShuJu = { url: string; contentType: string; fileName: string; size: number; lastUsedAt: number }
@@ -63,10 +63,10 @@ const jie_xi_ipv6_ba_duan = (di_zhi: string): number[] | null => {
   const zui_hou_mao_hao = gui_fan_chuan.lastIndexOf(':')
   const ke_neng_ipv4 = gui_fan_chuan.slice(zui_hou_mao_hao + 1)
   if (ke_neng_ipv4.includes('.')) {
-    const ipv4_si_duan = jie_xi_dian_fen_ipv4(ke_neng_ipv4)
-    if (!ipv4_si_duan) return null
-    const gao_shi_liu_wei = ((ipv4_si_duan[0] << 8) | ipv4_si_duan[1]).toString(16)
-    const di_shi_liu_wei = ((ipv4_si_duan[2] << 8) | ipv4_si_duan[3]).toString(16)
+    const bian_liang_ipv4_bian_liang_si_duan_2 = jie_xi_dian_fen_ipv4(ke_neng_ipv4)
+    if (!bian_liang_ipv4_bian_liang_si_duan_2) return null
+    const gao_shi_liu_wei = ((bian_liang_ipv4_bian_liang_si_duan_2[0] << 8) | bian_liang_ipv4_bian_liang_si_duan_2[1]).toString(16)
+    const di_shi_liu_wei = ((bian_liang_ipv4_bian_liang_si_duan_2[2] << 8) | bian_liang_ipv4_bian_liang_si_duan_2[3]).toString(16)
     gui_fan_chuan = `${gui_fan_chuan.slice(0, zui_hou_mao_hao + 1)}${gao_shi_liu_wei}:${di_shi_liu_wei}`
   }
 
@@ -111,26 +111,26 @@ export const isPrivateHost = (zhu_ji_ming: string): boolean => {
     return true
   }
 
-  const ipv4_si_duan = jie_xi_dian_fen_ipv4(qing_xi_zhu_ji)
-  if (ipv4_si_duan) return shi_si_wang_ipv4_si_duan(ipv4_si_duan)
+  const bian_liang_ipv4_bian_liang_si_duan = jie_xi_dian_fen_ipv4(qing_xi_zhu_ji)
+  if (bian_liang_ipv4_bian_liang_si_duan) return shi_si_wang_ipv4_si_duan(bian_liang_ipv4_bian_liang_si_duan)
 
-  const ipv6_ba_duan = jie_xi_ipv6_ba_duan(qing_xi_zhu_ji)
-  if (ipv6_ba_duan) {
-    const qian_wu_duan_quan_ling = ipv6_ba_duan.slice(0, 5).every(duan_zhi => duan_zhi === 0)
-    const qian_qi_duan_quan_ling = qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0 && ipv6_ba_duan[6] === 0
+  const bian_liang_ipv6_bian_liang_ba_duan = jie_xi_ipv6_ba_duan(qing_xi_zhu_ji)
+  if (bian_liang_ipv6_bian_liang_ba_duan) {
+    const qian_wu_duan_quan_ling = bian_liang_ipv6_bian_liang_ba_duan.slice(0, 5).every(duan_zhi => duan_zhi === 0)
+    const qian_qi_duan_quan_ling = qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0 && bian_liang_ipv6_bian_liang_ba_duan[6] === 0
     // 未指定地址 ::/128 或回环地址 ::1/128
-    if (qian_qi_duan_quan_ling && (ipv6_ba_duan[7] === 0 || ipv6_ba_duan[7] === 1)) return true
+    if (qian_qi_duan_quan_ling && (bian_liang_ipv6_bian_liang_ba_duan[7] === 0 || bian_liang_ipv6_bian_liang_ba_duan[7] === 1)) return true
     // 链路本地地址 fe80::/10（首段 fe80 ~ febf）
-    if ((ipv6_ba_duan[0] & 0xffc0) === 0xfe80) return true
+    if ((bian_liang_ipv6_bian_liang_ba_duan[0] & 0xffc0) === 0xfe80) return true
     // 唯一本地地址 fc00::/7（首段 fc00 ~ fdff）
-    if ((ipv6_ba_duan[0] & 0xfe00) === 0xfc00) return true
+    if ((bian_liang_ipv6_bian_liang_ba_duan[0] & 0xfe00) === 0xfc00) return true
     // IPv4-mapped IPv6 ::ffff:0:0/96，还原为点分 IPv4 递归判定
-    if (qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0xffff) {
+    if (qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0xffff) {
       const huan_yuan_ipv4 = [
-        (ipv6_ba_duan[6] >> 8) & 0xff,
-        ipv6_ba_duan[6] & 0xff,
-        (ipv6_ba_duan[7] >> 8) & 0xff,
-        ipv6_ba_duan[7] & 0xff,
+        (bian_liang_ipv6_bian_liang_ba_duan[6] >> 8) & 0xff,
+        bian_liang_ipv6_bian_liang_ba_duan[6] & 0xff,
+        (bian_liang_ipv6_bian_liang_ba_duan[7] >> 8) & 0xff,
+        bian_liang_ipv6_bian_liang_ba_duan[7] & 0xff,
       ].join('.')
       return isPrivateHost(huan_yuan_ipv4)
     }
@@ -167,8 +167,8 @@ export const platformHeaders = (zhu_ji_ming: string): Record<string, string> => 
             ? 'https://music.163.com/'
             : ''
   return lai_yuan_ye
-    ? { 'user-agent': LIU_LAN_QI_UA, referer: lai_yuan_ye, origin: new URL(lai_yuan_ye).origin }
-    : { 'user-agent': LIU_LAN_QI_UA }
+    ? { 'user-agent': liu_lan_qi_bian_liang_ua, referer: lai_yuan_ye, origin: new URL(lai_yuan_ye).origin }
+    : { 'user-agent': liu_lan_qi_bian_liang_ua }
 }
 
 const jie_xi_zi_jie_fan_wei = (fan_wei_tou: string | undefined, wen_jian_da_xiao: number): { start: number; end: number } | null => {
@@ -243,7 +243,7 @@ export class AudioProxy {
     const jue_dui_lu_jing = resolve(wen_jian_lu_jing)
     const kuo_zhan_ming = extname(jue_dui_lu_jing).toLowerCase()
     if (!existsSync(jue_dui_lu_jing) || !statSync(jue_dui_lu_jing).isFile()) throw new Error('本地音频文件不存在')
-    if (!YIN_PIN_MIME_BIAO[kuo_zhan_ming]) throw new Error(`不支持的音频格式：${kuo_zhan_ming || '未知'}`)
+    if (!yin_pin_bian_liang_mime_biao[kuo_zhan_ming]) throw new Error(`不支持的音频格式：${kuo_zhan_ming || '未知'}`)
 
     const yi_you_ling_pai = this.ben_di_lu_jing_ling_pai_biao.get(jue_dui_lu_jing)
     if (yi_you_ling_pai && this.ben_di_wen_jian_biao.get(yi_you_ling_pai) === jue_dui_lu_jing) {
@@ -258,7 +258,7 @@ export class AudioProxy {
     this.ben_di_wen_jian_biao.set(xin_ling_pai, jue_dui_lu_jing)
     this.ben_di_lu_jing_ling_pai_biao.set(jue_dui_lu_jing, xin_ling_pai)
 
-    while (this.ben_di_wen_jian_biao.size > BEN_DI_WEN_JIAN_ZUI_DA_SHU_LIANG) {
+    while (this.ben_di_wen_jian_biao.size > ben_di_wen_jian_zui_da_shu_liang) {
       const zui_jiu_xiang = this.ben_di_wen_jian_biao.entries().next().value as [string, string] | undefined
       if (!zui_jiu_xiang) break
       const [zui_jiu_ling_pai, zui_jiu_lu_jing] = zui_jiu_xiang
@@ -321,7 +321,7 @@ export class AudioProxy {
     }
     const jin_xing_zhong_ren_wu = this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi)
     if (jin_xing_zhong_ren_wu) return jin_xing_zhong_ren_wu
-    const yu_re_zi_jie_shu = Math.max(1, Math.min(Number(xuan_xiang?.prerollBytes ?? MO_REN_YU_RE_ZI_JIE), YU_RE_ZUI_DA_ZI_JIE))
+    const yu_re_zi_jie_shu = Math.max(1, Math.min(Number(xuan_xiang?.prerollBytes ?? mo_ren_yu_re_zi_jie), yu_re_zui_da_zi_jie))
     const chao_shi_hao_miao = Math.max(100, Number(xuan_xiang?.timeoutMs ?? 6000))
     const yu_re_ren_wu = this.yu_re_yuan_cheng_yin_pin(yuan_shi_di_zhi, yu_re_zi_jie_shu, chao_shi_hao_miao)
     this.jin_xing_zhong_yu_re_biao.set(yuan_shi_di_zhi, yu_re_ren_wu)
@@ -362,7 +362,7 @@ export class AudioProxy {
     }
 
     const wen_jian_xin_xi = statSync(wen_jian_lu_jing)
-    const mei_ti_lei_xing = YIN_PIN_MIME_BIAO[extname(wen_jian_lu_jing).toLowerCase()]
+    const mei_ti_lei_xing = yin_pin_bian_liang_mime_biao[extname(wen_jian_lu_jing).toLowerCase()]
     const zi_jie_fan_wei = jie_xi_zi_jie_fan_wei(qing_qiu.headers.range, wen_jian_xin_xi.size)
     if (qing_qiu.headers.range && !zi_jie_fan_wei) {
       xiang_ying.writeHead(416, { 'content-range': `bytes */${wen_jian_xin_xi.size}`, 'accept-ranges': 'bytes' })
@@ -549,7 +549,7 @@ export class AudioProxy {
       buffer: he_bing_huan_chong,
       contentType: nei_rong_lei_xing,
       totalSize: zong_zi_jie_shu,
-      expiresAt: Date.now() + YU_RE_HUAN_CUN_TTL_HAO_MIAO,
+      expiresAt: Date.now() + yu_re_huan_cun_bian_liang_ttl_hao_miao,
       lastUsedAt: Date.now(),
     })
     this.tao_tai_yu_re_huan_cun()
@@ -558,7 +558,7 @@ export class AudioProxy {
 
   private tao_tai_yu_re_huan_cun(): void {
     let zong_zi_jie = [...this.yu_re_huan_cun_biao.values()].reduce((lei_ji, xiang) => lei_ji + xiang.buffer.length, 0)
-    while (this.yu_re_huan_cun_biao.size > YU_RE_ZUI_DA_TIAO_MU || zong_zi_jie > YU_RE_ZUI_DA_ZI_JIE) {
+    while (this.yu_re_huan_cun_biao.size > yu_re_zui_da_tiao_mu || zong_zi_jie > yu_re_zui_da_zi_jie) {
       const zui_jiu_xiang = [...this.yu_re_huan_cun_biao.entries()].sort((jia, yi) => jia[1].lastUsedAt - yi[1].lastUsedAt)[0]
       if (!zui_jiu_xiang) break
       zong_zi_jie -= zui_jiu_xiang[1].buffer.length
@@ -747,7 +747,7 @@ export class AudioProxy {
     this.tu_pian_huan_cun_biao.delete(yuan_shi_di_zhi)
     this.tu_pian_huan_cun_biao.set(yuan_shi_di_zhi, xin_tiao_mu)
     this.tu_pian_huan_cun_zi_jie_shu += xin_tiao_mu.buffer.length
-    while (this.tu_pian_huan_cun_biao.size > TU_PIAN_L1_ZUI_DA_TIAO_MU || this.tu_pian_huan_cun_zi_jie_shu > TU_PIAN_L1_ZUI_DA_ZI_JIE) {
+    while (this.tu_pian_huan_cun_biao.size > tu_pian_chang_du_1_zui_da_tiao_mu || this.tu_pian_huan_cun_zi_jie_shu > tu_pian_chang_du_1_zui_da_zi_jie) {
       const zui_jiu_xiang = this.tu_pian_huan_cun_biao.entries().next().value as [string, TuPianHuanCunTiaoMu] | undefined
       if (!zui_jiu_xiang) break
       this.tu_pian_huan_cun_biao.delete(zui_jiu_xiang[0])
@@ -760,7 +760,7 @@ export class AudioProxy {
     xiang_ying.writeHead(200, {
       'content-type': tu_pian_xiang.contentType,
       'content-length': tu_pian_xiang.buffer.length,
-      'cache-control': TU_PIAN_HUAN_CUN_KONG_ZHI,
+      'cache-control': tu_pian_huan_cun_kong_zhi,
     })
     xiang_ying.end(tu_pian_xiang.buffer)
   }
@@ -828,7 +828,7 @@ export class AudioProxy {
     }
     let zong_zi_jie = ci_pan_tiao_mu_lie_biao.reduce((lei_ji, xiang) => lei_ji + xiang.da_xiao, 0)
     for (const tiao_mu of ci_pan_tiao_mu_lie_biao.sort((jia, yi) => jia.zui_jin_shi_yong - yi.zui_jin_shi_yong)) {
-      if (zong_zi_jie <= TU_PIAN_L2_ZUI_DA_ZI_JIE) break
+      if (zong_zi_jie <= tu_pian_chang_du_2_zui_da_zi_jie) break
       await unlink(tiao_mu.shu_ju_lu_jing).catch(() => undefined)
       await unlink(tiao_mu.yuan_shu_ju_lu_jing).catch(() => undefined)
       zong_zi_jie -= tiao_mu.da_xiao

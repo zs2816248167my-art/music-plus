@@ -14,42 +14,42 @@ export interface SearchTipListType<T> {
   setHeight: (height: number) => void
 }
 
-const noop = () => {}
+const bian_liang_noop = () => {}
 
-const Component = <T extends ItemT<T>>({ onPressBg = noop, ...props }: SearchTipListProps<T>, ref: Ref<SearchTipListType<T>>) => {
-  const theme = useTheme()
-  const translateY = useRef(new Animated.Value(0)).current
-  const scaleY = useRef(new Animated.Value(0)).current
-  const [visible, setVisible] = useState(false)
-  const [animatePlayed, setAnimatPlayed] = useState(true)
-  const listRef = useRef<ListType<T>>(null)
-  const prevListRef = useRef<T[]>([])
-  const heightRef = useRef(0)
+const Component = <T extends ItemT<T>>({ onPressBg: xiang_ying_an_xia_bei_jing = bian_liang_noop, ...shu_xing }: SearchTipListProps<T>, yin_yong: Ref<SearchTipListType<T>>) => {
+  const zhu_ti = useTheme()
+  const bian_liang_translate_zong_zhi = useRef(new Animated.Value(0)).current
+  const bi_li_zong_zhi = useRef(new Animated.Value(0)).current
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [dong_hua_yi_bo_fang, ji_he_bian_liang_animat_yi_bo_fang] = useState(true)
+  const lie_biao_yin_yong = useRef<ListType<T>>(null)
+  const shang_yi_lie_biao_yin_yong = useRef<T[]>([])
+  const gao_du_yin_yong = useRef(0)
 
-  useImperativeHandle(ref, () => ({
-    setList(list) {
-      if (prevListRef.current.length) {
-        if (!list.length) handleHide()
-      } else if (list.length) handleShow()
-      prevListRef.current = list
+  useImperativeHandle(yin_yong, () => ({
+    setList(lie_biao) {
+      if (shang_yi_lie_biao_yin_yong.current.length) {
+        if (!lie_biao.length) chu_li_yin_cang()
+      } else if (lie_biao.length) chu_li_xian_shi()
+      shang_yi_lie_biao_yin_yong.current = lie_biao
       requestAnimationFrame(() => {
-        listRef.current?.setList(list)
+        lie_biao_yin_yong.current?.setList(lie_biao)
       })
     },
-    setHeight(height) {
-      heightRef.current = height
+    setHeight(gao_du) {
+      gao_du_yin_yong.current = gao_du
     },
   }))
 
 
-  const handleShow = useCallback(() => {
+  const chu_li_xian_shi = useCallback(() => {
     // console.log('handleShow', height, visible)
-    if (!heightRef.current) return
-    setVisible(true)
-    setAnimatPlayed(false)
+    if (!gao_du_yin_yong.current) return
+    ji_he_ke_jian(true)
+    ji_he_bian_liang_animat_yi_bo_fang(false)
     requestAnimationFrame(() => {
-      translateY.setValue(-heightRef.current / 2)
-      scaleY.setValue(0)
+      bian_liang_translate_zong_zhi.setValue(-gao_du_yin_yong.current / 2)
+      bi_li_zong_zhi.setValue(0)
 
       Animated.parallel([
       // Animated.timing(fade, {
@@ -57,72 +57,72 @@ const Component = <T extends ItemT<T>>({ onPressBg = noop, ...props }: SearchTip
       //   duration: 300,
       //   useNativeDriver: true,
       // }),
-        Animated.timing(translateY, {
+        Animated.timing(bian_liang_translate_zong_zhi, {
           toValue: 0,
           duration: 300,
           useNativeDriver: true,
         }),
-        Animated.timing(scaleY, {
+        Animated.timing(bi_li_zong_zhi, {
           toValue: 1,
           duration: 300,
           useNativeDriver: true,
         }),
       ]).start(() => {
-        setAnimatPlayed(true)
+        ji_he_bian_liang_animat_yi_bo_fang(true)
       })
     })
-  }, [translateY, scaleY])
+  }, [bian_liang_translate_zong_zhi, bi_li_zong_zhi])
 
-  const handleHide = useCallback(() => {
-    setAnimatPlayed(false)
+  const chu_li_yin_cang = useCallback(() => {
+    ji_he_bian_liang_animat_yi_bo_fang(false)
     Animated.parallel([
       // Animated.timing(fade, {
       //   toValue: 0,
       //   duration: 200,
       //   useNativeDriver: true,
       // }),
-      Animated.timing(translateY, {
-        toValue: -heightRef.current / 2,
+      Animated.timing(bian_liang_translate_zong_zhi, {
+        toValue: -gao_du_yin_yong.current / 2,
         duration: 300,
         useNativeDriver: true,
       }),
-      Animated.timing(scaleY, {
+      Animated.timing(bi_li_zong_zhi, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
       }),
-    ]).start((finished) => {
+    ]).start((yi_wan_cheng) => {
       // console.log(finished)
-      if (!finished) return
-      setVisible(false)
-      setAnimatPlayed(true)
+      if (!yi_wan_cheng) return
+      ji_he_ke_jian(false)
+      ji_he_bian_liang_animat_yi_bo_fang(true)
     })
-  }, [translateY, scaleY])
+  }, [bian_liang_translate_zong_zhi, bi_li_zong_zhi])
 
 
-  const component = useMemo(() => (
+  const zu_jian = useMemo(() => (
     <Animated.View
       style={{
-        ...styles.anima,
+        ...yang_shi.anima,
         transform: [
-          { translateY },
-          { scaleY },
+          { translateY: bian_liang_translate_zong_zhi },
+          { scaleY: bi_li_zong_zhi },
         ],
       }}>
-      <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
-        <List ref={listRef} {...props} />
+      <View style={{ ...yang_shi.container, backgroundColor: zhu_ti['c-content-background'] }}>
+        <List ref={lie_biao_yin_yong} {...shu_xing} />
       </View>
-      <View style={styles.blank} onTouchStart={onPressBg}></View>
+      <View style={yang_shi.blank} onTouchStart={xiang_ying_an_xia_bei_jing}></View>
     </Animated.View>
-  ), [onPressBg, props, scaleY, theme, translateY])
+  ), [xiang_ying_an_xia_bei_jing, shu_xing, bi_li_zong_zhi, zhu_ti, bian_liang_translate_zong_zhi])
 
-  return !visible && animatePlayed ? null : component
+  return !ke_jian && dong_hua_yi_bo_fang ? null : zu_jian
 }
 
 export default forwardRef(Component) as
   <T,>(p: SearchTipListProps<T> & { ref?: Ref<SearchTipListType<T>> }) => JSX.Element | null
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   anima: {
     position: 'absolute',
     left: 0,

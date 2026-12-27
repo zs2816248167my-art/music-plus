@@ -53,19 +53,19 @@ export const reactiveVisualRanges: Record<VisualNumberKey, readonly [number, num
   midWeight: [0, 2, 0.05],
   trebleWeight: [0, 2, 0.05],
 }
-export const parseReactiveVisuals = (stored: unknown): ReactiveVisuals => {
-  const result = { ...reactiveVisualDefaults }
-  let value: any
-  try { value = typeof stored == 'string' ? JSON.parse(stored) : stored } catch { return result }
-  if (!value || typeof value != 'object' || Array.isArray(value)) return result
-  for (const field of Object.keys(result) as Array<keyof ReactiveVisuals>) {
-    if (typeof result[field] == 'boolean') {
-      if (typeof value[field] == 'boolean') Object.assign(result, { [field]: value[field] })
-    } else if (typeof value[field] == 'number' && Number.isFinite(value[field])) {
-      const [min, max] = reactiveVisualRanges[field as VisualNumberKey]
-      Object.assign(result, { [field]: Math.max(min, Math.min(max, value[field])) })
+export const parseReactiveVisuals = (bian_liang_stored: unknown): ReactiveVisuals => {
+  const jie_guo = { ...reactiveVisualDefaults }
+  let shu_zhi: any
+  try { shu_zhi = typeof bian_liang_stored == 'string' ? JSON.parse(bian_liang_stored) : bian_liang_stored } catch { return jie_guo }
+  if (!shu_zhi || typeof shu_zhi != 'object' || Array.isArray(shu_zhi)) return jie_guo
+  for (const zi_duan of Object.keys(jie_guo) as Array<keyof ReactiveVisuals>) {
+    if (typeof jie_guo[zi_duan] == 'boolean') {
+      if (typeof shu_zhi[zi_duan] == 'boolean') Object.assign(jie_guo, { [zi_duan]: shu_zhi[zi_duan] })
+    } else if (typeof shu_zhi[zi_duan] == 'number' && Number.isFinite(shu_zhi[zi_duan])) {
+      const [zui_xiao, zui_da] = reactiveVisualRanges[zi_duan as VisualNumberKey]
+      Object.assign(jie_guo, { [zi_duan]: Math.max(zui_xiao, Math.min(zui_da, shu_zhi[zi_duan])) })
     }
   }
-  result.coverResolution = Math.round(result.coverResolution)
-  return result
+  jie_guo.coverResolution = Math.round(jie_guo.coverResolution)
+  return jie_guo
 }

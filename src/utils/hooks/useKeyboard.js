@@ -2,34 +2,34 @@ import { useEffect, useState } from 'react'
 import { Keyboard } from 'react-native'
 
 export default () => {
-  const [shown, setShown] = useState(false)
-  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const [bian_liang_shown, ji_he_bian_liang_shown] = useState(false)
+  const [bian_liang_keyboard_gao_du, ji_he_bian_liang_keyboard_gao_du] = useState(0)
 
-  const handleKeyboardDidShow = e => {
+  const chu_li_bian_liang_keyboard_yi_xian_shi = shi_jian => {
     // const isShow = e.endCoordinates.height > 115
     // setShown(isShow)
     // setKeyboardHeight(isShow ? e.endCoordinates.height : 0)
-    setShown(true)
-    setKeyboardHeight(e.endCoordinates.height)
+    ji_he_bian_liang_shown(true)
+    ji_he_bian_liang_keyboard_gao_du(shi_jian.endCoordinates.height)
   }
 
-  const handleKeyboardDidHide = () => {
-    setShown(false)
-    setKeyboardHeight(0)
+  const chu_li_bian_liang_keyboard_yi_yin_cang = () => {
+    ji_he_bian_liang_shown(false)
+    ji_he_bian_liang_keyboard_gao_du(0)
   }
 
   useEffect(() => {
-    const keyboardDidShow = Keyboard.addListener('keyboardDidShow', handleKeyboardDidShow)
-    const keyboardDidHide = Keyboard.addListener('keyboardDidHide', handleKeyboardDidHide)
+    const bian_liang_keyboard_yi_xian_shi = Keyboard.addListener('keyboardDidShow', chu_li_bian_liang_keyboard_yi_xian_shi)
+    const bian_liang_keyboard_yi_yin_cang = Keyboard.addListener('keyboardDidHide', chu_li_bian_liang_keyboard_yi_yin_cang)
 
     return () => {
-      keyboardDidShow.remove()
-      keyboardDidHide.remove()
+      bian_liang_keyboard_yi_xian_shi.remove()
+      bian_liang_keyboard_yi_yin_cang.remove()
     }
   }, [])
 
   return {
-    keyboardShown: shown,
-    keyboardHeight,
+    keyboardShown: bian_liang_shown,
+    keyboardHeight: bian_liang_keyboard_gao_du,
   }
 }

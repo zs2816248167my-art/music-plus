@@ -5,40 +5,40 @@ import boardState from '@/store/leaderboard/state'
 import { handlePlay } from './listAction'
 
 export interface MusicListType { loadList: (source: LX.OnlineSource, listId: string, refresh?: boolean) => void }
-export default forwardRef<MusicListType, {}>((props, ref) => {
-  const listRef = useRef<OnlineListType>(null)
-  const generation = useRef(0)
-  const selected = useRef('')
-  const busy = useRef(false)
-  const load = async(id: string, page: number, refresh: boolean, append: boolean) => {
-    const request = ++generation.current
-    busy.current = true
-    listRef.current?.setStatus(refresh ? 'refreshing' : 'loading')
+export default forwardRef<MusicListType, {}>((shu_xing, yin_yong) => {
+  const lie_biao_yin_yong = useRef<OnlineListType>(null)
+  const bian_liang_generation = useRef(0)
+  const xuan_zhong = useRef('')
+  const bian_liang_busy = useRef(false)
+  const jia_zai = async(biao_shi_2: string, ye_ma: number, shua_xin_2: boolean, zhui_jia: boolean) => {
+    const qing_qiu = ++bian_liang_generation.current
+    bian_liang_busy.current = true
+    lie_biao_yin_yong.current?.setStatus(shua_xin_2 ? 'refreshing' : 'loading')
     try {
-      if (refresh) await getBoardsList(id.startsWith('tx__') ? 'tx' : 'wy', true)
-      const detail = await getListDetail(id, page, refresh)
-      if (request != generation.current || selected.current != id) return
-      const result = setListDetail(detail, id, page)
-      listRef.current?.setList(result.list, append)
-      listRef.current?.setStatus(boardState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
+      if (shua_xin_2) await getBoardsList(biao_shi_2.startsWith('tx__') ? 'tx' : 'wy', true)
+      const xiang_qing = await getListDetail(biao_shi_2, ye_ma, shua_xin_2)
+      if (qing_qiu != bian_liang_generation.current || xuan_zhong.current != biao_shi_2) return
+      const jie_guo = setListDetail(xiang_qing, biao_shi_2, ye_ma)
+      lie_biao_yin_yong.current?.setList(jie_guo.list, zhui_jia)
+      lie_biao_yin_yong.current?.setStatus(boardState.listDetailInfo.maxPage <= ye_ma ? 'end' : 'idle')
     } catch {
-      if (request == generation.current) listRef.current?.setStatus('error')
-    } finally { if (request == generation.current) busy.current = false }
+      if (qing_qiu == bian_liang_generation.current) lie_biao_yin_yong.current?.setStatus('error')
+    } finally { if (qing_qiu == bian_liang_generation.current) bian_liang_busy.current = false }
   }
-  useImperativeHandle(ref, () => ({
-    loadList(source, id, refresh = false) {
-      selected.current = id
-      listRef.current?.setList([])
-      setListDetailInfo(id)
-      void load(id, 1, refresh, false)
+  useImperativeHandle(yin_yong, () => ({
+    loadList(lai_yuan, biao_shi, shua_xin = false) {
+      xuan_zhong.current = biao_shi
+      lie_biao_yin_yong.current?.setList([])
+      setListDetailInfo(biao_shi)
+      void jia_zai(biao_shi, 1, shua_xin, false)
     },
   }), [])
-  useEffect(() => () => { generation.current++ }, [])
-  const handleRefresh: OnlineListProps['onRefresh'] = () => { if (selected.current) void load(selected.current, 1, true, false) }
-  const handleLoadMore: OnlineListProps['onLoadMore'] = () => {
-    if (!selected.current || busy.current) return
-    void load(selected.current, boardState.listDetailInfo.list.length ? boardState.listDetailInfo.page + 1 : 1, false, true)
+  useEffect(() => () => { bian_liang_generation.current++ }, [])
+  const chu_li_shua_xin: OnlineListProps['onRefresh'] = () => { if (xuan_zhong.current) void jia_zai(xuan_zhong.current, 1, true, false) }
+  const chu_li_jia_zai_geng_duo: OnlineListProps['onLoadMore'] = () => {
+    if (!xuan_zhong.current || bian_liang_busy.current) return
+    void jia_zai(xuan_zhong.current, boardState.listDetailInfo.list.length ? boardState.listDetailInfo.page + 1 : 1, false, true)
   }
-  return <OnlineList ref={listRef} onPlayList={index => { void handlePlay(selected.current, boardState.listDetailInfo.list, index) }}
-    onRefresh={handleRefresh} onLoadMore={handleLoadMore} checkHomePagerIdle rowType="medium" />
+  return <OnlineList ref={lie_biao_yin_yong} onPlayList={suo_yin => { void handlePlay(xuan_zhong.current, boardState.listDetailInfo.list, suo_yin) }}
+    onRefresh={chu_li_shua_xin} onLoadMore={chu_li_jia_zai_geng_duo} checkHomePagerIdle rowType="medium" />
 })

@@ -7,7 +7,7 @@ import { useI18n } from '@/lang/index'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   main: {
     // flexGrow: 0,
     flexShrink: 1,
@@ -73,51 +73,51 @@ export interface ConfirmAlertType {
 }
 
 export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
-  onHide,
-  onCancel,
-  onConfirm = () => {},
-  keyHide,
-  bgHide,
-  closeBtn,
-  title = '',
-  text = '',
-  cancelText = '',
-  confirmText = '',
-  showConfirm = true,
-  disabledConfirm = false,
-  children,
-  reverseBtn = false,
-}: ConfirmAlertProps, ref) => {
-  const theme = useTheme()
-  const t = useI18n()
+  onHide: xiang_ying_yin_cang,
+  onCancel: xiang_ying_qu_xiao,
+  onConfirm: xiang_ying_que_ren = () => {},
+  keyHide: jian_ming_yin_cang,
+  bgHide: bei_jing_yin_cang,
+  closeBtn: guan_bi_an_niu,
+  title: biao_ti = '',
+  text: wen_ben = '',
+  cancelText: qu_xiao_wen_ben = '',
+  confirmText: que_ren_wen_ben = '',
+  showConfirm: xian_shi_que_ren = true,
+  disabledConfirm: yi_jin_yong_que_ren = false,
+  children: zi_jie_dian,
+  reverseBtn: bian_liang_reverse_an_niu = false,
+}: ConfirmAlertProps, yin_yong) => {
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
 
-  const dialogRef = useRef<DialogType>(null)
+  const dui_hua_kuang_yin_yong = useRef<DialogType>(null)
 
-  useImperativeHandle(ref, () => ({
-    setVisible(visible: boolean) {
-      dialogRef.current?.setVisible(visible)
+  useImperativeHandle(yin_yong, () => ({
+    setVisible(ke_jian: boolean) {
+      dui_hua_kuang_yin_yong.current?.setVisible(ke_jian)
     },
   }))
 
-  const handleCancel = () => {
-    onCancel?.()
-    dialogRef.current?.setVisible(false)
+  const chu_li_qu_xiao = () => {
+    xiang_ying_qu_xiao?.()
+    dui_hua_kuang_yin_yong.current?.setVisible(false)
   }
 
   return (
-    <Dialog onHide={onHide} keyHide={keyHide} bgHide={bgHide} closeBtn={closeBtn} title={title} ref={dialogRef}>
-      <View style={styles.main}>
-        <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-          {children ?? <Text>{text}</Text>}
+    <Dialog onHide={xiang_ying_yin_cang} keyHide={jian_ming_yin_cang} bgHide={bei_jing_yin_cang} closeBtn={guan_bi_an_niu} title={biao_ti} ref={dui_hua_kuang_yin_yong}>
+      <View style={yang_shi.main}>
+        <ScrollView style={yang_shi.content} keyboardShouldPersistTaps={'always'}>
+          {zi_jie_dian ?? <Text>{wen_ben}</Text>}
         </ScrollView>
       </View>
-      <View style={{ ...styles.btns, ...(reverseBtn ? styles.btnsReversedDirection : styles.btnsDirection) }}>
-        <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
-          <Text color={theme['c-button-font']}>{cancelText || t('cancel')}</Text>
+      <View style={{ ...yang_shi.btns, ...(bian_liang_reverse_an_niu ? yang_shi.btnsReversedDirection : yang_shi.btnsDirection) }}>
+        <Button style={{ ...yang_shi.btn, ...(bian_liang_reverse_an_niu ? yang_shi.btnReversedDirection : yang_shi.btnDirection), backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_qu_xiao}>
+          <Text color={zhu_ti['c-button-font']}>{qu_xiao_wen_ben || fan_yi('cancel')}</Text>
         </Button>
-        {showConfirm
-          ? <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={onConfirm} disabled={disabledConfirm}>
-              <Text color={theme['c-button-font']}>{confirmText || t('confirm')}</Text>
+        {xian_shi_que_ren
+          ? <Button style={{ ...yang_shi.btn, ...(bian_liang_reverse_an_niu ? yang_shi.btnReversedDirection : yang_shi.btnDirection), backgroundColor: zhu_ti['c-button-background'] }} onPress={xiang_ying_que_ren} disabled={yi_jin_yong_que_ren}>
+              <Text color={zhu_ti['c-button-font']}>{que_ren_wen_ben || fan_yi('confirm')}</Text>
             </Button>
           : null}
       </View>

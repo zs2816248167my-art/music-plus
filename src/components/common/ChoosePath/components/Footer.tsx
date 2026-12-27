@@ -5,22 +5,22 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 
-export default memo(({ onConfirm, onHide, dirOnly }: {
+export default memo(({ onConfirm: xiang_ying_que_ren, onHide: xiang_ying_yin_cang, dirOnly: mu_lu_bian_liang_only }: {
   onConfirm: () => void
   onHide: () => void
   dirOnly: boolean
 }) => {
-  const t = useI18n()
-  const theme = useTheme()
+  const fan_yi = useI18n()
+  const zhu_ti = useTheme()
 
   return (
-    <View style={{ ...styles.footer, backgroundColor: theme['c-content-background'] }}>
-      <Button style={{ ...styles.footerBtn, width: dirOnly ? '50%' : '100%' }} onPress={onHide}>
-        <Text color={theme['c-button-font']}>{t('cancel')}</Text>
+    <View style={{ ...yang_shi.footer, backgroundColor: zhu_ti['c-content-background'] }}>
+      <Button style={{ ...yang_shi.footerBtn, width: mu_lu_bian_liang_only ? '50%' : '100%' }} onPress={xiang_ying_yin_cang}>
+        <Text color={zhu_ti['c-button-font']}>{fan_yi('cancel')}</Text>
       </Button>
-      {dirOnly
-        ? <Button style={styles.footerBtn} onPress={onConfirm}>
-            <Text color={theme['c-button-font']}>{t('confirm')}</Text>
+      {mu_lu_bian_liang_only
+        ? <Button style={yang_shi.footerBtn} onPress={xiang_ying_que_ren}>
+            <Text color={zhu_ti['c-button-font']}>{fan_yi('confirm')}</Text>
           </Button>
         : null
       }
@@ -28,7 +28,7 @@ export default memo(({ onConfirm, onHide, dirOnly }: {
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   footer: {
     flexGrow: 0,
     flexShrink: 0,

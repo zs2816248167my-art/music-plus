@@ -11,7 +11,7 @@ import Text from '@/components/common/Text'
 import { getTextSize } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
 
-const LIST = [
+const lie_biao_2 = [
   {
     size: 0.8,
     name: 'setting_basic_font_size_80',
@@ -38,53 +38,53 @@ const LIST = [
   },
 ] as const
 
-type SIZE_TYPE = typeof LIST[number]['size']
+type SIZE_TYPE = typeof lie_biao_2[number]['size']
 
-const useActive = (size: SIZE_TYPE) => {
-  const _size = useFontSize()
-  const isActive = useMemo(() => _size == size, [_size, size])
-  return isActive
+const useActive = (da_xiao_4: SIZE_TYPE) => {
+  const nei_bu_da_xiao = useFontSize()
+  const shi_fou_ji_huo_2 = useMemo(() => nei_bu_da_xiao == da_xiao_4, [nei_bu_da_xiao, da_xiao_4])
+  return shi_fou_ji_huo_2
 }
 
 const SizeText = () => {
-  const size = getTextSize(14) * useFontSize()
-  const t = useI18n()
-  const theme = useTheme()
+  const da_xiao_3 = getTextSize(14) * useFontSize()
+  const fan_yi_2 = useI18n()
+  const zhu_ti = useTheme()
 
-  return <Text style={{ fontSize: size }} color={theme['c-primary']}>{t('setting_basic_font_size_preview')}</Text>
+  return <Text style={{ fontSize: da_xiao_3 }} color={zhu_ti['c-primary']}>{fan_yi_2('setting_basic_font_size_preview')}</Text>
 }
 
-const Item = ({ size, label }: {
+const Item = ({ size: da_xiao_2, label: biao_qian }: {
   size: SIZE_TYPE
   label: string
 }) => {
-  const isActive = useActive(size)
+  const shi_fou_ji_huo = useActive(da_xiao_2)
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginRight={8} check={isActive} label={label} onChange={() => { setFontSize(size) }} need />
+  return <CheckBox marginRight={8} check={shi_fou_ji_huo} label={biao_qian} onChange={() => { setFontSize(da_xiao_2) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
-  const list = useMemo(() => {
-    return LIST.map((item) => ({ size: item.size, name: t(item.name) }))
-  }, [t])
+  const lie_biao = useMemo(() => {
+    return lie_biao_2.map((tiao_mu) => ({ size: tiao_mu.size, name: fan_yi(tiao_mu.name) }))
+  }, [fan_yi])
 
   return (
-    <SubTitle title={t('setting_basic_font_size')}>
-      <View style={styles.preview}>
+    <SubTitle title={fan_yi('setting_basic_font_size')}>
+      <View style={yang_shi.preview}>
         <SizeText />
       </View>
-      <View style={styles.list}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ size, name }) => <Item key={size} size={size} label={name} />)
+          lie_biao.map(({ size: da_xiao, name: ming_cheng }) => <Item key={da_xiao} size={da_xiao} label={ming_cheng} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   preview: {
     justifyContent: 'center',
     // paddingTop: 3,

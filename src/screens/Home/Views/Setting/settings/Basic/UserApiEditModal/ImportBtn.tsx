@@ -15,48 +15,48 @@ interface BtnProps {
 }
 
 
-export default ({ btnStyle }: BtnProps) => {
-  const t = useI18n()
-  const theme = useTheme()
-  const scriptImportExportRef = useRef<ScriptImportExportType>(null)
-  const scriptImportOnlineRef = useRef<ScriptImportOnlineType>(null)
+export default ({ btnStyle: an_niu_feng_ge }: BtnProps) => {
+  const fan_yi = useI18n()
+  const zhu_ti = useTheme()
+  const jiao_ben_dao_ru_dao_chu_yin_yong = useRef<ScriptImportExportType>(null)
+  const jiao_ben_dao_ru_zai_xian_yin_yong = useRef<ScriptImportOnlineType>(null)
 
-  const importTypes = useMemo(() => {
+  const dao_ru_lei_xing_zu = useMemo(() => {
     return [
-      { action: 'local', label: t('user_api_btn_import_local') },
-      { action: 'online', label: t('user_api_btn_import_online') },
+      { action: 'local', label: fan_yi('user_api_btn_import_local') },
+      { action: 'online', label: fan_yi('user_api_btn_import_online') },
     ] as const
-  }, [t])
+  }, [fan_yi])
 
-  type DorpDownMenuProps = _DorpDownMenuProps<typeof importTypes>
+  type DorpDownMenuProps = _DorpDownMenuProps<typeof dao_ru_lei_xing_zu>
 
-  const handleAction: DorpDownMenuProps['onPress'] = ({ action }) => {
+  const chu_li_dong_zuo: DorpDownMenuProps['onPress'] = ({ action: dong_zuo }) => {
     if (state.list.length > 20) {
       void tipDialog({
-        message: t('user_api_max_tip'),
-        btnText: t('ok'),
+        message: fan_yi('user_api_max_tip'),
+        btnText: fan_yi('ok'),
       })
       return
     }
 
-    if (action == 'local') {
-      scriptImportExportRef.current?.import()
+    if (dong_zuo == 'local') {
+      jiao_ben_dao_ru_dao_chu_yin_yong.current?.import()
     } else {
-      scriptImportOnlineRef.current?.show()
+      jiao_ben_dao_ru_zai_xian_yin_yong.current?.show()
     }
   }
 
 
   return (
     <DorpDownMenu
-      btnStyle={btnStyle}
-      menus={importTypes}
+      btnStyle={an_niu_feng_ge}
+      menus={dao_ru_lei_xing_zu}
       center
-      onPress={handleAction}
+      onPress={chu_li_dong_zuo}
     >
-      <Text size={14} color={theme['c-button-font']}>{t('user_api_btn_import')}</Text>
-      <ScriptImportExport ref={scriptImportExportRef} />
-      <ScriptImportOnline ref={scriptImportOnlineRef} />
+      <Text size={14} color={zhu_ti['c-button-font']}>{fan_yi('user_api_btn_import')}</Text>
+      <ScriptImportExport ref={jiao_ben_dao_ru_dao_chu_yin_yong} />
+      <ScriptImportOnline ref={jiao_ben_dao_ru_zai_xian_yin_yong} />
     </DorpDownMenu>
   )
 }

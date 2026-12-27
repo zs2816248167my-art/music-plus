@@ -1,9 +1,9 @@
 
 // const key = 'karakal@123Qcomyidongtiantianhaoting'
-const DELTA = 2654435769n
-const MIN_LENGTH = 32
+const bian_liang_delta = 2654435769n
+const zui_xiao_chang_du = 32
 // const SPECIAL_CHAR = '0'
-const keyArr = [
+const jian_ming_shu_zu = [
   27303562373562475n,
   18014862372307051n,
   22799692160172081n,
@@ -16,82 +16,82 @@ const keyArr = [
 ]
 
 
-const teaDecrypt = (data, key) => {
-  const length = data.length
-  const lengthBitint = BigInt(length)
-  if (length >= 1) {
+const bian_liang_tea_jie_mi = (shu_ju_4, jian_ming) => {
+  const chang_du_3 = shu_ju_4.length
+  const chang_du_bian_liang_bitint = BigInt(chang_du_3)
+  if (chang_du_3 >= 1) {
     // let j = data[data.length - 1];
-    let j2 = data[0]
-    let j3 = toLong((6n + (52n / lengthBitint)) * DELTA)
+    let ci_suo_yin_2 = shu_ju_4[0]
+    let ci_suo_yin_3 = mu_biao_chang((6n + (52n / chang_du_bian_liang_bitint)) * bian_liang_delta)
     while (true) {
-      let j4 = j3
-      if (j4 == 0n) break
-      let j5 = toLong(3n & toLong(j4 >> 2n))
-      let j6 = lengthBitint
+      let ci_suo_yin_4 = ci_suo_yin_3
+      if (ci_suo_yin_4 == 0n) break
+      let ci_suo_yin_5 = mu_biao_chang(3n & mu_biao_chang(ci_suo_yin_4 >> 2n))
+      let ci_suo_yin_6 = chang_du_bian_liang_bitint
       while (true) {
-        j6--
-        if (j6 > 0n) {
-          let j7 = data[(j6 - 1n)]
-          let i = j6
-          j2 = toLong(data[i] - (toLong(toLong(j2 ^ j4) + toLong(j7 ^ key[toLong(toLong(3n & j6) ^ j5)])) ^ toLong(toLong(toLong(j7 >> 5n) ^ toLong(j2 << 2n)) + toLong(toLong(j2 >> 3n) ^ toLong(j7 << 4n)))))
-          data[i] = j2
+        ci_suo_yin_6--
+        if (ci_suo_yin_6 > 0n) {
+          let ci_suo_yin_7 = shu_ju_4[(ci_suo_yin_6 - 1n)]
+          let suo_yin_3 = ci_suo_yin_6
+          ci_suo_yin_2 = mu_biao_chang(shu_ju_4[suo_yin_3] - (mu_biao_chang(mu_biao_chang(ci_suo_yin_2 ^ ci_suo_yin_4) + mu_biao_chang(ci_suo_yin_7 ^ jian_ming[mu_biao_chang(mu_biao_chang(3n & ci_suo_yin_6) ^ ci_suo_yin_5)])) ^ mu_biao_chang(mu_biao_chang(mu_biao_chang(ci_suo_yin_7 >> 5n) ^ mu_biao_chang(ci_suo_yin_2 << 2n)) + mu_biao_chang(mu_biao_chang(ci_suo_yin_2 >> 3n) ^ mu_biao_chang(ci_suo_yin_7 << 4n)))))
+          shu_ju_4[suo_yin_3] = ci_suo_yin_2
         } else break
       }
-      let j8 = data[lengthBitint - 1n]
-      j2 = toLong(data[0n] - toLong(toLong(toLong(key[toLong(toLong(j6 & 3n) ^ j5)] ^ j8) + toLong(j2 ^ j4)) ^ toLong(toLong(toLong(j8 >> 5n) ^ toLong(j2 << 2n)) + toLong(toLong(j2 >> 3n) ^ toLong(j8 << 4n)))))
-      data[0] = j2
-      j3 = toLong(j4 - DELTA)
+      let ci_suo_yin_8 = shu_ju_4[chang_du_bian_liang_bitint - 1n]
+      ci_suo_yin_2 = mu_biao_chang(shu_ju_4[0n] - mu_biao_chang(mu_biao_chang(mu_biao_chang(jian_ming[mu_biao_chang(mu_biao_chang(ci_suo_yin_6 & 3n) ^ ci_suo_yin_5)] ^ ci_suo_yin_8) + mu_biao_chang(ci_suo_yin_2 ^ ci_suo_yin_4)) ^ mu_biao_chang(mu_biao_chang(mu_biao_chang(ci_suo_yin_8 >> 5n) ^ mu_biao_chang(ci_suo_yin_2 << 2n)) + mu_biao_chang(mu_biao_chang(ci_suo_yin_2 >> 3n) ^ mu_biao_chang(ci_suo_yin_8 << 4n)))))
+      shu_ju_4[0] = ci_suo_yin_2
+      ci_suo_yin_3 = mu_biao_chang(ci_suo_yin_4 - bian_liang_delta)
     }
   }
-  return data
+  return shu_ju_4
 }
 
-const longArrToString = (data) => {
-  const arrayList = []
-  for (const j of data) arrayList.push(longToBytes(j).toString('utf16le'))
-  return arrayList.join('')
+const chang_shu_zu_mu_biao_zi_fu_chuan = (shu_ju_3) => {
+  const shu_zu_lie_biao = []
+  for (const ci_suo_yin of shu_ju_3) shu_zu_lie_biao.push(chang_mu_biao_zi_jie(ci_suo_yin).toString('utf16le'))
+  return shu_zu_lie_biao.join('')
 }
 
 // https://stackoverflow.com/a/29132118
-const longToBytes = (l) => {
-  const result = Buffer.alloc(8)
-  for (let i = 0; i < 8; i++) {
-    result[i] = parseInt(l & 0xFFn)
-    l >>= 8n
+const chang_mu_biao_zi_jie = (chang_du_2) => {
+  const jie_guo = Buffer.alloc(8)
+  for (let suo_yin_2 = 0; suo_yin_2 < 8; suo_yin_2++) {
+    jie_guo[suo_yin_2] = parseInt(chang_du_2 & 0xFFn)
+    chang_du_2 >>= 8n
   }
-  return result
+  return jie_guo
 }
 
 
-const toBigintArray = (data) => {
-  const length = Math.floor(data.length / 16)
-  const jArr = Array(length)
-  for (let i = 0; i < length; i++) {
-    jArr[i] = toLong(data.substring(i * 16, (i * 16) + 16))
+const mu_biao_bian_liang_bigint_shu_zu = (shu_ju_2) => {
+  const chang_du = Math.floor(shu_ju_2.length / 16)
+  const ci_suo_yin_shu_zu = Array(chang_du)
+  for (let suo_yin = 0; suo_yin < chang_du; suo_yin++) {
+    ci_suo_yin_shu_zu[suo_yin] = mu_biao_chang(shu_ju_2.substring(suo_yin * 16, (suo_yin * 16) + 16))
   }
-  return jArr
+  return ci_suo_yin_shu_zu
 }
 
 // https://github.com/lyswhut/lx-music-desktop/issues/445#issuecomment-1139338682
-const MAX = 9223372036854775807n
-const MIN = -9223372036854775808n
-const toLong = str => {
-  const num = typeof str == 'string' ? BigInt('0x' + str) : str
-  if (num > MAX) return toLong(num - (1n << 64n))
-  else if (num < MIN) return toLong(num + (1n << 64n))
-  return num
+const zui_da = 9223372036854775807n
+const zui_xiao = -9223372036854775808n
+const mu_biao_chang = zi_fu_chuan => {
+  const shu_zi = typeof zi_fu_chuan == 'string' ? BigInt('0x' + zi_fu_chuan) : zi_fu_chuan
+  if (shu_zi > zui_da) return mu_biao_chang(shu_zi - (1n << 64n))
+  else if (shu_zi < zui_xiao) return mu_biao_chang(shu_zi + (1n << 64n))
+  return shu_zi
 }
 
-export const decrypt = (data) => {
+export const decrypt = (shu_ju) => {
   // console.log(data.length)
   // -3551594764563790630
   // console.log(toLongArrayFromArr(Buffer.from(key)))
   // console.log(teaDecrypt(toBigintArray(data), keyArr))
   // console.log(longArrToString(teaDecrypt(toBigintArray(data), keyArr)))
   // console.log(toByteArray(teaDecrypt(toBigintArray(data), keyArr)))
-  return (data == null || data.length < MIN_LENGTH)
-    ? data
-    : longArrToString(teaDecrypt(toBigintArray(data), keyArr))
+  return (shu_ju == null || shu_ju.length < zui_xiao_chang_du)
+    ? shu_ju
+    : chang_shu_zu_mu_biao_zi_fu_chuan(bian_liang_tea_jie_mi(mu_biao_bian_liang_bigint_shu_zu(shu_ju), jian_ming_shu_zu))
 }
 
 // console.log(14895149309145760986n - )

@@ -198,8 +198,8 @@ export function rerankCandidates(
 
   const tiao_xuan_yi_shou = (
     hou_xuan_chi: ScoredCandidate[],
-    minArtistGap: number,
-    fang_song_zhuan_ji_he_feng_ge: boolean,
+    zui_xiao_ge_shou_jian_ju_2: number,
+    fang_ge_qu_zhuan_ji_he_feng_ge: boolean,
   ): number => {
     let zui_jia_xia_biao = -1
     let zui_jia_de_fen = Number.NEGATIVE_INFINITY
@@ -207,8 +207,8 @@ export function rerankCandidates(
       if (shi_fou_wei_fan_da_san_yue_shu(hou_xuan_xiang, yi_xuan_lie_biao, ge_shou_ji_shu, zhuan_ji_ji_shu, zhong_zi_ge_shou_ji_he, zhong_zi_ge_shou_yi_xuan_shu, {
         maxSameArtist: dan_ge_shou_shang_xian,
         maxSeedArtistCount: zhong_zi_ge_shou_shang_xian,
-        minArtistGap,
-        fang_song_zhuan_ji_he_feng_ge,
+        minArtistGap: zui_xiao_ge_shou_jian_ju_2,
+        fang_song_zhuan_ji_he_feng_ge: fang_ge_qu_zhuan_ji_he_feng_ge,
       })) continue
       const mmr_de_fen = ji_suan_mmr_de_fen(hou_xuan_xiang, yi_xuan_lie_biao, ping_heng_xi_shu)
       if (mmr_de_fen > zui_jia_de_fen) {

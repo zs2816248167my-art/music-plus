@@ -15,45 +15,45 @@ export interface ListType {
   hideMenu: () => void
 }
 
-export default forwardRef<ListType, ListProps>(({ onBoundChange, onShowMenu }, ref) => {
-  const [activeId, setActiveId] = useState('')
-  const [longPressIndex, setLongPressIndex] = useState(-1)
-  const [list, setList] = useState<BoardItem[]>([])
+export default forwardRef<ListType, ListProps>(({ onBoundChange: xiang_ying_bian_liang_bound_bian_geng, onShowMenu: xiang_ying_xian_shi_cai_dan }, yin_yong) => {
+  const [ji_huo_biao_shi_2, ji_he_ji_huo_biao_shi] = useState('')
+  const [chang_an_xia_suo_yin, ji_he_chang_an_xia_suo_yin] = useState(-1)
+  const [lie_biao_2, ji_he_lie_biao] = useState<BoardItem[]>([])
 
-  useImperativeHandle(ref, () => ({
-    setList(list, activeId) {
-      setList(list)
-      setActiveId(activeId)
+  useImperativeHandle(yin_yong, () => ({
+    setList(lie_biao, ji_huo_biao_shi) {
+      ji_he_lie_biao(lie_biao)
+      ji_he_ji_huo_biao_shi(ji_huo_biao_shi)
     },
     hideMenu() {
-      setLongPressIndex(-1)
+      ji_he_chang_an_xia_suo_yin(-1)
     },
   }), [])
 
-  const handleBoundChange = (item: BoardItem) => {
-    setActiveId(item.id)
-    onBoundChange(item.id)
+  const chu_li_bian_liang_bound_bian_geng = (tiao_mu_2: BoardItem) => {
+    ji_he_ji_huo_biao_shi(tiao_mu_2.id)
+    xiang_ying_bian_liang_bound_bian_geng(tiao_mu_2.id)
   }
 
-  const handleShowMenu: ListItemProps['onShowMenu'] = (listId, name, index, position: Position) => {
-    setLongPressIndex(index)
-    onShowMenu({ listId, name, index }, position)
+  const chu_li_xian_shi_cai_dan: ListItemProps['onShowMenu'] = (lie_biao_shi, ming_cheng, suo_yin_2, wei_zhi: Position) => {
+    ji_he_chang_an_xia_suo_yin(suo_yin_2)
+    xiang_ying_xian_shi_cai_dan({ listId: lie_biao_shi, name: ming_cheng, index: suo_yin_2 }, wei_zhi)
   }
 
   return (
-    <ScrollView style={styles.scrollView} keyboardShouldPersistTaps={'always'}>
+    <ScrollView style={yang_shi.scrollView} keyboardShouldPersistTaps={'always'}>
       <View>
         {
-          list.map((item, index) => {
+          lie_biao_2.map((tiao_mu, suo_yin) => {
             return (
               <ListItem
-                key={item.id}
-                item={item}
-                index={index}
-                longPressIndex={longPressIndex}
-                activeId={activeId}
-                onShowMenu={handleShowMenu}
-                onBoundChange={handleBoundChange}
+                key={tiao_mu.id}
+                item={tiao_mu}
+                index={suo_yin}
+                longPressIndex={chang_an_xia_suo_yin}
+                activeId={ji_huo_biao_shi_2}
+                onShowMenu={chu_li_xian_shi_cai_dan}
+                onBoundChange={chu_li_bian_liang_bound_bian_geng}
               />
             )
           })
@@ -64,7 +64,7 @@ export default forwardRef<ListType, ListProps>(({ onBoundChange, onShowMenu }, r
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   scrollView: {
     flexShrink: 1,
   },

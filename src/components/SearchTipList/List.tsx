@@ -19,15 +19,15 @@ export interface ListType<T> {
   setList: (list: T[]) => void
 }
 
-const List = <T extends ItemT<T>>(props: ListProps<T>, ref: Ref<ListType<T>>) => {
-  const [list, setList] = useState<T[]>([])
-  useImperativeHandle(ref, () => ({
-    setList(list) {
-      setList(list)
+const List = <T extends ItemT<T>>(shu_xing: ListProps<T>, yin_yong: Ref<ListType<T>>) => {
+  const [lie_biao_2, ji_he_lie_biao] = useState<T[]>([])
+  useImperativeHandle(yin_yong, () => ({
+    setList(lie_biao) {
+      ji_he_lie_biao(lie_biao)
     },
   }))
 
-  return <FlatList removeClippedSubviews={true} keyboardShouldPersistTaps={'always'} {...props} data={list} />
+  return <FlatList removeClippedSubviews={true} keyboardShouldPersistTaps={'always'} {...shu_xing} data={lie_biao_2} />
 }
 
 export default forwardRef(List) as

@@ -34,13 +34,13 @@ export interface DownloadBridge {
   open: (id: number) => Promise<void>
 }
 export const downloader = NativeModules.LXMusicDownload as DownloadBridge
-const ZUI_JIN = 'musicplus_recent_tracks'
-const XIA_ZAI_BIAO = 'musicplus_download_jobs'
-const FENG_MIAN_BIAO = 'musicplus_playlist_covers'
-const LISTENING_DAY_PREFIX = '@musicplus_listening_day__'
-const LISTEN_TICK_MS = 15_000
-const MAX_LISTEN_TICK_SECONDS = 30
-const EVENT_FLUSH_MS = 60_000
+const zui_jin_2 = 'musicplus_recent_tracks'
+const xia_zai_biao = 'musicplus_download_jobs'
+const feng_mian_biao_2 = 'musicplus_playlist_covers'
+const jian_ting_zhong_tian_qian_zhui = '@musicplus_listening_day__'
+const jian_ting_bian_liang_tick_hao_miao = 15_000
+const zui_da_jian_ting_bian_liang_tick_miao_zu = 30
+const shi_jian_shua_pan_hao_miao = 60_000
 
 export type ListeningReportPeriod = 'day' | 'week' | 'month' | 'year'
 
@@ -136,7 +136,7 @@ const zhou_qi_fan_wei = (zhou_qi: ListeningReportPeriod, shi_jian_chuo: number) 
 
 export const getListeningPeriodRange = zhou_qi_fan_wei
 const huo_qu_ting_ge_tian = async(ri_qi: string): Promise<ListeningDay> => {
-  const zhi = await getData<ListeningDay>(LISTENING_DAY_PREFIX + ri_qi)
+  const zhi = await getData<ListeningDay>(jian_ting_zhong_tian_qian_zhui + ri_qi)
   return zhi && Array.isArray(zhi.events) ? zhi : { version: 1, date: ri_qi, events: [] }
 }
 const huo_qu_ting_ge_tian_shu_lie_biao = async(kai_shi_shi_jian: number, jie_shu_shi_jian: number) => {
@@ -226,15 +226,15 @@ const xie_ru = async <T>(dong_zuo: () => Promise<T>): Promise<T> => {
   xie_ru_ren_wu = jie_guo.catch(() => {})
   return jie_guo
 }
-export const getRecentTracks = async() => await getData<RecentTrack[]>(ZUI_JIN) ?? []
+export const getRecentTracks = async() => await getData<RecentTrack[]>(zui_jin_2) ?? []
 export interface ListeningTrackSummary {
   firstPlayedAt: number | null
   playCount: number
   listenedSeconds: number
 }
-export const getTrackListeningSummary = async(ge_qu_biao_shi_id: string): Promise<ListeningTrackSummary> => {
-  const zui_jin = (await getRecentTracks()).find(xiang => xiang.music.id == ge_qu_biao_shi_id)
-  const jian_lie_biao = (await getAllKeys()).filter(jian => jian.startsWith(LISTENING_DAY_PREFIX))
+export const getTrackListeningSummary = async(ge_qu_biao_shi_biao_shi: string): Promise<ListeningTrackSummary> => {
+  const zui_jin = (await getRecentTracks()).find(xiang => xiang.music.id == ge_qu_biao_shi_biao_shi)
+  const jian_lie_biao = (await getAllKeys()).filter(jian => jian.startsWith(jian_ting_zhong_tian_qian_zhui))
   let shou_ci_yi_bo_shi_jian: number | null = null
   let bo_fang_ci_shu = 0
   let yi_ting_miao_shu = 0
@@ -242,7 +242,7 @@ export const getTrackListeningSummary = async(ge_qu_biao_shi_id: string): Promis
   for (const tian of tian_shu_lie_biao) {
     if (!tian?.events) continue
     for (const shi_jian of tian.events) {
-      if (shi_jian.track.id != ge_qu_biao_shi_id) continue
+      if (shi_jian.track.id != ge_qu_biao_shi_biao_shi) continue
       yi_ting_miao_shu += Math.max(0, shi_jian.listenedSeconds)
       if (!shi_jian.startedHere) continue
       bo_fang_ci_shu += 1
@@ -255,29 +255,29 @@ export const getTrackListeningSummary = async(ge_qu_biao_shi_id: string): Promis
     listenedSeconds: Math.max(yi_ting_miao_shu, zui_jin?.listenedSeconds ?? 0),
   }
 }
-export const getPlaylistCovers = async() => await getData<Record<string, string>>(FENG_MIAN_BIAO) ?? {}
-export const setPlaylistCover = async(biao_shi_id: string, di_zhi?: string) => xie_ru(async() => {
+export const getPlaylistCovers = async() => await getData<Record<string, string>>(feng_mian_biao_2) ?? {}
+export const setPlaylistCover = async(biao_shi_biao_shi_2: string, di_zhi?: string) => xie_ru(async() => {
   const feng_mian_biao = await getPlaylistCovers()
-  if (di_zhi) feng_mian_biao[biao_shi_id] = di_zhi
-  else delete feng_mian_biao[biao_shi_id]
-  await saveData(FENG_MIAN_BIAO, feng_mian_biao)
+  if (di_zhi) feng_mian_biao[biao_shi_biao_shi_2] = di_zhi
+  else delete feng_mian_biao[biao_shi_biao_shi_2]
+  await saveData(feng_mian_biao_2, feng_mian_biao)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
 export const getDownloadJobs = async(): Promise<DownloadJob[]> => {
-  const ren_wu_lie_biao = await getData<DownloadJob[]>(XIA_ZAI_BIAO) ?? []
+  const ren_wu_lie_biao = await getData<DownloadJob[]>(xia_zai_biao) ?? []
   const shang_yi_ge = await getData<DownloadJob>('musicplus_latest_download')
   return shang_yi_ge && !ren_wu_lie_biao.some(ren_wu => ren_wu.id == shang_yi_ge.id) ? [shang_yi_ge, ...ren_wu_lie_biao] : ren_wu_lie_biao
 }
 export const saveDownloadJob = async(ren_wu: DownloadJob) => xie_ru(async() => {
   const ren_wu_lie_biao = await getDownloadJobs()
-  await saveData(XIA_ZAI_BIAO, [ren_wu, ...ren_wu_lie_biao.filter(xiang => xiang.id != ren_wu.id)])
+  await saveData(xia_zai_biao, [ren_wu, ...ren_wu_lie_biao.filter(xiang => xiang.id != ren_wu.id)])
   await saveData('musicplus_latest_download', ren_wu)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
-export const forgetDownloadJob = async(biao_shi_id: number) => xie_ru(async() => {
-  await saveData(XIA_ZAI_BIAO, (await getDownloadJobs()).filter(ren_wu => ren_wu.id != biao_shi_id))
+export const forgetDownloadJob = async(biao_shi_biao_shi: number) => xie_ru(async() => {
+  await saveData(xia_zai_biao, (await getDownloadJobs()).filter(ren_wu => ren_wu.id != biao_shi_biao_shi))
   const shang_yi_ge = await getData<DownloadJob>('musicplus_latest_download')
-  if (shang_yi_ge?.id == biao_shi_id) await saveData('musicplus_latest_download', null)
+  if (shang_yi_ge?.id == biao_shi_biao_shi) await saveData('musicplus_latest_download', null)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
 let zhui_zong_qing_li: (() => void) | null = null
@@ -285,7 +285,7 @@ let diu_qi_huo_yue_hui_hua: (() => void) | null = null
 
 export const clearListeningHistory = async() => xie_ru(async() => {
   diu_qi_huo_yue_hui_hua?.()
-  const jian_lie_biao = (await getAllKeys()).filter(jian => jian == ZUI_JIN || jian.startsWith(LISTENING_DAY_PREFIX))
+  const jian_lie_biao = (await getAllKeys()).filter(jian => jian == zui_jin_2 || jian.startsWith(jian_ting_zhong_tian_qian_zhui))
   if (jian_lie_biao.length) await removeDataMultiple(jian_lie_biao)
   DeviceEventEmitter.emit(LIBRARY_EVENT)
 })
@@ -326,13 +326,13 @@ export const startRecentTracking = () => {
         measuredListenedSeconds: (yi_cun?.measuredListenedSeconds ?? 0) + (geng_xin.measuredListenedSeconds ?? 0),
         listenedRatioTotal: (yi_cun?.listenedRatioTotal ?? 0) + (geng_xin.listenedRatioTotal ?? 0),
       }
-      await saveData(ZUI_JIN, [xiang, ...zui_jin.filter(tiao_mu => tiao_mu.music.id != ge_qu.id)].slice(0, 100))
+      await saveData(zui_jin_2, [xiang, ...zui_jin.filter(tiao_mu => tiao_mu.music.id != ge_qu.id)].slice(0, 100))
       if (huo_yue) DeviceEventEmitter.emit(LIBRARY_EVENT)
     })
   }
   const chi_jiu_hua_segment = (dang_qian: Session, qiang_zhi = false) => {
     const dang_qian_shi_jian = Date.now()
-    if (!qiang_zhi && dang_qian_shi_jian - dang_qian.lastEventFlushAt < EVENT_FLUSH_MS) return
+    if (!qiang_zhi && dang_qian_shi_jian - dang_qian.lastEventFlushAt < shi_jian_shua_pan_hao_miao) return
     dang_qian.lastEventFlushAt = dang_qian_shi_jian
     const ri_qi = dang_qian.segmentDate
     const kuai_zhao: ListeningEventSegment = {
@@ -349,7 +349,7 @@ export const startRecentTracking = () => {
       const shi_jian_lie_biao = [...tian.events]
       if (suo_yin >= 0) shi_jian_lie_biao[suo_yin] = kuai_zhao
       else shi_jian_lie_biao.push(kuai_zhao)
-      await saveData(LISTENING_DAY_PREFIX + ri_qi, { version: 1, date: ri_qi, events: shi_jian_lie_biao })
+      await saveData(jian_ting_zhong_tian_qian_zhui + ri_qi, { version: 1, date: ri_qi, events: shi_jian_lie_biao })
       if (huo_yue) DeviceEventEmitter.emit(LIBRARY_EVENT)
     }).catch(() => {})
   }
@@ -375,7 +375,7 @@ export const startRecentTracking = () => {
       dang_qian.segmentSeconds = 0
       dang_qian.lastEventFlushAt = 0
     }
-    const yi_jing_guo = Math.min(MAX_LISTEN_TICK_SECONDS, Math.max(0, (dang_qian_shi_jian - dang_qian.lastTickAt) / 1000))
+    const yi_jing_guo = Math.min(zui_da_jian_ting_bian_liang_tick_miao_zu, Math.max(0, (dang_qian_shi_jian - dang_qian.lastTickAt) / 1000))
     dang_qian.lastTickAt = dang_qian_shi_jian
     const wei_zhi = playerState.progress.nowPlayTime
     const shang_yi_ge = dang_qian.lastPosition
@@ -479,7 +479,7 @@ export const startRecentTracking = () => {
         return
       }
       if (hui_hua) ji_ru_yi_jing_guo(hui_hua)
-    }, LISTEN_TICK_MS)
+    }, jian_ting_bian_liang_tick_hao_miao)
   }
   const jian_ting_qu_mu_yi_bian_geng = () => {
     if (hui_hua?.music.id != ge_qu_xin_xi()?.id) jie_shu_hui_hua()

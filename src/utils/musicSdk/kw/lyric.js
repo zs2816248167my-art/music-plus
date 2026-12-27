@@ -90,9 +90,9 @@ export default {
 // console.log(buildParams('207527604', false))
 // console.log(buildParams('207527604', true))
 
-const timeExp = /^\[([\d:.]*)\]{1}/g
-const existTimeExp = /\[\d{1,2}:.*\d{1,4}]/
-const lyricxTag = /^<-?\d+,-?\d+>/
+const shi_jian_bian_liang_exp = /^\[([\d:.]*)\]{1}/g
+const bian_liang_exist_shi_jian_bian_liang_exp = /\[\d{1,2}:.*\d{1,4}]/
+const bian_liang_lyricx_biao_qian = /^<-?\d+,-?\d+>/
 export default {
   /* sortLrcArr(arr) {
     const lrcSet = new Set()
@@ -146,61 +146,61 @@ export default {
       lrcT,
     }
   }, */
-  sortLrcArr(arr) {
-    const lrcSet = new Set()
-    let lrc = []
-    let lrcT = []
+  sortLrcArr(shu_zu) {
+    const ge_ci_ji_he = new Set()
+    let ge_ci_2 = []
+    let ge_ci_fan_yi = []
 
-    let isLyricx = false
-    for (const item of arr) {
-      if (lrcSet.has(item.time)) {
-        if (lrc.length < 2) continue
-        const tItem = lrc.pop()
-        tItem.time = lrc[lrc.length - 1].time
-        lrcT.push(tItem)
-        lrc.push(item)
+    let shi_fou_bian_liang_lyricx = false
+    for (const tiao_mu of shu_zu) {
+      if (ge_ci_ji_he.has(tiao_mu.time)) {
+        if (ge_ci_2.length < 2) continue
+        const fan_yi_tiao_mu = ge_ci_2.pop()
+        fan_yi_tiao_mu.time = ge_ci_2[ge_ci_2.length - 1].time
+        ge_ci_fan_yi.push(fan_yi_tiao_mu)
+        ge_ci_2.push(tiao_mu)
       } else {
-        lrc.push(item)
-        lrcSet.add(item.time)
+        ge_ci_2.push(tiao_mu)
+        ge_ci_ji_he.add(tiao_mu.time)
       }
-      if (!isLyricx && lyricxTag.test(item.text)) isLyricx = true
+      if (!shi_fou_bian_liang_lyricx && bian_liang_lyricx_biao_qian.test(tiao_mu.text)) shi_fou_bian_liang_lyricx = true
     }
 
-    if (!isLyricx && lrcT.length > lrc.length * 0.3 && lrc.length - lrcT.length > 6) {
+    if (!shi_fou_bian_liang_lyricx && ge_ci_fan_yi.length > ge_ci_2.length * 0.3 && ge_ci_2.length - ge_ci_fan_yi.length > 6) {
       throw new Error('failed')
     }
 
     return {
-      lrc,
-      lrcT,
+      lrc: ge_ci_2,
+      lrcT: ge_ci_fan_yi,
     }
   },
-  transformLrc(tags, lrclist) {
-    return `${tags.join('\n')}\n${lrclist ? lrclist.map(l => `[${l.time}]${l.text}\n`).join('') : '暂无歌词'}`
+  transformLrc(biao_qian_zu_2, bian_liang_lrclist) {
+    return `${biao_qian_zu_2.join('\n')}\n${bian_liang_lrclist ? bian_liang_lrclist.map(chang_du => `[${chang_du.time}]${chang_du.text}\n`).join('') : '暂无歌词'}`
   },
-  parseLrc(lrc) {
-    const lines = lrc.split(/\r\n|\r|\n/)
-    let tags = []
-    let lrcArr = []
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim()
-      let result = timeExp.exec(line)
-      if (result) {
-        const text = line.replace(timeExp, '').trim()
-        let time = RegExp.$1
-        if (/\.\d\d$/.test(time)) time += '0'
-        lrcArr.push({
-          time,
-          text,
+  parseLrc(ge_ci) {
+    const hang_lie_biao = ge_ci.split(/\r\n|\r|\n/)
+    let biao_qian_zu = []
+    let ge_ci_shu_zu = []
+    for (let suo_yin = 0; suo_yin < hang_lie_biao.length; suo_yin++) {
+      const hang = hang_lie_biao[suo_yin].trim()
+      let jie_guo = shi_jian_bian_liang_exp.exec(hang)
+      if (jie_guo) {
+        const wen_ben = hang.replace(shi_jian_bian_liang_exp, '').trim()
+        let shi_jian = RegExp.$1
+        if (/\.\d\d$/.test(shi_jian)) shi_jian += '0'
+        ge_ci_shu_zu.push({
+          time: shi_jian,
+          text: wen_ben,
         })
-      } else if (lrcTools.rxps.tagLine.test(line)) {
-        tags.push(line)
+      } else if (lrcTools.rxps.tagLine.test(hang)) {
+        biao_qian_zu.push(hang)
       }
     }
-    const lrcInfo = this.sortLrcArr(lrcArr)
+    const ge_ci_xin_xi_2 = this.sortLrcArr(ge_ci_shu_zu)
     return {
-      lyric: decodeName(this.transformLrc(tags, lrcInfo.lrc)),
-      tlyric: lrcInfo.lrcT.length ? decodeName(this.transformLrc(tags, lrcInfo.lrcT)) : '',
+      lyric: decodeName(this.transformLrc(biao_qian_zu, ge_ci_xin_xi_2.lrc)),
+      tlyric: ge_ci_xin_xi_2.lrcT.length ? decodeName(this.transformLrc(biao_qian_zu, ge_ci_xin_xi_2.lrcT)) : '',
     }
   },
   // getLyric2(musicInfo, isGetLyricx = true) {
@@ -225,15 +225,15 @@ export default {
   //   })
   //   return requestObj
   // },
-  getLyric(musicInfo, isGetLyricx = true) {
+  getLyric(yin_yue_xin_xi, shi_fou_huo_qu_bian_liang_lyricx = true) {
     // this.getLyric2(musicInfo)
-    const requestObj = httpFetch(`http://mlyric.kuwo.cn/mobi.s?f=web&type=lyric&lrcx=${isGetLyricx ? 1 : 0}&rid=${musicInfo.songmid}&encode=utf8`, {
+    const qing_qiu_dui_xiang = httpFetch(`http://mlyric.kuwo.cn/mobi.s?f=web&type=lyric&lrcx=${shi_fou_huo_qu_bian_liang_lyricx ? 1 : 0}&rid=${yin_yue_xin_xi.songmid}&encode=utf8`, {
       cache: false,
       binary: true,
     })
-    requestObj.promise = requestObj.promise.then(async({ statusCode, body }) => {
-      if (statusCode != 200) return Promise.reject(new Error(JSON.stringify(body)))
-      const lrcText = await decodeLyric({ lrcBuffer: body, isGetLyricx })
+    qing_qiu_dui_xiang.promise = qing_qiu_dui_xiang.promise.then(async({ statusCode: zhuang_tai_dai_ma, body: zheng_wen }) => {
+      if (zhuang_tai_dai_ma != 200) return Promise.reject(new Error(JSON.stringify(zheng_wen)))
+      const ge_ci_wen_ben = await decodeLyric({ lrcBuffer: zheng_wen, isGetLyricx: shi_fou_huo_qu_bian_liang_lyricx })
       // console.log(lrcText)
       // let lrcInfo
       // try {
@@ -241,25 +241,25 @@ export default {
       // } catch {
       //   return Promise.reject(new Error('Get lyric failed'))
       // }
-      let lrcInfo
+      let ge_ci_xin_xi
       // console.log(lrcText)
       try {
-        lrcInfo = this.parseLrc(lrcText)
-      } catch (err) {
+        ge_ci_xin_xi = this.parseLrc(ge_ci_wen_ben)
+      } catch (cuo_wu) {
         return Promise.reject(new Error('Get lyric failed'))
       }
       // console.log(lrcInfo)
-      if (lrcInfo.tlyric) lrcInfo.tlyric = lrcInfo.tlyric.replace(lrcTools.rxps.wordTimeAll, '')
+      if (ge_ci_xin_xi.tlyric) ge_ci_xin_xi.tlyric = ge_ci_xin_xi.tlyric.replace(lrcTools.rxps.wordTimeAll, '')
       try {
-        lrcInfo.lxlyric = lrcTools.parse(lrcInfo.lyric)
+        ge_ci_xin_xi.lxlyric = lrcTools.parse(ge_ci_xin_xi.lyric)
       } catch {
-        lrcInfo.lxlyric = ''
+        ge_ci_xin_xi.lxlyric = ''
       }
-      lrcInfo.lyric = lrcInfo.lyric.replace(lrcTools.rxps.wordTimeAll, '')
-      if (!existTimeExp.test(lrcInfo.lyric)) return Promise.reject(new Error('Get lyric failed'))
+      ge_ci_xin_xi.lyric = ge_ci_xin_xi.lyric.replace(lrcTools.rxps.wordTimeAll, '')
+      if (!bian_liang_exist_shi_jian_bian_liang_exp.test(ge_ci_xin_xi.lyric)) return Promise.reject(new Error('Get lyric failed'))
       // console.log('kw', lrcInfo)
-      return lrcInfo
+      return ge_ci_xin_xi
     })
-    return requestObj
+    return qing_qiu_dui_xiang
   },
 }

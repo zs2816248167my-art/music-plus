@@ -7,10 +7,10 @@ import CompleteBackup from './CompleteBackup'
 // import MaxCache from './MaxCache'
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
   return (
-    <Section title={t('setting_backup')}>
+    <Section title={fan_yi('setting_backup')}>
       <CompleteBackup />
       <Part />
       {/* <MaxCache /> */}

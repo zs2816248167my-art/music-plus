@@ -10,53 +10,53 @@ import { updateSetting } from '@/core/common'
 
 type ShareType = LX.AppSetting['common.shareType']
 
-const setShareType = (type: ShareType) => {
-  updateSetting({ 'common.shareType': type })
+const ji_he_fen_xiang_lei_xing = (lei_xing_2: ShareType) => {
+  updateSetting({ 'common.shareType': lei_xing_2 })
 }
 
 
-const useActive = (type: ShareType) => {
-  const shareType = useSettingValue('common.shareType')
-  const isActive = useMemo(() => shareType == type, [shareType, type])
-  return isActive
+const useActive = (lei_xing: ShareType) => {
+  const fen_xiang_lei_xing = useSettingValue('common.shareType')
+  const shi_fou_ji_huo_2 = useMemo(() => fen_xiang_lei_xing == lei_xing, [fen_xiang_lei_xing, lei_xing])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ id, name }: {
+const Item = ({ id: biao_shi_2, name: ming_cheng_2 }: {
   id: ShareType
   name: string
 }) => {
-  const isActive = useActive(id)
+  const shi_fou_ji_huo = useActive(biao_shi_2)
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginBottom={3} check={isActive} label={name} onChange={() => { setShareType(id) }} need />
+  return <CheckBox marginBottom={3} check={shi_fou_ji_huo} label={ming_cheng_2} onChange={() => { ji_he_fen_xiang_lei_xing(biao_shi_2) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const list = useMemo(() => {
+  const fan_yi = useI18n()
+  const lie_biao = useMemo(() => {
     return [
       {
         id: 'system',
-        name: t('setting_basic_share_type_system'),
+        name: fan_yi('setting_basic_share_type_system'),
       },
       {
         id: 'clipboard',
-        name: t('setting_basic_share_type_clipboard'),
+        name: fan_yi('setting_basic_share_type_clipboard'),
       },
     ] as const
-  }, [t])
+  }, [fan_yi])
 
   return (
-    <SubTitle title={t('setting_basic_share_type')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_basic_share_type')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} />)
+          lie_biao.map(({ id: biao_shi, name: ming_cheng }) => <Item name={ming_cheng} id={biao_shi} key={biao_shi} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',

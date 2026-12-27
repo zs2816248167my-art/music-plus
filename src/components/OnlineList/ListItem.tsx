@@ -16,21 +16,21 @@ import { prefetchMusicUrl } from '@/core/player/player'
 
 export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
 
-const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
-  const t = useI18n()
-  let info: { type: BadgeType | null, text: string } = { type: null, text: '' }
-  if (musicInfo.meta._qualitys.flac ?? musicInfo.meta._qualitys.ape) {
-    info.type = 'secondary'
-    info.text = t('quality_lossless')
-  } else if (musicInfo.meta._qualitys['320k']) {
-    info.type = 'tertiary'
-    info.text = t('quality_high_quality')
+const useQualityTag = (yin_yue_xin_xi: LX.Music.MusicInfoOnline) => {
+  const fan_yi = useI18n()
+  let xin_xi: { type: BadgeType | null, text: string } = { type: null, text: '' }
+  if (yin_yue_xin_xi.meta._qualitys.flac ?? yin_yue_xin_xi.meta._qualitys.ape) {
+    xin_xi.type = 'secondary'
+    xin_xi.text = fan_yi('quality_lossless')
+  } else if (yin_yue_xin_xi.meta._qualitys['320k']) {
+    xin_xi.type = 'tertiary'
+    xin_xi.text = fan_yi('quality_high_quality')
   }
 
-  return info
+  return xin_xi
 }
 
-export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, isSelected, rowInfo, isShowAlbumName, isShowInterval }: {
+export default memo(({ item: tiao_mu, index: suo_yin, showSource: xian_shi_lai_yuan, onPress: xiang_ying_an_xia, onLongPress: xiang_ying_chang_an_xia, onShowMenu: xiang_ying_xian_shi_cai_dan, isSelected: shi_fou_xuan_zhong, rowInfo: hang_xin_xi, isShowAlbumName: shi_fou_xian_shi_zhuan_ji_ming_cheng, isShowInterval: shi_fou_xian_shi_chang }: {
   item: LX.Music.MusicInfoOnline
   index: number
   showSource?: boolean
@@ -42,72 +42,72 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
   isShowAlbumName: boolean
   isShowInterval: boolean
 }) => {
-  const theme = useTheme()
-  const colors = getDesignTokens(theme)
-  const [coverUrl, setCoverUrl] = useState(item.meta.picUrl)
+  const zhu_ti = useTheme()
+  const yan_se_zu = getDesignTokens(zhu_ti)
+  const [feng_mian_di_zhi, ji_he_feng_mian_di_zhi] = useState(tiao_mu.meta.picUrl)
 
   useEffect(() => {
-    let isActive = true
-    const currentCoverUrl = item.meta.picUrl
-    setCoverUrl(currentCoverUrl)
-    if (currentCoverUrl) return () => { isActive = false }
+    let shi_fou_ji_huo = true
+    const dang_qian_feng_mian_di_zhi = tiao_mu.meta.picUrl
+    ji_he_feng_mian_di_zhi(dang_qian_feng_mian_di_zhi)
+    if (dang_qian_feng_mian_di_zhi) return () => { shi_fou_ji_huo = false }
 
-    void getPicPath({ musicInfo: item }).then(url => {
-      if (!isActive || !url) return
-      item.meta.picUrl = url
-      setCoverUrl(url)
+    void getPicPath({ musicInfo: tiao_mu }).then(di_zhi => {
+      if (!shi_fou_ji_huo || !di_zhi) return
+      tiao_mu.meta.picUrl = di_zhi
+      ji_he_feng_mian_di_zhi(di_zhi)
     }).catch(() => {})
 
-    return () => { isActive = false }
-  }, [item])
+    return () => { shi_fou_ji_huo = false }
+  }, [tiao_mu])
 
-  const moreButtonRef = useRef<TouchableOpacity>(null)
-  const handleShowMenu = () => {
-    if (moreButtonRef.current?.measure) {
-      moreButtonRef.current.measure((fx, fy, width, height, px, py) => {
+  const geng_duo_an_niu_yin_yong = useRef<TouchableOpacity>(null)
+  const chu_li_xian_shi_cai_dan = () => {
+    if (geng_duo_an_niu_yin_yong.current?.measure) {
+      geng_duo_an_niu_yin_yong.current.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
         // console.log(fx, fy, width, height, px, py)
-        onShowMenu(item, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+        xiang_ying_xian_shi_cai_dan(tiao_mu, suo_yin, { x: Math.ceil(xiang_su), y: Math.ceil(bian_liang_py), w: Math.ceil(kuan_du), h: Math.ceil(gao_du) })
       })
     }
   }
-  const tagInfo = useQualityTag(item)
+  const biao_qian_xin_xi = useQualityTag(tiao_mu)
 
-  const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
+  const ge_shou = `${tiao_mu.singer}${shi_fou_xian_shi_zhuan_ji_ming_cheng && tiao_mu.meta.albumName ? ` · ${tiao_mu.meta.albumName}` : ''}`
 
   return (
-    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: ITEM_HEIGHT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
-      <TouchableOpacity style={styles.listItemLeft} onPressIn={() => { prefetchMusicUrl(item) }} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
-        <Image url={coverUrl} style={styles.artwork} />
-        <View style={styles.itemInfo}>
-          <Text numberOfLines={1} size={16} color={colors.text}>{item.name}</Text>
-          <View style={styles.listItemSingle}>
-            { tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null }
-            { showSource ? <Badge type="tertiary">{item.source}</Badge> : null }
-            <Text style={styles.listItemSingleText} size={11} color={theme['c-500']} numberOfLines={1}>{singer}</Text>
+    <View style={{ ...yang_shi.listItem, width: hang_xin_xi.rowWidth, height: ITEM_HEIGHT, backgroundColor: shi_fou_xuan_zhong ? zhu_ti['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
+      <TouchableOpacity style={yang_shi.listItemLeft} onPressIn={() => { prefetchMusicUrl(tiao_mu) }} onPress={() => { xiang_ying_an_xia(tiao_mu, suo_yin) }} onLongPress={() => { xiang_ying_chang_an_xia(tiao_mu, suo_yin) }}>
+        <Image url={feng_mian_di_zhi} style={yang_shi.artwork} />
+        <View style={yang_shi.itemInfo}>
+          <Text numberOfLines={1} size={16} color={yan_se_zu.text}>{tiao_mu.name}</Text>
+          <View style={yang_shi.listItemSingle}>
+            { biao_qian_xin_xi.type ? <Badge type={biao_qian_xin_xi.type}>{biao_qian_xin_xi.text}</Badge> : null }
+            { xian_shi_lai_yuan ? <Badge type="tertiary">{tiao_mu.source}</Badge> : null }
+            <Text style={yang_shi.listItemSingleText} size={11} color={zhu_ti['c-500']} numberOfLines={1}>{ge_shou}</Text>
           </View>
         </View>
         {
-          isShowInterval ? (
-            <Text size={12} color={theme['c-250']} numberOfLines={1}>{item.interval}</Text>
+          shi_fou_xian_shi_chang ? (
+            <Text size={12} color={zhu_ti['c-250']} numberOfLines={1}>{tiao_mu.interval}</Text>
           ) : null
         }
       </TouchableOpacity>
-     <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-        <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={12} />
+     <TouchableOpacity onPress={chu_li_xian_shi_cai_dan} ref={geng_duo_an_niu_yin_yong} style={yang_shi.moreButton}>
+        <Icon name="dots-vertical" style={{ color: zhu_ti['c-350'] }} size={12} />
       </TouchableOpacity>
     </View>
   )
-}, (prevProps, nextProps) => {
-  return !!(prevProps.item === nextProps.item &&
-    prevProps.index === nextProps.index &&
-    prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
-    prevProps.isShowInterval === nextProps.isShowInterval &&
-    prevProps.isSelected === nextProps.isSelected &&
-    prevProps.showSource === nextProps.showSource
+}, (shang_yi_shu_xing, xia_yi_shu_xing) => {
+  return !!(shang_yi_shu_xing.item === xia_yi_shu_xing.item &&
+    shang_yi_shu_xing.index === xia_yi_shu_xing.index &&
+    shang_yi_shu_xing.isShowAlbumName === xia_yi_shu_xing.isShowAlbumName &&
+    shang_yi_shu_xing.isShowInterval === xia_yi_shu_xing.isShowInterval &&
+    shang_yi_shu_xing.isSelected === xia_yi_shu_xing.isSelected &&
+    shang_yi_shu_xing.showSource === xia_yi_shu_xing.showSource
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   listItem: {
     paddingLeft: 18,
     borderRadius: 0,

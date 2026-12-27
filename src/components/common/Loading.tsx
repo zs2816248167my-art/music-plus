@@ -11,35 +11,35 @@ export interface LoadingProps extends Omit<ActivityIndicatorProps, 'size'> {
   label?: string
 }
 
-const LoadingLabel = ({ style, label, ...props }: LoadingProps) => {
+const LoadingLabel = ({ style: feng_ge, label: biao_qian_2, ...shu_xing_2 }: LoadingProps) => {
   return (
     <>
       <ActivityIndicator
-        style={StyleSheet.compose(styles.loadingLabel, style)}
-        {...props}
+        style={StyleSheet.compose(yang_shi.loadingLabel, feng_ge)}
+        {...shu_xing_2}
       />
-      <Text color={props.color} size={props.size! * 0.8}>{label}</Text>
+      <Text color={shu_xing_2.color} size={shu_xing_2.size! * 0.8}>{biao_qian_2}</Text>
     </>
   )
 }
 
-export default memo(({ size = 15, label, ...props }: LoadingProps) => {
-  const theme = useTheme()
+export default memo(({ size: da_xiao = 15, label: biao_qian, ...shu_xing }: LoadingProps) => {
+  const zhu_ti = useTheme()
 
   return (
-    label ? <LoadingLabel color={theme['c-font-label']} size={setSpText(size)} label={label} {...props} />
+    biao_qian ? <LoadingLabel color={zhu_ti['c-font-label']} size={setSpText(da_xiao)} label={biao_qian} {...shu_xing} />
       : (
           <ActivityIndicator
-            color={theme['c-font-label']}
-            size={setSpText(size)}
-            {...props}
+            color={zhu_ti['c-font-label']}
+            size={setSpText(da_xiao)}
+            {...shu_xing}
           />
         )
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   loadingLabel: {
     marginRight: 6,
   },

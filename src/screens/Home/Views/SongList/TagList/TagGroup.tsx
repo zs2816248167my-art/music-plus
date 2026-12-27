@@ -13,30 +13,30 @@ export interface TagGroupProps {
   activeId: string
 }
 
-export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
-  const theme = useTheme()
+export default ({ name: ming_cheng, list: lie_biao, onTagChange: xiang_ying_biao_qian_bian_geng, activeId: ji_huo_biao_shi }: TagGroupProps) => {
+  const zhu_ti = useTheme()
   return (
     <View>
       {
-        name
-          ? <Text style={styles.tagTypeTitle} color={theme['c-font-label']}>{name}</Text>
+        ming_cheng
+          ? <Text style={yang_shi.tagTypeTitle} color={zhu_ti['c-font-label']}>{ming_cheng}</Text>
           : null
       }
-      <View style={styles.tagTypeList}>
-        {list.map(item => (
-          activeId == item.id
+      <View style={yang_shi.tagTypeList}>
+        {lie_biao.map(tiao_mu => (
+          ji_huo_biao_shi == tiao_mu.id
             ? (
-                <View style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }} key={item.id}>
-                  <Text style={styles.tagButtonText} color={theme['c-primary-font-active']}>{item.name}</Text>
+                <View style={{ ...yang_shi.tagButton, backgroundColor: zhu_ti['c-button-background'] }} key={tiao_mu.id}>
+                  <Text style={yang_shi.tagButtonText} color={zhu_ti['c-primary-font-active']}>{tiao_mu.name}</Text>
                 </View>
               )
             : (
                 <Button
-                  style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }}
-                  key={item.id}
-                  onPress={() => { onTagChange(item.name, item.id) }}
+                  style={{ ...yang_shi.tagButton, backgroundColor: zhu_ti['c-button-background'] }}
+                  key={tiao_mu.id}
+                  onPress={() => { xiang_ying_biao_qian_bian_geng(tiao_mu.name, tiao_mu.id) }}
                 >
-                  <Text style={styles.tagButtonText} color={theme['c-font']} >{item.name}</Text>
+                  <Text style={yang_shi.tagButtonText} color={zhu_ti['c-font']} >{tiao_mu.name}</Text>
                 </Button>
               )
 
@@ -46,7 +46,7 @@ export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   tagTypeTitle: {
     marginTop: 15,
     marginBottom: 10,

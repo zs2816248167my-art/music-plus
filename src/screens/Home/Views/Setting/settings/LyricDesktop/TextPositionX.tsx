@@ -12,52 +12,52 @@ import { updateSetting } from '@/core/common'
 
 type X_TYPE = LX.AppSetting['desktopLyric.textPosition.x']
 
-const X_LIST = [
+const heng_zhi_lie_biao = [
   'left',
   'center',
   'right',
 ] as const
 
-const useActive = (id: X_TYPE) => {
-  const x = useSettingValue('desktopLyric.textPosition.x')
-  const isActive = useMemo(() => x == id, [x, id])
-  return isActive
+const useActive = (biao_shi_5: X_TYPE) => {
+  const heng_zhi = useSettingValue('desktopLyric.textPosition.x')
+  const shi_fou_ji_huo_2 = useMemo(() => heng_zhi == biao_shi_5, [heng_zhi, biao_shi_5])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ id, name, change }: {
+const Item = ({ id: biao_shi_4, name: ming_cheng_2, change: bian_geng }: {
   id: X_TYPE
   name: string
   change: (id: X_TYPE) => void
 }) => {
-  const isActive = useActive(id)
+  const shi_fou_ji_huo = useActive(biao_shi_4)
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginBottom={3} check={isActive} label={name} onChange={() => { change(id) }} need />
+  return <CheckBox marginBottom={3} check={shi_fou_ji_huo} label={ming_cheng_2} onChange={() => { bian_geng(biao_shi_4) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const list = useMemo(() => {
-    return X_LIST.map(id => ({ id, name: t(`setting_lyric_desktop_text_x_${id}`) }))
-  }, [t])
+  const fan_yi = useI18n()
+  const lie_biao = useMemo(() => {
+    return heng_zhi_lie_biao.map(biao_shi_3 => ({ id: biao_shi_3, name: fan_yi(`setting_lyric_desktop_text_x_${biao_shi_3}`) }))
+  }, [fan_yi])
 
-  const setPosition = (id: X_TYPE) => {
-    void setDesktopLyricTextPosition(id, null).then(() => {
-      updateSetting({ 'desktopLyric.textPosition.x': id })
+  const ji_he_wei_zhi = (biao_shi_2: X_TYPE) => {
+    void setDesktopLyricTextPosition(biao_shi_2, null).then(() => {
+      updateSetting({ 'desktopLyric.textPosition.x': biao_shi_2 })
     })
   }
 
   return (
-    <SubTitle title={t('setting_lyric_desktop_text_x')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_lyric_desktop_text_x')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setPosition} />)
+          lie_biao.map(({ id: biao_shi, name: ming_cheng }) => <Item name={ming_cheng} id={biao_shi} key={biao_shi} change={ji_he_wei_zhi} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   list: {
     flexGrow: 0,
     flexShrink: 1,

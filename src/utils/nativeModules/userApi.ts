@@ -2,17 +2,17 @@ import { NativeEventEmitter, NativeModules } from 'react-native'
 
 const { UserApiModule } = NativeModules
 
-let loadScriptInfo: LX.UserApi.UserApiInfo | null = null
-export const loadScript = (info: LX.UserApi.UserApiInfo & { script: string }) => {
-  loadScriptInfo = info
+let jia_zai_jiao_ben_xin_xi: LX.UserApi.UserApiInfo | null = null
+export const loadScript = (xin_xi: LX.UserApi.UserApiInfo & { script: string }) => {
+  jia_zai_jiao_ben_xin_xi = xin_xi
   UserApiModule.loadScript({
-    id: info.id,
-    name: info.name,
-    description: info.description,
-    version: info.version ?? '',
-    author: info.author ?? '',
-    homepage: info.homepage ?? '',
-    script: info.script,
+    id: xin_xi.id,
+    name: xin_xi.name,
+    description: xin_xi.description,
+    version: xin_xi.version ?? '',
+    author: xin_xi.author ?? '',
+    homepage: xin_xi.homepage ?? '',
+    script: xin_xi.script,
   })
 }
 
@@ -30,8 +30,8 @@ export interface SendActions {
   request: LX.UserApi.UserApiRequestParams
   response: SendResponseParams
 }
-export const sendAction = <T extends keyof SendActions>(action: T, data: SendActions[T]) => {
-  UserApiModule.sendAction(action, JSON.stringify(data))
+export const sendAction = <T extends keyof SendActions>(dong_zuo: T, shu_ju: SendActions[T]) => {
+  UserApiModule.sendAction(dong_zuo, JSON.stringify(shu_ju))
 }
 
 // export const clearAppCache = CacheModule.clearAppCache as () => Promise<void>
@@ -76,27 +76,27 @@ export interface Actions {
 }
 export type ActionsEvent = { [K in keyof Actions]: { action: K, data: Actions[K] } }[keyof Actions]
 
-export const onScriptAction = (handler: (event: ActionsEvent) => void): () => void => {
+export const onScriptAction = (chu_li_qi: (event: ActionsEvent) => void): () => void => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-  const eventEmitter = new NativeEventEmitter(UserApiModule)
-  const eventListener = eventEmitter.addListener('api-action', rawEvent => {
+  const shi_jian_bian_liang_emitter = new NativeEventEmitter(UserApiModule)
+  const shi_jian_ting_qi = shi_jian_bian_liang_emitter.addListener('api-action', yuan_shi_jian => {
     // NativeEventEmitter shares an event across listeners. Never replace its
     // JSON string with an object that the next listener will parse again.
-    const rawData: unknown = rawEvent.data
-    const event = {
-      ...rawEvent,
-      data: typeof rawData == 'string' && rawData ? JSON.parse(rawData) : rawData,
+    const yuan_shi_shu_ju: unknown = yuan_shi_jian.data
+    const shi_jian = {
+      ...yuan_shi_jian,
+      data: typeof yuan_shi_shu_ju == 'string' && yuan_shi_shu_ju ? JSON.parse(yuan_shi_shu_ju) : yuan_shi_shu_ju,
     }
-    if (event.action == 'init') {
-      event.data = { ...event.data, info: { ...loadScriptInfo, ...event.data?.info } }
-    } else if (event.action == 'showUpdateAlert') {
-      if (!loadScriptInfo?.allowShowUpdateAlert) return
+    if (shi_jian.action == 'init') {
+      shi_jian.data = { ...shi_jian.data, info: { ...jia_zai_jiao_ben_xin_xi, ...shi_jian.data?.info } }
+    } else if (shi_jian.action == 'showUpdateAlert') {
+      if (!jia_zai_jiao_ben_xin_xi?.allowShowUpdateAlert) return
     }
-    handler(event as ActionsEvent)
+    chu_li_qi(shi_jian as ActionsEvent)
   })
 
   return () => {
-    eventListener.remove()
+    shi_jian_ting_qi.remove()
   }
 }
 

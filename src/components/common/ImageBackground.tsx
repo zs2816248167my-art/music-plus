@@ -50,27 +50,27 @@ export interface ImageBackgroundProps extends Omit<_ImageBackgroundProps, 'sourc
 }
 
 export default forwardRef<View, ImageBackgroundProps>(({
-  children,
-  style,
-  imageStyle,
-  imageRef,
-  importantForAccessibility,
-  source,
-  ...props
-}, ref) => {
-  const flattenedStyle = StyleSheet.flatten(style)
+  children: zi_jie_dian,
+  style: feng_ge,
+  imageStyle: tu_pian_feng_ge,
+  imageRef: tu_pian_yin_yong,
+  importantForAccessibility: bian_liang_important_bian_liang_for,
+  source: lai_yuan,
+  ...shu_xing
+}, yin_yong) => {
+  const bian_liang_flattened_feng_ge = StyleSheet.flatten(feng_ge)
   return (
     <View
       accessibilityIgnoresInvertColors={true}
-      importantForAccessibility={importantForAccessibility}
-      ref={ref}
-      style={style}>
+      importantForAccessibility={bian_liang_important_bian_liang_for}
+      ref={yin_yong}
+      style={feng_ge}>
       {
-        source == null ? null : (
+        lai_yuan == null ? null : (
           <Image
-            {...props}
-            source={source}
-            importantForAccessibility={importantForAccessibility}
+            {...shu_xing}
+            source={lai_yuan}
+            importantForAccessibility={bian_liang_important_bian_liang_for}
             style={[
               StyleSheet.absoluteFill,
               {
@@ -81,20 +81,20 @@ export default forwardRef<View, ImageBackgroundProps>(({
                 // So, we have to proxy/reapply these styles explicitly for actual <Image> component.
                 // This workaround should be removed after implementing proper support of
                 // intrinsic content size of the <Image>.
-                width: flattenedStyle?.width,
-                height: flattenedStyle?.height,
+                width: bian_liang_flattened_feng_ge?.width,
+                height: bian_liang_flattened_feng_ge?.height,
               },
-              imageStyle,
+              tu_pian_feng_ge,
             ]}
-            ref={imageRef}
+            ref={tu_pian_yin_yong}
           />
         )
       }
-      {children}
+      {zi_jie_dian}
     </View>
   )
 })
 
-export const prefetch = async(url: string) => {
-  return Image.prefetch(url)
+export const prefetch = async(di_zhi: string) => {
+  return Image.prefetch(di_zhi)
 }

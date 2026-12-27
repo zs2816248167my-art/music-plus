@@ -1,10 +1,10 @@
 // import { httpFetch } from '../../request'
 import { getMusicInfo } from './musicInfo'
 
-const getSongId = async(mInfo) => {
-  if (mInfo.songmid != mInfo.copyrightId) return mInfo.songmid
-  const musicInfo = await getMusicInfo(mInfo.songmid)
-  return musicInfo.songmid
+const getSongId = async(qu_mu_xin_xi) => {
+  if (qu_mu_xin_xi.songmid != qu_mu_xin_xi.copyrightId) return qu_mu_xin_xi.songmid
+  const yin_yue_xin_xi = await getMusicInfo(qu_mu_xin_xi.songmid)
+  return yin_yue_xin_xi.songmid
 }
 
 

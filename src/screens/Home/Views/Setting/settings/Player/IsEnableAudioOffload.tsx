@@ -9,27 +9,27 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const isEnableAudioOffload = useSettingValue('player.isEnableAudioOffload')
-  const setHandleAudioFocus = (isEnableAudioOffload: boolean) => {
-    updateSetting({ 'player.isEnableAudioOffload': isEnableAudioOffload })
-    toast(t('setting_play_handle_audio_focus_tip'))
+  const fan_yi = useI18n()
+  const shi_fou_qi_yong_yin_pin_bian_liang_offload_2 = useSettingValue('player.isEnableAudioOffload')
+  const ji_he_chu_li_yin_pin_ju_jiao = (shi_fou_qi_yong_yin_pin_bian_liang_offload: boolean) => {
+    updateSetting({ 'player.isEnableAudioOffload': shi_fou_qi_yong_yin_pin_bian_liang_offload })
+    toast(fan_yi('setting_play_handle_audio_focus_tip'))
   }
 
   return (
-    <View style={styles.content}>
+    <View style={yang_shi.content}>
       <CheckBoxItem
-        check={isEnableAudioOffload}
-        onChange={setHandleAudioFocus}
-        helpDesc={t('setting_play_audio_offload_tip')}
-        label={t('setting_play_audio_offload')}
+        check={shi_fou_qi_yong_yin_pin_bian_liang_offload_2}
+        onChange={ji_he_chu_li_yin_pin_ju_jiao}
+        helpDesc={fan_yi('setting_play_audio_offload_tip')}
+        label={fan_yi('setting_play_audio_offload')}
       />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

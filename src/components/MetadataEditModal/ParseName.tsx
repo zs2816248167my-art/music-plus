@@ -13,39 +13,39 @@ export interface ParseNameProps {
   onSingerChanged: (text: string) => void
 }
 
-const parsePath = (fileName: string) => {
-  return fileName.substring(0, fileName.lastIndexOf('.')).split('-').map(name => name.trim())
+const jie_xi_lu_jing = (wen_jian_ming_cheng_2: string) => {
+  return wen_jian_ming_cheng_2.substring(0, wen_jian_ming_cheng_2.lastIndexOf('.')).split('-').map(ming_cheng_3 => ming_cheng_3.trim())
 }
 
-export default memo(({ fileName, onNameChanged, onSingerChanged }: ParseNameProps) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const handleParseNameSinger = () => {
-    const [name, singer] = parsePath(fileName)
-    onNameChanged(name)
-    if (singer) onSingerChanged(singer)
+export default memo(({ fileName: wen_jian_ming_cheng, onNameChanged: xiang_ying_ming_cheng_yi_bian_geng, onSingerChanged: xiang_ying_ge_shou_yi_bian_geng }: ParseNameProps) => {
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const chu_li_jie_xi_ming_cheng_ge_shou = () => {
+    const [ming_cheng_2, ge_shou_2] = jie_xi_lu_jing(wen_jian_ming_cheng)
+    xiang_ying_ming_cheng_yi_bian_geng(ming_cheng_2)
+    if (ge_shou_2) xiang_ying_ge_shou_yi_bian_geng(ge_shou_2)
   }
-  const handleParseSingerName = () => {
-    const [singer, name] = parsePath(fileName)
-    onSingerChanged(singer)
-    if (name) onNameChanged(name)
+  const chu_li_jie_xi_ge_shou_ming_cheng = () => {
+    const [ge_shou, ming_cheng] = jie_xi_lu_jing(wen_jian_ming_cheng)
+    xiang_ying_ge_shou_yi_bian_geng(ge_shou)
+    if (ming_cheng) xiang_ying_ming_cheng_yi_bian_geng(ming_cheng)
   }
   return (
-    <View style={styles.container}>
-      <Text style={styles.label} size={14}>{t('metadata_edit_modal_form_parse_name')}</Text>
-      <View style={styles.btns}>
-        <ButtonPrimary style={{ backgroundColor: theme['c-button-background'] }} onPress={handleParseNameSinger}>
-          <Text color={theme['c-button-font']} size={13}>{t('metadata_edit_modal_form_parse_name_singer')}</Text>
+    <View style={yang_shi.container}>
+      <Text style={yang_shi.label} size={14}>{fan_yi('metadata_edit_modal_form_parse_name')}</Text>
+      <View style={yang_shi.btns}>
+        <ButtonPrimary style={{ backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_jie_xi_ming_cheng_ge_shou}>
+          <Text color={zhu_ti['c-button-font']} size={13}>{fan_yi('metadata_edit_modal_form_parse_name_singer')}</Text>
         </ButtonPrimary>
-        <ButtonPrimary style={{ backgroundColor: theme['c-button-background'] }} onPress={handleParseSingerName}>
-          <Text color={theme['c-button-font']} size={13}>{t('metadata_edit_modal_form_parse_singer_name')}</Text>
+        <ButtonPrimary style={{ backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_jie_xi_ge_shou_ming_cheng}>
+          <Text color={zhu_ti['c-button-font']} size={13}>{fan_yi('metadata_edit_modal_form_parse_singer_name')}</Text>
         </ButtonPrimary>
       </View>
     </View>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   container: {
     // paddingLeft: 25,
     marginBottom: 15,

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Android 13+ Material You themed monochrome silhouette -->
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <!-- Orbital ring -->
+        <group
+            android:translateX="512"
+            android:translateY="512"
+            android:rotation="-22">
+            <path
+                android:pathData="M-316,0 A316,118 0,1 0,316 0 A316,118 0,1 0,-316 0 Z"
+                android:strokeWidth="28"
+                android:strokeColor="#FF000000" />
+        </group>
+        <!-- Three symmetrical geometric soundwave capsules -->
+        <path
+            android:pathData="M377,388 A41,41 0,0 1,418 429 L418,595 A41,41 0,0 1,377 636 A41,41 0,0 1,336 595 L336,429 A41,41 0,0 1,377 388 Z"
+            android:fillColor="#FF000000" />
+        <path
+            android:pathData="M512,302 A45,45 0,0 1,557 347 L557,677 A45,45 0,0 1,512 722 A45,45 0,0 1,467 677 L467,347 A45,45 0,0 1,512 302 Z"
+            android:fillColor="#FF000000" />
+        <path
+            android:pathData="M647,364 A41,41 0,0 1,688 405 L688,619 A41,41 0,0 1,647 660 A41,41 0,0 1,606 619 L606,405 A41,41 0,0 1,647 364 Z"
+            android:fillColor="#FF000000" />
+        <!-- Four-point star crest -->
+        <group
+            android:translateX="778"
+            android:translateY="362">
+            <path
+                android:pathData="M0,-44 C3.2,-12.5 12.5,-3.2 44,0 C12.5,3.2 3.2,12.5 0,44 C-3.2,12.5 -12.5,3.2 -44,0 C-12.5,-3.2 -3.2,-12.5 0,-44 Z"
+                android:fillColor="#FF000000" />
+        </group>
+    </group>
+</vector>

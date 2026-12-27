@@ -14,55 +14,55 @@ import ModalContent from './ModalContent'
 import { checkUpdate, downloadUpdate, hideModal, setIgnoreVersion, installDownloadedUpdate } from '@/core/version'
 import { appVersion } from '@/config/appInfo'
 
-const VersionItem = ({ version, desc }: VersionInfo) => {
+const VersionItem = ({ version: ban_ben_2, desc: miao_shu }: VersionInfo) => {
   return (
-    <View style={styles.versionItem}>
-      <Text style={styles.label}>v{version}</Text>
-      <Text selectable style={styles.desc}>{desc}</Text>
+    <View style={yang_shi.versionItem}>
+      <Text style={yang_shi.label}>v{ban_ben_2}</Text>
+      <Text selectable style={yang_shi.desc}>{miao_shu}</Text>
     </View>
   )
 }
 
-const Content = memo(({ title, newVersionInfo }: {
+const Content = memo(({ title: biao_ti_2, newVersionInfo: xin_ban_ben_xin_xi }: {
   title: string
   newVersionInfo: VersionInfo | null
 }) => {
-  const t = useI18n()
+  const fan_yi_2 = useI18n()
 
-  const history = useMemo(() => {
-    if (!newVersionInfo?.history) return []
-    let arr = []
-    for (const ver of newVersionInfo?.history) {
-      if (compareVer(currentVer, ver.version) < 0) arr.push(ver)
+  const li_shi = useMemo(() => {
+    if (!xin_ban_ben_xin_xi?.history) return []
+    let shu_zu = []
+    for (const ban_ben of xin_ban_ben_xin_xi?.history) {
+      if (compareVer(dang_qian_ban_ben, ban_ben.version) < 0) shu_zu.push(ban_ben)
     }
-    return arr
-  }, [newVersionInfo])
+    return shu_zu
+  }, [xin_ban_ben_xin_xi])
 
   return (
-    <View style={styles.main}>
-      <Text style={styles.title}>{title}</Text>
-      <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-        <Text style={styles.label}>{t('version_label_latest_ver')}{newVersionInfo?.version}</Text>
-        <Text style={styles.label}>{t('version_label_current_ver')}{currentVer}</Text>
+    <View style={yang_shi.main}>
+      <Text style={yang_shi.title}>{biao_ti_2}</Text>
+      <ScrollView style={yang_shi.content} keyboardShouldPersistTaps={'always'}>
+        <Text style={yang_shi.label}>{fan_yi_2('version_label_latest_ver')}{xin_ban_ben_xin_xi?.version}</Text>
+        <Text style={yang_shi.label}>{fan_yi_2('version_label_current_ver')}{dang_qian_ban_ben}</Text>
         {
-          newVersionInfo?.desc
+          xin_ban_ben_xin_xi?.desc
             ? (
                 <View>
-                  <Text style={styles.label}>{t('version_label_change_log')}</Text>
+                  <Text style={yang_shi.label}>{fan_yi_2('version_label_change_log')}</Text>
                   <View style={{ paddingLeft: 10, marginTop: 5 }}>
-                    <Text selectable style={styles.desc}>{newVersionInfo.desc}</Text>
+                    <Text selectable style={yang_shi.desc}>{xin_ban_ben_xin_xi.desc}</Text>
                   </View>
                 </View>
               )
             : null
         }
         {
-          history.length
+          li_shi.length
             ? (
-                <View style={styles.history}>
-                  <Text style={styles.label}>{t('version_label_history')}</Text>
+                <View style={yang_shi.history}>
+                  <Text style={yang_shi.label}>{fan_yi_2('version_label_history')}</Text>
                   <View style={{ paddingLeft: 10, marginTop: 5 }}>
-                    {history.map((item, index) => <VersionItem key={index} version={item.version} desc={item.desc} />)}
+                    {li_shi.map((tiao_mu, suo_yin) => <VersionItem key={suo_yin} version={tiao_mu.version} desc={tiao_mu.desc} />)}
                   </View>
                 </View>
               )
@@ -73,127 +73,127 @@ const Content = memo(({ title, newVersionInfo }: {
   )
 })
 
-const currentVer = appVersion
-const VersionModal = ({ componentId }: { componentId: string }) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const versionInfo = useVersionInfo()
-  const progress = useVersionDownloadProgressUpdated()
-  const [ignoreBtn, setIgnoreBtn] = useState({ text: t('version_btn_ignore'), show: true, disabled: false })
-  const [closeBtnText, setCloseBtnText] = useState(t('version_btn_close'))
-  const [confirmBtn, setConfirmBtn] = useState({ text: '', show: true, disabled: false })
-  const [title, setTitle] = useState('')
-  const [tip, setTip] = useState('')
+const dang_qian_ban_ben = appVersion
+const VersionModal = ({ componentId: zu_jian_biao_shi }: { componentId: string }) => {
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
+  const ban_ben_xin_xi = useVersionInfo()
+  const jin_du = useVersionDownloadProgressUpdated()
+  const [bian_liang_ignore_an_niu, ji_he_bian_liang_ignore_an_niu] = useState({ text: fan_yi('version_btn_ignore'), show: true, disabled: false })
+  const [guan_bi_an_niu_wen_ben, ji_he_guan_bi_an_niu_wen_ben] = useState(fan_yi('version_btn_close'))
+  const [que_ren_an_niu, ji_he_que_ren_an_niu] = useState({ text: '', show: true, disabled: false })
+  const [biao_ti, ji_he_biao_ti] = useState('')
+  const [ti_shi, ji_he_ti_shi] = useState('')
 
 
   useEffect(() => {
-    let ignoreBtnConfig = { ...ignoreBtn }
-    if (versionInfo.isLatest) {
-      setTitle(t('version_title_latest'))
-      setTip('')
-      ignoreBtnConfig.show = false
-      setConfirmBtn({ text: t('version_btn_new'), show: false, disabled: true })
-      setCloseBtnText(t('version_btn_close'))
-    } else if (versionInfo.isUnknown) {
-      setTitle(t('version_title_unknown'))
-      setTip(t('version_tip_unknown'))
-      ignoreBtnConfig.show = false
-      setConfirmBtn({ text: t('version_btn_failed'), show: true, disabled: false })
-      setCloseBtnText(t('version_btn_close'))
+    let bian_liang_ignore_an_niu_pei_zhi = { ...bian_liang_ignore_an_niu }
+    if (ban_ben_xin_xi.isLatest) {
+      ji_he_biao_ti(fan_yi('version_title_latest'))
+      ji_he_ti_shi('')
+      bian_liang_ignore_an_niu_pei_zhi.show = false
+      ji_he_que_ren_an_niu({ text: fan_yi('version_btn_new'), show: false, disabled: true })
+      ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_close'))
+    } else if (ban_ben_xin_xi.isUnknown) {
+      ji_he_biao_ti(fan_yi('version_title_unknown'))
+      ji_he_ti_shi(fan_yi('version_tip_unknown'))
+      bian_liang_ignore_an_niu_pei_zhi.show = false
+      ji_he_que_ren_an_niu({ text: fan_yi('version_btn_failed'), show: true, disabled: false })
+      ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_close'))
     } else {
-      switch (versionInfo.status) {
+      switch (ban_ben_xin_xi.status) {
         case 'downloading':
-          setTitle(t('version_title_new'))
-          setTip(t('version_btn_downloading', {
-            total: sizeFormate(progress.total),
-            current: sizeFormate(progress.current),
-            progress: progress.total ? (progress.current / progress.total * 100).toFixed(2) : '0',
+          ji_he_biao_ti(fan_yi('version_title_new'))
+          ji_he_ti_shi(fan_yi('version_btn_downloading', {
+            total: sizeFormate(jin_du.total),
+            current: sizeFormate(jin_du.current),
+            progress: jin_du.total ? (jin_du.current / jin_du.total * 100).toFixed(2) : '0',
           }))
-          if (ignoreBtnConfig.show) ignoreBtnConfig.show = false
-          if (!confirmBtn.disabled) setConfirmBtn({ text: t('version_btn_update'), show: true, disabled: true })
-          setCloseBtnText(t('version_btn_min'))
+          if (bian_liang_ignore_an_niu_pei_zhi.show) bian_liang_ignore_an_niu_pei_zhi.show = false
+          if (!que_ren_an_niu.disabled) ji_he_que_ren_an_niu({ text: fan_yi('version_btn_update'), show: true, disabled: true })
+          ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_min'))
           break
         case 'downloaded':
-          setTitle(t('version_title_update'))
-          setTip(t('version_tip_downloaded'))
-          if (ignoreBtnConfig.show) ignoreBtnConfig.show = false
-          setConfirmBtn({ text: t('version_btn_update'), show: true, disabled: false })
-          setCloseBtnText(t('version_btn_close'))
+          ji_he_biao_ti(fan_yi('version_title_update'))
+          ji_he_ti_shi(fan_yi('version_tip_downloaded'))
+          if (bian_liang_ignore_an_niu_pei_zhi.show) bian_liang_ignore_an_niu_pei_zhi.show = false
+          ji_he_que_ren_an_niu({ text: fan_yi('version_btn_update'), show: true, disabled: false })
+          ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_close'))
           break
         case 'checking':
-          setTitle(t('version_title_checking'))
-          setTip('')
-          ignoreBtnConfig.show = false
-          setConfirmBtn({ text: t('version_btn_new'), show: false, disabled: true })
-          setCloseBtnText(t('version_btn_close'))
+          ji_he_biao_ti(fan_yi('version_title_checking'))
+          ji_he_ti_shi('')
+          bian_liang_ignore_an_niu_pei_zhi.show = false
+          ji_he_que_ren_an_niu({ text: fan_yi('version_btn_new'), show: false, disabled: true })
+          ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_close'))
           break
         case 'error':
-          setTitle(t('version_title_failed'))
-          setTip(t('version_tip_failed'))
-          ignoreBtnConfig.show = true
-          ignoreBtnConfig.disabled = false
-          setConfirmBtn({ text: t('version_btn_failed'), show: true, disabled: false })
-          setCloseBtnText(t('version_btn_close'))
+          ji_he_biao_ti(fan_yi('version_title_failed'))
+          ji_he_ti_shi(fan_yi('version_tip_failed'))
+          bian_liang_ignore_an_niu_pei_zhi.show = true
+          bian_liang_ignore_an_niu_pei_zhi.disabled = false
+          ji_he_que_ren_an_niu({ text: fan_yi('version_btn_failed'), show: true, disabled: false })
+          ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_close'))
           break
         // case 'idle':
         //   break
         default:
-          setTitle(t('version_title_new'))
-          setTip(t('version_tip_optional'))
-          ignoreBtnConfig.show = true
-          ignoreBtnConfig.disabled = false
-          setConfirmBtn({ text: t('version_btn_new'), show: true, disabled: false })
+          ji_he_biao_ti(fan_yi('version_title_new'))
+          ji_he_ti_shi(fan_yi('version_tip_optional'))
+          bian_liang_ignore_an_niu_pei_zhi.show = true
+          bian_liang_ignore_an_niu_pei_zhi.disabled = false
+          ji_he_que_ren_an_niu({ text: fan_yi('version_btn_new'), show: true, disabled: false })
           // setTip(t('version_btn_new'))
-          setCloseBtnText(t('version_btn_cancel'))
+          ji_he_guan_bi_an_niu_wen_ben(fan_yi('version_btn_cancel'))
           break
       }
     }
-    ignoreBtnConfig.text = t('version_btn_ignore')
-    setIgnoreBtn(ignoreBtnConfig)
+    bian_liang_ignore_an_niu_pei_zhi.text = fan_yi('version_btn_ignore')
+    ji_he_bian_liang_ignore_an_niu(bian_liang_ignore_an_niu_pei_zhi)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, versionInfo, progress])
+  }, [fan_yi, ban_ben_xin_xi, jin_du])
 
-  const handleCancel = () => {
-    hideModal(componentId)
+  const chu_li_qu_xiao = () => {
+    hideModal(zu_jian_biao_shi)
   }
-  const handleIgnore = () => {
-    setIgnoreVersion(versionInfo.newVersion!.version)
-    handleCancel()
+  const chu_li_bian_liang_ignore = () => {
+    setIgnoreVersion(ban_ben_xin_xi.newVersion!.version)
+    chu_li_qu_xiao()
   }
 
-  const handleConfirm = () => {
-    if (versionInfo.isLatest || versionInfo.isUnknown) {
+  const chu_li_que_ren = () => {
+    if (ban_ben_xin_xi.isLatest || ban_ben_xin_xi.isUnknown) {
       void checkUpdate({ manual: true })
-    } else if (versionInfo.status == 'downloaded') {
+    } else if (ban_ben_xin_xi.status == 'downloaded') {
       void installDownloadedUpdate()
-    } else if (versionInfo.status == 'idle' || versionInfo.status == 'error') {
+    } else if (ban_ben_xin_xi.status == 'idle' || ban_ben_xin_xi.status == 'error') {
       void downloadUpdate()
     }
   }
 
   return (
     <ModalContent>
-      <Content title={title} newVersionInfo={versionInfo.newVersion} />
-      { tip.length ? <Text style={styles.tip} color={theme['c-primary-font']}>{tip}</Text> : null }
-      <View style={styles.btns}>
-        <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
-          <Text color={theme['c-button-font']}>{closeBtnText}</Text>
+      <Content title={biao_ti} newVersionInfo={ban_ben_xin_xi.newVersion} />
+      { ti_shi.length ? <Text style={yang_shi.tip} color={zhu_ti['c-primary-font']}>{ti_shi}</Text> : null }
+      <View style={yang_shi.btns}>
+        <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_qu_xiao}>
+          <Text color={zhu_ti['c-button-font']}>{guan_bi_an_niu_wen_ben}</Text>
         </Button>
         {
-          confirmBtn.show
+          que_ren_an_niu.show
             ? (
-                <Button disabled={confirmBtn.disabled} style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleConfirm}>
-                  <Text color={theme['c-button-font']}>{confirmBtn.text}</Text>
+                <Button disabled={que_ren_an_niu.disabled} style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_que_ren}>
+                  <Text color={zhu_ti['c-button-font']}>{que_ren_an_niu.text}</Text>
                 </Button>
               )
             : null
         }
         {
-          ignoreBtn.show
+          bian_liang_ignore_an_niu.show
             ? (
-                <Button disabled={ignoreBtn.disabled} style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleIgnore}>
-                  <Text color={theme['c-button-font']}>{ignoreBtn.text}</Text>
+                <Button disabled={bian_liang_ignore_an_niu.disabled} style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_bian_liang_ignore}>
+                  <Text color={zhu_ti['c-button-font']}>{bian_liang_ignore_an_niu.text}</Text>
                 </Button>
               )
             : null
@@ -203,7 +203,7 @@ const VersionModal = ({ componentId }: { componentId: string }) => {
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   main: {
     // flexGrow: 0,
     flexShrink: 1,

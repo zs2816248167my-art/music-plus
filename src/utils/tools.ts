@@ -59,11 +59,11 @@ export const TEMP_FILE_PATH = temporaryDirectoryPath + '/tempFile'
 export const checkStoragePermissions = async() => PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE)
 
 export const requestStoragePermission = async() => {
-  const isGranted = await checkStoragePermissions()
-  if (isGranted) return isGranted
+  const shi_fou_bian_liang_granted = await checkStoragePermissions()
+  if (shi_fou_bian_liang_granted) return shi_fou_bian_liang_granted
 
   try {
-    const granted = await PermissionsAndroid.requestMultiple(
+    const bian_liang_granted = await PermissionsAndroid.requestMultiple(
       [
         PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
         PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
@@ -79,10 +79,10 @@ export const requestStoragePermission = async() => {
     // console.log(granted)
     // console.log(Object.values(granted).every(r => r === PermissionsAndroid.RESULTS.GRANTED))
     // console.log(PermissionsAndroid.RESULTS)
-    const granteds = Object.values(granted)
-    return granteds.every(r => r === PermissionsAndroid.RESULTS.GRANTED)
+    const bian_liang_granteds = Object.values(bian_liang_granted)
+    return bian_liang_granteds.every(jie_guo_3 => jie_guo_3 === PermissionsAndroid.RESULTS.GRANTED)
       ? true
-      : granteds.includes(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN)
+      : bian_liang_granteds.includes(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN)
         ? null
         : false
     // if (granted === PermissionsAndroid.RESULTS.GRANTED) {
@@ -90,7 +90,7 @@ export const requestStoragePermission = async() => {
     // } else {
     //   console.log('Storage permission denied')
     // }
-  } catch (err: any) {
+  } catch (cuo_wu_2: any) {
     // console.warn(err)
     return false
   }
@@ -99,45 +99,45 @@ export const requestStoragePermission = async() => {
 
 /**
  * 显示toast
- * @param message 消息
- * @param duration 时长
- * @param position 位置
+ * @param xiao_xi_4 消息
+ * @param shi_chang 时长
+ * @param wei_zhi 位置
  */
-export const toast = (message: string, duration: 'long' | 'short' = 'short', position: 'top' | 'center' | 'bottom' = 'bottom') => {
-  let _duration
-  switch (duration) {
+export const toast = (xiao_xi_4: string, shi_chang: 'long' | 'short' = 'short', wei_zhi: 'top' | 'center' | 'bottom' = 'bottom') => {
+  let nei_bu_shi_chang
+  switch (shi_chang) {
     case 'long':
-      _duration = ToastAndroid.LONG
+      nei_bu_shi_chang = ToastAndroid.LONG
       break
     case 'short':
     default:
-      _duration = ToastAndroid.SHORT
+      nei_bu_shi_chang = ToastAndroid.SHORT
       break
   }
-  let _position
-  let offset: number
-  switch (position) {
+  let nei_bu_wei_zhi
+  let pian_yi: number
+  switch (wei_zhi) {
     case 'top':
-      _position = ToastAndroid.TOP
-      offset = 120
+      nei_bu_wei_zhi = ToastAndroid.TOP
+      pian_yi = 120
       break
     case 'center':
-      _position = ToastAndroid.CENTER
-      offset = 0
+      nei_bu_wei_zhi = ToastAndroid.CENTER
+      pian_yi = 0
       break
     case 'bottom':
     default:
-      _position = ToastAndroid.BOTTOM
-      offset = 120
+      nei_bu_wei_zhi = ToastAndroid.BOTTOM
+      pian_yi = 120
       break
   }
-  ToastAndroid.showWithGravityAndOffset(message, _duration, _position, 0, offset)
+  ToastAndroid.showWithGravityAndOffset(xiao_xi_4, nei_bu_shi_chang, nei_bu_wei_zhi, 0, pian_yi)
 }
 
-export const openUrl = async(url: string): Promise<void> => Linking.canOpenURL(url).then(async() => Linking.openURL(url))
+export const openUrl = async(di_zhi: string): Promise<void> => Linking.canOpenURL(di_zhi).then(async() => Linking.openURL(di_zhi))
 
-export const assertApiSupport = (source: LX.Source): boolean => {
-  return source == 'local' || global.lx.qualityList[source] != null
+export const assertApiSupport = (lai_yuan: LX.Source): boolean => {
+  return lai_yuan == 'local' || global.lx.qualityList[lai_yuan] != null
 }
 
 // const handleRemoveDataMultiple = async keys => {
@@ -149,62 +149,62 @@ export const exitApp = () => {
   BackHandler.exitApp()
 }
 
-export const handleSaveFile = async(path: string, data: any) => {
+export const handleSaveFile = async(lu_jing_2: string, shu_ju_2: any) => {
   // if (!path.endsWith('.json')) path += '.json'
   // const buffer = gzip(data)
-  const tempFilePath = `${temporaryDirectoryPath}/tempFile.json`
-  await writeFile(tempFilePath, JSON.stringify(data))
-  await gzipFile(tempFilePath, path)
-  await unlink(tempFilePath)
+  const lin_shi_wen_jian_lu_jing_2 = `${temporaryDirectoryPath}/tempFile.json`
+  await writeFile(lin_shi_wen_jian_lu_jing_2, JSON.stringify(shu_ju_2))
+  await gzipFile(lin_shi_wen_jian_lu_jing_2, lu_jing_2)
+  await unlink(lin_shi_wen_jian_lu_jing_2)
 }
-export const handleReadFile = async<T = unknown>(path: string): Promise<T> => {
-  let isJSON = path.endsWith('.json')
-  let data
-  if (isJSON) {
-    data = await readFile(path)
+export const handleReadFile = async<T = unknown>(lu_jing: string): Promise<T> => {
+  let shi_fou_shu_ju_chuan = lu_jing.endsWith('.json')
+  let shu_ju
+  if (shi_fou_shu_ju_chuan) {
+    shu_ju = await readFile(lu_jing)
   } else {
-    const tempFilePath = `${temporaryDirectoryPath}/tempFile.json`
-    await unGzipFile(path, tempFilePath)
-    data = await readFile(tempFilePath)
-    await unlink(tempFilePath)
+    const lin_shi_wen_jian_lu_jing = `${temporaryDirectoryPath}/tempFile.json`
+    await unGzipFile(lu_jing, lin_shi_wen_jian_lu_jing)
+    shu_ju = await readFile(lin_shi_wen_jian_lu_jing)
+    await unlink(lin_shi_wen_jian_lu_jing)
   }
-  data = JSON.parse(data)
+  shu_ju = JSON.parse(shu_ju)
 
   // 修复PC v1.14.0出现的导出数据被序列化两次的问题
-  if (typeof data != 'object') {
+  if (typeof shu_ju != 'object') {
     try {
-      data = JSON.parse(data as string)
-    } catch (err) {
-      return data
+      shu_ju = JSON.parse(shu_ju as string)
+    } catch (cuo_wu) {
+      return shu_ju
     }
   }
 
-  return data
+  return shu_ju
 }
 
 export const confirmDialog = async({
-  title = '',
-  message = '',
-  cancelButtonText = global.i18n.t('dialog_cancel'),
-  confirmButtonText = global.i18n.t('dialog_confirm'),
-  bgClose = true,
+  title: biao_ti_2 = '',
+  message: xiao_xi_3 = '',
+  cancelButtonText: qu_xiao_an_niu_wen_ben = global.i18n.t('dialog_cancel'),
+  confirmButtonText: que_ren_an_niu_wen_ben = global.i18n.t('dialog_confirm'),
+  bgClose: bei_jing_guan_bi_2 = true,
 }) => {
   return new Promise<boolean>(resolve => {
-    Alert.alert(title, message, [
+    Alert.alert(biao_ti_2, xiao_xi_3, [
       {
-        text: cancelButtonText,
+        text: qu_xiao_an_niu_wen_ben,
         onPress() {
           resolve(false)
         },
       },
       {
-        text: confirmButtonText,
+        text: que_ren_an_niu_wen_ben,
         onPress() {
           resolve(true)
         },
       },
     ], {
-      cancelable: bgClose,
+      cancelable: bei_jing_guan_bi_2,
       onDismiss() {
         resolve(false)
       },
@@ -213,21 +213,21 @@ export const confirmDialog = async({
 }
 
 export const tipDialog = async({
-  title = '',
-  message = '',
-  btnText = global.i18n.t('dialog_confirm'),
-  bgClose = true,
+  title: biao_ti = '',
+  message: xiao_xi_2 = '',
+  btnText: an_niu_wen_ben = global.i18n.t('dialog_confirm'),
+  bgClose: bei_jing_guan_bi = true,
 }) => {
   return new Promise<void>(resolve => {
-    Alert.alert(title, message, [
+    Alert.alert(biao_ti, xiao_xi_2, [
       {
-        text: btnText,
+        text: an_niu_wen_ben,
         onPress() {
           resolve()
         },
       },
     ], {
-      cancelable: bgClose,
+      cancelable: bei_jing_guan_bi,
       onDismiss() {
         resolve()
       },
@@ -235,16 +235,16 @@ export const tipDialog = async({
   })
 }
 
-export const clipboardWriteText = (str: string) => {
-  Clipboard.setString(str)
+export const clipboardWriteText = (zi_fu_chuan: string) => {
+  Clipboard.setString(zi_fu_chuan)
 }
 
 
 export const checkNotificationPermission = async() => {
-  const isHide = await getData(storageDataPrefix.notificationTipEnable)
-  if (isHide != null) return
-  const enabled = await isNotificationsEnabled()
-  if (enabled) return
+  const shi_fou_yin_cang_2 = await getData(storageDataPrefix.notificationTipEnable)
+  if (shi_fou_yin_cang_2 != null) return
+  const yi_qi_yong_2 = await isNotificationsEnabled()
+  if (yi_qi_yong_2) return
   return new Promise<void>((resolve) => {
     Alert.alert(
       global.i18n.t('notifications_check_title'),
@@ -269,8 +269,8 @@ export const checkNotificationPermission = async() => {
           text: global.i18n.t('agree_go'),
           onPress: () => {
             requestAnimationFrame(() => {
-              void requestNotificationPermission().then((result) => {
-                if (!result) toast(global.i18n.t('disagree_tip'))
+              void requestNotificationPermission().then((jie_guo_2) => {
+                if (!jie_guo_2) toast(global.i18n.t('disagree_tip'))
                 resolve()
               })
             })
@@ -283,10 +283,10 @@ export const checkNotificationPermission = async() => {
 
 
 export const checkIgnoringBatteryOptimization = async() => {
-  const isHide = await getData(storageDataPrefix.ignoringBatteryOptimizationTipEnable)
-  if (isHide != null) return
-  const enabled = await isIgnoringBatteryOptimization()
-  if (enabled) return
+  const shi_fou_yin_cang = await getData(storageDataPrefix.ignoringBatteryOptimizationTipEnable)
+  if (shi_fou_yin_cang != null) return
+  const yi_qi_yong = await isIgnoringBatteryOptimization()
+  if (yi_qi_yong) return
   return new Promise<void>((resolve) => {
     Alert.alert(
       global.i18n.t('ignoring_battery_optimization_check_title'),
@@ -311,8 +311,8 @@ export const checkIgnoringBatteryOptimization = async() => {
           text: global.i18n.t('agree_to'),
           onPress: () => {
             requestAnimationFrame(() => {
-              void requestIgnoreBatteryOptimization().then((result) => {
-                if (!result) toast(global.i18n.t('disagree_tip'))
+              void requestIgnoreBatteryOptimization().then((jie_guo) => {
+                if (!jie_guo) toast(global.i18n.t('disagree_tip'))
                 resolve()
               })
             })
@@ -329,28 +329,28 @@ export const resetIgnoringBatteryOptimizationCheck = async() => {
   return removeData(storageDataPrefix.ignoringBatteryOptimizationTipEnable)
 }
 
-export const formatMusicName = (format: string, name: string, singer: string) => {
-  return format.replace('歌手', singer).replace('歌名', name)
+export const formatMusicName = (ge_shi_hua: string, ming_cheng_2: string, ge_shou_2: string) => {
+  return ge_shi_hua.replace('歌手', ge_shou_2).replace('歌名', ming_cheng_2)
 }
 
-export const shareMusic = (shareType: LX.ShareType, downloadFileName: LX.AppSetting['download.fileName'], musicInfo: LX.Music.MusicInfo) => {
-  const name = musicInfo.name
-  const singer = musicInfo.singer
-  const detailUrl = musicInfo.source == 'local' ? '' : musicSdk[musicInfo.source]?.getMusicDetailPageUrl(toOldMusicInfo(musicInfo)) ?? ''
-  const musicTitle = formatMusicName(downloadFileName, name, singer)
-  switch (shareType) {
+export const shareMusic = (fen_xiang_lei_xing: LX.ShareType, xia_zai_wen_jian_ming_cheng: LX.AppSetting['download.fileName'], yin_yue_xin_xi: LX.Music.MusicInfo) => {
+  const ming_cheng = yin_yue_xin_xi.name
+  const ge_shou = yin_yue_xin_xi.singer
+  const xiang_qing_di_zhi = yin_yue_xin_xi.source == 'local' ? '' : musicSdk[yin_yue_xin_xi.source]?.getMusicDetailPageUrl(toOldMusicInfo(yin_yue_xin_xi)) ?? ''
+  const yin_yue_biao_ti = formatMusicName(xia_zai_wen_jian_ming_cheng, ming_cheng, ge_shou)
+  switch (fen_xiang_lei_xing) {
     case 'system':
-      void shareText(global.i18n.t('share_card_title_music', { name }), global.i18n.t('share_title_music'), `${musicTitle.replace(/\s/g, '')}${detailUrl ? '\n' + detailUrl : ''}`)
+      void shareText(global.i18n.t('share_card_title_music', { name: ming_cheng }), global.i18n.t('share_title_music'), `${yin_yue_biao_ti.replace(/\s/g, '')}${xiang_qing_di_zhi ? '\n' + xiang_qing_di_zhi : ''}`)
       break
     case 'clipboard':
-      clipboardWriteText(`${musicTitle}${detailUrl ? '\n' + detailUrl : ''}`)
+      clipboardWriteText(`${yin_yue_biao_ti}${xiang_qing_di_zhi ? '\n' + xiang_qing_di_zhi : ''}`)
       toast(global.i18n.t('copy_name_tip'))
       break
   }
 }
 
-export const onDimensionChange = (handler: (info: { window: ScaledSize, screen: ScaledSize }) => void) => {
-  return Dimensions.addEventListener('change', handler)
+export const onDimensionChange = (chu_li_qi: (info: { window: ScaledSize, screen: ScaledSize }) => void) => {
+  return Dimensions.addEventListener('change', chu_li_qi)
 }
 
 
@@ -358,52 +358,52 @@ export const getAppearance = () => {
   return Appearance.getColorScheme() ?? 'light'
 }
 
-export const onAppearanceChange = (callback: (colorScheme: Parameters<Parameters<typeof Appearance['addChangeListener']>[0]>[0]['colorScheme']) => void) => {
-  return Appearance.addChangeListener(({ colorScheme }) => {
-    callback(colorScheme)
+export const onAppearanceChange = (hui_diao: (colorScheme: Parameters<Parameters<typeof Appearance['addChangeListener']>[0]>[0]['colorScheme']) => void) => {
+  return Appearance.addChangeListener(({ colorScheme: yan_se_bian_liang_scheme }) => {
+    hui_diao(yan_se_bian_liang_scheme)
   })
 }
 
-let isSupportedAutoTheme: boolean | null = null
+let shi_fou_bian_liang_supported_zi_dong_zhu_ti: boolean | null = null
 export const getIsSupportedAutoTheme = () => {
-  if (isSupportedAutoTheme == null) {
-    const osVerNum = parseInt(osVer)
-    isSupportedAutoTheme = isAndroid
-      ? osVerNum >= 5
-      : osVerNum >= 13
+  if (shi_fou_bian_liang_supported_zi_dong_zhu_ti == null) {
+    const bian_liang_os_ban_ben_shu_zi = parseInt(osVer)
+    shi_fou_bian_liang_supported_zi_dong_zhu_ti = isAndroid
+      ? bian_liang_os_ban_ben_shu_zi >= 5
+      : bian_liang_os_ban_ben_shu_zi >= 13
   }
-  return isSupportedAutoTheme
+  return shi_fou_bian_liang_supported_zi_dong_zhu_ti
 }
 
 
-export const showImportTip = (type: string) => {
-  let message
-  switch (type) {
+export const showImportTip = (lei_xing_2: string) => {
+  let xiao_xi
+  switch (lei_xing_2) {
     case 'defautlList':
     case 'playList':
     case 'playList_v2':
-      message = global.i18n.t('list_import_tip__playlist')
+      xiao_xi = global.i18n.t('list_import_tip__playlist')
       break
     case 'setting':
     case 'setting_v2':
-      message = global.i18n.t('list_import_tip__setting')
+      xiao_xi = global.i18n.t('list_import_tip__setting')
       break
     case 'allData':
     case 'allData_v2':
-      message = global.i18n.t('list_import_tip__alldata')
+      xiao_xi = global.i18n.t('list_import_tip__alldata')
       break
     case 'playListPart':
     case 'playListPart_v2':
-      message = global.i18n.t('list_import_tip__playlist_part')
+      xiao_xi = global.i18n.t('list_import_tip__playlist_part')
       break
 
     default:
-      message = global.i18n.t('list_import_tip__unknown')
+      xiao_xi = global.i18n.t('list_import_tip__unknown')
       break
   }
   void tipDialog({
     title: global.i18n.t('list_import_tip__failed'),
-    message,
+    message: xiao_xi,
     btnText: global.i18n.t('ok'),
   })
 }
@@ -411,46 +411,46 @@ export const showImportTip = (type: string) => {
 
 /**
  * 生成节流函数
- * @param fn 回调
- * @param delay 延迟
+ * @param han_shu_2 回调
+ * @param yan_chi_2 延迟
  * @returns
  */
-export function throttleBackgroundTimer<Args extends any[]>(fn: (...args: Args) => void | Promise<void>, delay = 100) {
-  let timer: number | null = null
-  let _args: Args
-  return (...args: Args) => {
-    _args = args
-    if (timer) return
-    timer = BackgroundTimer.setTimeout(() => {
-      timer = null
-      void fn(..._args)
-    }, delay)
+export function throttleBackgroundTimer<Args extends any[]>(han_shu_2: (...args: Args) => void | Promise<void>, yan_chi_2 = 100) {
+  let ding_shi_qi_2: number | null = null
+  let nei_bu_can_shu_zu_2: Args
+  return (...can_shu_zu_2: Args) => {
+    nei_bu_can_shu_zu_2 = can_shu_zu_2
+    if (ding_shi_qi_2) return
+    ding_shi_qi_2 = BackgroundTimer.setTimeout(() => {
+      ding_shi_qi_2 = null
+      void han_shu_2(...nei_bu_can_shu_zu_2)
+    }, yan_chi_2)
   }
 }
 
 /**
  * 生成防抖函数
- * @param fn 回调
- * @param delay 延迟
+ * @param han_shu 回调
+ * @param yan_chi 延迟
  * @returns
  */
-export function debounceBackgroundTimer<Args extends any[]>(fn: (...args: Args) => void | Promise<void>, delay = 100) {
-  let timer: number | null = null
-  let _args: Args
-  return (...args: Args) => {
-    _args = args
-    if (timer) BackgroundTimer.clearTimeout(timer)
-    timer = BackgroundTimer.setTimeout(() => {
-      timer = null
-      void fn(..._args)
-    }, delay)
+export function debounceBackgroundTimer<Args extends any[]>(han_shu: (...args: Args) => void | Promise<void>, yan_chi = 100) {
+  let ding_shi_qi: number | null = null
+  let nei_bu_can_shu_zu: Args
+  return (...can_shu_zu: Args) => {
+    nei_bu_can_shu_zu = can_shu_zu
+    if (ding_shi_qi) BackgroundTimer.clearTimeout(ding_shi_qi)
+    ding_shi_qi = BackgroundTimer.setTimeout(() => {
+      ding_shi_qi = null
+      void han_shu(...nei_bu_can_shu_zu)
+    }, yan_chi)
   }
 }
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 type Styles = StyleSheet.NamedStyles<Record<string, {}>>
 type Style = Styles[keyof Styles]
-const trasformeProps: Array<keyof Style> = [
+const bian_liang_trasforme_shu_xing: Array<keyof Style> = [
   // @ts-expect-error
   'fontSize',
   // @ts-expect-error
@@ -470,12 +470,12 @@ const trasformeProps: Array<keyof Style> = [
   'top',
   'bottom',
 ]
-export const trasformeStyle = <T extends Style>(styles: T): T => {
-  const newStyle: T = { ...styles }
+export const trasformeStyle = <T extends Style>(yang_shi_2: T): T => {
+  const xin_feng_ge_2: T = { ...yang_shi_2 }
 
-  for (const [p, v] of Object.entries(newStyle) as Array<[keyof Style, Style[keyof Style]]>) {
-    if (typeof v != 'number') continue
-    switch (p) {
+  for (const [can_shu, shu_zhi] of Object.entries(xin_feng_ge_2) as Array<[keyof Style, Style[keyof Style]]>) {
+    if (typeof shu_zhi != 'number') continue
+    switch (can_shu) {
       case 'height':
       case 'minHeight':
       case 'marginTop':
@@ -483,7 +483,7 @@ export const trasformeStyle = <T extends Style>(styles: T): T => {
       case 'paddingTop':
       case 'paddingBottom':
       case 'paddingVertical':
-        newStyle[p] = scaleSizeH(v)
+        xin_feng_ge_2[can_shu] = scaleSizeH(shu_zhi)
         break
       case 'width':
       case 'minWidth':
@@ -493,36 +493,36 @@ export const trasformeStyle = <T extends Style>(styles: T): T => {
       case 'paddingRight':
       case 'paddingHorizontal':
       case 'gap':
-        newStyle[p] = scaleSizeW(v)
+        xin_feng_ge_2[can_shu] = scaleSizeW(shu_zhi)
         break
       case 'padding':
-        newStyle.paddingRight = newStyle.paddingLeft = scaleSizeW(v)
-        newStyle.paddingBottom = newStyle.paddingTop = scaleSizeH(v)
+        xin_feng_ge_2.paddingRight = xin_feng_ge_2.paddingLeft = scaleSizeW(shu_zhi)
+        xin_feng_ge_2.paddingBottom = xin_feng_ge_2.paddingTop = scaleSizeH(shu_zhi)
         break
       case 'margin':
-        newStyle.marginRight = newStyle.marginLeft = scaleSizeW(v)
-        newStyle.marginBottom = newStyle.marginTop = scaleSizeH(v)
+        xin_feng_ge_2.marginRight = xin_feng_ge_2.marginLeft = scaleSizeW(shu_zhi)
+        xin_feng_ge_2.marginBottom = xin_feng_ge_2.marginTop = scaleSizeH(shu_zhi)
         break
       default:
         // @ts-expect-error
-        if (trasformeProps.includes(p)) newStyle[p] = setSpText(v)
+        if (bian_liang_trasforme_shu_xing.includes(can_shu)) xin_feng_ge_2[can_shu] = setSpText(shu_zhi)
         break
     }
   }
-  return newStyle
+  return xin_feng_ge_2
 }
 
-export const createStyle = <T extends StyleSheet.NamedStyles<T>>(styles: T | StyleSheet.NamedStyles<T>): T => {
-  const newStyle: Record<string, Style> = { ...styles }
-  for (const [n, s] of Object.entries(newStyle)) {
-    newStyle[n] = trasformeStyle(s)
+export const createStyle = <T extends StyleSheet.NamedStyles<T>>(yang_shi: T | StyleSheet.NamedStyles<T>): T => {
+  const xin_feng_ge: Record<string, Style> = { ...yang_shi }
+  for (const [shu_liang, wen_ben] of Object.entries(xin_feng_ge)) {
+    xin_feng_ge[shu_liang] = trasformeStyle(wen_ben)
   }
   // @ts-expect-error
-  return StyleSheet.create(newStyle as StyleSheet.NamedStyles<T>)
+  return StyleSheet.create(xin_feng_ge as StyleSheet.NamedStyles<T>)
 }
 
-export const isHorizontalMode = (width: number, height: number): boolean => {
-  return width / height > 1.2
+export const isHorizontalMode = (kuan_du: number, gao_du: number): boolean => {
+  return kuan_du / gao_du > 1.2
 }
 
 
@@ -533,14 +533,14 @@ export interface RowInfo {
 
 export type RowInfoType = 'full' | 'medium'
 
-export const getRowInfo = (type: RowInfoType = 'full'): RowInfo => {
-  const win = windowSizeTools.getSize()
-  let isMultiRow = isHorizontalMode(win.width, win.height)
-  if (type == 'medium' && win.width / win.height < 1.8) isMultiRow = false
+export const getRowInfo = (lei_xing: RowInfoType = 'full'): RowInfo => {
+  const bian_liang_win = windowSizeTools.getSize()
+  let shi_fou_duo_xiang_hang = isHorizontalMode(bian_liang_win.width, bian_liang_win.height)
+  if (lei_xing == 'medium' && bian_liang_win.width / bian_liang_win.height < 1.8) shi_fou_duo_xiang_hang = false
   // console.log('getRowInfo')
   return {
-    rowNum: isMultiRow ? 2 : undefined,
-    rowWidth: isMultiRow ? '50%' : '100%',
+    rowNum: shi_fou_duo_xiang_hang ? 2 : undefined,
+    rowWidth: shi_fou_duo_xiang_hang ? '50%' : '100%',
   }
 }
 
@@ -548,8 +548,8 @@ export const toMD5 = stringMd5
 
 
 export const remoteLyricTip = async() => {
-  const isRead = await getData<boolean>(storageDataPrefix.remoteLyricTip)
-  if (isRead) return
+  const shi_fou_du_qu = await getData<boolean>(storageDataPrefix.remoteLyricTip)
+  if (shi_fou_du_qu) return
 
   return tipDialog({
     title: '有点温馨的提示',

@@ -20,7 +20,7 @@ import { filterMusicInfoList } from './musicInfo'
 //   // { id: 'mg__22272943', name: '韩国Melon榜', bangid: '22272943', webId: 'mnet' },
 //   // { id: 'mg__22273437', name: '英国UK榜', bangid: '22273437', webId: 'uk' },
 // ]
-const boardList = [
+const bang_dan_lie_biao = [
   {
     id: 'mg__27553319',
     name: '新歌榜',
@@ -136,8 +136,8 @@ export default {
       bangid: '23604032',
     },
   ],
-  getUrl(id, page) {
-    return `https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/querycontentbyId.do?columnId=${id}&needAll=0`
+  getUrl(biao_shi_2, ye_ma_2) {
+    return `https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/querycontentbyId.do?columnId=${biao_shi_2}&needAll=0`
     // return `http://m.music.migu.cn/migu/remoting/cms_list_tag?nid=${id}&pageSize=${this.limit}&pageNo=${page - 1}`
   },
   successCode: '000000',
@@ -155,9 +155,9 @@ export default {
     })
     return this.requestBoardsObj.promise
   },
-  getData(url) {
-    const requestObj = httpFetch(url)
-    return requestObj.promise
+  getData(di_zhi) {
+    const qing_qiu_dui_xiang = httpFetch(di_zhi)
+    return qing_qiu_dui_xiang.promise
   },
   // filterBoardsData(listData, list = [], ids = new Set()) {
   //   for (const item of listData) {
@@ -191,7 +191,7 @@ export default {
   //   }
   //   return list
   // },
-  async getBoards(retryNum = 0) {
+  async getBoards(chong_shi_shu_zi_2 = 0) {
     // if (++retryNum > 3) return Promise.reject(new Error('try max num'))
     // let response
     // try {
@@ -209,33 +209,33 @@ export default {
     //   list,
     //   source: 'mg',
     // }
-    this.list = boardList
+    this.list = bang_dan_lie_biao
     return {
-      list: boardList,
+      list: bang_dan_lie_biao,
       source: 'mg',
     }
   },
-  getList(bangid, page, retryNum = 0) {
-    if (++retryNum > 3) return Promise.reject(new Error('try max num'))
-    return this.getData(this.getUrl(bangid, page)).then(({ statusCode, body }) => {
+  getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi = 0) {
+    if (++chong_shi_shu_zi > 3) return Promise.reject(new Error('try max num'))
+    return this.getData(this.getUrl(bian_liang_bangid, ye_ma)).then(({ statusCode: zhuang_tai_dai_ma, body: zheng_wen }) => {
       // console.log(body)
-      if (statusCode !== 200 || body.code !== this.successCode) return this.getList(bangid, page, retryNum)
-      const list = filterMusicInfoList(body.columnInfo.contents.map(m => m.objectInfo))
+      if (zhuang_tai_dai_ma !== 200 || zheng_wen.code !== this.successCode) return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
+      const lie_biao = filterMusicInfoList(zheng_wen.columnInfo.contents.map(qu_mu => qu_mu.objectInfo))
       return {
-        total: list.length,
-        list,
+        total: lie_biao.length,
+        list: lie_biao,
         limit: this.limit,
-        page,
+        page: ye_ma,
         source: 'mg',
       }
     })
   },
 
-  getDetailPageUrl(id) {
-    if (typeof id == 'string') id = id.replace('mg__', '')
-    for (const item of boardList) {
-      if (item.bangid == id) {
-        return `https://music.migu.cn/v3/music/top/${item.webId}`
+  getDetailPageUrl(biao_shi) {
+    if (typeof biao_shi == 'string') biao_shi = biao_shi.replace('mg__', '')
+    for (const tiao_mu of bang_dan_lie_biao) {
+      if (tiao_mu.bangid == biao_shi) {
+        return `https://music.migu.cn/v3/music/top/${tiao_mu.webId}`
       }
     }
     return null

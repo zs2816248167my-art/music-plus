@@ -11,39 +11,39 @@ export interface DorpDownMenuProps<T extends Menus> extends Omit<MenuProps<T>, '
 }
 
 export default <T extends Menus>({
-  menus,
-  onPress,
-  height,
-  fontSize,
-  center,
-  children,
-  activeId,
-  btnStyle,
+  menus: cai_dan_zu,
+  onPress: xiang_ying_an_xia,
+  height: gao_du_2,
+  fontSize: zi_ti_da_xiao,
+  center: zhong_xin,
+  children: zi_jie_dian,
+  activeId: ji_huo_biao_shi,
+  btnStyle: an_niu_feng_ge,
 }: DorpDownMenuProps<T>) => {
-  const buttonRef = useRef<BtnType>(null)
-  const menuRef = useRef<MenuType>(null)
+  const an_niu_yin_yong = useRef<BtnType>(null)
+  const cai_dan_yin_yong = useRef<MenuType>(null)
 
-  const showMenu = () => {
-    buttonRef.current?.measure((fx, fy, width, height, px, py) => {
+  const xian_shi_cai_dan = () => {
+    an_niu_yin_yong.current?.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
       // console.log(fx, fy, width, height, px, py)
-      menuRef.current?.show({ x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) }, {
-        width,
-        height,
+      cai_dan_yin_yong.current?.show({ x: Math.ceil(xiang_su), y: Math.ceil(bian_liang_py), w: Math.ceil(kuan_du), h: Math.ceil(gao_du) }, {
+        width: kuan_du,
+        height: gao_du,
       })
     })
   }
 
   return (
-    <Button style={btnStyle} ref={buttonRef} onPress={showMenu}>
-      {children}
+    <Button style={an_niu_feng_ge} ref={an_niu_yin_yong} onPress={xian_shi_cai_dan}>
+      {zi_jie_dian}
       <Menu
-        ref={menuRef}
-        menus={menus}
-        center={center}
-        onPress={onPress}
-        fontSize={fontSize}
-        height={height}
-        activeId={activeId}
+        ref={cai_dan_yin_yong}
+        menus={cai_dan_zu}
+        center={zhong_xin}
+        onPress={xiang_ying_an_xia}
+        fontSize={zi_ti_da_xiao}
+        height={gao_du_2}
+        activeId={ji_huo_biao_shi}
       />
     </Button>
   )

@@ -11,51 +11,51 @@ import { updateSetting } from '@/core/common'
 
 type Y_TYPE = LX.AppSetting['desktopLyric.textPosition.y']
 
-const Y_LIST = [
+const zong_zhi_lie_biao = [
   'top',
   'center',
   'bottom',
 ] as const
 
-const useActive = (id: Y_TYPE) => {
-  const y = useSettingValue('desktopLyric.textPosition.y')
-  const isActive = useMemo(() => y == id, [y, id])
-  return isActive
+const useActive = (biao_shi_5: Y_TYPE) => {
+  const zong_zhi = useSettingValue('desktopLyric.textPosition.y')
+  const shi_fou_ji_huo_2 = useMemo(() => zong_zhi == biao_shi_5, [zong_zhi, biao_shi_5])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ id, name, change }: {
+const Item = ({ id: biao_shi_4, name: ming_cheng_2, change: bian_geng }: {
   id: Y_TYPE
   name: string
   change: (id: Y_TYPE) => void
 }) => {
-  const isActive = useActive(id)
-  return <CheckBox marginBottom={3} check={isActive} label={name} onChange={() => { change(id) }} need />
+  const shi_fou_ji_huo = useActive(biao_shi_4)
+  return <CheckBox marginBottom={3} check={shi_fou_ji_huo} label={ming_cheng_2} onChange={() => { bian_geng(biao_shi_4) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const list = useMemo(() => {
-    return Y_LIST.map(id => ({ id, name: t(`setting_lyric_desktop_text_y_${id}`) }))
-  }, [t])
+  const fan_yi = useI18n()
+  const lie_biao = useMemo(() => {
+    return zong_zhi_lie_biao.map(biao_shi_3 => ({ id: biao_shi_3, name: fan_yi(`setting_lyric_desktop_text_y_${biao_shi_3}`) }))
+  }, [fan_yi])
 
-  const setPosition = (id: Y_TYPE) => {
-    void setDesktopLyricTextPosition(null, id).then(() => {
-      updateSetting({ 'desktopLyric.textPosition.y': id })
+  const ji_he_wei_zhi = (biao_shi_2: Y_TYPE) => {
+    void setDesktopLyricTextPosition(null, biao_shi_2).then(() => {
+      updateSetting({ 'desktopLyric.textPosition.y': biao_shi_2 })
     })
   }
 
   return (
-    <SubTitle title={t('setting_lyric_desktop_text_y')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_lyric_desktop_text_y')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setPosition} />)
+          lie_biao.map(({ id: biao_shi, name: ming_cheng }) => <Item name={ming_cheng} id={biao_shi} key={biao_shi} change={ji_he_wei_zhi} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   list: {
     flexGrow: 0,
     flexShrink: 1,

@@ -54,7 +54,7 @@ export function scorePlaylistDetails(
   const gui_yi_wen_ben = normalizeText(ping_jie_wen_ben)
   const shi_fou_ying_ping_bi =
     shi_fou_ming_zhong_ping_bi_gui_ze(ping_jie_wen_ben, da_fen_xuan_xiang.dislikeRules) ||
-    yong_hu_hua_xiang.blockedTrackIds.some(ping_bi_id => ping_bi_id && gui_yi_wen_ben.includes(normalizeText(ping_bi_id)))
+    yong_hu_hua_xiang.blockedTrackIds.some(ping_bi_biao_shi => ping_bi_biao_shi && gui_yi_wen_ben.includes(normalizeText(ping_bi_biao_shi)))
 
   const ge_shou_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.artists)
   const feng_ge_pi_pei_fen = ji_suan_jia_quan_bao_han_fen(ping_jie_wen_ben, yong_hu_hua_xiang.styles)

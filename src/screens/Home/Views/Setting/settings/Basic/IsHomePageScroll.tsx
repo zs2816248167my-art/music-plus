@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const homePageScroll = useSettingValue('common.homePageScroll')
-  const setHomePageScroll = (homePageScroll: boolean) => {
-    updateSetting({ 'common.homePageScroll': homePageScroll })
+  const fan_yi = useI18n()
+  const bian_liang_home_ye_ma_gun_dong_2 = useSettingValue('common.homePageScroll')
+  const ji_he_bian_liang_home_ye_ma_gun_dong = (bian_liang_home_ye_ma_gun_dong: boolean) => {
+    updateSetting({ 'common.homePageScroll': bian_liang_home_ye_ma_gun_dong })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={homePageScroll} label={t('setting_basic_home_page_scroll')} onChange={setHomePageScroll} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={bian_liang_home_ye_ma_gun_dong_2} label={fan_yi('setting_basic_home_page_scroll')} onChange={ji_he_bian_liang_home_ye_ma_gun_dong} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

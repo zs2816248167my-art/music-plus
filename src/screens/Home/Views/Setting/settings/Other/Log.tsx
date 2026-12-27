@@ -12,77 +12,77 @@ import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 
 export default memo(() => {
-  const t = useI18n()
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const [logText, setLogText] = useState('')
-  const isUnmountedRef = useRef(true)
-  const [isEnableSyncErrorLog, setIsEnableSyncErrorLog] = useState(global.lx.isEnableSyncLog)
-  const [isEnableUserApiLog, setIsEnableUserApiLog] = useState(global.lx.isEnableUserApiLog)
+  const fan_yi = useI18n()
+  const jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const [ri_zhi_wen_ben, ji_he_ri_zhi_wen_ben] = useState('')
+  const shi_fou_yi_xie_zai_yin_yong = useRef(true)
+  const [shi_fou_qi_yong_tong_bu_cuo_wu_ri_zhi, ji_he_shi_fou_qi_yong_tong_bu_cuo_wu_ri_zhi] = useState(global.lx.isEnableSyncLog)
+  const [shi_fou_qi_yong_hu_jie_kou_ri_zhi, ji_he_shi_fou_qi_yong_hu_jie_kou_ri_zhi] = useState(global.lx.isEnableUserApiLog)
 
-  const getErrorLog = () => {
-    void getLogs().then(log => {
-      if (isUnmountedRef.current) return
-      const logArr = log.split(/^----lx log----\n|\n----lx log----\n|\n----lx log----$/)
+  const huo_qu_cuo_wu_ri_zhi = () => {
+    void getLogs().then(ri_zhi => {
+      if (shi_fou_yi_xie_zai_yin_yong.current) return
+      const ri_zhi_shu_zu = ri_zhi.split(/^----lx log----\n|\n----lx log----\n|\n----lx log----$/)
       // console.log(logArr)
-      logArr.reverse()
-      setLogText(logArr.join('\n\n').replace(/^\n+|\n+$/, ''))
+      ri_zhi_shu_zu.reverse()
+      ji_he_ri_zhi_wen_ben(ri_zhi_shu_zu.join('\n\n').replace(/^\n+|\n+$/, ''))
     })
   }
 
-  const openLogModal = () => {
-    getErrorLog()
-    alertRef.current?.setVisible(true)
+  const da_kai_ri_zhi_dan_chuang = () => {
+    huo_qu_cuo_wu_ri_zhi()
+    jing_gao_yin_yong.current?.setVisible(true)
   }
 
-  const handleCleanLog = () => {
+  const chu_li_qing_li_ri_zhi = () => {
     void clearLogs().then(() => {
-      toast(t('setting_other_log_tip_clean_success'))
-      getErrorLog()
+      toast(fan_yi('setting_other_log_tip_clean_success'))
+      huo_qu_cuo_wu_ri_zhi()
     })
   }
 
-  const handleSetEnableSyncErrorLog = (enable: boolean) => {
-    setIsEnableSyncErrorLog(enable)
-    global.lx.isEnableSyncLog = enable
+  const chu_li_ji_he_qi_yong_tong_bu_cuo_wu_ri_zhi = (qi_yong_2: boolean) => {
+    ji_he_shi_fou_qi_yong_tong_bu_cuo_wu_ri_zhi(qi_yong_2)
+    global.lx.isEnableSyncLog = qi_yong_2
   }
 
-  const handleSetEnableUserApiLog = (enable: boolean) => {
-    setIsEnableUserApiLog(enable)
-    global.lx.isEnableUserApiLog = enable
+  const chu_li_ji_he_qi_yong_hu_jie_kou_ri_zhi = (qi_yong: boolean) => {
+    ji_he_shi_fou_qi_yong_hu_jie_kou_ri_zhi(qi_yong)
+    global.lx.isEnableUserApiLog = qi_yong
   }
 
 
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
   return (
     <>
-      <SubTitle title={t('setting_other_log')}>
-        <View style={styles.checkBox}>
-          <CheckBoxItem check={isEnableSyncErrorLog} label={t('setting_other_log_sync_log')} onChange={handleSetEnableSyncErrorLog} />
-          <CheckBoxItem check={isEnableUserApiLog} label={t('setting_other_log_user_api_log')} onChange={handleSetEnableUserApiLog} />
+      <SubTitle title={fan_yi('setting_other_log')}>
+        <View style={yang_shi.checkBox}>
+          <CheckBoxItem check={shi_fou_qi_yong_tong_bu_cuo_wu_ri_zhi} label={fan_yi('setting_other_log_sync_log')} onChange={chu_li_ji_he_qi_yong_tong_bu_cuo_wu_ri_zhi} />
+          <CheckBoxItem check={shi_fou_qi_yong_hu_jie_kou_ri_zhi} label={fan_yi('setting_other_log_user_api_log')} onChange={chu_li_ji_he_qi_yong_hu_jie_kou_ri_zhi} />
         </View>
-        <View style={styles.btn}>
-          <Button onPress={openLogModal}>{t('setting_other_log_btn_show')}</Button>
+        <View style={yang_shi.btn}>
+          <Button onPress={da_kai_ri_zhi_dan_chuang}>{fan_yi('setting_other_log_btn_show')}</Button>
         </View>
       </SubTitle>
       <ConfirmAlert
-        ref={alertRef}
-        cancelText={t('setting_other_log_btn_hide')}
-        confirmText={t('setting_other_log_btn_clean')}
-        onConfirm={handleCleanLog}
-        showConfirm={!!logText}
+        ref={jing_gao_yin_yong}
+        cancelText={fan_yi('setting_other_log_btn_hide')}
+        confirmText={fan_yi('setting_other_log_btn_clean')}
+        onConfirm={chu_li_qing_li_ri_zhi}
+        showConfirm={!!ri_zhi_wen_ben}
         reverseBtn={true}
         >
         <View onStartShouldSetResponder={() => true}>
           {
-            logText
-              ? <Text selectable size={13}>{ logText }</Text>
-              : <Text size={13}>{t('setting_other_log_tip_null')}</Text>
+            ri_zhi_wen_ben
+              ? <Text selectable size={13}>{ ri_zhi_wen_ben }</Text>
+              : <Text size={13}>{fan_yi('setting_other_log_tip_null')}</Text>
           }
         </View>
       </ConfirmAlert>
@@ -90,7 +90,7 @@ export default memo(() => {
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   checkBox: {
     // paddingTop: 10,
     paddingBottom: 15,

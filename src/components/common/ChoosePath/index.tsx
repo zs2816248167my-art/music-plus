@@ -19,7 +19,7 @@ export interface ReadOptions {
   dirOnly?: boolean
   filter?: string[]
 }
-const initReadOptions = {}
+const chu_shi_hua_du_qu_xuan_xiang = {}
 
 interface ChoosePathProps {
   onConfirm: (path: string) => void
@@ -30,31 +30,31 @@ export interface ChoosePathType {
 }
 
 export default forwardRef<ChoosePathType, ChoosePathProps>(({
-  onConfirm = () => {},
-}: ChoosePathProps, ref) => {
-  const t = useI18n()
-  const listRef = useRef<ListType>(null)
-  const confirmAlertRef = useRef<ConfirmAlertType>(null)
-  const [deny, setDeny] = useState(false)
-  const readOptions = useRef<ReadOptions>(initReadOptions as ReadOptions)
-  const isUnmounted = useUnmounted()
+  onConfirm: xiang_ying_que_ren = () => {},
+}: ChoosePathProps, yin_yong) => {
+  const fan_yi = useI18n()
+  const lie_biao_yin_yong = useRef<ListType>(null)
+  const que_ren_jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const [bian_liang_deny, ji_he_bian_liang_deny] = useState(false)
+  const du_qu_xuan_xiang = useRef<ReadOptions>(chu_shi_hua_du_qu_xuan_xiang as ReadOptions)
+  const shi_fou_yi_xie_zai = useUnmounted()
 
-  const handleOpenExternalStorage = async(options: ReadOptions) => {
-    return checkStoragePermissions().then(isGranted => {
-      readOptions.current = options
-      if (isGranted) {
-        listRef.current?.show(options.title, '', options.dirOnly, options.filter)
+  const chu_li_da_kai_bian_liang_external_cun_chu = async(xuan_xiang_2: ReadOptions) => {
+    return checkStoragePermissions().then(shi_fou_bian_liang_granted => {
+      du_qu_xuan_xiang.current = xuan_xiang_2
+      if (shi_fou_bian_liang_granted) {
+        lie_biao_yin_yong.current?.show(xuan_xiang_2.title, '', xuan_xiang_2.dirOnly, xuan_xiang_2.filter)
       } else {
-        confirmAlertRef.current?.setVisible(true)
+        que_ren_jing_gao_yin_yong.current?.setVisible(true)
       }
     })
   }
 
-  useImperativeHandle(ref, () => ({
-    show(options) {
-      if (!settingState.setting['common.useSystemFileSelector'] || options.dirOnly) {
+  useImperativeHandle(yin_yong, () => ({
+    show(xuan_xiang) {
+      if (!settingState.setting['common.useSystemFileSelector'] || xuan_xiang.dirOnly) {
         // if (options.isPersist) {
-        void handleOpenExternalStorage(options)
+        void chu_li_da_kai_bian_liang_external_cun_chu(xuan_xiang)
         // } else {
         //   void selectManagedFolder().then((dir) => {
         //     if (!dir || isUnmounted.current) return
@@ -63,69 +63,69 @@ export default forwardRef<ChoosePathType, ChoosePathProps>(({
         // }
       } else {
         void selectFile({
-          extTypes: options.filter,
+          extTypes: xuan_xiang.filter,
           toPath: TEMP_FILE_PATH,
-        }).then((file) => {
+        }).then((wen_jian) => {
           // console.log(file)
-          if (!file || isUnmounted.current) return
-          if (options.filter && !options.filter.some(ext => file.data.toLowerCase().endsWith('.' + ext))) {
-            toast(t('storage_file_no_match'), 'long')
-            void unlink(file.data)
+          if (!wen_jian || shi_fou_yi_xie_zai.current) return
+          if (xuan_xiang.filter && !xuan_xiang.filter.some(kuo_zhan_ming => wen_jian.data.toLowerCase().endsWith('.' + kuo_zhan_ming))) {
+            toast(fan_yi('storage_file_no_match'), 'long')
+            void unlink(wen_jian.data)
             return
           }
-          onConfirm(file.data)
-        }).catch(err => {
-          if (isUnmounted.current) return
-          log.warn('open document failed: ' + err.message)
+          xiang_ying_que_ren(wen_jian.data)
+        }).catch(cuo_wu => {
+          if (shi_fou_yi_xie_zai.current) return
+          log.warn('open document failed: ' + cuo_wu.message)
           void confirmDialog({
-            message: t('storage_file_no_select_file_failed_tip'),
+            message: fan_yi('storage_file_no_select_file_failed_tip'),
             bgClose: false,
-          }).then((confirm) => {
-            if (!confirm) {
-              toast(t('disagree_tip'), 'long')
+          }).then((que_ren) => {
+            if (!que_ren) {
+              toast(fan_yi('disagree_tip'), 'long')
               return
             }
             updateSetting({ 'common.useSystemFileSelector': false })
-            void handleOpenExternalStorage(options)
+            void chu_li_da_kai_bian_liang_external_cun_chu(xuan_xiang)
           })
         })
       }
     },
   }))
 
-  const handleTipsCancel = () => {
-    toast(t('disagree_tip'), 'long')
+  const chu_li_lian_xiang_zu_qu_xiao = () => {
+    toast(fan_yi('disagree_tip'), 'long')
   }
-  const handleTipsConfirm = () => {
-    confirmAlertRef.current?.setVisible(false)
-    void requestStoragePermission().then(result => {
+  const chu_li_lian_xiang_zu_que_ren = () => {
+    que_ren_jing_gao_yin_yong.current?.setVisible(false)
+    void requestStoragePermission().then(jie_guo => {
       // console.log(result)
-      setDeny(result == null)
-      if (result) {
-        listRef.current?.show(readOptions.current.title, '', readOptions.current.dirOnly, readOptions.current.filter)
+      ji_he_bian_liang_deny(jie_guo == null)
+      if (jie_guo) {
+        lie_biao_yin_yong.current?.show(du_qu_xuan_xiang.current.title, '', du_qu_xuan_xiang.current.dirOnly, du_qu_xuan_xiang.current.filter)
       } else {
-        toast(t('storage_permission_tip_disagree'), 'long')
+        toast(fan_yi('storage_permission_tip_disagree'), 'long')
       }
     })
   }
-  const onPathConfirm = (path: string) => {
-    listRef.current?.hide()
-    onConfirm(path)
+  const xiang_ying_lu_jing_que_ren = (lu_jing: string) => {
+    lie_biao_yin_yong.current?.hide()
+    xiang_ying_que_ren(lu_jing)
   }
 
   return (
     <>
-      <List ref={listRef} onConfirm={onPathConfirm} />
+      <List ref={lie_biao_yin_yong} onConfirm={xiang_ying_lu_jing_que_ren} />
       <ConfirmAlert
-        ref={confirmAlertRef}
-        onCancel={handleTipsCancel}
-        onConfirm={handleTipsConfirm}
+        ref={que_ren_jing_gao_yin_yong}
+        onCancel={chu_li_lian_xiang_zu_qu_xiao}
+        onConfirm={chu_li_lian_xiang_zu_que_ren}
         bgHide={false}
         closeBtn={false}
-        showConfirm={!deny}
-        cancelText={t('disagree')}
-        confirmText={t('agree')}
-        text={t(deny ? 'storage_permission_tip_disagree_ask_again' : 'storage_permission_tip_request')} />
+        showConfirm={!bian_liang_deny}
+        cancelText={fan_yi('disagree')}
+        confirmText={fan_yi('agree')}
+        text={fan_yi(bian_liang_deny ? 'storage_permission_tip_disagree_ask_again' : 'storage_permission_tip_request')} />
     </>
   )
 })

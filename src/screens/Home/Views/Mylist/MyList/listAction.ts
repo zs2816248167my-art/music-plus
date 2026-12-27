@@ -9,198 +9,198 @@ import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
 import { type FileType } from '@/utils/fs'
 
-export const handleRemove = (listInfo: LX.List.UserListInfo) => {
+export const handleRemove = (lie_biao_xin_xi_5: LX.List.UserListInfo) => {
   void confirmDialog({
-    message: global.i18n.t('list_remove_tip', { name: listInfo.name }),
+    message: global.i18n.t('list_remove_tip', { name: lie_biao_xin_xi_5.name }),
     confirmButtonText: global.i18n.t('list_remove_tip_button'),
-  }).then(isRemove => {
-    if (!isRemove) return
-    void removeUserList([listInfo.id])
+  }).then(shi_fou_yi_chu => {
+    if (!shi_fou_yi_chu) return
+    void removeUserList([lie_biao_xin_xi_5.id])
   })
 }
 
-const readListData = async(path: string) => {
-  let configData: any
+const du_qu_lie_biao_shu_ju = async(lu_jing_7: string) => {
+  let pei_zhi_shu_ju: any
   try {
-    configData = await handleReadFile(path)
-  } catch (error: any) {
-    log.error(error.stack)
-    throw error
+    pei_zhi_shu_ju = await handleReadFile(lu_jing_7)
+  } catch (cuo_wu_4: any) {
+    log.error(cuo_wu_4.stack)
+    throw cuo_wu_4
   }
-  let listData: LX.ConfigFile.MyListInfoPart['data']
-  switch (configData.type) {
+  let lie_biao_shu_ju_2: LX.ConfigFile.MyListInfoPart['data']
+  switch (pei_zhi_shu_ju.type) {
     case 'playListPart':
-      listData = configData.data
-      listData.list = filterMusicList(listData.list.map(m => toNewMusicInfo(m)))
+      lie_biao_shu_ju_2 = pei_zhi_shu_ju.data
+      lie_biao_shu_ju_2.list = filterMusicList(lie_biao_shu_ju_2.list.map(qu_mu => toNewMusicInfo(qu_mu)))
       break
     case 'playListPart_v2':
-      listData = configData.data
+      lie_biao_shu_ju_2 = pei_zhi_shu_ju.data
       break
     default:
-      showImportTip(configData.type as string)
+      showImportTip(pei_zhi_shu_ju.type as string)
       return null
   }
-  return listData
+  return lie_biao_shu_ju_2
 }
 
-export const handleImport = (path: string, position: number) => {
+export const handleImport = (lu_jing_6: string, wei_zhi: number) => {
   toast(global.i18n.t('setting_backup_part_import_list_tip_unzip'))
-  void readListData(path).then(async listData => {
-    if (listData == null) return
-    void handleImportListPart(listData, position)
-  }).catch((err) => {
-    log.error(err)
+  void du_qu_lie_biao_shu_ju(lu_jing_6).then(async lie_biao_shu_ju => {
+    if (lie_biao_shu_ju == null) return
+    void handleImportListPart(lie_biao_shu_ju, wei_zhi)
+  }).catch((cuo_wu_3) => {
+    log.error(cuo_wu_3)
     toast(global.i18n.t('setting_backup_part_import_list_tip_error'))
   })
 }
 
-const exportList = async(listInfo: LX.List.MyListInfo, path: string) => {
-  const data = JSON.parse(JSON.stringify({
+const dao_chu_lie_biao = async(lie_biao_xin_xi_4: LX.List.MyListInfo, lu_jing_5: string) => {
+  const shu_ju = JSON.parse(JSON.stringify({
     type: 'playListPart_v2',
     data: {
-      ...listInfo,
-      list: await getListMusics(listInfo.id),
+      ...lie_biao_xin_xi_4,
+      list: await getListMusics(lie_biao_xin_xi_4.id),
     },
   }))
   try {
-    await handleSaveFile(`${path}/lx_list_part_${filterFileName(listInfo.name)}.lxmc`, data)
-  } catch (error: any) {
-    log.error(error.stack)
+    await handleSaveFile(`${lu_jing_5}/lx_list_part_${filterFileName(lie_biao_xin_xi_4.name)}.lxmc`, shu_ju)
+  } catch (cuo_wu_2: any) {
+    log.error(cuo_wu_2.stack)
   }
 }
-export const handleExport = (listInfo: LX.List.MyListInfo, path: string) => {
+export const handleExport = (lie_biao_xin_xi_3: LX.List.MyListInfo, lu_jing_4: string) => {
   toast(global.i18n.t('setting_backup_part_export_list_tip_zip'))
-  exportList(listInfo, path).then(() => {
+  dao_chu_lie_biao(lie_biao_xin_xi_3, lu_jing_4).then(() => {
     toast(global.i18n.t('setting_backup_part_export_list_tip_success'))
-  }).catch((err: any) => {
-    log.error(err.message)
-    toast(global.i18n.t('setting_backup_part_export_list_tip_failed') + ': ' + (err.message as string))
+  }).catch((cuo_wu: any) => {
+    log.error(cuo_wu.message)
+    toast(global.i18n.t('setting_backup_part_export_list_tip_failed') + ': ' + (cuo_wu.message as string))
   })
 }
 
-export const handleSync = (listInfo: LX.List.UserListInfo) => {
+export const handleSync = (lie_biao_xin_xi_2: LX.List.UserListInfo) => {
   void confirmDialog({
-    message: global.i18n.t('list_sync_confirm_tip', { name: listInfo.name }),
+    message: global.i18n.t('list_sync_confirm_tip', { name: lie_biao_xin_xi_2.name }),
     confirmButtonText: global.i18n.t('list_remove_tip_button'),
-  }).then(isSync => {
-    if (!isSync) return
-    void syncSourceList(listInfo).then(() => {
-      toast(global.i18n.t('list_update_success', { name: listInfo.name }))
+  }).then(shi_fou_tong_bu => {
+    if (!shi_fou_tong_bu) return
+    void syncSourceList(lie_biao_xin_xi_2).then(() => {
+      toast(global.i18n.t('list_update_success', { name: lie_biao_xin_xi_2.name }))
     }).catch(() => {
-      toast(global.i18n.t('list_update_error', { name: listInfo.name }))
+      toast(global.i18n.t('list_update_error', { name: lie_biao_xin_xi_2.name }))
     })
   })
 }
 
-export const buildLocalMusicInfoByFilePath = (file: FileType): LX.Music.MusicInfoLocal => {
-  const index = file.name.lastIndexOf('.')
+export const buildLocalMusicInfoByFilePath = (wen_jian_2: FileType): LX.Music.MusicInfoLocal => {
+  const suo_yin_2 = wen_jian_2.name.lastIndexOf('.')
   return {
-    id: file.path,
-    name: file.name.substring(0, index),
+    id: wen_jian_2.path,
+    name: wen_jian_2.name.substring(0, suo_yin_2),
     singer: '',
     source: 'local',
     interval: null,
     meta: {
       albumName: '',
-      filePath: file.path,
-      songId: file.path,
+      filePath: wen_jian_2.path,
+      songId: wen_jian_2.path,
       picUrl: '',
-      ext: file.name.substring(index + 1),
+      ext: wen_jian_2.name.substring(suo_yin_2 + 1),
     },
   }
 }
-export const buildLocalMusicInfo = (filePath: string, metadata: MusicMetadataFull): LX.Music.MusicInfoLocal => {
+export const buildLocalMusicInfo = (wen_jian_lu_jing: string, yuan_shu_ju: MusicMetadataFull): LX.Music.MusicInfoLocal => {
   return {
-    id: filePath,
-    name: metadata.name,
-    singer: metadata.singer,
+    id: wen_jian_lu_jing,
+    name: yuan_shu_ju.name,
+    singer: yuan_shu_ju.singer,
     source: 'local',
-    interval: formatPlayTime2(metadata.interval),
+    interval: formatPlayTime2(yuan_shu_ju.interval),
     meta: {
-      albumName: metadata.albumName,
-      filePath,
-      songId: filePath,
+      albumName: yuan_shu_ju.albumName,
+      filePath: wen_jian_lu_jing,
+      songId: wen_jian_lu_jing,
       picUrl: '',
-      ext: metadata.ext,
+      ext: yuan_shu_ju.ext,
     },
   }
 }
-const createLocalMusicInfos = async(filePaths: string[], errorPath: string[]): Promise<LX.Music.MusicInfoLocal[]> => {
-  const list: LX.Music.MusicInfoLocal[] = []
-  filePaths = [...filePaths]
-  while (filePaths.length) {
-    const tasks = [
-      filePaths.shift(),
-      filePaths.shift(),
-      filePaths.shift(),
-      filePaths.shift(),
-      filePaths.shift(),
+const chuang_jian_ben_di_yin_yue_xin_xi_zu = async(wen_jian_lu_jing_zu_2: string[], cuo_wu_lu_jing_5: string[]): Promise<LX.Music.MusicInfoLocal[]> => {
+  const lie_biao: LX.Music.MusicInfoLocal[] = []
+  wen_jian_lu_jing_zu_2 = [...wen_jian_lu_jing_zu_2]
+  while (wen_jian_lu_jing_zu_2.length) {
+    const ren_wu_zu = [
+      wen_jian_lu_jing_zu_2.shift(),
+      wen_jian_lu_jing_zu_2.shift(),
+      wen_jian_lu_jing_zu_2.shift(),
+      wen_jian_lu_jing_zu_2.shift(),
+      wen_jian_lu_jing_zu_2.shift(),
     ].filter(Boolean) as string[]
 
-    await Promise.all(tasks.map(async path => readMetadata(path).then(info => ([path, info] as const)))).then((res) => {
-      for (const [path, info] of res) {
-        if (!info) {
-          errorPath.push(path)
+    await Promise.all(ren_wu_zu.map(async lu_jing_3 => readMetadata(lu_jing_3).then(xin_xi_3 => ([lu_jing_3, xin_xi_3] as const)))).then((xiang_ying) => {
+      for (const [lu_jing_2, xin_xi_2] of xiang_ying) {
+        if (!xin_xi_2) {
+          cuo_wu_lu_jing_5.push(lu_jing_2)
           continue
         }
-        list.push(buildLocalMusicInfo(path, info))
+        lie_biao.push(buildLocalMusicInfo(lu_jing_2, xin_xi_2))
       }
     })
   }
-  return list
+  return lie_biao
 }
 
-const createThrottleAddMusics = (add: (listId: string, musicInfos: LX.Music.MusicInfoLocal[]) => Promise<void>, remove: (listId: string, errorPath: string[]) => Promise<void>, listId: string) => {
-  let timer: number | null = null
-  let _musicInfos: LX.Music.MusicInfoLocal[] = []
-  let _errorPath: string[] = []
-  return (musicInfos: LX.Music.MusicInfoLocal[], errorPath?: string[]) => {
-    if (musicInfos.length) _musicInfos = [..._musicInfos, ...musicInfos]
-    if (errorPath) _errorPath = [..._errorPath, ...errorPath]
-    if (timer) return
-    timer = BackgroundTimer.setTimeout(async() => {
-      timer = null
-      let musicInfos = _musicInfos
-      _musicInfos = []
-      let errorPath = _errorPath
-      _errorPath = []
-      if (musicInfos.length) await add(listId, musicInfos)
-      if (errorPath.length) await remove(listId, errorPath)
+const chuang_jian_jie_liu_tian_jia_yin_yue_zu = (tian_jia: (listId: string, musicInfos: LX.Music.MusicInfoLocal[]) => Promise<void>, yi_chu: (listId: string, errorPath: string[]) => Promise<void>, lie_biao_shi_3: string) => {
+  let ding_shi_qi: number | null = null
+  let nei_bu_yin_yue_xin_xi_zu: LX.Music.MusicInfoLocal[] = []
+  let nei_bu_cuo_wu_lu_jing: string[] = []
+  return (yin_yue_xin_xi_zu_4: LX.Music.MusicInfoLocal[], cuo_wu_lu_jing_4?: string[]) => {
+    if (yin_yue_xin_xi_zu_4.length) nei_bu_yin_yue_xin_xi_zu = [...nei_bu_yin_yue_xin_xi_zu, ...yin_yue_xin_xi_zu_4]
+    if (cuo_wu_lu_jing_4) nei_bu_cuo_wu_lu_jing = [...nei_bu_cuo_wu_lu_jing, ...cuo_wu_lu_jing_4]
+    if (ding_shi_qi) return
+    ding_shi_qi = BackgroundTimer.setTimeout(async() => {
+      ding_shi_qi = null
+      let yin_yue_xin_xi_zu_3 = nei_bu_yin_yue_xin_xi_zu
+      nei_bu_yin_yue_xin_xi_zu = []
+      let cuo_wu_lu_jing_3 = nei_bu_cuo_wu_lu_jing
+      nei_bu_cuo_wu_lu_jing = []
+      if (yin_yue_xin_xi_zu_3.length) await tian_jia(lie_biao_shi_3, yin_yue_xin_xi_zu_3)
+      if (cuo_wu_lu_jing_3.length) await yi_chu(lie_biao_shi_3, cuo_wu_lu_jing_3)
     }, 1000)
   }
 }
 
-const handleUpdateMusics = async(filePaths: string[],
-  throttleUpdateMusics: (musicInfos: LX.Music.MusicInfoLocal[], errorPath?: string[]) => void, index: number = -1, total: number = 0, errorPath: string[] = []) => {
+const chu_li_geng_xin_yin_yue_zu = async(wen_jian_lu_jing_zu: string[],
+  jie_liu_geng_xin_yin_yue_zu_2: (musicInfos: LX.Music.MusicInfoLocal[], errorPath?: string[]) => void, suo_yin: number = -1, zong_shu: number = 0, cuo_wu_lu_jing_2: string[] = []) => {
   // console.log(index + 1, index + 201)
-  if (!total) total = filePaths.length
-  const paths = filePaths.slice(index + 1, index + 11)
-  const musicInfos = await createLocalMusicInfos(paths, errorPath)
-  if (musicInfos.length) throttleUpdateMusics(musicInfos)
-  index += 10
-  if (filePaths.length - 1 > index) await handleUpdateMusics(filePaths, throttleUpdateMusics, index, total, errorPath)
+  if (!zong_shu) zong_shu = wen_jian_lu_jing_zu.length
+  const lu_jing_zu = wen_jian_lu_jing_zu.slice(suo_yin + 1, suo_yin + 11)
+  const yin_yue_xin_xi_zu_2 = await chuang_jian_ben_di_yin_yue_xin_xi_zu(lu_jing_zu, cuo_wu_lu_jing_2)
+  if (yin_yue_xin_xi_zu_2.length) jie_liu_geng_xin_yin_yue_zu_2(yin_yue_xin_xi_zu_2)
+  suo_yin += 10
+  if (wen_jian_lu_jing_zu.length - 1 > suo_yin) await chu_li_geng_xin_yin_yue_zu(wen_jian_lu_jing_zu, jie_liu_geng_xin_yin_yue_zu_2, suo_yin, zong_shu, cuo_wu_lu_jing_2)
   else {
-    if (errorPath.length) {
-      log.warn('Parse metadata failed:\n' + errorPath.map(p => p.split('/').at(-1)).join('\n'))
-      toast(global.i18n.t('list_select_local_file_result_failed_tip', { total, success: total - errorPath.length, failed: errorPath.length }), 'long')
+    if (cuo_wu_lu_jing_2.length) {
+      log.warn('Parse metadata failed:\n' + cuo_wu_lu_jing_2.map(can_shu => can_shu.split('/').at(-1)).join('\n'))
+      toast(global.i18n.t('list_select_local_file_result_failed_tip', { total: zong_shu, success: zong_shu - cuo_wu_lu_jing_2.length, failed: cuo_wu_lu_jing_2.length }), 'long')
     } else {
-      toast(global.i18n.t('list_select_local_file_result_tip', { total }), 'long')
+      toast(global.i18n.t('list_select_local_file_result_tip', { total: zong_shu }), 'long')
     }
-    throttleUpdateMusics([], errorPath)
+    jie_liu_geng_xin_yin_yue_zu_2([], cuo_wu_lu_jing_2)
   }
 }
-export const handleImportMediaFile = async(listInfo: LX.List.MyListInfo, path: string) => {
-  setFetchingListStatus(listInfo.id, true)
-  const files = await scanAudioFiles(path)
-  if (files.length) {
-    const throttleUpdateMusics = createThrottleAddMusics(async(listId, musicInfos) => {
-      return updateListMusics(musicInfos.map(info => ({ id: listId, musicInfo: info })))
-    }, async(listId, errorPath) => {
-      return removeListMusics(listId, errorPath)
-    }, listInfo.id)
-    await addListMusics(listInfo.id, files.map(buildLocalMusicInfoByFilePath), settingState.setting['list.addMusicLocationType'])
-    toast(global.i18n.t('list_select_local_file_temp_add_tip', { total: files.length }), 'long')
-    await handleUpdateMusics(files.map(f => f.path), throttleUpdateMusics)
+export const handleImportMediaFile = async(lie_biao_xin_xi: LX.List.MyListInfo, lu_jing: string) => {
+  setFetchingListStatus(lie_biao_xin_xi.id, true)
+  const wen_jian_zu = await scanAudioFiles(lu_jing)
+  if (wen_jian_zu.length) {
+    const jie_liu_geng_xin_yin_yue_zu = chuang_jian_jie_liu_tian_jia_yin_yue_zu(async(lie_biao_shi_2, yin_yue_xin_xi_zu) => {
+      return updateListMusics(yin_yue_xin_xi_zu.map(xin_xi => ({ id: lie_biao_shi_2, musicInfo: xin_xi })))
+    }, async(lie_biao_shi, cuo_wu_lu_jing) => {
+      return removeListMusics(lie_biao_shi, cuo_wu_lu_jing)
+    }, lie_biao_xin_xi.id)
+    await addListMusics(lie_biao_xin_xi.id, wen_jian_zu.map(buildLocalMusicInfoByFilePath), settingState.setting['list.addMusicLocationType'])
+    toast(global.i18n.t('list_select_local_file_temp_add_tip', { total: wen_jian_zu.length }), 'long')
+    await chu_li_geng_xin_yin_yue_zu(wen_jian_zu.map(wen_jian => wen_jian.path), jie_liu_geng_xin_yin_yue_zu)
   } else toast(global.i18n.t('list_select_local_file_empty_tip'), 'long')
-  setFetchingListStatus(listInfo.id, false)
+  setFetchingListStatus(lie_biao_xin_xi.id, false)
 }

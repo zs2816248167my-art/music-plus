@@ -44,7 +44,7 @@ interface QqSongsResponse { songList?: Array<{ songInfo: RawSong }>, totalNum?: 
 interface QqAlbumsResponse { albumList?: Array<{ albumMid: string, albumName: string, publishDate?: string, totalNum?: number }>, total?: number }
 
 const ping_tai = (lai_yuan: ArtistSource) => lai_yuan == 'wy' ? '网易云音乐' : 'QQ音乐'
-const qq_image = (biao_shi_id: string, ge_shou = false) => `https://y.gtimg.cn/music/photo_new/${ge_shou ? 'T001' : 'T002'}R500x500M000${biao_shi_id}.jpg`
+const qq_image = (biao_shi_biao_shi_2: string, ge_shou = false) => `https://y.gtimg.cn/music/photo_new/${ge_shou ? 'T001' : 'T002'}R500x500M000${biao_shi_biao_shi_2}.jpg`
 const ri_qi = (shi_jian_chuo?: number) => shi_jian_chuo && shi_jian_chuo > 0 ? new Date(shi_jian_chuo).toISOString().slice(0, 10) : undefined
 const shi_chang = (miao_shu: number) => `${Math.floor(miao_shu / 60).toString().padStart(2, '0')}:${Math.floor(miao_shu % 60).toString().padStart(2, '0')}`
 const wei_yi = <T extends { id: string }>(lie_biao: T[]) => [...new Map(lie_biao.map(xiang => [xiang.id, xiang])).values()]
@@ -70,20 +70,20 @@ const zhuan_ge_shou = (yuan_shi: RawArtist, lai_yuan: ArtistSource): Artist => (
 // Keep platform IDs, media IDs and actual available qualities for the existing playback pipeline.
 const zhuan_ge_qu = (yuan_shi: RawSong, lai_yuan: ArtistSource): LX.Music.MusicInfoOnline => {
   const zhuan_ji = yuan_shi.al ?? yuan_shi.album
-  const biao_shi_id = lai_yuan == 'wy' ? yuan_shi.id : yuan_shi.mid!
+  const biao_shi_biao_shi = lai_yuan == 'wy' ? yuan_shi.id : yuan_shi.mid!
   const da_xiao_lie_biao: Array<[LX.Quality, number | undefined]> = lai_yuan == 'wy'
     ? [['128k', (yuan_shi.l ?? yuan_shi.bMusic)?.size], ['320k', (yuan_shi.h ?? yuan_shi.hMusic)?.size], ['flac', (yuan_shi.sq ?? yuan_shi.sqMusic)?.size], ['flac24bit', (yuan_shi.hr ?? yuan_shi.hrMusic)?.size]]
     : [['128k', yuan_shi.file?.size_128mp3], ['320k', yuan_shi.file?.size_320mp3], ['flac', yuan_shi.file?.size_flac], ['flac24bit', yuan_shi.file?.size_hires]]
   const yin_zhi_lie_biao: LX.Music.MusicQualityType[] = da_xiao_lie_biao.filter(([, zi_jie_shu]) => zi_jie_shu && zi_jie_shu > 0).map(([lei_xing, zi_jie_shu]) => ({ type: lei_xing, size: `${(zi_jie_shu! / 1024 / 1024).toFixed(2)}M` }))
   const yuan_shu_ju: LX.Music.MusicInfoMeta_online = {
-    songId: biao_shi_id,
+    songId: biao_shi_biao_shi,
     albumId: lai_yuan == 'wy' ? zhuan_ji?.id : zhuan_ji?.mid,
     albumName: zhuan_ji?.name ?? '',
     picUrl: lai_yuan == 'wy' ? zhuan_ji?.picUrl : zhuan_ji?.mid ? qq_image(zhuan_ji.mid) : undefined,
     qualitys: yin_zhi_lie_biao,
     _qualitys: Object.fromEntries(yin_zhi_lie_biao.map(({ type: lei_xing, size: da_xiao }) => [lei_xing, { size: da_xiao }])),
   }
-  const tong_yong = { id: `${lai_yuan}_${biao_shi_id}`, name: yuan_shi.title ?? yuan_shi.name, singer: (yuan_shi.ar ?? yuan_shi.artists ?? yuan_shi.singer ?? []).map(xiang => xiang.name).join('、'), interval: shi_chang(lai_yuan == 'wy' ? (yuan_shi.dt ?? yuan_shi.duration ?? 0) / 1000 : yuan_shi.interval ?? 0) }
+  const tong_yong = { id: `${lai_yuan}_${biao_shi_biao_shi}`, name: yuan_shi.title ?? yuan_shi.name, singer: (yuan_shi.ar ?? yuan_shi.artists ?? yuan_shi.singer ?? []).map(xiang => xiang.name).join('、'), interval: shi_chang(lai_yuan == 'wy' ? (yuan_shi.dt ?? yuan_shi.duration ?? 0) / 1000 : yuan_shi.interval ?? 0) }
   return lai_yuan == 'tx'
     ? { ...tong_yong, source: lai_yuan, meta: { ...yuan_shu_ju, strMediaMid: yuan_shi.file?.media_mid ?? yuan_shi.mid!, id: yuan_shi.id, albumMid: zhuan_ji?.mid } }
     : { ...tong_yong, source: lai_yuan, meta: yuan_shu_ju }
@@ -160,9 +160,9 @@ const pi_pei_ge_shou = (guan_jian_ci: string, jie_guo_lie_biao: ArtistSearchResu
     .sort((qian_xiang, hou_xiang) => hou_xiang.score - qian_xiang.score || (hou_xiang.item.songCount ?? 0) - (qian_xiang.item.songCount ?? 0) || qian_xiang.index - hou_xiang.index)[0]?.item ?? null
 }
 const zhuan_ge_shou_sou_suo_jie_guo = (yuan_shi: RawArtist, lai_yuan: ArtistSource): ArtistSearchResult => {
-  const mei_ti_id = yuan_shi.mid ?? yuan_shi.singer_mid ?? yuan_shi.singerMID
+  const mei_ti_biao_shi = yuan_shi.mid ?? yuan_shi.singer_mid ?? yuan_shi.singerMID
   const ge_shou = lai_yuan == 'tx'
-    ? { source: lai_yuan, id: mei_ti_id ?? '', name: yuan_shi.name ?? yuan_shi.singer_name ?? yuan_shi.singerName ?? '', avatar: (yuan_shi.pic ?? yuan_shi.singer_pic ?? yuan_shi.singerPic)?.replace(/^http:/, 'https:') ?? (mei_ti_id ? qq_image(mei_ti_id, true) : undefined), cover: mei_ti_id ? qq_image(mei_ti_id, true) : undefined }
+    ? { source: lai_yuan, id: mei_ti_biao_shi ?? '', name: yuan_shi.name ?? yuan_shi.singer_name ?? yuan_shi.singerName ?? '', avatar: (yuan_shi.pic ?? yuan_shi.singer_pic ?? yuan_shi.singerPic)?.replace(/^http:/, 'https:') ?? (mei_ti_biao_shi ? qq_image(mei_ti_biao_shi, true) : undefined), cover: mei_ti_biao_shi ? qq_image(mei_ti_biao_shi, true) : undefined }
     : zhuan_ge_shou(yuan_shi, lai_yuan)
   return { artist: ge_shou, aliases: yuan_shi.alias ?? yuan_shi.alia ?? (yuan_shi.singer_trans ? [yuan_shi.singer_trans] : []), songCount: yuan_shi.musicSize ?? yuan_shi.song_num ?? yuan_shi.songNum, albumCount: yuan_shi.albumSize ?? yuan_shi.album_num ?? yuan_shi.albumNum }
 }
@@ -172,15 +172,15 @@ const sou_suo_wy_ge_shou = async(guan_jian_ci: string): Promise<ArtistSearchResu
   return pi_pei_ge_shou(guan_jian_ci, zheng_wen.result.artists.map(xiang => zhuan_ge_shou_sou_suo_jie_guo(xiang, 'wy')))
 }
 const sou_suo_qq_ge_shou = async(guan_jian_ci: string): Promise<ArtistSearchResult | null> => {
-  let sou_suo_biao_shi_id = ''
-  for (let suo_yin = 0; suo_yin < 32; suo_yin++) sou_suo_biao_shi_id += Math.floor(Math.random() * 16).toString(16)
-  sou_suo_biao_shi_id = sou_suo_biao_shi_id.toUpperCase() + String(Math.floor(Math.random() * 100000)).padStart(5, '0')
+  let sou_suo_biao_shi_biao_shi = ''
+  for (let suo_yin = 0; suo_yin < 32; suo_yin++) sou_suo_biao_shi_biao_shi += Math.floor(Math.random() * 16).toString(16)
+  sou_suo_biao_shi_biao_shi = sou_suo_biao_shi_biao_shi.toUpperCase() + String(Math.floor(Math.random() * 100000)).padStart(5, '0')
   const xiang_ying = await signRequest({
     comm: { _channelid: '0', _os_version: '6.2.9200-2', ct: '19', cv: '2151', guid: '1F70E520B2EAA7D25E11760783C53CA9', patch: '118', psrf_access_token_expiresAt: 0, psrf_qqaccess_token: '', psrf_qqopenid: '', psrf_qqunionid: '', tmeAppID: 'qqmusic', tmeLoginType: 0, uin: '0', wid: '7223299733393904640' },
     'music.search.SearchCgiService': {
       module: 'music.search.SearchCgiService',
       method: 'DoSearchForQQMusicDesktop',
-      param: { grp: 1, num_per_page: 10, page_num: 1, query: guan_jian_ci, remoteplace: 'txt.newclient.top', search_type: 1, searchid: sou_suo_biao_shi_id },
+      param: { grp: 1, num_per_page: 10, page_num: 1, query: guan_jian_ci, remoteplace: 'txt.newclient.top', search_type: 1, searchid: sou_suo_biao_shi_biao_shi },
     },
   })
   const zheng_wen = xiang_ying.body as { code?: number, 'music.search.SearchCgiService'?: { code?: number, data?: { body?: { singer?: { list?: RawArtist[] } } } } }

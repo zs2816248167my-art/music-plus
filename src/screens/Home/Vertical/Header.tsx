@@ -8,23 +8,23 @@ import StatusBar from '@/components/common/StatusBar'
 import { getDesignTokens } from '@/theme/design'
 
 export default () => {
-  const colors = getDesignTokens(useTheme())
-  const id = useNavActiveId()
-  const t = useI18n()
-  const statusBarHeight = useStatusbarHeight()
+  const yan_se_zu = getDesignTokens(useTheme())
+  const biao_shi = useNavActiveId()
+  const fan_yi = useI18n()
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
   return (
-    <View style={[styles.container, { paddingTop: statusBarHeight + 10 }]}>
+    <View style={[yang_shi.container, { paddingTop: zhuang_tai_lan_gao_du + 10 }]}>
       <StatusBar />
-      <View style={styles.row}>
-        <View style={styles.title}>
-          <Text size={21} style={styles.heading} color={colors.text}>{t(id)}</Text>
+      <View style={yang_shi.row}>
+        <View style={yang_shi.title}>
+          <Text size={21} style={yang_shi.heading} color={yan_se_zu.text}>{fan_yi(biao_shi)}</Text>
         </View>
       </View>
     </View>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: { paddingHorizontal: 18, paddingBottom: 14, zIndex: 10 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { flex: 1 },

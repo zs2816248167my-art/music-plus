@@ -8,7 +8,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 
-const LIST = [
+const lie_biao_2 = [
   {
     position: 'left',
     name: 'setting_basic_drawer_layout_position_left',
@@ -19,40 +19,40 @@ const LIST = [
   },
 ] as const
 
-const useActive = (id: LX.AppSetting['common.drawerLayoutPosition']) => {
-  const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
-  const isActive = useMemo(() => drawerLayoutPosition == id, [drawerLayoutPosition, id])
-  return isActive
+const useActive = (biao_shi: LX.AppSetting['common.drawerLayoutPosition']) => {
+  const chou_ti_bu_ju_wei_zhi = useSettingValue('common.drawerLayoutPosition')
+  const shi_fou_ji_huo_2 = useMemo(() => chou_ti_bu_ju_wei_zhi == biao_shi, [chou_ti_bu_ju_wei_zhi, biao_shi])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ position, label }: {
+const Item = ({ position: wei_zhi_2, label: biao_qian }: {
   position: LX.AppSetting['common.drawerLayoutPosition']
   label: string
 }) => {
-  const isActive = useActive(position)
+  const shi_fou_ji_huo = useActive(wei_zhi_2)
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginRight={8} check={isActive} label={label} onChange={() => { updateSetting({ 'common.drawerLayoutPosition': position }) }} need />
+  return <CheckBox marginRight={8} check={shi_fou_ji_huo} label={biao_qian} onChange={() => { updateSetting({ 'common.drawerLayoutPosition': wei_zhi_2 }) }} need />
 }
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
-  const list = useMemo(() => {
-    return LIST.map((item) => ({ position: item.position, name: t(item.name) }))
-  }, [t])
+  const lie_biao = useMemo(() => {
+    return lie_biao_2.map((tiao_mu) => ({ position: tiao_mu.position, name: fan_yi(tiao_mu.name) }))
+  }, [fan_yi])
 
   return (
-    <SubTitle title={t('setting_basic_drawer_layout_position')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_basic_drawer_layout_position')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ position, name }) => <Item key={position} position={position} label={name} />)
+          lie_biao.map(({ position: wei_zhi, name: ming_cheng }) => <Item key={wei_zhi} position={wei_zhi} label={ming_cheng} />)
         }
       </View>
     </SubTitle>
   )
 })
 
-const styles = StyleSheet.create({
+const yang_shi = StyleSheet.create({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',

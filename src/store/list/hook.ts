@@ -3,101 +3,101 @@ import state, { type InitState } from './state'
 import { getListMusics } from '@/core/list'
 
 export const useMyList = () => {
-  const [lists, setList] = useState(state.allList)
-  lists[0].name = global.i18n.t('list_name_default')
-  lists[1].name = global.i18n.t('list_name_love')
+  const [lie_biao_zu_2, ji_he_lie_biao_2] = useState(state.allList)
+  lie_biao_zu_2[0].name = global.i18n.t('list_name_default')
+  lie_biao_zu_2[1].name = global.i18n.t('list_name_love')
 
   useEffect(() => {
-    const handleConfigUpdate = (keys: Array<keyof LX.AppSetting>) => {
-      if (!keys.includes('common.langId')) return
-      setList((lists) => {
-        lists[0].name = global.i18n.t('list_name_default')
-        lists[1].name = global.i18n.t('list_name_love')
-        return [...lists]
+    const chu_li_pei_zhi_geng_xin = (jian_ming_zu: Array<keyof LX.AppSetting>) => {
+      if (!jian_ming_zu.includes('common.langId')) return
+      ji_he_lie_biao_2((lie_biao_zu) => {
+        lie_biao_zu[0].name = global.i18n.t('list_name_default')
+        lie_biao_zu[1].name = global.i18n.t('list_name_love')
+        return [...lie_biao_zu]
       })
     }
-    global.state_event.on('mylistUpdated', setList)
-    global.state_event.on('configUpdated', handleConfigUpdate)
+    global.state_event.on('mylistUpdated', ji_he_lie_biao_2)
+    global.state_event.on('configUpdated', chu_li_pei_zhi_geng_xin)
     return () => {
-      global.state_event.off('mylistUpdated', setList)
-      global.state_event.off('configUpdated', handleConfigUpdate)
+      global.state_event.off('mylistUpdated', ji_he_lie_biao_2)
+      global.state_event.off('configUpdated', chu_li_pei_zhi_geng_xin)
     }
   }, [])
 
-  return lists
+  return lie_biao_zu_2
 }
 
 export const useActiveListId = () => {
-  const [id, setId] = useState(state.activeListId)
+  const [biao_shi, ji_he_biao_shi] = useState(state.activeListId)
 
   useEffect(() => {
-    global.state_event.on('mylistToggled', setId)
+    global.state_event.on('mylistToggled', ji_he_biao_shi)
     return () => {
-      global.state_event.off('mylistToggled', setId)
+      global.state_event.off('mylistToggled', ji_he_biao_shi)
     }
   }, [])
 
-  return id
+  return biao_shi
 }
 
 
 export const useMusicList = () => {
-  const [list, setList] = useState<LX.List.ListMusics>([])
+  const [lie_biao_4, ji_he_lie_biao] = useState<LX.List.ListMusics>([])
 
   useEffect(() => {
-    const handleToggle = (activeListId: string) => {
-      void getListMusics(activeListId).then((list) => {
-        setList([...list])
+    const chu_li_qie_huan = (ji_huo_lie_biao_shi: string) => {
+      void getListMusics(ji_huo_lie_biao_shi).then((lie_biao_3) => {
+        ji_he_lie_biao([...lie_biao_3])
       })
     }
-    const handleChange = (ids: string[]) => {
-      if (!ids.includes(state.activeListId)) return
-      void getListMusics(state.activeListId).then((list) => {
-        setList([...list])
+    const chu_li_bian_geng = (biao_shi_zu: string[]) => {
+      if (!biao_shi_zu.includes(state.activeListId)) return
+      void getListMusics(state.activeListId).then((lie_biao_2) => {
+        ji_he_lie_biao([...lie_biao_2])
       })
     }
-    global.state_event.on('mylistToggled', handleToggle)
-    global.app_event.on('myListMusicUpdate', handleChange)
+    global.state_event.on('mylistToggled', chu_li_qie_huan)
+    global.app_event.on('myListMusicUpdate', chu_li_bian_geng)
 
-    handleToggle(state.activeListId)
+    chu_li_qie_huan(state.activeListId)
 
     return () => {
-      global.state_event.off('mylistToggled', handleToggle)
-      global.app_event.off('myListMusicUpdate', handleChange)
+      global.state_event.off('mylistToggled', chu_li_qie_huan)
+      global.app_event.off('myListMusicUpdate', chu_li_bian_geng)
     }
   }, [])
 
-  return list
+  return lie_biao_4
 }
 
-export const useMusicExistsList = (list: LX.List.MyListInfo, musicInfo: LX.Music.MusicInfo) => {
-  const [isExists, setExists] = useState(false)
+export const useMusicExistsList = (lie_biao: LX.List.MyListInfo, yin_yue_xin_xi: LX.Music.MusicInfo) => {
+  const [shi_fou_bian_liang_exists, ji_he_bian_liang_exists] = useState(false)
 
   useEffect(() => {
-    void getListMusics(list.id).then((musics) => {
-      setExists(musics.some(s => s.id == musicInfo.id))
+    void getListMusics(lie_biao.id).then((yin_yue_zu) => {
+      ji_he_bian_liang_exists(yin_yue_zu.some(wen_ben => wen_ben.id == yin_yue_xin_xi.id))
     })
-  }, [list.id, musicInfo.id])
+  }, [lie_biao.id, yin_yue_xin_xi.id])
 
-  return isExists
+  return shi_fou_bian_liang_exists
 }
 
-export const useListFetching = (listId: string) => {
-  const [fetching, setFetching] = useState(!!state.fetchingListStatus[listId])
+export const useListFetching = (lie_biao_shi: string) => {
+  const [la_qu_zhong, ji_he_la_qu_zhong] = useState(!!state.fetchingListStatus[lie_biao_shi])
 
   useEffect(() => {
-    let prevStatus = state.fetchingListStatus[listId]
-    const handleUpdate = (status: InitState['fetchingListStatus']) => {
-      let currentStatus = status[listId]
-      if (currentStatus == null || prevStatus == status[listId]) return
-      setFetching(prevStatus = currentStatus)
+    let shang_yi_zhuang_tai = state.fetchingListStatus[lie_biao_shi]
+    const chu_li_geng_xin = (zhuang_tai: InitState['fetchingListStatus']) => {
+      let dang_qian_zhuang_tai = zhuang_tai[lie_biao_shi]
+      if (dang_qian_zhuang_tai == null || shang_yi_zhuang_tai == zhuang_tai[lie_biao_shi]) return
+      ji_he_la_qu_zhong(shang_yi_zhuang_tai = dang_qian_zhuang_tai)
     }
-    global.state_event.on('fetchingListStatusUpdated', handleUpdate)
+    global.state_event.on('fetchingListStatusUpdated', chu_li_geng_xin)
     return () => {
-      global.state_event.off('fetchingListStatusUpdated', handleUpdate)
+      global.state_event.off('fetchingListStatusUpdated', chu_li_geng_xin)
     }
-  }, [listId])
+  }, [lie_biao_shi])
 
-  return fetching
+  return la_qu_zhong
 }
 

@@ -15,31 +15,31 @@ export interface SonglistType {
 }
 
 export default forwardRef<SonglistType, SonglistProps>(({
-  onRefresh,
-  onLoadMore,
-}, ref) => {
-  const listRef = useRef<ListType>(null)
+  onRefresh: xiang_ying_shua_xin,
+  onLoadMore: xiang_ying_jia_zai_geng_duo,
+}, yin_yong) => {
+  const lie_biao_yin_yong = useRef<ListType>(null)
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
-  useImperativeHandle(ref, () => ({
-    setList(list, showSource) {
-      listRef.current?.setList(list, showSource)
+  useImperativeHandle(yin_yong, () => ({
+    setList(lie_biao, xian_shi_lai_yuan) {
+      lie_biao_yin_yong.current?.setList(lie_biao, xian_shi_lai_yuan)
     },
-    setStatus(val) {
-      listRef.current?.setStatus(val)
+    setStatus(shu_zhi) {
+      lie_biao_yin_yong.current?.setStatus(shu_zhi)
     },
   }))
 
-  const handleOpenDetail = (item: ListInfoItem, index: number) => {
-    navigations.pushSonglistDetailScreen(commonState.componentIds.home!, item)
+  const chu_li_da_kai_xiang_qing = (tiao_mu: ListInfoItem, suo_yin: number) => {
+    navigations.pushSonglistDetailScreen(commonState.componentIds.home!, tiao_mu)
   }
 
   return (
     <List
-      ref={listRef}
-      onRefresh={onRefresh}
-      onLoadMore={onLoadMore}
-      onOpenDetail={handleOpenDetail}
+      ref={lie_biao_yin_yong}
+      onRefresh={xiang_ying_shua_xin}
+      onLoadMore={xiang_ying_jia_zai_geng_duo}
+      onOpenDetail={chu_li_da_kai_xiang_qing}
     />
   )
 })

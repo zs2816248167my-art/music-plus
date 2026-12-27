@@ -10,23 +10,23 @@ import { setDesktopLyricSingleLine } from '@/core/desktopLyric'
 import { updateSetting } from '@/core/common'
 
 export default memo(() => {
-  const t = useI18n()
-  const isSingleLine = useSettingValue('desktopLyric.isSingleLine')
-  const update = (isSingleLine: boolean) => {
-    void setDesktopLyricSingleLine(isSingleLine).then(() => {
-      updateSetting({ 'desktopLyric.isSingleLine': isSingleLine })
+  const fan_yi = useI18n()
+  const shi_fou_dan_ge_hang_2 = useSettingValue('desktopLyric.isSingleLine')
+  const geng_xin = (shi_fou_dan_ge_hang: boolean) => {
+    void setDesktopLyricSingleLine(shi_fou_dan_ge_hang).then(() => {
+      updateSetting({ 'desktopLyric.isSingleLine': shi_fou_dan_ge_hang })
     })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isSingleLine} onChange={update} label={t('setting_lyric_desktop_single_line')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_dan_ge_hang_2} onChange={geng_xin} label={fan_yi('setting_lyric_desktop_single_line')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     marginBottom: 15,

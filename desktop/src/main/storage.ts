@@ -59,7 +59,7 @@ export const DEFAULT_IMMERSIVE_CONFIG: ImmersiveConfig = {
   reactiveVisuals: { ...DEFAULT_REACTIVE_VISUALS },
 }
 
-const bao_liu_ge_dan_id_ji_he = new Set(['default', 'love', 'temp'])
+const bao_liu_ge_dan_biao_shi_ji_he = new Set(['default', 'love', 'temp'])
 
 const sheng_cheng_mo_ren_zhuang_tai = (): Store => ({
   userList: [],
@@ -223,9 +223,9 @@ export class JsonStorage {
     const ji_chu_zhuang_tai = sheng_cheng_mo_ren_zhuang_tai()
     const ge_dan_ying_she = { ...ji_chu_zhuang_tai.lists, ...(shu_ru_zhuang_tai.lists ?? {}) }
     const yong_hu_ge_dan_lie_biao = (shu_ru_zhuang_tai.userList ?? ji_chu_zhuang_tai.userList).filter(
-      ge_dan_xiang => ge_dan_xiang && !bao_liu_ge_dan_id_ji_he.has(String(ge_dan_xiang.id)),
+      ge_dan_xiang => ge_dan_xiang && !bao_liu_ge_dan_biao_shi_ji_he.has(String(ge_dan_xiang.id)),
     )
-    const dang_qian_xuan_zhong_yin_yuan_id =
+    const dang_qian_xuan_zhong_yin_yuan_biao_shi =
       typeof shu_ru_zhuang_tai.selectedApiId === 'string' &&
       (isBuiltinUserApiId(shu_ru_zhuang_tai.selectedApiId) ||
         (shu_ru_zhuang_tai.userApis ?? []).some(yin_yuan_xiang => yin_yuan_xiang.id === shu_ru_zhuang_tai.selectedApiId))
@@ -262,7 +262,7 @@ export class JsonStorage {
       ...ji_chu_zhuang_tai,
       ...shu_ru_zhuang_tai,
       theme: you_xiao_zhu_ti,
-      selectedApiId: dang_qian_xuan_zhong_yin_yuan_id,
+      selectedApiId: dang_qian_xuan_zhong_yin_yuan_biao_shi,
       userList: yong_hu_ge_dan_lie_biao,
       lists: ge_dan_ying_she,
       localTracks: shu_ru_zhuang_tai.localTracks ?? ji_chu_zhuang_tai.localTracks,

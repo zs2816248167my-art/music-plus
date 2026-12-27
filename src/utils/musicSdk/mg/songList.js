@@ -38,26 +38,26 @@ export default {
   tagsUrl: 'https://app.c.nf.migu.cn/pc/v1.0/template/musiclistplaza-taglist/release',
   // tagsUrl: 'https://app.c.nf.migu.cn/MIGUM3.0/v1.0/template/musiclistplaza-taglist/release',
   // tagsUrl: 'https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/indexTagPage.do?needAll=0',
-  getSongListUrl(sortId, tagId, page) {
+  getSongListUrl(pai_xu_biao_shi_2, biao_qian_biao_shi_2, ye_ma_7) {
     // if (tagId == null) {
     //   return sortId == 'recommend'
     //     ? `https://music.migu.cn/v3/music/playlist?page=${page}&from=migu`
     //     : `https://music.migu.cn/v3/music/playlist?sort=${sortId}&page=${page}&from=migu`
     // }
     // return `https://music.migu.cn/v3/music/playlist?tagId=${tagId}&page=${page}&from=migu`
-    if (!tagId) {
+    if (!biao_qian_biao_shi_2) {
       // return `https://app.c.nf.migu.cn/MIGUM2.0/v2.0/content/getMusicData.do?count=${this.limit_list}&start=${page}&templateVersion=5&type=1`
       // return `https://c.musicapp.migu.cn/MIGUM2.0/v2.0/content/getMusicData.do?count=${this.limit_list}&start=${page}&templateVersion=5&type=${sortId}`
       // https://app.c.nf.migu.cn/MIGUM2.0/v2.0/content/getMusicData.do?count=50&start=2&templateVersion=5&type=1
       // return `https://m.music.migu.cn/migu/remoting/playlist_bycolumnid_tag?playListType=2&type=1&columnId=${sortId}&startIndex=${(page - 1) * 10}`
-      return `https://app.c.nf.migu.cn/pc/bmw/page-data/playlist-square-recommend/v1.0?templateVersion=2&pageNo=${page}`
+      return `https://app.c.nf.migu.cn/pc/bmw/page-data/playlist-square-recommend/v1.0?templateVersion=2&pageNo=${ye_ma_7}`
     }
     // return `https://app.c.nf.migu.cn/MIGUM2.0/v2.0/content/getMusicData.do?area=2&count=${this.limit_list}&start=${page}&tags=${tagId}&templateVersion=5&type=3`
-    return `https://app.c.nf.migu.cn/pc/v1.0/template/musiclistplaza-listbytag/release?pageNumber=${page}&templateVersion=2&tagId=${tagId}`
+    return `https://app.c.nf.migu.cn/pc/v1.0/template/musiclistplaza-listbytag/release?pageNumber=${ye_ma_7}&templateVersion=2&tagId=${biao_qian_biao_shi_2}`
     // return `https://m.music.migu.cn/migu/remoting/playlist_bycolumnid_tag?playListType=2&type=1&tagId=${tagId}&startIndex=${(page - 1) * 10}`
   },
-  getSongListDetailUrl(id, page) {
-    return `https://app.c.nf.migu.cn/MIGUM3.0/resource/playlist/song/v2.0?pageNo=${page}&pageSize=${this.limit_song}&playlistId=${id}`
+  getSongListDetailUrl(biao_shi_7, ye_ma_6) {
+    return `https://app.c.nf.migu.cn/MIGUM3.0/resource/playlist/song/v2.0?pageNo=${ye_ma_6}&pageSize=${this.limit_song}&playlistId=${biao_shi_7}`
     // return `https://app.c.nf.migu.cn/MIGUM2.0/v1.0/user/queryMusicListSongs.do?musicListId=${id}&pageNo=${page}&pageSize=${this.limit_song}`
   },
   defaultHeaders: {
@@ -69,98 +69,98 @@ export default {
     // version: '6.8.5',
   },
 
-  getListDetailList(id, page, tryNum = 0) {
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+  getListDetailList(biao_shi_6, ye_ma_5, chang_shi_shu_zi_4 = 0) {
+    if (chang_shi_shu_zi_4 > 2) return Promise.reject(new Error('try max num'))
     // https://h5.nf.migu.cn/app/v4/p/share/playlist/index.html?id=184187437&channel=0146921
 
     // if (/playlist\/index\.html\?/.test(id)) {
     //   id = id.replace(/.*(?:\?|&)id=(\d+)(?:&.*|$)/, '$1')
     // } else if ((/[?&:/]/.test(id))) id = id.replace(this.regExps.listDetailLink, '$1')
 
-    const requestObj_listDetail = httpFetch(this.getSongListDetailUrl(id, page), { headers: this.defaultHeaders })
-    return requestObj_listDetail.promise.then(({ body }) => {
-      if (body.code !== this.successCode) return this.getListDetailList(id, page, ++tryNum)
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing = httpFetch(this.getSongListDetailUrl(biao_shi_6, ye_ma_5), { headers: this.defaultHeaders })
+    return qing_qiu_dui_xiang_lie_biao_xiang_qing.promise.then(({ body: zheng_wen_5 }) => {
+      if (zheng_wen_5.code !== this.successCode) return this.getListDetailList(biao_shi_6, ye_ma_5, ++chang_shi_shu_zi_4)
       // console.log(JSON.stringify(body))
       // console.log(body)
       return {
-        list: filterMusicInfoListV5(body.data.songList),
-        page,
+        list: filterMusicInfoListV5(zheng_wen_5.data.songList),
+        page: ye_ma_5,
         limit: this.limit_song,
-        total: body.data.totalCount,
+        total: zheng_wen_5.data.totalCount,
         source: 'mg',
       }
     })
   },
 
-  getListDetailInfo(id, tryNum = 0) {
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+  getListDetailInfo(biao_shi_5, chang_shi_shu_zi_3 = 0) {
+    if (chang_shi_shu_zi_3 > 2) return Promise.reject(new Error('try max num'))
 
-    if (this.cachedDetailInfo[id]) return Promise.resolve(this.cachedDetailInfo[id])
-    const requestObj_listDetailInfo = httpFetch(`https://c.musicapp.migu.cn/MIGUM3.0/resource/playlist/v2.0?playlistId=${id}`, {
+    if (this.cachedDetailInfo[biao_shi_5]) return Promise.resolve(this.cachedDetailInfo[biao_shi_5])
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing_xin_xi = httpFetch(`https://c.musicapp.migu.cn/MIGUM3.0/resource/playlist/v2.0?playlistId=${biao_shi_5}`, {
       headers: this.defaultHeaders,
     })
-    return requestObj_listDetailInfo.promise.then(({ body }) => {
-      if (body.code !== this.successCode) return this.getListDetail(id, ++tryNum)
+    return qing_qiu_dui_xiang_lie_biao_xiang_qing_xin_xi.promise.then(({ body: zheng_wen_4 }) => {
+      if (zheng_wen_4.code !== this.successCode) return this.getListDetail(biao_shi_5, ++chang_shi_shu_zi_3)
       // console.log(JSON.stringify(body))
       // console.log(body)
-      const cachedDetailInfo = this.cachedDetailInfo[id] = {
-        name: body.data.title,
-        img: body.data.imgItem.img,
-        desc: body.data.summary,
-        author: body.data.ownerName,
-        play_count: formatPlayCount(body.data.opNumItem.playNum),
+      const yi_huan_cun_xiang_qing_xin_xi = this.cachedDetailInfo[biao_shi_5] = {
+        name: zheng_wen_4.data.title,
+        img: zheng_wen_4.data.imgItem.img,
+        desc: zheng_wen_4.data.summary,
+        author: zheng_wen_4.data.ownerName,
+        play_count: formatPlayCount(zheng_wen_4.data.opNumItem.playNum),
       }
-      return cachedDetailInfo
+      return yi_huan_cun_xiang_qing_xin_xi
     })
   },
 
-  async getDetailUrl(link, page, retryNum = 0) {
-    if (retryNum > 3) return Promise.reject(new Error('link try max num'))
+  async getDetailUrl(lian_jie, ye_ma_4, chong_shi_shu_zi_2 = 0) {
+    if (chong_shi_shu_zi_2 > 3) return Promise.reject(new Error('link try max num'))
 
-    const requestObj_listDetailLink = httpFetch(link, {
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing_lian_jie = httpFetch(lian_jie, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 9_1 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/13B143 Safari/601.1',
-        Referer: link,
+        Referer: lian_jie,
       },
     })
-    const { url: location, statusCode } = await requestObj_listDetailLink.promise
+    const { url: wei_zhi, statusCode: zhuang_tai_dai_ma } = await qing_qiu_dui_xiang_lie_biao_xiang_qing_lian_jie.promise
     // console.log(body, location)
-    if (statusCode > 400) return this.getDetailUrl(link, page, ++retryNum)
-    if (location.split('?')[0] != link.split('?')[0]) {
-      this.cachedUrl[link] = location
-      return this.getListDetail(location, page)
+    if (zhuang_tai_dai_ma > 400) return this.getDetailUrl(lian_jie, ye_ma_4, ++chong_shi_shu_zi_2)
+    if (wei_zhi.split('?')[0] != lian_jie.split('?')[0]) {
+      this.cachedUrl[lian_jie] = wei_zhi
+      return this.getListDetail(wei_zhi, ye_ma_4)
     }
     return Promise.reject(new Error('link get failed'))
   },
 
-  getListDetail(id, page, retryNum = 0) { // 获取歌曲列表内的音乐
+  getListDetail(biao_shi_4, ye_ma_3, chong_shi_shu_zi = 0) { // 获取歌曲列表内的音乐
     // https://h5.nf.migu.cn/app/v4/p/share/playlist/index.html?id=184187437&channel=0146921
     // http://c.migu.cn/00bTY6?ifrom=babddaadfde4ebeda289d671ab62f236
     // https://music.migu.cn/v5/#/playlist?playlistId=221573417
-    if (/\/playlist[/?]/.test(id)) {
-      id = /(?:playlistId|id)=(\d+)/.exec(id)?.[1]
-      if (!id) throw new Error('list detail id parse failed')
-    } else if (this.regExps.listDetailLink.test(id)) {
-      id = id.replace(this.regExps.listDetailLink, '$1')
-    } else if ((/[?&:/]/.test(id))) {
-      const url = this.cachedUrl[id]
-      return url ? this.getListDetail(url, page) : this.getDetailUrl(id, page)
+    if (/\/playlist[/?]/.test(biao_shi_4)) {
+      biao_shi_4 = /(?:playlistId|id)=(\d+)/.exec(biao_shi_4)?.[1]
+      if (!biao_shi_4) throw new Error('list detail id parse failed')
+    } else if (this.regExps.listDetailLink.test(biao_shi_4)) {
+      biao_shi_4 = biao_shi_4.replace(this.regExps.listDetailLink, '$1')
+    } else if ((/[?&:/]/.test(biao_shi_4))) {
+      const di_zhi = this.cachedUrl[biao_shi_4]
+      return di_zhi ? this.getListDetail(di_zhi, ye_ma_3) : this.getDetailUrl(biao_shi_4, ye_ma_3)
     }
 
     return Promise.all([
-      this.getListDetailList(id, page, retryNum),
-      this.getListDetailInfo(id, retryNum),
-    ]).then(([listData, info]) => {
-      listData.info = info
-      return listData
+      this.getListDetailList(biao_shi_4, ye_ma_3, chong_shi_shu_zi),
+      this.getListDetailInfo(biao_shi_4, chong_shi_shu_zi),
+    ]).then(([lie_biao_shu_ju_2, xin_xi]) => {
+      lie_biao_shu_ju_2.info = xin_xi
+      return lie_biao_shu_ju_2
     })
   },
 
   // 获取列表数据
-  getList(sortId, tagId, page, tryNum = 0) {
+  getList(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2, chang_shi_shu_zi_2 = 0) {
     if (this._requestObj_list) this._requestObj_list.cancelHttp()
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
-    this._requestObj_list = httpFetch(this.getSongListUrl(sortId, tagId, page), {
+    if (chang_shi_shu_zi_2 > 2) return Promise.reject(new Error('try max num'))
+    this._requestObj_list = httpFetch(this.getSongListUrl(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2), {
       headers: this.defaultHeaders,
       // headers: {
       //   sign: 'c3b7ae985e2206e97f1b2de8f88691e2',
@@ -215,49 +215,49 @@ export default {
     //   //   source: 'mg',
     //   // }
     // })
-    return this._requestObj_list.promise.then(({ body }) => {
+    return this._requestObj_list.promise.then(({ body: zheng_wen_3 }) => {
       // console.log(body)
       // if (body.retCode !== '000000') return this.getList(sortId, tagId, page, ++tryNum)
-      if (body.code !== '000000') return this.getList(sortId, tagId, page, ++tryNum)
-      const list = body.data.contents ? this.filterList2(body.data.contents) : this.filterList(body.data.contentItemList[1].itemList)
+      if (zheng_wen_3.code !== '000000') return this.getList(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2, ++chang_shi_shu_zi_2)
+      const lie_biao_4 = zheng_wen_3.data.contents ? this.filterList2(zheng_wen_3.data.contents) : this.filterList(zheng_wen_3.data.contentItemList[1].itemList)
       return {
-        list,
+        list: lie_biao_4,
         total: 99999,
-        page,
+        page: ye_ma_2,
         limit: this.limit_list,
         source: 'mg',
       }
     })
   },
-  filterList2(listData, list = [], ids = new Set()) {
-    for (const item of listData) {
-      if (item.contents) this.filterList2(item.contents, list, ids)
-      else if (item.resType == '2021' && !ids.has(item.resId)) {
-        ids.add(item.resId)
-        list.push({
-          id: String(item.resId),
+  filterList2(lie_biao_shu_ju, lie_biao_3 = [], biao_shi_zu = new Set()) {
+    for (const tiao_mu_3 of lie_biao_shu_ju) {
+      if (tiao_mu_3.contents) this.filterList2(tiao_mu_3.contents, lie_biao_3, biao_shi_zu)
+      else if (tiao_mu_3.resType == '2021' && !biao_shi_zu.has(tiao_mu_3.resId)) {
+        biao_shi_zu.add(tiao_mu_3.resId)
+        lie_biao_3.push({
+          id: String(tiao_mu_3.resId),
           author: '',
-          name: item.txt,
+          name: tiao_mu_3.txt,
           // time: dateFormat(item.createTime, 'Y-M-D'),
-          img: item.img,
+          img: tiao_mu_3.img,
           // grade: item.grade,
           // total: item.contentCount,
-          desc: item.txt2,
+          desc: tiao_mu_3.txt2,
           source: 'mg',
         })
       }
     }
-    return list
+    return lie_biao_3
   },
-  filterList(rawData) {
+  filterList(yuan_shi_shu_ju) {
     // console.log(rawData)
-    return rawData.map(item => ({
-      play_count: item.barList[0]?.title,
-      id: String(item.logEvent.contentId),
+    return yuan_shi_shu_ju.map(tiao_mu_2 => ({
+      play_count: tiao_mu_2.barList[0]?.title,
+      id: String(tiao_mu_2.logEvent.contentId),
       author: '',
-      name: item.title,
+      name: tiao_mu_2.title,
       // time: dateFormat(item.createTime, 'Y-M-D'),
-      img: item.imageUrl,
+      img: tiao_mu_2.imageUrl,
       // grade: item.grade,
       // total: item.contentCount,
       desc: '',
@@ -266,31 +266,31 @@ export default {
   },
 
   // 获取标签
-  getTag(tryNum = 0) {
+  getTag(chang_shi_shu_zi = 0) {
     if (this._requestObj_tags) this._requestObj_tags.cancelHttp()
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+    if (chang_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
     this._requestObj_tags = httpFetch(this.tagsUrl, { headers: this.defaultHeaders })
-    return this._requestObj_tags.promise.then(({ body }) => {
-      if (body.code !== this.successCode) return this.getTag(++tryNum)
+    return this._requestObj_tags.promise.then(({ body: zheng_wen_2 }) => {
+      if (zheng_wen_2.code !== this.successCode) return this.getTag(++chang_shi_shu_zi)
       // console.log(body)
-      return this.filterTagInfo(body.data)
+      return this.filterTagInfo(zheng_wen_2.data)
     })
     // return Promise.resolve(this.filterTagInfo(tagData.columnInfo.contents))
   },
-  filterTagInfo(rawList) {
+  filterTagInfo(yuan_shi_lie_biao) {
     return {
-      hotTag: rawList[0].content.map(({ texts: [name, id] }) => ({
-        id,
-        name,
+      hotTag: yuan_shi_lie_biao[0].content.map(({ texts: [ming_cheng_2, biao_shi_3] }) => ({
+        id: biao_shi_3,
+        name: ming_cheng_2,
         source: 'mg',
       })),
-      tags: rawList.slice(1).map(({ header, content }) => ({
-        name: header.title,
-        list: content.map(({ texts: [name, id] }) => ({
+      tags: yuan_shi_lie_biao.slice(1).map(({ header: tou_bu, content: nei_rong }) => ({
+        name: tou_bu.title,
+        list: nei_rong.map(({ texts: [ming_cheng, biao_shi_2] }) => ({
           // parent_id: objectInfo.columnId,
           // parent_name: objectInfo.columnTitle,
-          id,
-          name,
+          id: biao_shi_2,
+          name: ming_cheng,
           source: 'mg',
         })),
       })),
@@ -319,53 +319,53 @@ export default {
     return this.getTag()
   },
 
-  getDetailPageUrl(id) {
-    if (/playlist\/index\.html\?/.test(id)) {
-      id = id.replace(/.*(?:\?|&)id=(\d+)(?:&.*|$)/, '$1')
-    } else if (this.regExps.listDetailLink.test(id)) {
-      id = id.replace(this.regExps.listDetailLink, '$1')
+  getDetailPageUrl(biao_shi) {
+    if (/playlist\/index\.html\?/.test(biao_shi)) {
+      biao_shi = biao_shi.replace(/.*(?:\?|&)id=(\d+)(?:&.*|$)/, '$1')
+    } else if (this.regExps.listDetailLink.test(biao_shi)) {
+      biao_shi = biao_shi.replace(this.regExps.listDetailLink, '$1')
     }
-    return `https://music.migu.cn/v3/music/playlist/${id}`
+    return `https://music.migu.cn/v3/music/playlist/${biao_shi}`
   },
 
-  filterSongListResult(raw) {
-    const list = []
-    raw.forEach(item => {
-      if (!item.id) return
+  filterSongListResult(yuan_shi) {
+    const lie_biao_2 = []
+    yuan_shi.forEach(tiao_mu => {
+      if (!tiao_mu.id) return
 
-      const playCount = parseInt(item.playNum)
-      list.push({
-        play_count: isNaN(playCount) ? 0 : formatPlayCount(playCount),
-        id: item.id,
-        author: item.userName,
-        name: item.name,
-        img: item.musicListPicUrl,
-        total: item.musicNum,
+      const bo_fang_ji_shu = parseInt(tiao_mu.playNum)
+      lie_biao_2.push({
+        play_count: isNaN(bo_fang_ji_shu) ? 0 : formatPlayCount(bo_fang_ji_shu),
+        id: tiao_mu.id,
+        author: tiao_mu.userName,
+        name: tiao_mu.name,
+        img: tiao_mu.musicListPicUrl,
+        total: tiao_mu.musicNum,
         source: 'mg',
       })
     })
-    return list
+    return lie_biao_2
   },
-  search(text, page, limit = 20) {
-    const timeStr = Date.now().toString()
-    const signResult = createSignature(timeStr, text)
-    return createHttpFetch(`https://jadeite.migu.cn/music_search/v3/search/searchAll?isCorrect=1&isCopyright=1&searchSwitch=%7B%22song%22%3A0%2C%22album%22%3A0%2C%22singer%22%3A0%2C%22tagSong%22%3A0%2C%22mvSong%22%3A0%2C%22bestShow%22%3A0%2C%22songlist%22%3A1%2C%22lyricSong%22%3A0%7D&pageSize=${limit}&text=${encodeURIComponent(text)}&pageNo=${page}&sort=0&sid=USS`, {
+  search(wen_ben, ye_ma, xian_zhi = 20) {
+    const shi_jian_zi_fu_chuan = Date.now().toString()
+    const qian_ming_jie_guo = createSignature(shi_jian_zi_fu_chuan, wen_ben)
+    return createHttpFetch(`https://jadeite.migu.cn/music_search/v3/search/searchAll?isCorrect=1&isCopyright=1&searchSwitch=%7B%22song%22%3A0%2C%22album%22%3A0%2C%22singer%22%3A0%2C%22tagSong%22%3A0%2C%22mvSong%22%3A0%2C%22bestShow%22%3A0%2C%22songlist%22%3A1%2C%22lyricSong%22%3A0%7D&pageSize=${xian_zhi}&text=${encodeURIComponent(wen_ben)}&pageNo=${ye_ma}&sort=0&sid=USS`, {
       headers: {
         uiVersion: 'A_music_3.6.1',
-        deviceId: signResult.deviceId,
-        timestamp: timeStr,
-        sign: signResult.sign,
+        deviceId: qian_ming_jie_guo.deviceId,
+        timestamp: shi_jian_zi_fu_chuan,
+        sign: qian_ming_jie_guo.sign,
         channel: '0146921',
         'User-Agent': 'Mozilla/5.0 (Linux; U; Android 11.0.0; zh-cn; MI 11 Build/OPR1.170623.032) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30',
       },
-    }).then(body => {
-      if (!body.songListResultData) throw new Error('get song list faild.')
+    }).then(zheng_wen => {
+      if (!zheng_wen.songListResultData) throw new Error('get song list faild.')
 
-      const list = this.filterSongListResult(body.songListResultData.result)
+      const lie_biao = this.filterSongListResult(zheng_wen.songListResultData.result)
       return {
-        list,
-        limit,
-        total: parseInt(body.songListResultData.totalCount),
+        list: lie_biao,
+        limit: xian_zhi,
+        total: parseInt(zheng_wen.songListResultData.totalCount),
         source: 'mg',
       }
     })

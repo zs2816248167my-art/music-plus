@@ -19,58 +19,58 @@ export interface SearchInputType {
   blur: () => void
 }
 
-export default forwardRef<SearchInputType, SearchInputProps>(({ onChangeText, onSubmit, onBlur, onTouchStart }, ref) => {
+export default forwardRef<SearchInputType, SearchInputProps>(({ onChangeText: xiang_ying_bian_geng_wen_ben, onSubmit: xiang_ying_ti_jiao, onBlur: xiang_ying_shi_jiao, onTouchStart: xiang_ying_chu_mo_qi_shi }, yin_yong) => {
   // const theme = useTheme()
-  const [text, setText] = useState('')
-  const inputRef = useRef<InputType>(null)
-  const t = useI18n()
-  const colors = getDesignTokens(useTheme())
+  const [wen_ben_4, ji_he_wen_ben] = useState('')
+  const shu_ru_yin_yong = useRef<InputType>(null)
+  const fan_yi = useI18n()
+  const yan_se_zu = getDesignTokens(useTheme())
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     // getText() {
     //   return text.trim()
     // },
-    setText(text) {
-      setText(text)
+    setText(wen_ben_3) {
+      ji_he_wen_ben(wen_ben_3)
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong.current?.focus()
     },
     blur() {
-      inputRef.current?.blur()
+      shu_ru_yin_yong.current?.blur()
     },
   }))
 
-  const handleChangeText = (text: string) => {
-    setText(text)
-    onChangeText(text.trim())
+  const chu_li_bian_geng_wen_ben = (wen_ben_2: string) => {
+    ji_he_wen_ben(wen_ben_2)
+    xiang_ying_bian_geng_wen_ben(wen_ben_2.trim())
   }
 
-  const handleClearText = useCallback(() => {
-    setText('')
-    onChangeText('')
-    onSubmit('')
-  }, [onChangeText, onSubmit])
+  const chu_li_qing_kong_wen_ben = useCallback(() => {
+    ji_he_wen_ben('')
+    xiang_ying_bian_geng_wen_ben('')
+    xiang_ying_ti_jiao('')
+  }, [xiang_ying_bian_geng_wen_ben, xiang_ying_ti_jiao])
 
-  const handleSubmit = useCallback<NonNullable<InputProps['onSubmitEditing']>>(({ nativeEvent: { text } }) => {
-    onSubmit(text)
-  }, [onSubmit])
+  const chu_li_ti_jiao = useCallback<NonNullable<InputProps['onSubmitEditing']>>(({ nativeEvent: { text: wen_ben } }) => {
+    xiang_ying_ti_jiao(wen_ben)
+  }, [xiang_ying_ti_jiao])
 
   return (
     <Input
-      ref={inputRef}
-      placeholder={t('ui_search_placeholder')}
-      accessibilityLabel={t('ui_search_placeholder')}
-      placeholderTextColor={colors.muted}
+      ref={shu_ru_yin_yong}
+      placeholder={fan_yi('ui_search_placeholder')}
+      accessibilityLabel={fan_yi('ui_search_placeholder')}
+      placeholderTextColor={yan_se_zu.muted}
       returnKeyType="search"
-      value={text}
-      onChangeText={handleChangeText}
+      value={wen_ben_4}
+      onChangeText={chu_li_bian_geng_wen_ben}
       // style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
-      onBlur={onBlur}
-      onFocus={onTouchStart}
-      onSubmitEditing={handleSubmit}
-      onClearText={handleClearText}
-      onTouchStart={onTouchStart}
+      onBlur={xiang_ying_shi_jiao}
+      onFocus={xiang_ying_chu_mo_qi_shi}
+      onSubmitEditing={chu_li_ti_jiao}
+      onClearText={chu_li_qing_kong_wen_ben}
+      onTouchStart={xiang_ying_chu_mo_qi_shi}
       clearBtn
     />
   )

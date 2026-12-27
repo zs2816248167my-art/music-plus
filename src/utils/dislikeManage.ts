@@ -1,7 +1,7 @@
 import { SPLIT_CHAR } from '@/config/constant'
 import { getDislikeListRules } from './data'
 
-const dislikeInfo: LX.Dislike.DislikeInfo = {
+const bu_xi_huan_xin_xi: LX.Dislike.DislikeInfo = {
   names: new Set(),
   musicNames: new Set(),
   singerNames: new Set(),
@@ -9,49 +9,49 @@ const dislikeInfo: LX.Dislike.DislikeInfo = {
 }
 
 export const getDislikeInfo = async() => {
-  updateDislikeInfo(await getDislikeListRules())
-  return dislikeInfo
+  geng_xin_bu_xi_huan_xin_xi(await getDislikeListRules())
+  return bu_xi_huan_xin_xi
 }
 
-const updateDislikeInfo = (rules: string) => {
-  dislikeInfo.names.clear()
-  dislikeInfo.musicNames.clear()
-  dislikeInfo.singerNames.clear()
-  const list: string[] = []
-  for (const item of rules.split('\n')) {
-    if (!item) continue
-    let [name, singer] = item.split(SPLIT_CHAR.DISLIKE_NAME)
-    if (name) {
-      name = name.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
-      if (singer) {
-        singer = singer.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
-        const rule = `${name}${SPLIT_CHAR.DISLIKE_NAME}${singer}`
-        dislikeInfo.names.add(rule)
-        list.push(rule)
+const geng_xin_bu_xi_huan_xin_xi = (gui_ze_zu_2: string) => {
+  bu_xi_huan_xin_xi.names.clear()
+  bu_xi_huan_xin_xi.musicNames.clear()
+  bu_xi_huan_xin_xi.singerNames.clear()
+  const lie_biao: string[] = []
+  for (const tiao_mu of gui_ze_zu_2.split('\n')) {
+    if (!tiao_mu) continue
+    let [ming_cheng, ge_shou] = tiao_mu.split(SPLIT_CHAR.DISLIKE_NAME)
+    if (ming_cheng) {
+      ming_cheng = ming_cheng.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
+      if (ge_shou) {
+        ge_shou = ge_shou.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
+        const gui_ze = `${ming_cheng}${SPLIT_CHAR.DISLIKE_NAME}${ge_shou}`
+        bu_xi_huan_xin_xi.names.add(gui_ze)
+        lie_biao.push(gui_ze)
       } else {
-        dislikeInfo.musicNames.add(name)
-        list.push(name)
+        bu_xi_huan_xin_xi.musicNames.add(ming_cheng)
+        lie_biao.push(ming_cheng)
       }
-    } else if (singer) {
-      singer = singer.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
-      dislikeInfo.singerNames.add(singer)
-      list.push(`${SPLIT_CHAR.DISLIKE_NAME}${singer}`)
+    } else if (ge_shou) {
+      ge_shou = ge_shou.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim()
+      bu_xi_huan_xin_xi.singerNames.add(ge_shou)
+      lie_biao.push(`${SPLIT_CHAR.DISLIKE_NAME}${ge_shou}`)
     }
   }
-  dislikeInfo.rules = Array.from(new Set(list)).join('\n')
+  bu_xi_huan_xin_xi.rules = Array.from(new Set(lie_biao)).join('\n')
 }
 
-export const addDislikeInfo = async(infos: LX.Dislike.DislikeMusicInfo[]) => {
-  updateDislikeInfo(dislikeInfo.rules + '\n' + infos.map(info => `${info.name ?? ''}${SPLIT_CHAR.DISLIKE_NAME}${info.singer ?? ''}`).join('\n'))
-  return dislikeInfo
+export const addDislikeInfo = async(xin_xi_zu: LX.Dislike.DislikeMusicInfo[]) => {
+  geng_xin_bu_xi_huan_xin_xi(bu_xi_huan_xin_xi.rules + '\n' + xin_xi_zu.map(xin_xi => `${xin_xi.name ?? ''}${SPLIT_CHAR.DISLIKE_NAME}${xin_xi.singer ?? ''}`).join('\n'))
+  return bu_xi_huan_xin_xi
 }
 
-export const overwirteDislikeInfo = async(rules: string) => {
-  updateDislikeInfo(rules)
-  return dislikeInfo
+export const overwirteDislikeInfo = async(gui_ze_zu: string) => {
+  geng_xin_bu_xi_huan_xin_xi(gui_ze_zu)
+  return bu_xi_huan_xin_xi
 }
 
 export const clearDislikeInfo = async() => {
-  updateDislikeInfo('')
-  return dislikeInfo
+  geng_xin_bu_xi_huan_xin_xi('')
+  return bu_xi_huan_xin_xi
 }

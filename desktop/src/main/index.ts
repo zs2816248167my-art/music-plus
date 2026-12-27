@@ -24,11 +24,22 @@ let yin_pin_dai_li: AudioProxy | null = null
 const kuai_jie_jian_zhuang_tai = { playPause: false, next: false, previous: false }
 const yin_yuan_guan_li_qi = new UserApiManager()
 
-const jia_zai_ying_yong_tu_biao = () => {
-  const hou_xuan_lu_jing_lie_biao = [
-    join(__dirname, '../../../../resources/icon.png'),
-    join(app.getAppPath(), 'resources/icon.png'),
-  ]
+// 品牌升级为 Auralis · 星聆 后，显式锁定默认用户数据目录为旧路径 music-plus-desktop，
+// 确保既有歌单、本地曲库、账号同步与设置 100% 无损继承（仍尊重命令行显式传入的 --user-data-dir 隔离参数）。
+const you_wai_bu_shu_ju_mu_lu = process.argv.some((can_shu) => can_shu === '--user-data-dir' || can_shu.startsWith('--user-data-dir='))
+if (!you_wai_bu_shu_ju_mu_lu) {
+  try {
+    app.setPath('userData', join(app.getPath('appData'), 'music-plus-desktop'))
+  } catch {
+    // 忽略极少数非标准运行环境路径设置异常
+  }
+}
+
+const jia_zai_tu_biao_wen_jian = (wen_jian_ming_lie_biao: string[]) => {
+  const hou_xuan_lu_jing_lie_biao = wen_jian_ming_lie_biao.flatMap((wen_jian_ming) => [
+    join(__dirname, `../../../../resources/${wen_jian_ming}`),
+    join(app.getAppPath(), `resources/${wen_jian_ming}`),
+  ])
   for (const hou_xuan_lu_jing of hou_xuan_lu_jing_lie_biao) {
     if (existsSync(hou_xuan_lu_jing)) {
       try {
@@ -41,6 +52,9 @@ const jia_zai_ying_yong_tu_biao = () => {
   }
   return nativeImage.createEmpty()
 }
+
+const jia_zai_ying_yong_tu_biao = () => jia_zai_tu_biao_wen_jian(['icon.png'])
+const jia_zai_tuo_pan_tu_biao = () => jia_zai_tu_biao_wen_jian(['tray-icon.png', 'icon.png'])
 
 const xian_shi_zhu_chuang_kou = (): void => {
   if (!zhu_chuang_kou) return
@@ -60,7 +74,7 @@ const chuang_jian_zhu_chuang_kou = (): void => {
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: '#F5F6F8',
-    title: 'MUSIC++',
+    title: 'Auralis · 星聆',
     ...(ying_yong_tu_biao.isEmpty() ? {} : { icon: ying_yong_tu_biao }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -93,10 +107,10 @@ const chuang_jian_zhu_chuang_kou = (): void => {
 }
 
 const chuang_jian_xi_tong_tuo_pan = (): void => {
-  const ying_yong_tu_biao = jia_zai_ying_yong_tu_biao()
+  const ying_yong_tu_biao = jia_zai_tuo_pan_tu_biao()
   const tuo_pan_tu_biao = ying_yong_tu_biao.isEmpty() ? ying_yong_tu_biao : ying_yong_tu_biao.resize({ width: 32, height: 32 })
   xi_tong_tuo_pan = new Tray(tuo_pan_tu_biao)
-  xi_tong_tuo_pan.setToolTip('MUSIC++')
+  xi_tong_tuo_pan.setToolTip('Auralis · 星聆')
   xi_tong_tuo_pan.setContextMenu(
     Menu.buildFromTemplate([
       { label: '显示 / 隐藏', click: () => (zhu_chuang_kou?.isVisible() ? zhu_chuang_kou.hide() : xian_shi_zhu_chuang_kou()) },

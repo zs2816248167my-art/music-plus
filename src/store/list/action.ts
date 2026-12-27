@@ -2,22 +2,22 @@ import state, { type InitState } from './state'
 
 
 export default {
-  setUserLists(userList: LX.List.UserListInfo[]) {
-    state.userList = userList
+  setUserLists(yong_hu_lie_biao: LX.List.UserListInfo[]) {
+    state.userList = yong_hu_lie_biao
     state.allList = [state.defaultList, state.loveList, ...state.userList]
 
     global.state_event.mylistUpdated(state.allList)
   },
-  setActiveList(activeListId: string) {
-    state.activeListId = activeListId
+  setActiveList(ji_huo_lie_biao_shi: string) {
+    state.activeListId = ji_huo_lie_biao_shi
 
-    global.state_event.mylistToggled(activeListId)
+    global.state_event.mylistToggled(ji_huo_lie_biao_shi)
   },
-  setTempListMeta(meta: InitState['tempListMeta']) {
-    state.tempListMeta = meta
+  setTempListMeta(yuan_shu_ju: InitState['tempListMeta']) {
+    state.tempListMeta = yuan_shu_ju
   },
-  setFetchingListStatus(id: string, status: boolean) {
-    state.fetchingListStatus[id] = status
+  setFetchingListStatus(biao_shi: string, zhuang_tai: boolean) {
+    state.fetchingListStatus[biao_shi] = zhuang_tai
 
     global.state_event.fetchingListStatusUpdated({ ...state.fetchingListStatus })
   },

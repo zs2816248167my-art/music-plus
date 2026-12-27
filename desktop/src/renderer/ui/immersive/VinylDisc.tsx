@@ -218,14 +218,14 @@ function VinylDisc({
                 <div className="vinyl-label">
                   {feng_mian_di_zhi ? (
                     <img src={feng_mian_di_zhi} draggable={false} alt={`${dang_qian_qu_mu?.name || '歌曲'}封面`} />
-                  ) : <span>MUSIC++</span>}
+                  ) : <span>Auralis</span>}
                 </div>
                 <div className="vinyl-spindle"><i /></div>
               </div>
               <div className="vinyl-glint" />
             </div>
             <div className="vinyl-face-back" aria-hidden={!xian_shi_bei_mian}>
-              <span className="vinyl-edition">MUSIC++　/　B 面</span>
+              <span className="vinyl-edition">Auralis · 星聆　/　B 面</span>
               <strong>{dang_qian_qu_mu?.name || '未选择歌曲'}</strong>
               <span>{dang_qian_qu_mu?.singer || '未知歌手'}</span>
               <span>专辑 · {dang_qian_qu_mu?.albumName || '未知专辑'}</span>

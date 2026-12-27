@@ -4,11 +4,11 @@ import { getWindowSize as getWindowSizeRaw } from './nativeModules/utils'
 
 export type SizeHandler = (size: { width: number, height: number }) => void
 export const getWindowSize = async() => {
-  return getWindowSizeRaw().then((size) => {
-    const scale = Dimensions.get('window').scale
-    size.width = size.width / scale
-    size.height = size.height / scale
-    return size
+  return getWindowSizeRaw().then((da_xiao_2) => {
+    const bi_li = Dimensions.get('window').scale
+    da_xiao_2.width = da_xiao_2.width / bi_li
+    da_xiao_2.height = da_xiao_2.height / bi_li
+    return da_xiao_2
   })
 }
 
@@ -21,11 +21,11 @@ export const windowSizeTools = {
   getSize() {
     return this.size
   },
-  onSizeChanged(handler: SizeHandler) {
-    this.listeners.push(handler)
+  onSizeChanged(chu_li_qi_2: SizeHandler) {
+    this.listeners.push(chu_li_qi_2)
 
     return () => {
-      this.listeners.splice(this.listeners.indexOf(handler), 1)
+      this.listeners.splice(this.listeners.indexOf(chu_li_qi_2), 1)
     }
   },
   async init() {
@@ -39,26 +39,26 @@ export const windowSizeTools = {
     //     for (const handler of this.listeners) handler(size)
     //   })
     // })
-    const size = await getWindowSize()
+    const da_xiao = await getWindowSize()
     // log.info('win size', size)
-    if (size.width) {
-      this.size = size
+    if (da_xiao.width) {
+      this.size = da_xiao
     } else {
-      const window = Dimensions.get('window')
+      const chuang_kou = Dimensions.get('window')
       // log.info('Dimensions window size', window)
       this.size = {
-        width: Math.round(window.width),
-        height: Math.round(window.height) + (StatusBar.currentHeight ?? 0),
+        width: Math.round(chuang_kou.width),
+        height: Math.round(chuang_kou.height) + (StatusBar.currentHeight ?? 0),
       }
     }
     // console.log('init windowSizeTools')
-    return size
+    return da_xiao
   },
-  setWindowSize(width: number, height: number) {
+  setWindowSize(kuan_du: number, gao_du: number) {
     this.size = {
-      width: Math.round(width),
-      height: Math.round(height),
+      width: Math.round(kuan_du),
+      height: Math.round(gao_du),
     }
-    for (const handler of this.listeners) handler(this.size)
+    for (const chu_li_qi of this.listeners) chu_li_qi(this.size)
   },
 }

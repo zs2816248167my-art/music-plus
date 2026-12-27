@@ -7,14 +7,14 @@ import { useI18n } from '@/lang'
 // import SyncHost from './SyncHost'
 
 export default memo(() => {
-  const t = useI18n()
+  const fan_yi = useI18n()
 
-  const [host, setHost] = useState('')
+  const [zhu_ji, ji_he_zhu_ji] = useState('')
 
   return (
-    <Section title={t('setting_sync')}>
-      <IsEnable host={host} setHost={setHost} />
-      <History setHost={setHost} />
+    <Section title={fan_yi('setting_sync')}>
+      <IsEnable host={zhu_ji} setHost={ji_he_zhu_ji} />
+      <History setHost={ji_he_zhu_ji} />
     </Section>
   )
 })

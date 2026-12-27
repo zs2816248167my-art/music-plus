@@ -2,8 +2,8 @@ import { collectMusic, dislikeMusic, pause, play, playNext, playPrev, togglePlay
 
 export type PlayerAction = 'play' | 'pause' | 'skipNext' | 'skipPrev' | 'togglePlay' | 'collect' | 'uncollect' | 'dislike'
 
-export const handlePlayerAction = async(action: PlayerAction) => {
-  switch (action) {
+export const handlePlayerAction = async(dong_zuo: PlayerAction) => {
+  switch (dong_zuo) {
     case 'play':
       play()
       break

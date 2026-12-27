@@ -25,28 +25,28 @@ export interface HeaderBarType {
 }
 
 
-export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourceChange, expanded = false }, ref) => {
-  const activeListNameRef = useRef<ActiveListNameType>(null)
-  const sourceSelectorRef = useRef<SourceSelectorType>(null)
-  const theme = useTheme()
+export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound: xiang_ying_xian_shi_bian_liang_bound, onSourceChange: xiang_ying_lai_yuan_bian_geng, expanded: bian_liang_expanded = false }, yin_yong) => {
+  const ji_huo_lie_biao_ming_cheng_yin_yong = useRef<ActiveListNameType>(null)
+  const lai_yuan_bian_liang_selector_yin_yong = useRef<SourceSelectorType>(null)
+  const zhu_ti = useTheme()
 
-  useImperativeHandle(ref, () => ({
-    setBound(source, id, name) {
-      sourceSelectorRef.current?.setSource(source)
-      activeListNameRef.current?.setBound(id, name)
+  useImperativeHandle(yin_yong, () => ({
+    setBound(lai_yuan, biao_shi, ming_cheng) {
+      lai_yuan_bian_liang_selector_yin_yong.current?.setSource(lai_yuan)
+      ji_huo_lie_biao_ming_cheng_yin_yong.current?.setBound(biao_shi, ming_cheng)
     },
   }), [])
 
 
   return (
-    <View style={{ ...styles.currentList, borderBottomColor: theme['c-border-background'] }}>
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
-      <ActiveListName ref={activeListNameRef} onShowBound={onShowBound} expanded={expanded} />
+    <View style={{ ...yang_shi.currentList, borderBottomColor: zhu_ti['c-border-background'] }}>
+      <SourceSelector ref={lai_yuan_bian_liang_selector_yin_yong} onSourceChange={xiang_ying_lai_yuan_bian_geng} />
+      <ActiveListName ref={ji_huo_lie_biao_ming_cheng_yin_yong} onShowBound={xiang_ying_xian_shi_bian_liang_bound} expanded={bian_liang_expanded} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   currentList: {
     flexDirection: 'row',
     minHeight: 48,

@@ -16,50 +16,50 @@ export interface PicItemProps {
   onChanged: (text: string) => void
 }
 
-export default memo(({ value, label, onOnlineMatch, onChanged }: PicItemProps) => {
-  const theme = useTheme()
-  const fileSelectRef = useRef<FileSelectType>(null)
-  const handleRemoveFile = useCallback(() => {
-    onChanged('')
-  }, [onChanged])
-  const handleShowSelectFile = useCallback(() => {
-    fileSelectRef.current?.show({
+export default memo(({ value: shu_zhi, label: biao_qian, onOnlineMatch: xiang_ying_zai_xian_pi_pei, onChanged: xiang_ying_yi_bian_geng }: PicItemProps) => {
+  const zhu_ti = useTheme()
+  const wen_jian_xuan_ze_yin_yong = useRef<FileSelectType>(null)
+  const chu_li_yi_chu_wen_jian = useCallback(() => {
+    xiang_ying_yi_bian_geng('')
+  }, [xiang_ying_yi_bian_geng])
+  const chu_li_xian_shi_xuan_ze_wen_jian = useCallback(() => {
+    wen_jian_xuan_ze_yin_yong.current?.show({
       title: global.i18n.t('metadata_edit_modal_form_select_pic_title'),
       dirOnly: false,
       filter: ['jpg', 'jpeg', 'png'],
-    }, (path) => {
-      onChanged(path)
+    }, (lu_jing) => {
+      xiang_ying_yi_bian_geng(lu_jing)
     })
-  }, [onChanged])
+  }, [xiang_ying_yi_bian_geng])
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.label} size={14}>{label}</Text>
-        <View style={styles.btns}>
-          <TouchableOpacity onPress={handleRemoveFile}>
-            <Text size={13} color={theme['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_remove_pic')}</Text>
+    <View style={yang_shi.container}>
+      <View style={yang_shi.header}>
+        <Text style={yang_shi.label} size={14}>{biao_qian}</Text>
+        <View style={yang_shi.btns}>
+          <TouchableOpacity onPress={chu_li_yi_chu_wen_jian}>
+            <Text size={13} color={zhu_ti['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_remove_pic')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onOnlineMatch}>
-            <Text size={13} color={theme['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_match_pic')}</Text>
+          <TouchableOpacity onPress={xiang_ying_zai_xian_pi_pei}>
+            <Text size={13} color={zhu_ti['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_match_pic')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleShowSelectFile}>
-            <Text size={13} color={theme['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_select_pic')}</Text>
+          <TouchableOpacity onPress={chu_li_xian_shi_xuan_ze_wen_jian}>
+            <Text size={13} color={zhu_ti['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_select_pic')}</Text>
           </TouchableOpacity>
         </View>
       </View>
-      <View style={styles.picContent}>
+      <View style={yang_shi.picContent}>
         <Image
-          url={value}
+          url={shu_zhi}
           cache={false}
-          style={{ ...styles.pic, borderColor: theme['c-border-background'] }}
+          style={{ ...yang_shi.pic, borderColor: zhu_ti['c-border-background'] }}
         />
       </View>
-      <FileSelect ref={fileSelectRef} />
+      <FileSelect ref={wen_jian_xuan_ze_yin_yong} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     // paddingLeft: 25,
     marginBottom: 15,

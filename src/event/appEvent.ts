@@ -26,15 +26,15 @@ export class AppEvent extends Event {
   /**
    * 我的列表更新
    */
-  mylistUpdated(lists: Array<LX.List.MyDefaultListInfo | LX.List.MyLoveListInfo | LX.List.UserListInfo>) {
-    this.emit('mylistUpdated', lists)
+  mylistUpdated(lie_biao_zu: Array<LX.List.MyDefaultListInfo | LX.List.MyLoveListInfo | LX.List.UserListInfo>) {
+    this.emit('mylistUpdated', lie_biao_zu)
   }
 
   /**
    * 我的列表切换
    */
-  mylistToggled(id: string) {
-    this.emit('listToggled', id)
+  mylistToggled(biao_shi_2: string) {
+    this.emit('listToggled', biao_shi_2)
   }
 
   /**
@@ -46,34 +46,34 @@ export class AppEvent extends Event {
 
   /**
    * 手动改变进度
-   * @param progress 进度
+   * @param jin_du 进度
    */
-  setProgress(progress: number, maxPlayTime?: number) {
-    this.emit('setProgress', progress, maxPlayTime)
+  setProgress(jin_du: number, zui_da_bo_fang_shi_jian?: number) {
+    this.emit('setProgress', jin_du, zui_da_bo_fang_shi_jian)
   }
 
-  seekLyric(position: number) {
-    this.emit('seekLyric', position)
+  seekLyric(wei_zhi_2: number) {
+    this.emit('seekLyric', wei_zhi_2)
   }
 
-  seekCompleted(position: number) {
-    this.emit('seekCompleted', position)
+  seekCompleted(wei_zhi: number) {
+    this.emit('seekCompleted', wei_zhi)
   }
 
   /**
    * 设置音量大小
-   * @param volume 音量大小
+   * @param yin_liang 音量大小
    */
-  setVolume(volume: number) {
-    this.emit('setVolume', volume)
+  setVolume(yin_liang: number) {
+    this.emit('setVolume', yin_liang)
   }
 
   /**
    * 设置是否静音
-   * @param isMute 是否静音
+   * @param shi_fou_jing_yin 是否静音
    */
-  setVolumeIsMute(isMute: boolean) {
-    this.emit('setVolumeIsMute', isMute)
+  setVolumeIsMute(shi_fou_jing_yin: boolean) {
+    this.emit('setVolumeIsMute', shi_fou_jing_yin)
   }
 
   // 播放器事件
@@ -151,9 +151,9 @@ export class AppEvent extends Event {
   }
 
   // 我的列表内歌曲改变事件
-  myListMusicUpdate(ids: string[]) {
-    if (!ids.length) return
-    this.emit('myListMusicUpdate', ids)
+  myListMusicUpdate(biao_shi_zu: string[]) {
+    if (!biao_shi_zu.length) return
+    this.emit('myListMusicUpdate', biao_shi_zu)
   }
 
   // 下载列表改变事件
@@ -162,20 +162,20 @@ export class AppEvent extends Event {
   }
 
   // 列表里的音乐信息改变事件
-  musicInfoUpdate(musicInfo: LX.Music.MusicInfo) {
-    this.emit('musicInfoUpdate', musicInfo)
+  musicInfoUpdate(yin_yue_xin_xi: LX.Music.MusicInfo) {
+    this.emit('musicInfoUpdate', yin_yue_xin_xi)
   }
 
-  changeMenuVisible(visible: boolean) {
-    this.emit('changeMenuVisible', visible)
+  changeMenuVisible(ke_jian_2: boolean) {
+    this.emit('changeMenuVisible', ke_jian_2)
   }
 
   /**
    * 搜索类型改变事件
-   * @param type
+   * @param lei_xing
    */
-  searchTypeChanged(type: SearchType) {
-    this.emit('searchTypeChanged', type)
+  searchTypeChanged(lei_xing: SearchType) {
+    this.emit('searchTypeChanged', lei_xing)
   }
 
   jumpListPosition() {
@@ -190,24 +190,24 @@ export class AppEvent extends Event {
     }
   }
 
-  changeLoveListVisible(visible: boolean) {
-    this.emit('changeLoveListVisible', visible)
+  changeLoveListVisible(ke_jian: boolean) {
+    this.emit('changeLoveListVisible', ke_jian)
   }
 
-  showSonglistTagList(source: SonglistSource, activeId: string) {
-    this.emit('showSonglistTagList', source, activeId)
+  showSonglistTagList(lai_yuan: SonglistSource, ji_huo_biao_shi: string) {
+    this.emit('showSonglistTagList', lai_yuan, ji_huo_biao_shi)
   }
 
   hideSonglistTagList() {
     this.emit('hideSonglistTagList')
   }
 
-  songlistTagInfoChange(name: string, id: string) {
-    this.emit('songlistTagInfoChange', name, id)
+  songlistTagInfoChange(ming_cheng: string, biao_shi: string) {
+    this.emit('songlistTagInfoChange', ming_cheng, biao_shi)
   }
 
-  selectSyncMode(mode: LX.Sync.ModeType) {
-    this.emit('selectSyncMode', mode)
+  selectSyncMode(mo_shi: LX.Sync.ModeType) {
+    this.emit('selectSyncMode', mo_shi)
   }
 }
 

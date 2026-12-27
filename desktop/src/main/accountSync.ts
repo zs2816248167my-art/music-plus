@@ -3,9 +3,9 @@ import type { JsonStorage, Store } from './storage'
 import { isBuiltinUserApiId } from './userApiSandbox'
 export { DEFAULT_IMMERSIVE_CONFIG, DEFAULT_REACTIVE_VISUALS } from './storage'
 
-const YUN_XU_ZHU_TI_JI = new Set(['midnight', 'aurora', 'vinyl', 'light', 'cyber'])
-const BAO_LIU_GE_DAN_ID_JI = new Set(['default', 'love', 'temp'])
-const BEN_DI_DU_ZHAN_SHE_ZHI_JIAN = [
+const yun_xu_zhu_ti_ji = new Set(['midnight', 'aurora', 'vinyl', 'light', 'cyber'])
+const bao_liu_ge_dan_biao_shi_ji = new Set(['default', 'love', 'temp'])
+const ben_di_du_zhan_she_zhi_jian = [
   'serverUrl',
   'minimizeToTray',
   'playMode',
@@ -34,14 +34,14 @@ export class AccountSync {
     const { fu_wu_di_zhi, hui_hua } = this.huo_qu_pei_zhi()
     const qing_qiu_tou: Record<string, string> = { 'content-type': 'application/json' }
     if (hui_hua?.accessToken) qing_qiu_tou.authorization = `Bearer ${hui_hua.accessToken}`
-    const fa_song_qing_qiu = (wan_zheng_di_zhi: string, tou_xin_xi: Record<string, string>, qing_qiu_ti?: unknown): Promise<Response> =>
+    const fa_ge_qu_qing_qiu = (wan_zheng_di_zhi: string, tou_xin_xi: Record<string, string>, qing_qiu_ti?: unknown): Promise<Response> =>
       fetch(wan_zheng_di_zhi, {
         method: fang_fa,
         headers: tou_xin_xi,
         body: qing_qiu_ti === undefined ? undefined : JSON.stringify(qing_qiu_ti),
         signal: AbortSignal.timeout(15000),
       })
-    let xiang_ying = await fa_song_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
+    let xiang_ying = await fa_ge_qu_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
     if (xiang_ying.status === 401 && hui_hua?.refreshToken && lu_jing !== '/api/auth/refresh') {
       const shua_xin_xiang_ying = await fetch(fu_wu_di_zhi + '/api/auth/refresh', {
         method: 'POST',
@@ -53,7 +53,7 @@ export class AccountSync {
         const xin_ling_pai = await shua_xin_xiang_ying.json()
         this.cun_chu.set('accountSession', { ...hui_hua, ...xin_ling_pai })
         qing_qiu_tou.authorization = `Bearer ${xin_ling_pai.accessToken}`
-        xiang_ying = await fa_song_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
+        xiang_ying = await fa_ge_qu_qing_qiu(fu_wu_di_zhi + lu_jing, qing_qiu_tou, qing_qiu_shu_ju)
       }
     }
     const xiang_ying_ti = await xiang_ying.json().catch(() => ({}))
@@ -107,7 +107,7 @@ export class AccountSync {
       },
       settings: {
         setting: ke_tong_bu_she_zhi,
-        theme: YUN_XU_ZHU_TI_JI.has(dang_qian_zhuang_tai.theme) ? dang_qian_zhuang_tai.theme : 'light',
+        theme: yun_xu_zhu_ti_ji.has(dang_qian_zhuang_tai.theme) ? dang_qian_zhuang_tai.theme : 'light',
         fontSize: dang_qian_zhuang_tai.fontSize,
         updatedAt: huo_qu_yu_shi_jian_chuo('settings'),
       },
@@ -122,16 +122,16 @@ export class AccountSync {
       if (tong_bu_yu === 'playlists') {
         const shu_ju = yu_shu_ju as any
         const zi_jian_ge_dan = (shu_ju.userList ?? []).filter(
-          (ge_dan_xiang: any) => ge_dan_xiang && !BAO_LIU_GE_DAN_ID_JI.has(String(ge_dan_xiang.id)),
+          (ge_dan_xiang: any) => ge_dan_xiang && !bao_liu_ge_dan_biao_shi_ji.has(String(ge_dan_xiang.id)),
         )
         geng_xin_bu_ding.userList = zi_jian_ge_dan
-        const you_xiao_ge_dan_id_ji = new Set<string>([
-          ...BAO_LIU_GE_DAN_ID_JI,
+        const you_xiao_ge_dan_biao_shi_ji = new Set<string>([
+          ...bao_liu_ge_dan_biao_shi_ji,
           ...zi_jian_ge_dan.map((ge_dan_xiang: any) => String(ge_dan_xiang.id)),
         ])
         const he_bing_qu_mu_biao = { ...dang_qian_zhuang_tai.lists, ...(shu_ju.lists ?? {}) }
         geng_xin_bu_ding.lists = Object.fromEntries(
-          Object.entries(he_bing_qu_mu_biao).filter(([ge_dan_id]) => you_xiao_ge_dan_id_ji.has(ge_dan_id)),
+          Object.entries(he_bing_qu_mu_biao).filter(([ge_dan_biao_shi]) => you_xiao_ge_dan_biao_shi_ji.has(ge_dan_biao_shi)),
         ) as Store['lists']
         geng_xin_bu_ding.playlistCovers = { ...dang_qian_zhuang_tai.playlistCovers, ...(shu_ju.playlistCovers ?? {}) }
       } else if (tong_bu_yu === 'recentTracks') {
@@ -154,9 +154,9 @@ export class AccountSync {
         const shu_ju = yu_shu_ju as any
         const yuan_duan_she_zhi = shu_ju.setting && typeof shu_ju.setting === 'object' ? shu_ju.setting : {}
         const guo_lv_hou_she_zhi = { ...yuan_duan_she_zhi }
-        for (const she_zhi_jian of BEN_DI_DU_ZHAN_SHE_ZHI_JIAN) delete guo_lv_hou_she_zhi[she_zhi_jian]
+        for (const she_zhi_jian of ben_di_du_zhan_she_zhi_jian) delete guo_lv_hou_she_zhi[she_zhi_jian]
         geng_xin_bu_ding.setting = { ...dang_qian_zhuang_tai.setting, ...guo_lv_hou_she_zhi }
-        if (typeof shu_ju.theme === 'string' && YUN_XU_ZHU_TI_JI.has(shu_ju.theme)) geng_xin_bu_ding.theme = shu_ju.theme
+        if (typeof shu_ju.theme === 'string' && yun_xu_zhu_ti_ji.has(shu_ju.theme)) geng_xin_bu_ding.theme = shu_ju.theme
         if (typeof shu_ju.fontSize === 'number') geng_xin_bu_ding.fontSize = shu_ju.fontSize
       }
     }
@@ -194,10 +194,10 @@ export class AccountSync {
   private async zhi_xing_tong_bu(tong_bu_yu_lie_biao: SyncDomain[], chong_tu_ce_lve: SyncConflictStrategy): Promise<any> {
     const ben_di_kuai_zhao = this.snapshot()
     const yuan_duan = await this.request(`/api/sync/snapshot?domains=${tong_bu_yu_lie_biao.join(',')}`)
-    const dai_tui_song_kuai_zhao: SyncSnapshot = {}
+    const dai_tui_ge_qu_kuai_zhao: SyncSnapshot = {}
     for (const tong_bu_yu of tong_bu_yu_lie_biao) {
       if (ben_di_kuai_zhao[tong_bu_yu]) {
-        dai_tui_song_kuai_zhao[tong_bu_yu] = mergeSnapshot(
+        dai_tui_ge_qu_kuai_zhao[tong_bu_yu] = mergeSnapshot(
           { [tong_bu_yu]: ben_di_kuai_zhao[tong_bu_yu] },
           { [tong_bu_yu]: yuan_duan.snapshot?.[tong_bu_yu] },
           chong_tu_ce_lve,
@@ -208,13 +208,13 @@ export class AccountSync {
       tong_bu_yu_lie_biao.map(tong_bu_yu => [tong_bu_yu, yuan_duan.domains?.[tong_bu_yu]?.version ?? 0]),
     )
     try {
-      const tui_song_jie_guo = await this.request('/api/sync/snapshot', 'PUT', {
-        domains: dai_tui_song_kuai_zhao,
+      const tui_ge_qu_jie_guo_2 = await this.request('/api/sync/snapshot', 'PUT', {
+        domains: dai_tui_ge_qu_kuai_zhao,
         baseVersions: ji_zhun_ban_ben_biao,
       })
-      this.apply(dai_tui_song_kuai_zhao)
-      this.bao_cun_tong_bu_cheng_gong(tui_song_jie_guo.domains)
-      return tui_song_jie_guo
+      this.apply(dai_tui_ge_qu_kuai_zhao)
+      this.bao_cun_tong_bu_cheng_gong(tui_ge_qu_jie_guo_2.domains)
+      return tui_ge_qu_jie_guo_2
     } catch (cuo_wu: any) {
       if (cuo_wu.status !== 409) throw cuo_wu
       const zui_xin_yuan_duan = await this.request(`/api/sync/snapshot?domains=${tong_bu_yu_lie_biao.join(',')}`)
@@ -222,13 +222,13 @@ export class AccountSync {
       const chong_shi_yu_shu_ju = Object.fromEntries(
         tong_bu_yu_lie_biao.filter(tong_bu_yu => he_bing_kuai_zhao[tong_bu_yu]).map(tong_bu_yu => [tong_bu_yu, he_bing_kuai_zhao[tong_bu_yu]]),
       )
-      const tui_song_jie_guo = await this.request('/api/sync/snapshot', 'PUT', {
+      const tui_ge_qu_jie_guo = await this.request('/api/sync/snapshot', 'PUT', {
         domains: chong_shi_yu_shu_ju,
         baseVersions: Object.fromEntries(tong_bu_yu_lie_biao.map(tong_bu_yu => [tong_bu_yu, zui_xin_yuan_duan.domains?.[tong_bu_yu]?.version ?? 0])),
       })
       this.apply(he_bing_kuai_zhao)
-      this.bao_cun_tong_bu_cheng_gong({ ...zui_xin_yuan_duan.domains, ...tui_song_jie_guo.domains })
-      return tui_song_jie_guo
+      this.bao_cun_tong_bu_cheng_gong({ ...zui_xin_yuan_duan.domains, ...tui_ge_qu_jie_guo.domains })
+      return tui_ge_qu_jie_guo
     }
   }
 

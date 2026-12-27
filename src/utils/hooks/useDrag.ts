@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react'
 import { type LayoutChangeEvent } from 'react-native'
 
-export const useDrag = (onSetProgress: (progress: number) => void, onDragState: (drag: boolean) => void, setDragProgress: (progress: number) => void) => {
-  const info = useRef({
+export const useDrag = (xiang_ying_ji_he_jin_du: (progress: number) => void, xiang_ying_tuo_zhuai_zhuang_tai: (drag: boolean) => void, ji_he_tuo_zhuai_jin_du: (progress: number) => void) => {
+  const xin_xi = useRef({
     isDraging: false,
     dragStartX: 0,
     dragStartProgress: 0,
@@ -10,35 +10,35 @@ export const useDrag = (onSetProgress: (progress: number) => void, onDragState: 
     progressWidth: 0,
   })
 
-  const onDragStart = useCallback((offsetX: number, locationX: number) => {
-    info.current.isDraging = true
-    info.current.dragStartX = offsetX
+  const xiang_ying_tuo_zhuai_qi_shi = useCallback((pian_yi_heng_zhi_2: number, wei_zhi_heng_zhi: number) => {
+    xin_xi.current.isDraging = true
+    xin_xi.current.dragStartX = pian_yi_heng_zhi_2
 
-    let val = locationX / info.current.progressWidth
-    if (val < 0) val = 0
-    if (val > 1) val = 1
+    let shu_zhi = wei_zhi_heng_zhi / xin_xi.current.progressWidth
+    if (shu_zhi < 0) shu_zhi = 0
+    if (shu_zhi > 1) shu_zhi = 1
 
-    setDragProgress(info.current.dragStartProgress = info.current.dragProgress = val)
+    ji_he_tuo_zhuai_jin_du(xin_xi.current.dragStartProgress = xin_xi.current.dragProgress = shu_zhi)
     // dragProgress.value = msEvent.msDownProgress = val
-    onDragState(true)
-  }, [onDragState, setDragProgress])
-  const onDragEnd = useCallback(() => {
-    if (info.current.isDraging) onSetProgress(info.current.dragProgress)
-    info.current.isDraging = false
-    onDragState(false)
-  }, [onDragState, onSetProgress])
-  const onDrag = useCallback((offsetX: number) => {
-    if (!info.current.isDraging) return
+    xiang_ying_tuo_zhuai_zhuang_tai(true)
+  }, [xiang_ying_tuo_zhuai_zhuang_tai, ji_he_tuo_zhuai_jin_du])
+  const xiang_ying_tuo_zhuai_jie_shu = useCallback(() => {
+    if (xin_xi.current.isDraging) xiang_ying_ji_he_jin_du(xin_xi.current.dragProgress)
+    xin_xi.current.isDraging = false
+    xiang_ying_tuo_zhuai_zhuang_tai(false)
+  }, [xiang_ying_tuo_zhuai_zhuang_tai, xiang_ying_ji_he_jin_du])
+  const xiang_ying_tuo_zhuai = useCallback((pian_yi_heng_zhi: number) => {
+    if (!xin_xi.current.isDraging) return
     // dragging.value ||= true
 
-    let progress = info.current.dragStartProgress + (offsetX - info.current.dragStartX) / info.current.progressWidth
-    if (progress > 1) progress = 1
-    else if (progress < 0) progress = 0
-    setDragProgress(info.current.dragProgress = progress)
-  }, [setDragProgress])
+    let jin_du = xin_xi.current.dragStartProgress + (pian_yi_heng_zhi - xin_xi.current.dragStartX) / xin_xi.current.progressWidth
+    if (jin_du > 1) jin_du = 1
+    else if (jin_du < 0) jin_du = 0
+    ji_he_tuo_zhuai_jin_du(xin_xi.current.dragProgress = jin_du)
+  }, [ji_he_tuo_zhuai_jin_du])
 
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    info.current.progressWidth = e.nativeEvent.layout.width
+  const xiang_ying_bu_ju = useCallback((shi_jian: LayoutChangeEvent) => {
+    xin_xi.current.progressWidth = shi_jian.nativeEvent.layout.width
   }, [])
 
   // const onPress = useCallback((locationX: number) => {
@@ -46,9 +46,9 @@ export const useDrag = (onSetProgress: (progress: number) => void, onDragState: 
   // }, [onSetProgress])
 
   return {
-    onLayout,
-    onDragStart,
-    onDragEnd,
-    onDrag,
+    onLayout: xiang_ying_bu_ju,
+    onDragStart: xiang_ying_tuo_zhuai_qi_shi,
+    onDragEnd: xiang_ying_tuo_zhuai_jie_shu,
+    onDrag: xiang_ying_tuo_zhuai,
   }
 }

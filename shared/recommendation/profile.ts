@@ -54,7 +54,7 @@ function lei_jia_quan_zhong(quan_zhong_ying_she: Map<string, number>, te_zheng_j
 // 按权重降序截取前 N 个特征项
 function pai_xu_quan_zhong_lie_biao(quan_zhong_ying_she: Map<string, number>, shang_xian = 12): Array<{ id: string, weight: number }> {
   return [...quan_zhong_ying_she.entries()]
-    .map(([te_zheng_id, quan_zhong]) => ({ id: te_zheng_id, weight: quan_zhong }))
+    .map(([bian_liang_te_zheng_biao_shi, quan_zhong]) => ({ id: bian_liang_te_zheng_biao_shi, weight: quan_zhong }))
     .sort((qian_xiang, hou_xiang) => hou_xiang.weight - qian_xiang.weight)
     .slice(0, shang_xian)
 }
@@ -105,20 +105,20 @@ export function enrichProfileWithOfficialTags(
     const gui_yi_zhi_xin_quan = Math.min(1, yuan_shi_quan_zhong / zong_quan_zhong) * ji_zhun_gui_mo * 0.72
     if (gui_yi_zhi_xin_quan <= 0) continue
     const ying_she = mapOfficialTagsToFeatures([biao_qian])
-    for (const feng_ge_id of ying_she.styles) {
-      feng_ge_ying_she.set(feng_ge_id, (feng_ge_ying_she.get(feng_ge_id) ?? 0) + gui_yi_zhi_xin_quan)
-      xin_chang_qi[`style:${feng_ge_id}`] = (xin_chang_qi[`style:${feng_ge_id}`] ?? 0) + gui_yi_zhi_xin_quan
-      xin_duan_qi[`style:${feng_ge_id}`] = (xin_duan_qi[`style:${feng_ge_id}`] ?? 0) + gui_yi_zhi_xin_quan * 0.85
+    for (const feng_ge_biao_shi_3 of ying_she.styles) {
+      feng_ge_ying_she.set(feng_ge_biao_shi_3, (feng_ge_ying_she.get(feng_ge_biao_shi_3) ?? 0) + gui_yi_zhi_xin_quan)
+      xin_chang_qi[`style:${feng_ge_biao_shi_3}`] = (xin_chang_qi[`style:${feng_ge_biao_shi_3}`] ?? 0) + gui_yi_zhi_xin_quan
+      xin_duan_qi[`style:${feng_ge_biao_shi_3}`] = (xin_duan_qi[`style:${feng_ge_biao_shi_3}`] ?? 0) + gui_yi_zhi_xin_quan * 0.85
     }
-    for (const qing_xu_id of ying_she.moods) {
-      qing_xu_ying_she.set(qing_xu_id, (qing_xu_ying_she.get(qing_xu_id) ?? 0) + gui_yi_zhi_xin_quan)
-      xin_chang_qi[`mood:${qing_xu_id}`] = (xin_chang_qi[`mood:${qing_xu_id}`] ?? 0) + gui_yi_zhi_xin_quan
-      xin_duan_qi[`mood:${qing_xu_id}`] = (xin_duan_qi[`mood:${qing_xu_id}`] ?? 0) + gui_yi_zhi_xin_quan * 0.85
+    for (const qing_xu_biao_shi_3 of ying_she.moods) {
+      qing_xu_ying_she.set(qing_xu_biao_shi_3, (qing_xu_ying_she.get(qing_xu_biao_shi_3) ?? 0) + gui_yi_zhi_xin_quan)
+      xin_chang_qi[`mood:${qing_xu_biao_shi_3}`] = (xin_chang_qi[`mood:${qing_xu_biao_shi_3}`] ?? 0) + gui_yi_zhi_xin_quan
+      xin_duan_qi[`mood:${qing_xu_biao_shi_3}`] = (xin_duan_qi[`mood:${qing_xu_biao_shi_3}`] ?? 0) + gui_yi_zhi_xin_quan * 0.85
     }
-    for (const yu_zhong_id of ying_she.languages) {
-      yu_zhong_ying_she.set(yu_zhong_id, (yu_zhong_ying_she.get(yu_zhong_id) ?? 0) + gui_yi_zhi_xin_quan * 0.65)
-      xin_chang_qi[`language:${yu_zhong_id}`] = (xin_chang_qi[`language:${yu_zhong_id}`] ?? 0) + gui_yi_zhi_xin_quan * 0.65
-      xin_duan_qi[`language:${yu_zhong_id}`] = (xin_duan_qi[`language:${yu_zhong_id}`] ?? 0) + gui_yi_zhi_xin_quan * 0.55
+    for (const yu_zhong_biao_shi of ying_she.languages) {
+      yu_zhong_ying_she.set(yu_zhong_biao_shi, (yu_zhong_ying_she.get(yu_zhong_biao_shi) ?? 0) + gui_yi_zhi_xin_quan * 0.65)
+      xin_chang_qi[`language:${yu_zhong_biao_shi}`] = (xin_chang_qi[`language:${yu_zhong_biao_shi}`] ?? 0) + gui_yi_zhi_xin_quan * 0.65
+      xin_duan_qi[`language:${yu_zhong_biao_shi}`] = (xin_duan_qi[`language:${yu_zhong_biao_shi}`] ?? 0) + gui_yi_zhi_xin_quan * 0.55
     }
   }
 
@@ -135,7 +135,7 @@ export function enrichProfileWithOfficialTags(
     },
   }
   const fan_bu_biao_qian = [...biao_qian_quan_zhong_biao.entries()]
-    .map(([tag, weight]) => ({ tag, weight }))
+    .map(([biao_qian_2, bian_liang_weight]) => ({ tag: biao_qian_2, weight: bian_liang_weight }))
     .sort((qian_xiang, hou_xiang) => hou_xiang.weight - qian_xiang.weight)
     .slice(0, 12)
 
@@ -170,7 +170,7 @@ export function buildUserProfile(
   const ban_ben_zong_quan_zhong = new Map<VersionFlag, number>(ban_ben_biao_qian_lie_biao.map(ban_ben => [ban_ben, 0]))
   const shi_jian_tong_ji = chuang_jian_kong_shi_jian_tong()
   const huai_jiu_zhong_zi_lie_biao: Array<{ track: CanonicalTrack, weight: number, ageDays: number }> = []
-  const zui_jin_ge_qu_id_lie_biao: string[] = []
+  const zui_jin_ge_qu_biao_shi_lie_biao: string[] = []
   const zui_jin_ge_qu_jian_lie_biao: string[] = []
 
   const biao_zhun_xin_hao_lie_biao = shu_ru_xin_hao_lie_biao
@@ -220,15 +220,15 @@ export function buildUserProfile(
       lei_jia_quan_zhong(chang_qi_xing_qu, `language:${ge_qu_te_zheng.language}`, chang_qi_quan_zhong)
       lei_jia_quan_zhong(duan_qi_xing_qu, `language:${ge_qu_te_zheng.language}`, duan_qi_quan_zhong)
     }
-    for (const feng_ge_id of ge_qu_te_zheng.styles) {
-      lei_jia_quan_zhong(feng_ge_quan_zhong, feng_ge_id, chang_qi_quan_zhong)
-      lei_jia_quan_zhong(chang_qi_xing_qu, `style:${feng_ge_id}`, chang_qi_quan_zhong)
-      lei_jia_quan_zhong(duan_qi_xing_qu, `style:${feng_ge_id}`, duan_qi_quan_zhong)
+    for (const feng_ge_biao_shi_2 of ge_qu_te_zheng.styles) {
+      lei_jia_quan_zhong(feng_ge_quan_zhong, feng_ge_biao_shi_2, chang_qi_quan_zhong)
+      lei_jia_quan_zhong(chang_qi_xing_qu, `style:${feng_ge_biao_shi_2}`, chang_qi_quan_zhong)
+      lei_jia_quan_zhong(duan_qi_xing_qu, `style:${feng_ge_biao_shi_2}`, duan_qi_quan_zhong)
     }
-    for (const qing_xu_id of ge_qu_te_zheng.moods) {
-      lei_jia_quan_zhong(qing_xu_quan_zhong, qing_xu_id, chang_qi_quan_zhong)
-      lei_jia_quan_zhong(chang_qi_xing_qu, `mood:${qing_xu_id}`, chang_qi_quan_zhong)
-      lei_jia_quan_zhong(duan_qi_xing_qu, `mood:${qing_xu_id}`, duan_qi_quan_zhong)
+    for (const qing_xu_biao_shi_2 of ge_qu_te_zheng.moods) {
+      lei_jia_quan_zhong(qing_xu_quan_zhong, qing_xu_biao_shi_2, chang_qi_quan_zhong)
+      lei_jia_quan_zhong(chang_qi_xing_qu, `mood:${qing_xu_biao_shi_2}`, chang_qi_quan_zhong)
+      lei_jia_quan_zhong(duan_qi_xing_qu, `mood:${qing_xu_biao_shi_2}`, duan_qi_quan_zhong)
     }
     if (ge_qu_te_zheng.album) lei_jia_quan_zhong(zhuan_ji_quan_zhong, ge_qu_te_zheng.album, chang_qi_quan_zhong)
     for (const ci_yuan of ge_qu_te_zheng.tokens) lei_jia_quan_zhong(ci_yuan_quan_zhong, ci_yuan, chang_qi_quan_zhong * 0.18)
@@ -237,18 +237,18 @@ export function buildUserProfile(
     }
 
     const suo_shu_shi_jian_duan = getTimeBucket(ting_ge_xin_hao.playedAt)
-    for (const feng_ge_id of ge_qu_te_zheng.styles) lei_jia_quan_zhong(shi_jian_tong_ji[suo_shu_shi_jian_duan].styles, feng_ge_id, chang_qi_quan_zhong)
+    for (const feng_ge_biao_shi of ge_qu_te_zheng.styles) lei_jia_quan_zhong(shi_jian_tong_ji[suo_shu_shi_jian_duan].styles, feng_ge_biao_shi, chang_qi_quan_zhong)
     if (ge_qu_te_zheng.language) lei_jia_quan_zhong(shi_jian_tong_ji[suo_shu_shi_jian_duan].languages, ge_qu_te_zheng.language, chang_qi_quan_zhong)
-    for (const qing_xu_id of ge_qu_te_zheng.moods) lei_jia_quan_zhong(shi_jian_tong_ji[suo_shu_shi_jian_duan].moods, qing_xu_id, chang_qi_quan_zhong)
+    for (const qing_xu_biao_shi of ge_qu_te_zheng.moods) lei_jia_quan_zhong(shi_jian_tong_ji[suo_shu_shi_jian_duan].moods, qing_xu_biao_shi, chang_qi_quan_zhong)
 
-    zui_jin_ge_qu_id_lie_biao.push(ting_ge_xin_hao.track.id)
+    zui_jin_ge_qu_biao_shi_lie_biao.push(ting_ge_xin_hao.track.id)
     zui_jin_ge_qu_jian_lie_biao.push(qu_zhong_jian)
     if (ju_jin_tian_shu >= 30 && (ting_ge_zheng_ju.favorite || ting_ge_zheng_ju.ratio >= 0.75)) {
       huai_jiu_zhong_zi_lie_biao.push({ track: ting_ge_xin_hao.track, weight: chang_qi_quan_zhong, ageDays: ju_jin_tian_shu })
     }
   }
 
-  const ping_bi_id_ji_he = new Set(fan_kui_zhuang_tai?.dislikedTrackIds ?? [])
+  const ping_bi_biao_shi_ji_he = new Set(fan_kui_zhuang_tai?.dislikedTrackIds ?? [])
   const fu_xiang_ge_shou_ying_she: Record<string, number> = {}
   const fu_xiang_feng_ge_ying_she: Record<string, number> = {}
   for (const [ge_shou_jian, ge_shou_xiang] of Object.entries(fan_kui_zhuang_tai?.dislikedArtists ?? {})) {
@@ -271,7 +271,7 @@ export function buildUserProfile(
   if (ping_bi_gui_ze_ci_lie_biao.length > 0) {
     for (const ting_ge_xin_hao of biao_zhun_xin_hao_lie_biao) {
       if (ming_zhong_ping_bi_gui_ze(ting_ge_xin_hao.track, ping_bi_gui_ze_ci_lie_biao)) {
-        ping_bi_id_ji_he.add(ting_ge_xin_hao.track.id)
+        ping_bi_biao_shi_ji_he.add(ting_ge_xin_hao.track.id)
       }
     }
   }
@@ -321,12 +321,12 @@ export function buildUserProfile(
     timeBuckets: { ...ge_shi_duan_hua_xiang, [dang_qian_shi_jian_duan]: dang_qian_shi_duan_hua_xiang },
     negativeArtists: fu_xiang_ge_shou_ying_she,
     negativeStyles: fu_xiang_feng_ge_ying_she,
-    blockedTrackIds: [...ping_bi_id_ji_he].slice(0, 500),
+    blockedTrackIds: [...ping_bi_biao_shi_ji_he].slice(0, 500),
     dislikedTrackIds: [...(fan_kui_zhuang_tai?.dislikedTrackIds ?? [])].slice(0, 500),
     recentImpressions: fan_kui_zhuang_tai?.recentImpressions ?? {},
     nostalgiaSeeds: huai_jiu_zhong_zi_lie_biao.sort((qian_xiang, hou_xiang) => hou_xiang.weight - qian_xiang.weight).map(xiang => xiang.track).slice(0, 20),
     explorationRate: tan_suo_bi_li,
-    recentTrackIds: [...new Set(zui_jin_ge_qu_id_lie_biao)].slice(0, 200),
+    recentTrackIds: [...new Set(zui_jin_ge_qu_biao_shi_lie_biao)].slice(0, 200),
     recentTrackKeys: [...new Set(zui_jin_ge_qu_jian_lie_biao)].slice(0, 200),
     feedbackUpdatedAt: fan_kui_zhuang_tai?.updatedAt ?? 0,
   }

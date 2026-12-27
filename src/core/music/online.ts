@@ -74,7 +74,7 @@ export const getMusicUrl = async({ musicInfo: ge_qu_xin_xi, quality: yin_zhi, is
   return qing_qiu
 }
 
-export const getPicUrl = async({ musicInfo: ge_qu_xin_xi, listId: lie_biao_biao_shi_id, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan = true, onToggleSource: jian_ting_qie_huan_lai_yuan = () => {} }: {
+export const getPicUrl = async({ musicInfo: ge_qu_xin_xi, listId: lie_biao_shi_biao_shi, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan = true, onToggleSource: jian_ting_qie_huan_lai_yuan = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   listId?: string | null
   isRefresh: boolean
@@ -84,9 +84,9 @@ export const getPicUrl = async({ musicInfo: ge_qu_xin_xi, listId: lie_biao_biao_
   if (ge_qu_xin_xi.meta.picUrl && !shi_fou_shua_xin) return ge_qu_xin_xi.meta.picUrl
   return handleGetOnlinePicUrl({ musicInfo: ge_qu_xin_xi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(({ url: di_zhi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
     // picRequest = null
-    if (lie_biao_biao_shi_id) {
+    if (lie_biao_shi_biao_shi) {
       ge_qu_xin_xi.meta.picUrl = di_zhi
-      void updateListMusics([{ id: lie_biao_biao_shi_id, musicInfo: ge_qu_xin_xi }])
+      void updateListMusics([{ id: lie_biao_shi_biao_shi, musicInfo: ge_qu_xin_xi }])
     }
     // savePic({ musicInfo, url, listId })
     return di_zhi

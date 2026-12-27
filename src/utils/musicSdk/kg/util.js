@@ -4,15 +4,15 @@ import { toMD5 } from '../utils'
 import { httpFetch } from '../../request'
 
 // https://github.com/lyswhut/lx-music-desktop/issues/296#issuecomment-683285784
-const enc_key = Buffer.from([0x40, 0x47, 0x61, 0x77, 0x5e, 0x32, 0x74, 0x47, 0x51, 0x36, 0x31, 0x2d, 0xce, 0xd2, 0x6e, 0x69], 'binary')
-export const decodeLyric = str => new Promise((resolve, reject) => {
-  if (!str.length) return
-  const buf_str = Buffer.from(str, 'base64').slice(4)
-  for (let i = 0, len = buf_str.length; i < len; i++) {
-    buf_str[i] = buf_str[i] ^ enc_key[i % 16]
+const bian_liang_enc_jian_ming = Buffer.from([0x40, 0x47, 0x61, 0x77, 0x5e, 0x32, 0x74, 0x47, 0x51, 0x36, 0x31, 0x2d, 0xce, 0xd2, 0x6e, 0x69], 'binary')
+export const decodeLyric = zi_fu_chuan => new Promise((resolve, reject) => {
+  if (!zi_fu_chuan.length) return
+  const buf_str = Buffer.from(zi_fu_chuan, 'base64').slice(4)
+  for (let suo_yin = 0, chang_du = buf_str.length; suo_yin < chang_du; suo_yin++) {
+    buf_str[suo_yin] = buf_str[suo_yin] ^ bian_liang_enc_jian_ming[suo_yin % 16]
   }
-  const result = pako.inflate(buf_str, { to: 'string' })
-  resolve(result)
+  const jie_guo_2 = pako.inflate(buf_str, { to: 'string' })
+  resolve(jie_guo_2)
   // (err, result) => {
   //   if (err) return reject(err)
   //   resolve(result.toString())
@@ -25,42 +25,42 @@ export const decodeLyric = str => new Promise((resolve, reject) => {
 
 /**
  * 签名
- * @param {*} params
+ * @param {*} can_shu
  * @param {*} apiver
  */
-export const signatureParams = (params, platform = 'android', body = '') => {
-  let keyparam = 'OIlwieks28dk2k092lksi2UIkp'
-  if (platform === 'web') keyparam = 'NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt'
-  let param_list = params.split('&')
-  param_list.sort()
-  let sign_params = `${keyparam}${param_list.join('')}${body}${keyparam}`
+export const signatureParams = (can_shu, ping_tai = 'android', zheng_wen = '') => {
+  let bian_liang_keyparam = 'OIlwieks28dk2k092lksi2UIkp'
+  if (ping_tai === 'web') bian_liang_keyparam = 'NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt'
+  let can_shu_lie_biao = can_shu.split('&')
+  can_shu_lie_biao.sort()
+  let sign_params = `${bian_liang_keyparam}${can_shu_lie_biao.join('')}${zheng_wen}${bian_liang_keyparam}`
   return toMD5(sign_params)
 }
 
 /**
  * 创建一个适用于KG的Http请求
- * @param {*} url
- * @param {*} options
- * @param {*} retryNum
+ * @param {*} di_zhi
+ * @param {*} xuan_xiang
+ * @param {*} chong_shi_shu_zi
  */
-export const createHttpFetch = async(url, options, retryNum = 0) => {
-  if (retryNum > 2) throw new Error('try max num')
-  let result
-  options.cache = 'default'
+export const createHttpFetch = async(di_zhi, xuan_xiang, chong_shi_shu_zi = 0) => {
+  if (chong_shi_shu_zi > 2) throw new Error('try max num')
+  let jie_guo
+  xuan_xiang.cache = 'default'
   try {
-    result = await httpFetch(url, options).promise
-  } catch (err) {
-    console.log(err)
-    return createHttpFetch(url, options, ++retryNum)
+    jie_guo = await httpFetch(di_zhi, xuan_xiang).promise
+  } catch (cuo_wu) {
+    console.log(cuo_wu)
+    return createHttpFetch(di_zhi, xuan_xiang, ++chong_shi_shu_zi)
   }
   // console.log(result.statusCode, result.body)
-  if (result.statusCode !== 200 ||
+  if (jie_guo.statusCode !== 200 ||
     (
-      result.body.error_code ??
-      result.body.errcode ??
-      result.body.err_code) != 0
-  ) return createHttpFetch(url, options, ++retryNum)
-  if (result.body.data) return result.body.data
-  if (Array.isArray(result.body.info)) return result.body
-  return result.body.info
+      jie_guo.body.error_code ??
+      jie_guo.body.errcode ??
+      jie_guo.body.err_code) != 0
+  ) return createHttpFetch(di_zhi, xuan_xiang, ++chong_shi_shu_zi)
+  if (jie_guo.body.data) return jie_guo.body.data
+  if (Array.isArray(jie_guo.body.info)) return jie_guo.body
+  return jie_guo.body.info
 }

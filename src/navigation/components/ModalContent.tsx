@@ -2,28 +2,28 @@ import { View } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 // import { useWindowSize } from '@/utils/hooks'
-const HEADER_HEIGHT = 20
+const tou_bu_gao_du = 20
 
 interface Props {
   children: React.ReactNode
 }
 
 
-export default ({ children }: Props) => {
-  const theme = useTheme()
+export default ({ children: zi_jie_dian }: Props) => {
+  const zhu_ti = useTheme()
 
   return (
-    <View style={{ ...styles.centeredView, backgroundColor: 'rgba(50,50,50,.3)' }}>
-      <View style={{ ...styles.modalView, backgroundColor: theme['c-content-background'] }}>
-        <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}></View>
-        {children}
+    <View style={{ ...yang_shi.centeredView, backgroundColor: 'rgba(50,50,50,.3)' }}>
+      <View style={{ ...yang_shi.modalView, backgroundColor: zhu_ti['c-content-background'] }}>
+        <View style={{ ...yang_shi.header, backgroundColor: zhu_ti['c-primary-light-100-alpha-100'] }}></View>
+        {zi_jie_dian}
       </View>
     </View>
   )
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   centeredView: {
     flex: 1,
     justifyContent: 'center',
@@ -50,6 +50,6 @@ const styles = createStyle({
     flexDirection: 'row',
     borderTopLeftRadius: 4,
     borderTopRightRadius: 4,
-    height: HEADER_HEIGHT,
+    height: tou_bu_gao_du,
   },
 })

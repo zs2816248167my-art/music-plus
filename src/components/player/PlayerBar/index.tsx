@@ -13,36 +13,36 @@ import { useSettingValue } from '@/store/setting/hook'
 import { getDesignTokens } from '@/theme/design'
 
 
-export default memo(({ isHome = false, componentId }: { isHome?: boolean, componentId?: string }) => {
+export default memo(({ isHome: shi_fou_bian_liang_home = false, componentId: zu_jian_biao_shi }: { isHome?: boolean, componentId?: string }) => {
   // const { onLayout, ...layout } = useLayout()
-  const { keyboardShown } = useKeyboard()
-  const theme = useTheme()
-  const colors = useMemo(() => getDesignTokens(theme), [theme])
-  const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
+  const { keyboardShown: bian_liang_keyboard_bian_liang_shown } = useKeyboard()
+  const zhu_ti = useTheme()
+  const yan_se_zu = useMemo(() => getDesignTokens(zhu_ti), [zhu_ti])
+  const zi_dong_yin_cang_bo_fang_lan = useSettingValue('common.autoHidePlayBar')
 
-  const playerComponent = useMemo(() => (
-    <View style={{ ...styles.container, backgroundColor: colors.surface }}>
-      <Pic isHome={isHome} componentId={componentId} />
-      <View style={styles.center}>
-        <Title isHome={isHome} componentId={componentId} />
+  const bo_fang_qi_zu_jian = useMemo(() => (
+    <View style={{ ...yang_shi.container, backgroundColor: yan_se_zu.surface }}>
+      <Pic isHome={shi_fou_bian_liang_home} componentId={zu_jian_biao_shi} />
+      <View style={yang_shi.center}>
+        <Title isHome={shi_fou_bian_liang_home} componentId={zu_jian_biao_shi} />
         {/* <View style={{ ...styles.row, justifyContent: 'space-between' }}>
           <PlayTime />
         </View> */}
-        <PlayInfo isHome={isHome} />
+        <PlayInfo isHome={shi_fou_bian_liang_home} />
       </View>
-      <View style={styles.right}>
+      <View style={yang_shi.right}>
         <ControlBtn />
       </View>
     </View>
-  ), [colors, isHome, componentId])
+  ), [yan_se_zu, shi_fou_bian_liang_home, zu_jian_biao_shi])
 
   // console.log('render pb')
 
-  return autoHidePlayBar && keyboardShown ? null : playerComponent
+  return zi_dong_yin_cang_bo_fang_lan && bian_liang_keyboard_bian_liang_shown ? null : bo_fang_qi_zu_jian
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     marginHorizontal: 16,
     marginTop: 6,

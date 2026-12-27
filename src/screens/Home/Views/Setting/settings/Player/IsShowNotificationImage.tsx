@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const isShowNotificationImage = useSettingValue('player.isShowNotificationImage')
-  const setShowNotificationImage = (isShowNotificationImage: boolean) => {
-    updateSetting({ 'player.isShowNotificationImage': isShowNotificationImage })
+  const fan_yi = useI18n()
+  const shi_fou_xian_shi_tong_zhi_tu_pian_2 = useSettingValue('player.isShowNotificationImage')
+  const ji_he_xian_shi_tong_zhi_tu_pian = (shi_fou_xian_shi_tong_zhi_tu_pian: boolean) => {
+    updateSetting({ 'player.isShowNotificationImage': shi_fou_xian_shi_tong_zhi_tu_pian })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isShowNotificationImage} onChange={setShowNotificationImage} label={t('setting_play_show_notification_image')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_xian_shi_tong_zhi_tu_pian_2} onChange={ji_he_xian_shi_tong_zhi_tu_pian} label={fan_yi('setting_play_show_notification_image')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

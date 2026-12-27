@@ -343,13 +343,13 @@ export default function SpatialLyrics({
     const qi_shi_yaw = wrapLyricAngle(qi_dian.yaw)
     const qi_shi_pitch = wrapLyricAngle(qi_dian.pitch)
     const zhen_hui_zheng = (dang_qian: number) => {
-      const t = Math.min(1, Math.max(0, (dang_qian - kai_shi) / chi_xu))
-      const k = 1 - Math.pow(1 - t, 3)
+      const fan_yi = Math.min(1, Math.max(0, (dang_qian - kai_shi) / chi_xu))
+      const jian_ming = 1 - Math.pow(1 - fan_yi, 3)
       she_zhi_xuan_zhuan_zi_tai({
-        yaw: qi_shi_yaw * (1 - k),
-        pitch: qi_shi_pitch * (1 - k),
+        yaw: qi_shi_yaw * (1 - jian_ming),
+        pitch: qi_shi_pitch * (1 - jian_ming),
       })
-      if (t < 1) {
+      if (fan_yi < 1) {
         guan_xing_zhen_yin_yong.current = window.requestAnimationFrame(zhen_hui_zheng)
       } else {
         guan_xing_zhen_yin_yong.current = undefined

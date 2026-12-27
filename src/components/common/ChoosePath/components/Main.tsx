@@ -8,58 +8,58 @@ import ListItem, { type PathItem } from './ListItem'
 import LoadingMask, { type LoadingMaskType } from '@/components/common/LoadingMask'
 
 
-export default ({ list, loading, onSetPath, toParentDir }: {
+export default ({ list: lie_biao, loading: jia_zai_zhong, onSetPath: xiang_ying_ji_he_lu_jing, toParentDir: mu_biao_fu_ji_mu_lu }: {
   list: PathItem[]
   loading: boolean
   onSetPath: (item: PathItem) => void
   toParentDir: () => void
 }) => {
-  const t = useI18n()
-  const theme = useTheme()
-  const loadingMaskRef = useRef<LoadingMaskType>(null)
-  const rowInfo = useRef(getRowInfo('full'))
-  const fullRow = useRef({ rowNum: undefined, rowWidth: '100%' } as const)
+  const fan_yi = useI18n()
+  const zhu_ti = useTheme()
+  const jia_zai_zhong_bian_liang_mask_yin_yong = useRef<LoadingMaskType>(null)
+  const hang_xin_xi = useRef(getRowInfo('full'))
+  const wan_zheng_hang = useRef({ rowNum: undefined, rowWidth: '100%' } as const)
 
   const ParentItemComponent = useMemo(() => (
-    <View style={{ backgroundColor: theme['c-primary-light-700-alpha-900'] }}>
+    <View style={{ backgroundColor: zhu_ti['c-primary-light-700-alpha-900'] }}>
       <ListItem item={{
         name: '..',
-        desc: t('parent_dir_name'),
+        desc: fan_yi('parent_dir_name'),
         isDir: true,
         path: '',
-      }} rowInfo={fullRow.current} onPress={toParentDir} />
+      }} rowInfo={wan_zheng_hang.current} onPress={mu_biao_fu_ji_mu_lu} />
     </View>
-  ), [t, theme, toParentDir])
+  ), [fan_yi, zhu_ti, mu_biao_fu_ji_mu_lu])
 
   useEffect(() => {
-    loadingMaskRef.current?.setVisible(loading)
-  }, [loading])
+    jia_zai_zhong_bian_liang_mask_yin_yong.current?.setVisible(jia_zai_zhong)
+  }, [jia_zai_zhong])
 
   const ListComponent = useMemo(() => (
     <FlatList
       keyboardShouldPersistTaps={'always'}
-      style={styles.list}
-      data={list}
-      numColumns={rowInfo.current.rowNum}
-      renderItem={({ item }) => <ListItem item={item} rowInfo={rowInfo.current} onPress={onSetPath} />}
-      keyExtractor={item => item.path + '/' + item.name}
+      style={yang_shi.list}
+      data={lie_biao}
+      numColumns={hang_xin_xi.current.rowNum}
+      renderItem={({ item: tiao_mu_2 }) => <ListItem item={tiao_mu_2} rowInfo={hang_xin_xi.current} onPress={xiang_ying_ji_he_lu_jing} />}
+      keyExtractor={tiao_mu => tiao_mu.path + '/' + tiao_mu.name}
       removeClippedSubviews={true}
     />
-  ), [list, onSetPath])
+  ), [lie_biao, xiang_ying_ji_he_lu_jing])
 
   // const dirList = useMemo(() => [parentDir, ...list], [list, parentDir])
 
   return (
-    <View style={styles.main}>
+    <View style={yang_shi.main}>
       {ParentItemComponent}
       {ListComponent}
-      <LoadingMask ref={loadingMaskRef} />
+      <LoadingMask ref={jia_zai_zhong_bian_liang_mask_yin_yong} />
     </View>
   )
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   main: {
     flexGrow: 1,
     flexShrink: 1,

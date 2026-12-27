@@ -14,56 +14,56 @@ import { type PathItem } from './components/ListItem'
 // import { getSelectedManagedFolder } from '@/utils/data'
 // let prevPath = externalStorageDirectoryPath
 
-const parentDirInfo = new Map<string, string>()
-const caches = new Map<string, PathItem[]>()
+const fu_ji_mu_lu_xin_xi = new Map<string, string>()
+const huan_cun_zu = new Map<string, PathItem[]>()
 
-const handleReadDir = async(path: string, dirOnly: boolean, filter?: string[], isRefresh = false) => {
-  let filterRxp = filter?.length ? new RegExp(`\\.(${filter.join('|')})$`, 'i') : null
-  const cacheKey = `${path}_${dirOnly ? 'true' : 'false'}_${filter ? filter.toString() : 'null'}`
-  if (!isRefresh && caches.has(cacheKey)) return caches.get(cacheKey)!
-  return readDir(path).then(paths => {
+const chu_li_du_qu_mu_lu = async(lu_jing_5: string, mu_lu_bian_liang_only_3: boolean, shai_xuan_3?: string[], shi_fou_shua_xin_2 = false) => {
+  let shai_xuan_zheng_ze = shai_xuan_3?.length ? new RegExp(`\\.(${shai_xuan_3.join('|')})$`, 'i') : null
+  const huan_cun_jian_ming = `${lu_jing_5}_${mu_lu_bian_liang_only_3 ? 'true' : 'false'}_${shai_xuan_3 ? shai_xuan_3.toString() : 'null'}`
+  if (!shi_fou_shua_xin_2 && huan_cun_zu.has(huan_cun_jian_ming)) return huan_cun_zu.get(huan_cun_jian_ming)!
+  return readDir(lu_jing_5).then(lu_jing_zu => {
     // console.log('read')
     // prevPath = path
-    let list = [] as PathItem[]
+    let lie_biao_3 = [] as PathItem[]
     // console.log(paths)
-    for (const path of paths) {
+    for (const lu_jing_4 of lu_jing_zu) {
       // console.log(path)
-      if (filterRxp != null && path.isFile && !filterRxp.test(path.name)) continue
+      if (shai_xuan_zheng_ze != null && lu_jing_4.isFile && !shai_xuan_zheng_ze.test(lu_jing_4.name)) continue
 
-      const isDirectory = path.isDirectory
-      if (dirOnly) {
-        list.push({
-          name: path.name,
-          path: path.path,
-          mtime: new Date(path.lastModified),
-          size: path.size,
-          isDir: isDirectory,
-          sizeText: isDirectory ? '' : sizeFormate(path.size ?? 0),
-          disabled: path.isFile,
+      const shi_fou_bian_liang_directory = lu_jing_4.isDirectory
+      if (mu_lu_bian_liang_only_3) {
+        lie_biao_3.push({
+          name: lu_jing_4.name,
+          path: lu_jing_4.path,
+          mtime: new Date(lu_jing_4.lastModified),
+          size: lu_jing_4.size,
+          isDir: shi_fou_bian_liang_directory,
+          sizeText: shi_fou_bian_liang_directory ? '' : sizeFormate(lu_jing_4.size ?? 0),
+          disabled: lu_jing_4.isFile,
         })
       } else {
-        list.push({
-          name: path.name,
-          path: path.path,
-          mtime: new Date(path.lastModified),
-          size: path.size,
-          isDir: isDirectory,
-          sizeText: isDirectory ? '' : sizeFormate(path.size ?? 0),
+        lie_biao_3.push({
+          name: lu_jing_4.name,
+          path: lu_jing_4.path,
+          mtime: new Date(lu_jing_4.lastModified),
+          size: lu_jing_4.size,
+          isDir: shi_fou_bian_liang_directory,
+          sizeText: shi_fou_bian_liang_directory ? '' : sizeFormate(lu_jing_4.size ?? 0),
         })
       }
     }
 
-    list.sort((a, b) => a.name.charCodeAt(0) - b.name.charCodeAt(0))
-    let fileList = [] as PathItem[]
-    list = [...list.filter(i => {
-      if (i.isDir) return true
+    lie_biao_3.sort((jia, yi) => jia.name.charCodeAt(0) - yi.name.charCodeAt(0))
+    let wen_jian_lie_biao = [] as PathItem[]
+    lie_biao_3 = [...lie_biao_3.filter(suo_yin => {
+      if (suo_yin.isDir) return true
       else {
-        fileList.push(i)
+        wen_jian_lie_biao.push(suo_yin)
         return false
       }
-    }), ...fileList]
-    caches.set(cacheKey, list)
-    return list
+    }), ...wen_jian_lie_biao]
+    huan_cun_zu.set(huan_cun_jian_ming, lie_biao_3)
+    return lie_biao_3
   })
 }
 
@@ -72,7 +72,7 @@ interface ReadOptions {
   dirOnly: boolean
   filter?: string[]
 }
-const initReadOptions = {}
+const chu_shi_hua_du_qu_xuan_xiang = {}
 export interface ListProps {
   onConfirm: (path: string) => void
   onHide?: () => void
@@ -84,111 +84,111 @@ export interface ListType {
 }
 
 export default forwardRef<ListType, ListProps>(({
-  onConfirm,
-  onHide = () => {},
-}: ListProps, ref) => {
-  const [path, setPath] = useState('')
-  const [list, setList] = useState<PathItem[]>([])
-  const isUnmountedRef = useRef(true)
-  const readOptions = useRef<ReadOptions>(initReadOptions as ReadOptions)
-  const [isReading, setIsReading] = useState(false)
-  const modalRef = useRef<ModalType>(null)
-  const theme = useTheme()
+  onConfirm: xiang_ying_que_ren,
+  onHide: xiang_ying_yin_cang = () => {},
+}: ListProps, yin_yong) => {
+  const [lu_jing_3, ji_he_lu_jing] = useState('')
+  const [lie_biao_2, ji_he_lie_biao] = useState<PathItem[]>([])
+  const shi_fou_yi_xie_zai_yin_yong = useRef(true)
+  const du_qu_xuan_xiang = useRef<ReadOptions>(chu_shi_hua_du_qu_xuan_xiang as ReadOptions)
+  const [shi_fou_du_qu_zhong, ji_he_shi_fou_du_qu_zhong] = useState(false)
+  const dan_chuang_yin_yong = useRef<ModalType>(null)
+  const zhu_ti = useTheme()
 
-  useImperativeHandle(ref, () => ({
-    show(title, dir = '', dirOnly = false, filter) {
-      readOptions.current = {
-        title,
-        dirOnly,
-        filter,
+  useImperativeHandle(yin_yong, () => ({
+    show(biao_ti, mu_lu = '', mu_lu_bian_liang_only_2 = false, shai_xuan_2) {
+      du_qu_xuan_xiang.current = {
+        title: biao_ti,
+        dirOnly: mu_lu_bian_liang_only_2,
+        filter: shai_xuan_2,
       }
-      modalRef.current?.setVisible(true)
+      dan_chuang_yin_yong.current?.setVisible(true)
       // void getSelectedManagedFolder().then(uri => {
       //   if (!uri) return
       //   void readDir(uri, dirOnly, filter)
       // })
-      if (dir) void readDir(dir, dirOnly, filter)
-      else void readDir(externalStorageDirectoryPath, dirOnly, filter)
+      if (mu_lu) void du_qu_mu_lu(mu_lu, mu_lu_bian_liang_only_2, shai_xuan_2)
+      else void du_qu_mu_lu(externalStorageDirectoryPath, mu_lu_bian_liang_only_2, shai_xuan_2)
     },
     hide() {
-      modalRef.current?.setVisible(false)
+      dan_chuang_yin_yong.current?.setVisible(false)
     },
   }))
 
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  const readDir = async(newPath: string, dirOnly: boolean, filter?: string[], isRefresh?: boolean, isOpen?: boolean): Promise<PathItem[]> => {
-    if (isReading) return []
-    setIsReading(true)
-    return handleReadDir(newPath, dirOnly, filter, isRefresh).then(list => {
-      if (isUnmountedRef.current) return []
-      if (!isOpen && newPath != path && newPath.startsWith(path)) parentDirInfo.set(newPath, path)
-      setList(list)
-      setPath(newPath)
-      return list
-    }).catch((err: any) => {
-      toast(`Read dir error: ${err.message as string}`, 'long')
+  const du_qu_mu_lu = async(xin_lu_jing: string, mu_lu_bian_liang_only: boolean, shai_xuan?: string[], shi_fou_shua_xin?: boolean, shi_fou_da_kai?: boolean): Promise<PathItem[]> => {
+    if (shi_fou_du_qu_zhong) return []
+    ji_he_shi_fou_du_qu_zhong(true)
+    return chu_li_du_qu_mu_lu(xin_lu_jing, mu_lu_bian_liang_only, shai_xuan, shi_fou_shua_xin).then(lie_biao => {
+      if (shi_fou_yi_xie_zai_yin_yong.current) return []
+      if (!shi_fou_da_kai && xin_lu_jing != lu_jing_3 && xin_lu_jing.startsWith(lu_jing_3)) fu_ji_mu_lu_xin_xi.set(xin_lu_jing, lu_jing_3)
+      ji_he_lie_biao(lie_biao)
+      ji_he_lu_jing(xin_lu_jing)
+      return lie_biao
+    }).catch((cuo_wu: any) => {
+      toast(`Read dir error: ${cuo_wu.message as string}`, 'long')
       // console.log('prevPath', prevPath)
       // if (isReadingDir.current) return
       // setPath(prevPath)
       return []
     }).finally(() => {
-      setIsReading(false)
+      ji_he_shi_fou_du_qu_zhong(false)
     })
   }
 
-  const onSetPath = (pathInfo: PathItem) => {
+  const xiang_ying_ji_he_lu_jing = (lu_jing_xin_xi: PathItem) => {
     // console.log('onSetPath')
-    if (pathInfo.isDir) {
-      void readDir(pathInfo.path, readOptions.current.dirOnly, readOptions.current.filter)
+    if (lu_jing_xin_xi.isDir) {
+      void du_qu_mu_lu(lu_jing_xin_xi.path, du_qu_xuan_xiang.current.dirOnly, du_qu_xuan_xiang.current.filter)
     } else {
-      onConfirm(pathInfo.path)
+      xiang_ying_que_ren(lu_jing_xin_xi.path)
       // setPath(pathInfo.path)
     }
   }
-  const handleConfirm = () => {
-    if (!path) return
-    onConfirm(path)
+  const chu_li_que_ren = () => {
+    if (!lu_jing_3) return
+    xiang_ying_que_ren(lu_jing_3)
   }
 
-  const toParentDir = () => {
-    const parentPath = parentDirInfo.get(path)
-    if (parentPath) {
-      void readDir(parentPath, readOptions.current.dirOnly, readOptions.current.filter)
+  const mu_biao_fu_ji_mu_lu = () => {
+    const fu_ji_lu_jing = fu_ji_mu_lu_xin_xi.get(lu_jing_3)
+    if (fu_ji_lu_jing) {
+      void du_qu_mu_lu(fu_ji_lu_jing, du_qu_xuan_xiang.current.dirOnly, du_qu_xuan_xiang.current.filter)
     } else {
       toast('Permission denied')
     }
   }
 
-  const handleHide = () => {
-    modalRef.current?.setVisible(false)
-    onHide()
+  const chu_li_yin_cang = () => {
+    dan_chuang_yin_yong.current?.setVisible(false)
+    xiang_ying_yin_cang()
   }
 
   // const dirList = useMemo(() => [parentDir, ...list], [list, parentDir])
 
   return (
-    <Modal ref={modalRef} bgHide={false} statusBarPadding={false}>
-      <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
+    <Modal ref={dan_chuang_yin_yong} bgHide={false} statusBarPadding={false}>
+      <View style={{ ...yang_shi.container, backgroundColor: zhu_ti['c-content-background'] }}>
         <Header
-          onRefreshDir={async(path) => readDir(path, readOptions.current.dirOnly, readOptions.current.filter, true)}
-          onOpenDir={async(path) => readDir(path, readOptions.current.dirOnly, readOptions.current.filter, false, true)}
-          title={readOptions.current.title}
-          path={path} />
-        <Main list={list} toParentDir={toParentDir} onSetPath={onSetPath} loading={isReading} />
-        <Footer onConfirm={handleConfirm} onHide={handleHide} dirOnly={readOptions.current.dirOnly} />
+          onRefreshDir={async(lu_jing_2) => du_qu_mu_lu(lu_jing_2, du_qu_xuan_xiang.current.dirOnly, du_qu_xuan_xiang.current.filter, true)}
+          onOpenDir={async(lu_jing) => du_qu_mu_lu(lu_jing, du_qu_xuan_xiang.current.dirOnly, du_qu_xuan_xiang.current.filter, false, true)}
+          title={du_qu_xuan_xiang.current.title}
+          path={lu_jing_3} />
+        <Main list={lie_biao_2} toParentDir={mu_biao_fu_ji_mu_lu} onSetPath={xiang_ying_ji_he_lu_jing} loading={shi_fou_du_qu_zhong} />
+        <Footer onConfirm={chu_li_que_ren} onHide={chu_li_yin_cang} dirOnly={du_qu_xuan_xiang.current.dirOnly} />
       </View>
     </Modal>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
   },

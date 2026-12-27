@@ -16,127 +16,127 @@ import Loading from '@/components/common/Loading'
 
 type FlatListType = FlatListProps<LX.List.MyListInfo>
 
-const ITEM_HEIGHT = scaleSizeH(40)
+const tiao_mu_gao_du = scaleSizeH(40)
 
-const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
+const ListItem = memo(({ item: tiao_mu_6, index: suo_yin_4, activeId: ji_huo_biao_shi, onPress: xiang_ying_an_xia, onShowMenu: xiang_ying_xian_shi_cai_dan_2 }: {
   onPress: (item: LX.List.MyListInfo) => void
   index: number
   activeId: string
   item: LX.List.MyListInfo
   onShowMenu: (item: LX.List.MyListInfo, index: number, position: { x: number, y: number, w: number, h: number }) => void
 }) => {
-  const theme = useTheme()
-  const moreButtonRef = useRef<TouchableOpacity>(null)
-  const fetching = useListFetching(item.id)
+  const zhu_ti = useTheme()
+  const geng_duo_an_niu_yin_yong = useRef<TouchableOpacity>(null)
+  const la_qu_zhong = useListFetching(tiao_mu_6.id)
 
-  const active = activeId == item.id
+  const ji_huo = ji_huo_biao_shi == tiao_mu_6.id
 
-  const handleShowMenu = () => {
-    if (moreButtonRef.current?.measure) {
-      moreButtonRef.current.measure((fx, fy, width, height, px, py) => {
+  const chu_li_xian_shi_cai_dan = () => {
+    if (geng_duo_an_niu_yin_yong.current?.measure) {
+      geng_duo_an_niu_yin_yong.current.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
         // console.log(fx, fy, width, height, px, py)
-        onShowMenu(item, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+        xiang_ying_xian_shi_cai_dan_2(tiao_mu_6, suo_yin_4, { x: Math.ceil(xiang_su), y: Math.ceil(bian_liang_py), w: Math.ceil(kuan_du), h: Math.ceil(gao_du) })
       })
     }
   }
 
-  const handlePress = () => {
-    onPress(item)
+  const chu_li_an_xia = () => {
+    xiang_ying_an_xia(tiao_mu_6)
   }
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }}>
+    <View style={{ ...yang_shi.listItem, height: tiao_mu_gao_du }}>
       {
-        active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
+        ji_huo
+          ? <Icon style={yang_shi.listActiveIcon} name="chevron-right" size={12} color={zhu_ti['c-primary-font']} />
           : null
       }
-      { fetching ? <Loading color={active ? theme['c-primary-font'] : theme['c-font']} style={styles.loading} /> : null }
-      <TouchableOpacity style={styles.listName} onPress={handlePress}>
-        <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{item.name}</Text>
+      { la_qu_zhong ? <Loading color={ji_huo ? zhu_ti['c-primary-font'] : zhu_ti['c-font']} style={yang_shi.loading} /> : null }
+      <TouchableOpacity style={yang_shi.listName} onPress={chu_li_an_xia}>
+        <Text numberOfLines={1} color={ji_huo ? zhu_ti['c-primary-font'] : zhu_ti['c-font']}>{tiao_mu_6.name}</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.listMoreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={12} />
+      <TouchableOpacity onPress={chu_li_xian_shi_cai_dan} ref={geng_duo_an_niu_yin_yong} style={yang_shi.listMoreBtn}>
+        <Icon name="dots-vertical" color={zhu_ti['c-350']} size={12} />
       </TouchableOpacity>
     </View>
   )
-}, (prevProps, nextProps) => {
-  return !!(prevProps.item === nextProps.item &&
-    prevProps.index === nextProps.index &&
-    prevProps.item.name == nextProps.item.name &&
-    prevProps.activeId != nextProps.item.id &&
-    nextProps.activeId != nextProps.item.id
+}, (shang_yi_shu_xing, xia_yi_shu_xing) => {
+  return !!(shang_yi_shu_xing.item === xia_yi_shu_xing.item &&
+    shang_yi_shu_xing.index === xia_yi_shu_xing.index &&
+    shang_yi_shu_xing.item.name == xia_yi_shu_xing.item.name &&
+    shang_yi_shu_xing.activeId != xia_yi_shu_xing.item.id &&
+    xia_yi_shu_xing.activeId != xia_yi_shu_xing.item.id
   )
 })
 
 
-export default ({ onShowMenu }: {
+export default ({ onShowMenu: xiang_ying_xian_shi_cai_dan }: {
   onShowMenu: (info: { listInfo: LX.List.MyListInfo, index: number }, position: Position) => void
 }) => {
-  const flatListRef = useRef<FlatList>(null)
-  const all = useMyList()
-  const allList = useMemo(() => all.filter(item => item.id != LIST_IDS.DEFAULT), [all])
-  const activeListId = useActiveListId()
+  const bian_liang_flat_lie_biao_yin_yong = useRef<FlatList>(null)
+  const quan_bu = useMyList()
+  const quan_bu_lie_biao = useMemo(() => quan_bu.filter(tiao_mu_5 => tiao_mu_5.id != LIST_IDS.DEFAULT), [quan_bu])
+  const ji_huo_lie_biao_shi = useActiveListId()
 
-  const handleToggleList = (item: LX.List.MyListInfo) => {
+  const chu_li_qie_huan_lie_biao = (tiao_mu_4: LX.List.MyListInfo) => {
     // setVisiblePanel(false)
     global.app_event.changeLoveListVisible(false)
     requestAnimationFrame(() => {
-      setActiveList(item.id)
+      setActiveList(tiao_mu_4.id)
     })
   }
 
 
-  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-    void saveListPosition(LIST_SCROLL_POSITION_KEY, nativeEvent.contentOffset.y)
+  const chu_li_gun_dong = ({ nativeEvent: bian_liang_native_shi_jian }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    void saveListPosition(LIST_SCROLL_POSITION_KEY, bian_liang_native_shi_jian.contentOffset.y)
   }
 
-  const showMenu = (listInfo: LX.List.MyListInfo, index: number, position: Position) => {
-    onShowMenu({ listInfo, index: all.findIndex(item => item.id == listInfo.id) }, position)
+  const xian_shi_cai_dan = (lie_biao_xin_xi: LX.List.MyListInfo, suo_yin_3: number, wei_zhi: Position) => {
+    xiang_ying_xian_shi_cai_dan({ listInfo: lie_biao_xin_xi, index: quan_bu.findIndex(tiao_mu_3 => tiao_mu_3.id == lie_biao_xin_xi.id) }, wei_zhi)
   }
 
   useEffect(() => {
-    void getListPosition(LIST_SCROLL_POSITION_KEY).then((offset) => {
-      flatListRef.current?.scrollToOffset({ offset, animated: false })
+    void getListPosition(LIST_SCROLL_POSITION_KEY).then((pian_yi) => {
+      bian_liang_flat_lie_biao_yin_yong.current?.scrollToOffset({ offset: pian_yi, animated: false })
     })
   }, [])
 
-  const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
+  const xuan_ran_tiao_mu: FlatListType['renderItem'] = ({ item: tiao_mu_2, index: suo_yin_2 }) => (
     <ListItem
-      key={item.id}
-      item={item}
-      index={index}
-      activeId={activeListId}
-      onPress={handleToggleList}
-      onShowMenu={showMenu}
+      key={tiao_mu_2.id}
+      item={tiao_mu_2}
+      index={suo_yin_2}
+      activeId={ji_huo_lie_biao_shi}
+      onPress={chu_li_qie_huan_lie_biao}
+      onShowMenu={xian_shi_cai_dan}
     />
   )
-  const getkey: FlatListType['keyExtractor'] = item => item.id
-  const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  const huo_qu_jian: FlatListType['keyExtractor'] = tiao_mu => tiao_mu.id
+  const huo_qu_tiao_mu_bu_ju: FlatListType['getItemLayout'] = (shu_ju, suo_yin) => {
+    return { length: tiao_mu_gao_du, offset: tiao_mu_gao_du * suo_yin, index: suo_yin }
   }
 
   return (
     <FlatList
-      ref={flatListRef}
-      onScroll={handleScroll}
-      style={styles.container}
-      data={allList}
+      ref={bian_liang_flat_lie_biao_yin_yong}
+      onScroll={chu_li_gun_dong}
+      style={yang_shi.container}
+      data={quan_bu_lie_biao}
       maxToRenderPerBatch={9}
       // updateCellsBatchingPeriod={80}
       windowSize={9}
       removeClippedSubviews={true}
       initialNumToRender={18}
-      renderItem={renderItem}
-      keyExtractor={getkey}
+      renderItem={xuan_ran_tiao_mu}
+      keyExtractor={huo_qu_jian}
       // extraData={activeIndex}
-      getItemLayout={getItemLayout}
+      getItemLayout={huo_qu_tiao_mu_bu_ju}
     />
   )
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flexShrink: 1,
     flexGrow: 0,

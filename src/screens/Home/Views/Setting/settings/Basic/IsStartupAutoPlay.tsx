@@ -9,21 +9,21 @@ import { useSettingValue } from '@/store/setting/hook'
 import CheckBoxItem from '../../components/CheckBoxItem'
 
 export default memo(() => {
-  const t = useI18n()
-  const startupAutoPlay = useSettingValue('player.startupAutoPlay')
-  const setStartupAutoPlay = (startupAutoPlay: boolean) => {
-    updateSetting({ 'player.startupAutoPlay': startupAutoPlay })
+  const fan_yi = useI18n()
+  const bian_liang_startup_zi_dong_bo_fang_2 = useSettingValue('player.startupAutoPlay')
+  const ji_he_bian_liang_startup_zi_dong_bo_fang = (bian_liang_startup_zi_dong_bo_fang: boolean) => {
+    updateSetting({ 'player.startupAutoPlay': bian_liang_startup_zi_dong_bo_fang })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={startupAutoPlay} label={t('setting_basic_startup_auto_play')} onChange={setStartupAutoPlay} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={bian_liang_startup_zi_dong_bo_fang_2} label={fan_yi('setting_basic_startup_auto_play')} onChange={ji_he_bian_liang_startup_zi_dong_bo_fang} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
     // marginBottom: 15,

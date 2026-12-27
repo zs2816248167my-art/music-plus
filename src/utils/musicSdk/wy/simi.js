@@ -8,30 +8,30 @@ const zheng_li_ge_shou = (ge_shou_lie_biao) => {
 }
 
 const zhuan_huan_yin_zhi = (tiao_mu) => {
-  const types = []
-  const _types = {}
+  const lei_xing_zu_2 = []
+  const nei_bu_lei_xing_zu_2 = {}
   const tian_jia_yin_zhi = (lei_xing, da_xiao) => {
     const ge_shi_da_xiao = da_xiao ? sizeFormate(da_xiao) : null
-    types.push({ type: lei_xing, size: ge_shi_da_xiao })
-    _types[lei_xing] = { size: ge_shi_da_xiao }
+    lei_xing_zu_2.push({ type: lei_xing, size: ge_shi_da_xiao })
+    nei_bu_lei_xing_zu_2[lei_xing] = { size: ge_shi_da_xiao }
   }
   if (tiao_mu.lMusic || tiao_mu.bMusic) tian_jia_yin_zhi('128k', tiao_mu.lMusic?.size ?? tiao_mu.bMusic?.size)
   if (tiao_mu.hMusic) tian_jia_yin_zhi('320k', tiao_mu.hMusic.size)
   if (tiao_mu.sqMusic) tian_jia_yin_zhi('flac', tiao_mu.sqMusic.size)
-  if (!types.length) tian_jia_yin_zhi('128k', null)
-  return { types, _types }
+  if (!lei_xing_zu_2.length) tian_jia_yin_zhi('128k', null)
+  return { types: lei_xing_zu_2, _types: nei_bu_lei_xing_zu_2 }
 }
 
 const zhuan_huan_ge_qu_lie_biao = (yuan_shi_lie_biao) => {
   if (!Array.isArray(yuan_shi_lie_biao)) return []
   return yuan_shi_lie_biao.flatMap(tiao_mu => {
-    const ge_qu_id = tiao_mu?.id
+    const ge_qu_biao_shi_3 = tiao_mu?.id
     const ge_ming = tiao_mu?.name
     const ge_shou = zheng_li_ge_shou(tiao_mu?.artists ?? tiao_mu?.ar)
-    if (!ge_qu_id || !ge_ming || !ge_shou) return []
+    if (!ge_qu_biao_shi_3 || !ge_ming || !ge_shou) return []
     const zhuan_ji = tiao_mu.album ?? tiao_mu.al ?? {}
     const shi_chang_hao_miao = Number(tiao_mu.duration ?? tiao_mu.dt ?? 0)
-    const { types, _types } = zhuan_huan_yin_zhi(tiao_mu)
+    const { types: lei_xing_zu, _types: nei_bu_lei_xing_zu } = zhuan_huan_yin_zhi(tiao_mu)
     return [{
       singer: ge_shou,
       name: ge_ming,
@@ -39,11 +39,11 @@ const zhuan_huan_ge_qu_lie_biao = (yuan_shi_lie_biao) => {
       albumId: zhuan_ji.id,
       source: 'wy',
       interval: shi_chang_hao_miao > 0 ? formatPlayTime(shi_chang_hao_miao / 1000) : null,
-      songmid: ge_qu_id,
+      songmid: ge_qu_biao_shi_3,
       img: zhuan_ji.picUrl ?? '',
       lrc: null,
-      types,
-      _types,
+      types: lei_xing_zu,
+      _types: nei_bu_lei_xing_zu,
       typeUrl: {},
     }]
   })
@@ -81,24 +81,24 @@ const fa_qi_weapi_qing_qiu = async(lu_jing, zai_he) => {
     },
     form: weapi(zai_he),
   })
-  const { statusCode, body } = await qing_qiu.promise
-  if (statusCode !== 200 || !body || body.code !== 200) return null
-  return body
+  const { statusCode: zhuang_tai_dai_ma, body: zheng_wen } = await qing_qiu.promise
+  if (zhuang_tai_dai_ma !== 200 || !zheng_wen || zheng_wen.code !== 200) return null
+  return zheng_wen
 }
 
-const ti_qu_shu_zi_id = (yuan_shi_id) => {
-  const wen_ben = String(yuan_shi_id ?? '').replace(/^wy_/, '').trim()
+const ti_qu_shu_zi_biao_shi = (yuan_shi_biao_shi_3) => {
+  const wen_ben = String(yuan_shi_biao_shi_3 ?? '').replace(/^wy_/, '').trim()
   if (!/^\d+$/.test(wen_ben)) return null
   const shu_zhi = Number(wen_ben)
   return Number.isSafeInteger(shu_zhi) && shu_zhi > 0 ? shu_zhi : null
 }
 
 export default {
-  async getSimilarSongs(yuan_shi_id, shang_xian = 15) {
-    const ge_qu_id = ti_qu_shu_zi_id(yuan_shi_id)
-    if (!ge_qu_id) return { source: 'wy', list: [] }
+  async getSimilarSongs(yuan_shi_biao_shi_2, shang_xian = 15) {
+    const ge_qu_biao_shi_2 = ti_qu_shu_zi_biao_shi(yuan_shi_biao_shi_2)
+    if (!ge_qu_biao_shi_2) return { source: 'wy', list: [] }
     const xiang_ying = await fa_qi_weapi_qing_qiu('/weapi/v1/discovery/simiSong', {
-      songid: ge_qu_id,
+      songid: ge_qu_biao_shi_2,
       limit: Math.max(5, Math.min(30, shang_xian)),
       offset: 0,
     })
@@ -107,11 +107,11 @@ export default {
       list: zhuan_huan_ge_qu_lie_biao(xiang_ying?.songs).slice(0, shang_xian),
     }
   },
-  async getSimilarPlaylists(yuan_shi_id, shang_xian = 8) {
-    const ge_qu_id = ti_qu_shu_zi_id(yuan_shi_id)
-    if (!ge_qu_id) return { source: 'wy', list: [] }
+  async getSimilarPlaylists(yuan_shi_biao_shi, shang_xian = 8) {
+    const ge_qu_biao_shi = ti_qu_shu_zi_biao_shi(yuan_shi_biao_shi)
+    if (!ge_qu_biao_shi) return { source: 'wy', list: [] }
     const xiang_ying = await fa_qi_weapi_qing_qiu('/weapi/discovery/simiPlaylist', {
-      songid: ge_qu_id,
+      songid: ge_qu_biao_shi,
       limit: Math.max(3, Math.min(20, shang_xian)),
       offset: 0,
     })

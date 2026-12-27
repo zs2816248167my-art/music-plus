@@ -11,77 +11,77 @@ import { handleCollect, handlePlay } from '../listAction'
 import boardState from '@/store/leaderboard/state'
 import { toast } from '@/utils/tools'
 
-const REFRESH_INTERVAL = 5 * 60_000
+const shua_xin_shi_chang = 5 * 60_000
 export default () => {
-  const [expanded, setExpanded] = useState(false)
-  const musicList = useRef<MusicListType>(null)
-  const boards = useRef<BoardsListType>(null)
-  const header = useRef<HeaderBarType>(null)
-  const selection = useRef<{ source: LX.OnlineSource, id: string }>({ source: 'wy', id: 'wy__3778678' })
-  const generation = useRef(0)
-  const lastRefresh = useRef(0)
-  const initialized = useRef(false)
-  const cancelRequests = () => { generation.current++ }
+  const [bian_liang_expanded, ji_he_bian_liang_expanded] = useState(false)
+  const yin_yue_lie_biao = useRef<MusicListType>(null)
+  const bang_dan_lie_biao = useRef<BoardsListType>(null)
+  const tou_bu = useRef<HeaderBarType>(null)
+  const xuan_qu = useRef<{ source: LX.OnlineSource, id: string }>({ source: 'wy', id: 'wy__3778678' })
+  const bian_liang_generation = useRef(0)
+  const mo_wei_shua_xin = useRef(0)
+  const bian_liang_initialized = useRef(false)
+  const qu_xiao_qing_qiu_zu = () => { bian_liang_generation.current++ }
 
-  const loadSource = async(source: LX.OnlineSource, preferred?: string) => {
-    const request = ++generation.current
-    header.current?.setBound(source, preferred ?? '', '同步中…')
+  const jia_zai_lai_yuan = async(lai_yuan_4: LX.OnlineSource, bian_liang_preferred?: string) => {
+    const qing_qiu = ++bian_liang_generation.current
+    tou_bu.current?.setBound(lai_yuan_4, bian_liang_preferred ?? '', '同步中…')
     try {
-      const list = await getBoardsList(source, true)
-      if (request != generation.current) return
-      const board = list.find(item => item.id == preferred) ?? list.find(item => item.id == (source == 'tx' ? 'tx__26' : 'wy__3778678')) ?? list[0]
-      if (!board) throw new Error('空榜单')
-      selection.current = { source, id: board.id }
-      initialized.current = true
-      boards.current?.setList(list, board.id)
-      header.current?.setBound(source, board.id, board.name)
-      void saveLeaderboardSetting({ source, boardId: board.id })
-      lastRefresh.current = Date.now()
-      musicList.current?.loadList(source, board.id, true)
+      const lie_biao = await getBoardsList(lai_yuan_4, true)
+      if (qing_qiu != bian_liang_generation.current) return
+      const bang_dan = lie_biao.find(tiao_mu_4 => tiao_mu_4.id == bian_liang_preferred) ?? lie_biao.find(tiao_mu_3 => tiao_mu_3.id == (lai_yuan_4 == 'tx' ? 'tx__26' : 'wy__3778678')) ?? lie_biao[0]
+      if (!bang_dan) throw new Error('空榜单')
+      xuan_qu.current = { source: lai_yuan_4, id: bang_dan.id }
+      bian_liang_initialized.current = true
+      bang_dan_lie_biao.current?.setList(lie_biao, bang_dan.id)
+      tou_bu.current?.setBound(lai_yuan_4, bang_dan.id, bang_dan.name)
+      void saveLeaderboardSetting({ source: lai_yuan_4, boardId: bang_dan.id })
+      mo_wei_shua_xin.current = Date.now()
+      yin_yue_lie_biao.current?.loadList(lai_yuan_4, bang_dan.id, true)
     } catch {
-      if (request != generation.current) return
-      const previous = selection.current
+      if (qing_qiu != bian_liang_generation.current) return
+      const shang_yi = xuan_qu.current
       toast('榜单同步失败，请检查网络后重试')
-      if (!initialized.current) {
-        const id = preferred?.startsWith(`${source}__`) ? preferred : source == 'tx' ? 'tx__26' : 'wy__3778678'
-        selection.current = { source, id }
-        header.current?.setBound(source, id, '同步失败，点击重试')
-        musicList.current?.loadList(source, id, true)
-      } else header.current?.setBound(previous.source, previous.id, boardState.boards[previous.source]?.list.find(item => item.id == previous.id)?.name ?? '下拉重试')
+      if (!bian_liang_initialized.current) {
+        const biao_shi_5 = bian_liang_preferred?.startsWith(`${lai_yuan_4}__`) ? bian_liang_preferred : lai_yuan_4 == 'tx' ? 'tx__26' : 'wy__3778678'
+        xuan_qu.current = { source: lai_yuan_4, id: biao_shi_5 }
+        tou_bu.current?.setBound(lai_yuan_4, biao_shi_5, '同步失败，点击重试')
+        yin_yue_lie_biao.current?.loadList(lai_yuan_4, biao_shi_5, true)
+      } else tou_bu.current?.setBound(shang_yi.source, shang_yi.id, boardState.boards[shang_yi.source]?.list.find(tiao_mu_2 => tiao_mu_2.id == shang_yi.id)?.name ?? '下拉重试')
     }
   }
-  const refreshIfVisible = () => {
+  const shua_xin_bian_liang_if_ke_jian = () => {
     if (commonState.navActiveId != 'nav_top' || AppState.currentState != 'active') return
-    if (Date.now() - lastRefresh.current < REFRESH_INTERVAL) return
-    void loadSource(selection.current.source, selection.current.id)
+    if (Date.now() - mo_wei_shua_xin.current < shua_xin_shi_chang) return
+    void jia_zai_lai_yuan(xuan_qu.current.source, xuan_qu.current.id)
   }
   useEffect(() => {
-    let mounted = true
-    void getLeaderboardSetting().then(({ source, boardId }) => {
-      if (mounted) void loadSource(source == 'tx' ? 'tx' : 'wy', boardId)
+    let yi_gua_zai = true
+    void getLeaderboardSetting().then(({ source: lai_yuan_3, boardId: bang_dan_biao_shi }) => {
+      if (yi_gua_zai) void jia_zai_lai_yuan(lai_yuan_3 == 'tx' ? 'tx' : 'wy', bang_dan_biao_shi)
     })
-    const onNav = (id: string) => { if (id == 'nav_top') refreshIfVisible() }
-    global.state_event.on('navActiveIdUpdated', onNav)
-    const app = AppState.addEventListener('change', state => { if (state == 'active') refreshIfVisible() })
-    const timer = setInterval(refreshIfVisible, REFRESH_INTERVAL)
-    return () => { mounted = false; cancelRequests(); clearInterval(timer); app.remove(); global.state_event.off('navActiveIdUpdated', onNav) }
+    const xiang_ying_dao_hang = (biao_shi_4: string) => { if (biao_shi_4 == 'nav_top') shua_xin_bian_liang_if_ke_jian() }
+    global.state_event.on('navActiveIdUpdated', xiang_ying_dao_hang)
+    const ying_yong = AppState.addEventListener('change', zhuang_tai => { if (zhuang_tai == 'active') shua_xin_bian_liang_if_ke_jian() })
+    const ding_shi_qi = setInterval(shua_xin_bian_liang_if_ke_jian, shua_xin_shi_chang)
+    return () => { yi_gua_zai = false; qu_xiao_qing_qiu_zu(); clearInterval(ding_shi_qi); ying_yong.remove(); global.state_event.off('navActiveIdUpdated', xiang_ying_dao_hang) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const chooseBoard = (id: string) => {
-    const source = selection.current.source
-    selection.current.id = id
-    header.current?.setBound(source, id, boardState.boards[source]?.list.find(item => item.id == id)?.name ?? '')
-    void saveLeaderboardSetting({ source, boardId: id })
-    musicList.current?.loadList(source, id, true)
-    animateLayoutChange(); setExpanded(false)
+  const xuan_ze_bang_dan = (biao_shi_3: string) => {
+    const lai_yuan_2 = xuan_qu.current.source
+    xuan_qu.current.id = biao_shi_3
+    tou_bu.current?.setBound(lai_yuan_2, biao_shi_3, boardState.boards[lai_yuan_2]?.list.find(tiao_mu => tiao_mu.id == biao_shi_3)?.name ?? '')
+    void saveLeaderboardSetting({ source: lai_yuan_2, boardId: biao_shi_3 })
+    yin_yue_lie_biao.current?.loadList(lai_yuan_2, biao_shi_3, true)
+    animateLayoutChange(); ji_he_bian_liang_expanded(false)
   }
   return <View style={{ flex: 1 }}>
-    <HeaderBar expanded={expanded} ref={header} onShowBound={() => { if (initialized.current) { animateLayoutChange(); setExpanded(value => !value) } else void loadSource(selection.current.source, selection.current.id) }} onSourceChange={source => { animateLayoutChange(); setExpanded(false); void loadSource(source) }} />
-    <View style={{ height: expanded ? 240 : 0, overflow: 'hidden' }}>
-      <BoardsList ref={boards} onBoundChange={chooseBoard}
-        onPlay={id => { void handlePlay(id, id == boardState.listDetailInfo.id ? boardState.listDetailInfo.list : []) }}
-        onCollect={(id, name) => { void handleCollect(id, name, selection.current.source) }} />
+    <HeaderBar expanded={bian_liang_expanded} ref={tou_bu} onShowBound={() => { if (bian_liang_initialized.current) { animateLayoutChange(); ji_he_bian_liang_expanded(shu_zhi => !shu_zhi) } else void jia_zai_lai_yuan(xuan_qu.current.source, xuan_qu.current.id) }} onSourceChange={lai_yuan => { animateLayoutChange(); ji_he_bian_liang_expanded(false); void jia_zai_lai_yuan(lai_yuan) }} />
+    <View style={{ height: bian_liang_expanded ? 240 : 0, overflow: 'hidden' }}>
+      <BoardsList ref={bang_dan_lie_biao} onBoundChange={xuan_ze_bang_dan}
+        onPlay={biao_shi_2 => { void handlePlay(biao_shi_2, biao_shi_2 == boardState.listDetailInfo.id ? boardState.listDetailInfo.list : []) }}
+        onCollect={(biao_shi, ming_cheng) => { void handleCollect(biao_shi, ming_cheng, xuan_qu.current.source) }} />
     </View>
-    <MusicList ref={musicList} />
+    <MusicList ref={yin_yue_lie_biao} />
   </View>
 }

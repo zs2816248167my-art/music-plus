@@ -5,43 +5,43 @@ import List, { type ListProps, type ListType } from './List'
 
 
 export default () => {
-  const [visible, setVisible] = useState(false)
-  const listRef = useRef<ListType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const lie_biao_yin_yong = useRef<ListType>(null)
   // const [info, setInfo] = useState({ souce: 'kw', activeId: '' })
 
 
   useEffect(() => {
-    let isInited = false
-    const handleShow = (source: Source, id: string) => {
-      if (isInited) {
-        listRef.current?.loadTag(source, id)
+    let shi_fou_yi_chu_shi_hua = false
+    const chu_li_xian_shi = (lai_yuan: Source, biao_shi_2: string) => {
+      if (shi_fou_yi_chu_shi_hua) {
+        lie_biao_yin_yong.current?.loadTag(lai_yuan, biao_shi_2)
       } else {
         requestAnimationFrame(() => {
-          setVisible(true)
+          ji_he_ke_jian(true)
           requestAnimationFrame(() => {
-            listRef.current?.loadTag(source, id)
+            lie_biao_yin_yong.current?.loadTag(lai_yuan, biao_shi_2)
           })
         })
-        isInited = true
+        shi_fou_yi_chu_shi_hua = true
       }
     }
-    global.app_event.on('showSonglistTagList', handleShow)
+    global.app_event.on('showSonglistTagList', chu_li_xian_shi)
 
     return () => {
-      global.app_event.off('showSonglistTagList', handleShow)
+      global.app_event.off('showSonglistTagList', chu_li_xian_shi)
     }
   }, [])
 
-  const handleTagChange: ListProps['onTagChange'] = (name, id) => {
+  const chu_li_biao_qian_bian_geng: ListProps['onTagChange'] = (ming_cheng, biao_shi) => {
     global.app_event.hideSonglistTagList()
     requestAnimationFrame(() => {
-      global.app_event.songlistTagInfoChange(name, id)
+      global.app_event.songlistTagInfoChange(ming_cheng, biao_shi)
     })
   }
 
   return (
-    visible
-      ? <List ref={listRef} onTagChange={handleTagChange} />
+    ke_jian
+      ? <List ref={lie_biao_yin_yong} onTagChange={chu_li_biao_qian_bian_geng} />
       : null
   )
 }

@@ -19,50 +19,50 @@ export interface HotSearchType {
 
 export type List = NonNullable<InitState['sourceList'][keyof InitState['sourceList']]>
 
-const ListItem = ({ keyword, onSearch }: {
+const ListItem = ({ keyword: guan_jian_ci_2, onSearch: xiang_ying_sou_suo }: {
   keyword: string
   onSearch: (keyword: string) => void
 }) => {
-  const theme = useTheme()
+  const zhu_ti = useTheme()
   return (
-    <Button style={{ ...styles.button, backgroundColor: theme['c-button-background'] }} onPress={() => { onSearch(keyword) }}>
-      <Text color={theme['c-button-font']} size={13}>{keyword}</Text>
+    <Button style={{ ...yang_shi.button, backgroundColor: zhu_ti['c-button-background'] }} onPress={() => { xiang_ying_sou_suo(guan_jian_ci_2) }}>
+      <Text color={zhu_ti['c-button-font']} size={13}>{guan_jian_ci_2}</Text>
     </Button>
   )
 }
 
-export default forwardRef<HotSearchType, ListProps>((props, ref) => {
+export default forwardRef<HotSearchType, ListProps>((shu_xing, yin_yong) => {
   // const [listType, setListType] = useState<SearchState['searchType']>('music')
   // const listRef = useRef<MusicListType>(null)
-  const [list, setList] = useState<List>([])
-  const t = useI18n()
+  const [lie_biao_2, ji_he_lie_biao] = useState<List>([])
+  const fan_yi = useI18n()
   // const theme = useTheme()
 
-  const isUnmountedRef = useRef(false)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  useImperativeHandle(ref, () => ({
-    show(source) {
-      void getList(source).then((list) => {
-        if (isUnmountedRef.current) return
-        setList(list)
+  useImperativeHandle(yin_yong, () => ({
+    show(lai_yuan) {
+      void getList(lai_yuan).then((lie_biao) => {
+        if (shi_fou_yi_xie_zai_yin_yong.current) return
+        ji_he_lie_biao(lie_biao)
       })
     },
   }), [])
 
   return (
-    list.length
+    lie_biao_2.length
       ? (
           <ScrollView>
-            <Text style={styles.title} size={16}>{t('search_hot_search')}</Text>
-            <View style={styles.list}>
+            <Text style={yang_shi.title} size={16}>{fan_yi('search_hot_search')}</Text>
+            <View style={yang_shi.list}>
               {
-                list.map(keyword => <ListItem keyword={keyword} key={keyword} onSearch={props.onSearch} />)
+                lie_biao_2.map(guan_jian_ci => <ListItem keyword={guan_jian_ci} key={guan_jian_ci} onSearch={shu_xing.onSearch} />)
               }
             </View>
           </ScrollView>
@@ -72,7 +72,7 @@ export default forwardRef<HotSearchType, ListProps>((props, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   title: {
     // paddingLeft: 15,
     paddingTop: 15,

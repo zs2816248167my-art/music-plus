@@ -10,9 +10,9 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
   music: {
     search: (guan_jian_ci, lai_yuan, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:search', guan_jian_ci, lai_yuan, ye_ma, xuan_xiang),
     charts: (lai_yuan, xuan_xiang) => ipcRenderer.invoke('music:charts', lai_yuan, xuan_xiang),
-    chartTracks: (lai_yuan, bang_dan_id, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:chartTracks', lai_yuan, bang_dan_id, ye_ma, xuan_xiang),
-    playlists: (lai_yuan, pai_xu_id, ye_ma, biao_qian_id, xuan_xiang) => ipcRenderer.invoke('music:playlists', lai_yuan, pai_xu_id, ye_ma, biao_qian_id, xuan_xiang),
-    playlist: (lai_yuan, ge_dan_id, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:playlist', lai_yuan, ge_dan_id, ye_ma, xuan_xiang),
+    chartTracks: (lai_yuan, bang_dan_biao_shi, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:chartTracks', lai_yuan, bang_dan_biao_shi, ye_ma, xuan_xiang),
+    playlists: (lai_yuan, pai_xu_biao_shi, ye_ma, biao_qian_biao_shi, xuan_xiang) => ipcRenderer.invoke('music:playlists', lai_yuan, pai_xu_biao_shi, ye_ma, biao_qian_biao_shi, xuan_xiang),
+    playlist: (lai_yuan, ge_dan_biao_shi, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:playlist', lai_yuan, ge_dan_biao_shi, ye_ma, xuan_xiang),
     hotSearch: (lai_yuan, xuan_xiang) => ipcRenderer.invoke('music:hotSearch', lai_yuan, xuan_xiang),
     tipSearch: (guan_jian_ci, lai_yuan, xuan_xiang) => ipcRenderer.invoke('music:tipSearch', guan_jian_ci, lai_yuan, xuan_xiang),
     searchPlaylists: (guan_jian_ci, lai_yuan, ye_ma, xuan_xiang) => ipcRenderer.invoke('music:searchPlaylists', guan_jian_ci, lai_yuan, ye_ma, xuan_xiang),
@@ -27,23 +27,23 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     pic: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:pic', qu_mu, xuan_xiang),
     resolve: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:resolve', qu_mu, xuan_xiang),
     prefetch: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:prefetch', qu_mu, xuan_xiang),
-    prefetchDetail: (lai_yuan, lei_xing, mu_biao_id) => ipcRenderer.invoke('music:prefetchDetail', lai_yuan, lei_xing, mu_biao_id),
+    prefetchDetail: (lai_yuan, lei_xing, mu_biao_shi) => ipcRenderer.invoke('music:prefetchDetail', lai_yuan, lei_xing, mu_biao_shi),
     proxyImage: di_zhi => ipcRenderer.invoke('music:proxyImage', di_zhi),
   },
   local: {
     importFiles: () => ipcRenderer.invoke('local:importFiles'),
-    removeTrack: qu_mu_id => ipcRenderer.invoke('local:removeTrack', qu_mu_id),
+    removeTrack: qu_mu_biao_shi_2 => ipcRenderer.invoke('local:removeTrack', qu_mu_biao_shi_2),
   },
   downloads: {
     list: () => ipcRenderer.invoke('downloads:list'),
     start: (qu_mu, yin_zhi) => ipcRenderer.invoke('downloads:start', qu_mu, yin_zhi),
-    cancel: ren_wu_id => ipcRenderer.invoke('downloads:cancel', ren_wu_id),
-    remove: (ren_wu_id, shan_chu_wen_jian) => ipcRenderer.invoke('downloads:remove', ren_wu_id, shan_chu_wen_jian),
+    cancel: ren_wu_biao_shi_2 => ipcRenderer.invoke('downloads:cancel', ren_wu_biao_shi_2),
+    remove: (ren_wu_biao_shi, shan_chu_wen_jian) => ipcRenderer.invoke('downloads:remove', ren_wu_biao_shi, shan_chu_wen_jian),
     selectDir: () => ipcRenderer.invoke('downloads:selectDir'),
     openFile: wen_jian_lu_jing => ipcRenderer.invoke('downloads:openFile', wen_jian_lu_jing),
     showInFolder: wen_jian_lu_jing => ipcRenderer.invoke('downloads:showInFolder', wen_jian_lu_jing),
     onProgress: hui_diao => {
-      const jian_ting_qi = (_shi_jian: Electron.IpcRendererEvent, ji_lu_lie_biao: Parameters<typeof hui_diao>[0]) => hui_diao(ji_lu_lie_biao)
+      const jian_ting_qi = (nei_bu_shi_jian_3: Electron.IpcRendererEvent, ji_lu_lie_biao: Parameters<typeof hui_diao>[0]) => hui_diao(ji_lu_lie_biao)
       ipcRenderer.on('downloads:progress', jian_ting_qi)
       return () => ipcRenderer.removeListener('downloads:progress', jian_ting_qi)
     },
@@ -52,7 +52,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     recordListen: ting_ge_shi_jian => ipcRenderer.invoke('library:recordListen', ting_ge_shi_jian),
     recordRecommendationFeedback: zai_he => ipcRenderer.invoke('library:recordRecommendationFeedback', zai_he),
     getReport: zhou_qi => ipcRenderer.invoke('library:getReport', zhou_qi),
-    getTrackSummary: qu_mu_id => ipcRenderer.invoke('library:getTrackSummary', qu_mu_id),
+    getTrackSummary: qu_mu_biao_shi => ipcRenderer.invoke('library:getTrackSummary', qu_mu_biao_shi),
     clearHistory: () => ipcRenderer.invoke('library:clearHistory'),
   },
   window: {
@@ -62,7 +62,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
     toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
     onMaximizedChange: hui_diao => {
-      const jian_ting_qi = (_shi_jian: Electron.IpcRendererEvent, yi_zui_da_hua: boolean) => hui_diao(yi_zui_da_hua)
+      const jian_ting_qi = (nei_bu_shi_jian_2: Electron.IpcRendererEvent, yi_zui_da_hua: boolean) => hui_diao(yi_zui_da_hua)
       ipcRenderer.on('window:maximized', jian_ting_qi)
       return () => ipcRenderer.removeListener('window:maximized', jian_ting_qi)
     },
@@ -71,7 +71,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     command: dong_zuo => ipcRenderer.send('playback:command', dong_zuo),
     update: (qu_mu, zheng_zai_bo_fang) => ipcRenderer.send('playback:update', qu_mu, zheng_zai_bo_fang),
     onCommand: hui_diao => {
-      const jian_ting_qi = (_shi_jian: Electron.IpcRendererEvent, dong_zuo: 'toggle' | 'next' | 'previous' | 'quit') => hui_diao(dong_zuo)
+      const jian_ting_qi = (nei_bu_shi_jian: Electron.IpcRendererEvent, dong_zuo: 'toggle' | 'next' | 'previous' | 'quit') => hui_diao(dong_zuo)
       ipcRenderer.on('playback:command', jian_ting_qi)
       return () => ipcRenderer.removeListener('playback:command', jian_ting_qi)
     },
@@ -86,10 +86,10 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
   apis: {
     list: () => ipcRenderer.invoke('api:list'),
     import: jiao_ben => ipcRenderer.invoke('api:import', jiao_ben),
-    remove: yin_yuan_id => ipcRenderer.invoke('api:remove', yin_yuan_id),
-    select: yin_yuan_id => ipcRenderer.invoke('api:select', yin_yuan_id),
-    toggle: (yin_yuan_id, yi_qi_yong) => ipcRenderer.invoke('api:toggle', yin_yuan_id, yi_qi_yong),
-    test: yin_yuan_id => ipcRenderer.invoke('api:test', yin_yuan_id),
+    remove: yin_yuan_biao_shi_4 => ipcRenderer.invoke('api:remove', yin_yuan_biao_shi_4),
+    select: yin_yuan_biao_shi_3 => ipcRenderer.invoke('api:select', yin_yuan_biao_shi_3),
+    toggle: (yin_yuan_biao_shi_2, yi_qi_yong) => ipcRenderer.invoke('api:toggle', yin_yuan_biao_shi_2, yi_qi_yong),
+    test: yin_yuan_biao_shi => ipcRenderer.invoke('api:test', yin_yuan_biao_shi),
   },
   account: {
     request: (lu_jing, fang_fa, shu_ju) => ipcRenderer.invoke('account:request', lu_jing, fang_fa, shu_ju),

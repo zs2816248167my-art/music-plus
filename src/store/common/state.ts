@@ -11,7 +11,7 @@ export interface InitState {
   bgPic: string | null
 }
 
-const initData = {}
+const chu_shi_hua_shu_ju = {}
 
 const state: InitState = {
   fontSize: global.lx.fontSize,
@@ -19,7 +19,7 @@ const state: InitState = {
   componentIds: {},
   navActiveId: 'nav_search',
   lastNavActiveId: 'nav_search',
-  sourceNames: initData as InitState['sourceNames'],
+  sourceNames: chu_shi_hua_shu_ju as InitState['sourceNames'],
   bgPic: null,
 }
 

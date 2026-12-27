@@ -15,43 +15,43 @@ export interface TextAreaItemProps extends InputProps {
   onChanged?: (text: string) => void
 }
 
-export default memo(({ value, label, onOnlineMatch, onChanged, style, ...props }: TextAreaItemProps) => {
-  const theme = useTheme()
-  const handleRemove = useCallback(() => {
-    onChanged?.('')
-  }, [onChanged])
+export default memo(({ value: shu_zhi, label: biao_qian, onOnlineMatch: xiang_ying_zai_xian_pi_pei, onChanged: xiang_ying_yi_bian_geng, style: feng_ge, ...shu_xing }: TextAreaItemProps) => {
+  const zhu_ti = useTheme()
+  const chu_li_yi_chu = useCallback(() => {
+    xiang_ying_yi_bian_geng?.('')
+  }, [xiang_ying_yi_bian_geng])
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.label} size={14}>{label}</Text>
+    <View style={yang_shi.container}>
+      <View style={yang_shi.header}>
+        <Text style={yang_shi.label} size={14}>{biao_qian}</Text>
         {
-          onChanged ? (
-            <View style={styles.btns}>
-              <TouchableOpacity onPress={handleRemove}>
-                <Text size={13} color={theme['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_remove_lyric')}</Text>
+          xiang_ying_yi_bian_geng ? (
+            <View style={yang_shi.btns}>
+              <TouchableOpacity onPress={chu_li_yi_chu}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_remove_lyric')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={onOnlineMatch}>
-                <Text size={13} color={theme['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_match_lyric')}</Text>
+              <TouchableOpacity onPress={xiang_ying_zai_xian_pi_pei}>
+                <Text size={13} color={zhu_ti['c-button-font']}>{global.i18n.t('metadata_edit_modal_form_match_lyric')}</Text>
               </TouchableOpacity>
             </View>
           ) : null
         }
       </View>
       <Input
-        value={value}
-        onChangeText={onChanged}
+        value={shu_zhi}
+        onChangeText={xiang_ying_yi_bian_geng}
         scrollEnabled={false}
         textAlignVertical='top'
         multiline
-        style={StyleSheet.compose({ ...styles.textarea, backgroundColor: theme['c-primary-input-background'] }, style)}
-        {...props}
+        style={StyleSheet.compose({ ...yang_shi.textarea, backgroundColor: zhu_ti['c-primary-input-background'] }, feng_ge)}
+        {...shu_xing}
        />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     // paddingLeft: 25,
     marginBottom: 15,

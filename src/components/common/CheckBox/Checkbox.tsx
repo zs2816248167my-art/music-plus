@@ -36,8 +36,8 @@ export interface Props {
   }
 }
 
-const ANIMATION_DURATION = 200
-const PADDING = scaleSizeW(4)
+const dong_hua_shi_chang = 200
+const nei_bian_ju = scaleSizeW(4)
 
 /**
  * Checkboxes allow the selection of multiple options from a set.
@@ -45,65 +45,65 @@ const PADDING = scaleSizeW(4)
  * on any platform.
  */
 const Checkbox = ({
-  status,
-  disabled,
-  size = 1,
-  onPress,
-  tintColors,
-  ...rest
+  status: zhuang_tai,
+  disabled: yi_jin_yong,
+  size: da_xiao = 1,
+  onPress: xiang_ying_an_xia,
+  tintColors: bian_liang_tint_yan_se_zu,
+  ...bian_liang_rest
 }: Props) => {
-  const checked = status === 'checked'
-  const indeterminate = status === 'indeterminate'
+  const yi_gou_xuan = zhuang_tai === 'checked'
+  const bian_liang_indeterminate = zhuang_tai === 'indeterminate'
 
-  const icon = indeterminate
+  const tu_biao = bian_liang_indeterminate
     ? 'minus-box'
     : 'checkbox-marked'
 
-  const { current: scaleAnim } = React.useRef<Animated.Value>(
-    new Animated.Value(checked ? 1 : 0),
+  const { current: bi_li_dong_hua } = React.useRef<Animated.Value>(
+    new Animated.Value(yi_gou_xuan ? 1 : 0),
   )
 
-  const isFirstRendering = React.useRef<boolean>(true)
+  const shi_fou_shou_ge_xuan_ran_zhong = React.useRef<boolean>(true)
 
 
   React.useEffect(() => {
     // Do not run animation on very first rendering
-    if (isFirstRendering.current) {
-      isFirstRendering.current = false
+    if (shi_fou_shou_ge_xuan_ran_zhong.current) {
+      shi_fou_shou_ge_xuan_ran_zhong.current = false
       return
     }
 
-    Animated.timing(scaleAnim, {
-      toValue: checked ? 1 : 0,
-      duration: ANIMATION_DURATION,
+    Animated.timing(bi_li_dong_hua, {
+      toValue: yi_gou_xuan ? 1 : 0,
+      duration: dong_hua_shi_chang,
       useNativeDriver: true,
     }).start()
-  }, [checked, scaleAnim])
+  }, [yi_gou_xuan, bi_li_dong_hua])
 
 
   return (
     <Pressable
-      {...rest}
-      onPress={onPress}
-      disabled={disabled}
+      {...bian_liang_rest}
+      onPress={xiang_ying_an_xia}
+      disabled={yi_jin_yong}
       accessibilityRole="checkbox"
-      accessibilityState={{ disabled, checked }}
+      accessibilityState={{ disabled: yi_jin_yong, checked: yi_gou_xuan }}
       accessibilityLiveRegion="polite"
-      style={{ ...styles.container, padding: PADDING, marginLeft: -PADDING }}
+      style={{ ...yang_shi.container, padding: nei_bian_ju, marginLeft: -nei_bian_ju }}
     >
       <Icon
         allowFontScaling={false}
         name="checkbox-blank-outline"
-        size={24 * size}
-        color={tintColors.false}
+        size={24 * da_xiao}
+        color={bian_liang_tint_yan_se_zu.false}
       />
-      <View style={[StyleSheet.absoluteFill, styles.fillContainer]}>
-        <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+      <View style={[StyleSheet.absoluteFill, yang_shi.fillContainer]}>
+        <Animated.View style={{ transform: [{ scale: bi_li_dong_hua }] }}>
           <Icon
             allowFontScaling={false}
-            name={icon}
-            size={24 * size}
-            color={tintColors.true}
+            name={tu_biao}
+            size={24 * da_xiao}
+            color={bian_liang_tint_yan_se_zu.true}
           />
         </Animated.View>
       </View>
@@ -113,7 +113,7 @@ const Checkbox = ({
 
 Checkbox.displayName = 'Checkbox'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     alignItems: 'center',
     justifyContent: 'center',

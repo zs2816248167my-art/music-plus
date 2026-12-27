@@ -6,27 +6,27 @@ import { featureVersion } from '../modules'
 
 
 const handler: Omit<LX.Sync.ClientSyncHandlerActions<LX.Sync.Socket>, 'finished'> = {
-  async getEnabledFeatures(socket, serverType, supportedFeatures) {
+  async getEnabledFeatures(tao_jie_zi, fu_wu_duan_lei_xing, bian_liang_supported_bian_liang_features) {
   // const userSpace = getUserSpace(socket.userInfo.name)
-    const features: LX.Sync.EnabledFeatures = {}
-    switch (serverType) {
+    const bian_liang_features: LX.Sync.EnabledFeatures = {}
+    switch (fu_wu_duan_lei_xing) {
       case 'server':
-        if (featureVersion.list == supportedFeatures.list) {
-          features.list = { skipSnapshot: false }
+        if (featureVersion.list == bian_liang_supported_bian_liang_features.list) {
+          bian_liang_features.list = { skipSnapshot: false }
         }
-        if (featureVersion.dislike == supportedFeatures.dislike) {
-          features.dislike = { skipSnapshot: false }
+        if (featureVersion.dislike == bian_liang_supported_bian_liang_features.dislike) {
+          bian_liang_features.dislike = { skipSnapshot: false }
         }
-        return features
+        return bian_liang_features
       case 'desktop-app':
       default:
-        if (featureVersion.list == supportedFeatures.list) {
-          features.list = { skipSnapshot: false }
+        if (featureVersion.list == bian_liang_supported_bian_liang_features.list) {
+          bian_liang_features.list = { skipSnapshot: false }
         }
-        if (featureVersion.dislike == supportedFeatures.dislike) {
-          features.dislike = { skipSnapshot: false }
+        if (featureVersion.dislike == bian_liang_supported_bian_liang_features.dislike) {
+          bian_liang_features.dislike = { skipSnapshot: false }
         }
-        return features
+        return bian_liang_features
     }
   },
 }

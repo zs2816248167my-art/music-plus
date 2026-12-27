@@ -1,8 +1,8 @@
 import { httpFetch } from '../../request'
 
 export default {
-  getPic(songInfo) {
-    const requestObj = httpFetch(
+  getPic(ge_qu_xin_xi) {
+    const qing_qiu_dui_xiang = httpFetch(
       'http://media.store.kugou.com/v1/get_res_privilege',
       {
         method: 'POST',
@@ -21,13 +21,13 @@ export default {
           resource: [
             {
               album_audio_id:
-                songInfo.songmid.length == 32 // 修复歌曲ID存储变更导致图片获取失败的问题
-                  ? songInfo.audioId.split('_')[0]
-                  : songInfo.songmid,
-              album_id: songInfo.albumId,
-              hash: songInfo.hash,
+                ge_qu_xin_xi.songmid.length == 32 // 修复歌曲ID存储变更导致图片获取失败的问题
+                  ? ge_qu_xin_xi.audioId.split('_')[0]
+                  : ge_qu_xin_xi.songmid,
+              album_id: ge_qu_xin_xi.albumId,
+              hash: ge_qu_xin_xi.hash,
               id: 0,
-              name: `${songInfo.singer} - ${songInfo.name}.mp3`,
+              name: `${ge_qu_xin_xi.singer} - ${ge_qu_xin_xi.name}.mp3`,
               type: 'audio',
             },
           ],
@@ -37,12 +37,12 @@ export default {
         },
       },
     )
-    return requestObj.promise.then(({ body }) => {
-      if (body.error_code !== 0) return Promise.reject(new Error('图片获取失败'))
-      let info = body.data[0].info
-      const img = info.imgsize ? info.image.replace('{size}', info.imgsize[0]) : info.image
-      if (!img) return Promise.reject(new Error('Pic get failed'))
-      return img
+    return qing_qiu_dui_xiang.promise.then(({ body: zheng_wen }) => {
+      if (zheng_wen.error_code !== 0) return Promise.reject(new Error('图片获取失败'))
+      let xin_xi = zheng_wen.data[0].info
+      const tu_pian = xin_xi.imgsize ? xin_xi.image.replace('{size}', xin_xi.imgsize[0]) : xin_xi.image
+      if (!tu_pian) return Promise.reject(new Error('Pic get failed'))
+      return tu_pian
     })
   },
 }

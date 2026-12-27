@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react'
 import { type SizeHandler, windowSizeTools } from '@/utils/windowSizeTools'
 
 export default () => {
-  const [size, setSize] = useState(windowSizeTools.getSize())
+  const [da_xiao_2, ji_he_da_xiao] = useState(windowSizeTools.getSize())
 
   useEffect(() => {
-    const onChange: SizeHandler = (size) => {
-      setSize(size)
+    const xiang_ying_bian_geng: SizeHandler = (da_xiao) => {
+      ji_he_da_xiao(da_xiao)
     }
 
-    const remove = windowSizeTools.onSizeChanged(onChange)
+    const yi_chu = windowSizeTools.onSizeChanged(xiang_ying_bian_geng)
     return () => {
-      remove()
+      yi_chu()
     }
   }, [])
 
-  return size
+  return da_xiao_2
 }

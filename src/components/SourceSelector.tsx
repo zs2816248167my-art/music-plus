@@ -16,34 +16,34 @@ export interface SourceSelectorType<S extends Sources> {
   setSourceList: (list: S, activeSource: S[number]) => void
 }
 
-export const useSourceListI18n = (list: Sources) => {
-  const sourceNameType = useSettingValue('common.sourceNameType')
-  const t = useI18n()
+export const useSourceListI18n = (lie_biao_3: Sources) => {
+  const lai_yuan_ming_cheng_lei_xing = useSettingValue('common.sourceNameType')
+  const fan_yi = useI18n()
   return useMemo(() => {
-    return list.map(s => ({ label: t(`source_${sourceNameType}_${s}`), action: s }))
+    return lie_biao_3.map(wen_ben => ({ label: fan_yi(`source_${lai_yuan_ming_cheng_lei_xing}_${wen_ben}`), action: wen_ben }))
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, sourceNameType, t])
+  }, [lie_biao_3, lai_yuan_ming_cheng_lei_xing, fan_yi])
 }
 
-const Component = <S extends Sources>({ fontSize = 13, onSourceChange }: SourceSelectorProps<S>, ref: Ref<SourceSelectorType<S>>) => {
-  const [list, setList] = useState([] as unknown as S)
-  const [source, setSource] = useState<S[number]>('kw')
+const Component = <S extends Sources>({ fontSize: zi_ti_da_xiao = 13, onSourceChange: xiang_ying_lai_yuan_bian_geng }: SourceSelectorProps<S>, yin_yong: Ref<SourceSelectorType<S>>) => {
+  const [lie_biao_2, ji_he_lie_biao] = useState([] as unknown as S)
+  const [lai_yuan, ji_he_lai_yuan] = useState<S[number]>('kw')
 
-  useImperativeHandle(ref, () => ({
-    setSourceList(list, activeSource) {
-      setList(list)
-      setSource(activeSource)
+  useImperativeHandle(yin_yong, () => ({
+    setSourceList(lie_biao, ji_huo_lai_yuan) {
+      ji_he_lie_biao(lie_biao)
+      ji_he_lai_yuan(ji_huo_lai_yuan)
     },
   }), [])
 
-  const sourceList_t = useSourceListI18n(list)
+  const lai_yuan_lie_biao_fan_yi = useSourceListI18n(lie_biao_2)
 
-  const handleChangeSource = (action: S[number]) => {
-    onSourceChange(action)
-    setSource(action)
+  const chu_li_bian_geng_lai_yuan = (dong_zuo: S[number]) => {
+    xiang_ying_lai_yuan_bian_geng(dong_zuo)
+    ji_he_lai_yuan(dong_zuo)
   }
 
-  return <InlineOptions value={source} options={sourceList_t.map(item => ({ value: item.action, label: item.label }))} onChange={handleChangeSource} size={fontSize} />
+  return <InlineOptions value={lai_yuan} options={lai_yuan_lie_biao_fan_yi.map(tiao_mu => ({ value: tiao_mu.action, label: tiao_mu.label }))} onChange={chu_li_bian_geng_lai_yuan} size={zi_ti_da_xiao} />
 }
 
 export default forwardRef(Component) as <S extends Sources>(p: SourceSelectorProps<S> & { ref?: Ref<SourceSelectorType<S>> }) => JSX.Element | null

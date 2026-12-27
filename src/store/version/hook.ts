@@ -2,42 +2,42 @@ import { useEffect, useState } from 'react'
 import state from './state'
 
 export const useVersionInfo = () => {
-  const [info, setInfo] = useState(state.versionInfo)
+  const [xin_xi, ji_he_xin_xi] = useState(state.versionInfo)
 
   useEffect(() => {
-    global.state_event.on('versionInfoUpdated', setInfo)
+    global.state_event.on('versionInfoUpdated', ji_he_xin_xi)
     return () => {
-      global.state_event.off('versionInfoUpdated', setInfo)
+      global.state_event.off('versionInfoUpdated', ji_he_xin_xi)
     }
   }, [])
 
-  return info
+  return xin_xi
 }
 
 export const useVersionDownloadProgressUpdated = () => {
-  const [status, setStatus] = useState(state.progress)
+  const [zhuang_tai, ji_he_zhuang_tai] = useState(state.progress)
 
   useEffect(() => {
-    global.state_event.on('versionDownloadProgressUpdated', setStatus)
+    global.state_event.on('versionDownloadProgressUpdated', ji_he_zhuang_tai)
     return () => {
-      global.state_event.off('versionDownloadProgressUpdated', setStatus)
+      global.state_event.off('versionDownloadProgressUpdated', ji_he_zhuang_tai)
     }
   }, [])
 
-  return status
+  return zhuang_tai
 }
 
 export const useVersionInfoIgnoreVersionUpdated = () => {
-  const [version, setVersion] = useState(state.ignoreVersion)
+  const [ban_ben, ji_he_ban_ben] = useState(state.ignoreVersion)
 
   useEffect(() => {
-    global.state_event.on('versionInfoIgnoreVersionUpdated', setVersion)
+    global.state_event.on('versionInfoIgnoreVersionUpdated', ji_he_ban_ben)
     return () => {
-      global.state_event.off('versionInfoIgnoreVersionUpdated', setVersion)
+      global.state_event.off('versionInfoIgnoreVersionUpdated', ji_he_ban_ben)
     }
   }, [])
 
-  return version
+  return ban_ben
 }
 
 // export const useActiveListId = () => {

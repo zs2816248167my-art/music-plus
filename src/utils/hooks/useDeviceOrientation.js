@@ -3,35 +3,35 @@ import { windowSizeTools } from '../windowSizeTools'
 
 
 export default () => {
-  const isOrientationPortrait = ({
-    width,
-    height,
-  }) => height >= width
-  const isOrientationLandscape = ({
-    width,
-    height,
-  }) => width >= height
+  const shi_fou_bian_liang_orientation_shu_ping = ({
+    width: kuan_du_2,
+    height: gao_du_2,
+  }) => gao_du_2 >= kuan_du_2
+  const shi_fou_bian_liang_orientation_heng_ping = ({
+    width: kuan_du,
+    height: gao_du,
+  }) => kuan_du >= gao_du
 
-  const size = windowSizeTools.getSize()
-  const [orientation, setOrientation] = useState({
-    portrait: isOrientationPortrait(size),
-    landscape: isOrientationLandscape(size),
+  const da_xiao_2 = windowSizeTools.getSize()
+  const [bian_liang_orientation, ji_he_bian_liang_orientation] = useState({
+    portrait: shi_fou_bian_liang_orientation_shu_ping(da_xiao_2),
+    landscape: shi_fou_bian_liang_orientation_heng_ping(da_xiao_2),
   })
 
-  const onChange = useCallback((size) => {
-    setOrientation({
-      portrait: isOrientationPortrait(size),
-      landscape: isOrientationLandscape(size),
+  const xiang_ying_bian_geng = useCallback((da_xiao) => {
+    ji_he_bian_liang_orientation({
+      portrait: shi_fou_bian_liang_orientation_shu_ping(da_xiao),
+      landscape: shi_fou_bian_liang_orientation_heng_ping(da_xiao),
     })
   }, [])
 
   useEffect(() => {
-    const changeEvent = windowSizeTools.onSizeChanged(onChange)
+    const bian_geng_shi_jian = windowSizeTools.onSizeChanged(xiang_ying_bian_geng)
 
     return () => {
-      changeEvent.remove()
+      bian_geng_shi_jian.remove()
     }
-  }, [orientation.portrait, orientation.landscape, onChange])
+  }, [bian_liang_orientation.portrait, bian_liang_orientation.landscape, xiang_ying_bian_geng])
 
-  return orientation
+  return bian_liang_orientation
 }

@@ -8,35 +8,35 @@ import { decodeName } from '../index'
  */
 
 export const QUALITYS = ['flac24bit', 'flac', 'wav', 'ape', '320k', '192k', '128k']
-export const getMusicType = (info, type) => {
-  const list = global.lx.qualityList[info.source]
-  if (!list) return '128k'
-  if (!list.includes(type)) type = list[list.length - 1]
-  const rangeType = QUALITYS.slice(QUALITYS.indexOf(type))
-  for (const type of rangeType) {
-    if (info._types[type]) return type
+export const getMusicType = (xin_xi, lei_xing_2) => {
+  const lie_biao = global.lx.qualityList[xin_xi.source]
+  if (!lie_biao) return '128k'
+  if (!lie_biao.includes(lei_xing_2)) lei_xing_2 = lie_biao[lie_biao.length - 1]
+  const fan_wei_lei_xing = QUALITYS.slice(QUALITYS.indexOf(lei_xing_2))
+  for (const lei_xing of fan_wei_lei_xing) {
+    if (xin_xi._types[lei_xing]) return lei_xing
   }
   return '128k'
 }
 
-export const toMD5 = str => stringMd5(str)
+export const toMD5 = zi_fu_chuan => stringMd5(zi_fu_chuan)
 
 
 /**
  * 格式化歌手
- * @param singers 歌手数组
- * @param nameKey 歌手名键值
- * @param join 歌手分割字符
+ * @param ge_shou_lie_biao 歌手数组
+ * @param ming_cheng_jian_ming 歌手名键值
+ * @param pin_jie 歌手分割字符
  */
-export const formatSingerName = (singers, nameKey = 'name', join = '、') => {
-  if (Array.isArray(singers)) {
-    const singer = []
-    singers.forEach(item => {
-      let name = item[nameKey]
-      if (!name) return
-      singer.push(name)
+export const formatSingerName = (ge_shou_lie_biao, ming_cheng_jian_ming = 'name', pin_jie = '、') => {
+  if (Array.isArray(ge_shou_lie_biao)) {
+    const ge_shou = []
+    ge_shou_lie_biao.forEach(tiao_mu => {
+      let ming_cheng = tiao_mu[ming_cheng_jian_ming]
+      if (!ming_cheng) return
+      ge_shou.push(ming_cheng)
     })
-    return decodeName(singer.join(join))
+    return decodeName(ge_shou.join(pin_jie))
   }
-  return decodeName(String(singers ?? ''))
+  return decodeName(String(ge_shou_lie_biao ?? ''))
 }

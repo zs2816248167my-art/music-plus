@@ -9,12 +9,12 @@ interface NativeWallpaperProps extends ViewProps {
 
 const NativeWallpaperView = requireNativeComponent<NativeWallpaperProps>('LXWallpaperView')
 
-export default ({ path, kind, style }: NativeWallpaperProps) => {
-  if (kind == 'video') return <NativeWallpaperView path={path} kind={kind} style={style} />
-  const uri = path.startsWith('/') ? `file://${path}` : path
+export default ({ path: lu_jing, kind: zhong_lei, style: feng_ge }: NativeWallpaperProps) => {
+  if (zhong_lei == 'video') return <NativeWallpaperView path={lu_jing} kind={zhong_lei} style={feng_ge} />
+  const zi_yuan_zhi = lu_jing.startsWith('/') ? `file://${lu_jing}` : lu_jing
   return (
-    <View style={style} pointerEvents="none">
-      <Image source={{ uri }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+    <View style={feng_ge} pointerEvents="none">
+      <Image source={{ uri: zi_yuan_zhi }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
     </View>
   )
 }

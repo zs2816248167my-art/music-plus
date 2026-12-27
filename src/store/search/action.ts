@@ -30,32 +30,32 @@ import state, { type InitState } from './state'
 
 
 export default {
-  setSearchType(type: InitState['searchType']) {
-    state.searchType = type
+  setSearchType(lei_xing: InitState['searchType']) {
+    state.searchType = lei_xing
   },
-  setSearchText(text: string) {
-    state.searchText = text
+  setSearchText(wen_ben: string) {
+    state.searchText = wen_ben
   },
-  setTipListInfo(keyword: InitState['tipListInfo']['text'], source: InitState['tipListInfo']['source']) {
-    state.tipListInfo.text = keyword
-    state.tipListInfo.source = source
+  setTipListInfo(guan_jian_ci: InitState['tipListInfo']['text'], lai_yuan: InitState['tipListInfo']['source']) {
+    state.tipListInfo.text = guan_jian_ci
+    state.tipListInfo.source = lai_yuan
   },
-  setTipList(list: InitState['tipListInfo']['list']) {
-    state.tipListInfo.list = list
+  setTipList(lie_biao_2: InitState['tipListInfo']['list']) {
+    state.tipListInfo.list = lie_biao_2
   },
-  setHistoryWord(list: string[]) {
-    state.historyList = list
+  setHistoryWord(lie_biao: string[]) {
+    state.historyList = lie_biao
   },
-  addHistoryWord(word: string) {
-    let index = state.historyList.indexOf(word)
-    if (index == 0) return
-    if (index > -1) state.historyList.splice(index, 1)
+  addHistoryWord(ci: string) {
+    let suo_yin_2 = state.historyList.indexOf(ci)
+    if (suo_yin_2 == 0) return
+    if (suo_yin_2 > -1) state.historyList.splice(suo_yin_2, 1)
     if (state.historyList.length >= 15) state.historyList.splice(14, state.historyList.length - 14)
-    state.historyList.unshift(word)
+    state.historyList.unshift(ci)
     return [...state.historyList]
   },
-  removeHistoryWord(index: number) {
-    state.historyList.splice(index, 1)
+  removeHistoryWord(suo_yin: number) {
+    state.historyList.splice(suo_yin, 1)
     return [...state.historyList]
   },
   clearHistoryList() {

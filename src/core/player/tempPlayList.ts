@@ -5,18 +5,18 @@ import { playNext } from './player'
 
 /**
  * 添加歌曲到稍后播放列表
- * @param list 歌曲列表
+ * @param lie_biao 歌曲列表
  */
-export const addTempPlayList = (list: LX.Player.TempPlayListItem[]) => {
-  playerActions.addTempPlayList(list)
+export const addTempPlayList = (lie_biao: LX.Player.TempPlayListItem[]) => {
+  playerActions.addTempPlayList(lie_biao)
   if (!playerState.playMusicInfo.musicInfo) void playNext()
 }
 /**
  * 从稍后播放列表移除歌曲
- * @param index 歌曲位置
+ * @param suo_yin 歌曲位置
  */
-export const removeTempPlayList = (index: number) => {
-  playerActions.removeTempPlayList(index)
+export const removeTempPlayList = (suo_yin: number) => {
+  playerActions.removeTempPlayList(suo_yin)
 }
 /**
  * 清空稍后播放列表

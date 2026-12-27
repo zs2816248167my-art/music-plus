@@ -10,20 +10,20 @@ import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
 
 
-export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
-  const musicListRef = useRef<MusicListType>(null)
-  const isUnmountedRef = useRef(false)
+export default ({ componentId: zu_jian_biao_shi, info: xin_xi }: { componentId: string, info: ListInfoItem }) => {
+  const yin_yue_lie_biao_yin_yong = useRef<MusicListType>(null)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
 
   useEffect(() => {
-    setComponentId(COMPONENT_IDS.songlistDetail, componentId)
+    setComponentId(COMPONENT_IDS.songlistDetail, zu_jian_biao_shi)
 
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
 
-    musicListRef.current?.loadList(info.source, info.id)
+    yin_yue_lie_biao_yin_yong.current?.loadList(xin_xi.source, xin_xi.id)
 
 
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -32,8 +32,8 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
   return (
     <PageContent>
       <StatusBar />
-      <ListInfoContext.Provider value={info}>
-        <MusicList ref={musicListRef} componentId={componentId} />
+      <ListInfoContext.Provider value={xin_xi}>
+        <MusicList ref={yin_yue_lie_biao_yin_yong} componentId={zu_jian_biao_shi} />
       </ListInfoContext.Provider>
       <PlayerBar />
     </PageContent>

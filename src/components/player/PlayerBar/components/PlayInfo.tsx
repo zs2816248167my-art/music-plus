@@ -11,32 +11,32 @@ import { usePageVisible } from '@/store/common/hook'
 import { useBufferProgress } from '@/plugins/player'
 import { useSettingValue } from '@/store/setting/hook'
 
-export default ({ isHome }: { isHome: boolean }) => {
-  const theme = useTheme()
-  const [autoUpdate, setAutoUpdate] = useState(true)
-  const { maxPlayTimeStr, nowPlayTimeStr, progress, maxPlayTime } = useProgress(autoUpdate)
-  const buffered = useBufferProgress()
-  const allowProgressBarSeek = useSettingValue('common.allowProgressBarSeek')
-  usePageVisible([COMPONENT_IDS.home], useCallback((visible) => {
-    if (isHome) setAutoUpdate(visible)
-  }, [isHome]))
+export default ({ isHome: shi_fou_bian_liang_home }: { isHome: boolean }) => {
+  const zhu_ti = useTheme()
+  const [zi_dong_geng_xin, ji_he_zi_dong_geng_xin] = useState(true)
+  const { maxPlayTimeStr: zui_da_bo_fang_shi_jian_zi_fu_chuan, nowPlayTimeStr: bian_liang_now_bo_fang_shi_jian_zi_fu_chuan, progress: jin_du, maxPlayTime: zui_da_bo_fang_shi_jian } = useProgress(zi_dong_geng_xin)
+  const yi_huan_chong = useBufferProgress()
+  const yun_xu_jin_du_lan_tiao_zhuan = useSettingValue('common.allowProgressBarSeek')
+  usePageVisible([COMPONENT_IDS.home], useCallback((ke_jian) => {
+    if (shi_fou_bian_liang_home) ji_he_zi_dong_geng_xin(ke_jian)
+  }, [shi_fou_bian_liang_home]))
 
   return (
-    <View style={styles.container}>
-      <View style={styles.info}>
-        <View style={styles.status}><Status autoUpdate={autoUpdate} /></View>
-        <Text size={9} color={theme['c-font-label']}>{nowPlayTimeStr} / {maxPlayTimeStr}</Text>
+    <View style={yang_shi.container}>
+      <View style={yang_shi.info}>
+        <View style={yang_shi.status}><Status autoUpdate={zi_dong_geng_xin} /></View>
+        <Text size={9} color={zhu_ti['c-font-label']}>{bian_liang_now_bo_fang_shi_jian_zi_fu_chuan} / {zui_da_bo_fang_shi_jian_zi_fu_chuan}</Text>
       </View>
-      <View style={styles.progress}>
-        {allowProgressBarSeek
-          ? <Progress progress={progress} duration={maxPlayTime} buffered={buffered} />
-          : <ProgressPlain progress={progress} duration={maxPlayTime} buffered={buffered} />}
+      <View style={yang_shi.progress}>
+        {yun_xu_jin_du_lan_tiao_zhuan
+          ? <Progress progress={jin_du} duration={zui_da_bo_fang_shi_jian} buffered={yi_huan_chong} />
+          : <ProgressPlain progress={jin_du} duration={zui_da_bo_fang_shi_jian} buffered={yi_huan_chong} />}
       </View>
     </View>
   )
 }
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: { flexShrink: 0, paddingTop: 3 },
   info: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   status: { flex: 1 },

@@ -33,21 +33,21 @@ interface IconProps extends Omit<ComponentProps<IconType>, 'style'> {
   rawSize?: number
 }
 
-export const Icon = memo(({ size = 15, rawSize, color, style, ...props }: IconProps) => {
-  const theme = useTheme()
-  const textShadow = useTextShadow()
-  const newStyle = textShadow ? StyleSheet.compose({
-    textShadowColor: theme['c-primary-dark-300-alpha-800'],
+export const Icon = memo(({ size: da_xiao = 15, rawSize: yuan_shi_da_xiao, color: yan_se, style: feng_ge, ...shu_xing }: IconProps) => {
+  const zhu_ti = useTheme()
+  const wen_ben_yin_ying = useTextShadow()
+  const xin_feng_ge = wen_ben_yin_ying ? StyleSheet.compose({
+    textShadowColor: zhu_ti['c-primary-dark-300-alpha-800'],
     textShadowOffset: { width: 0.2, height: 0.2 },
     textShadowRadius: 2,
-  }, style) : style
+  }, feng_ge) : feng_ge
   return (
     <IcoMoon
-      size={rawSize ?? scaleSizeW(size)}
-      color={color ?? theme['c-font']}
+      size={yuan_shi_da_xiao ?? scaleSizeW(da_xiao)}
+      color={yan_se ?? zhu_ti['c-font']}
       // @ts-expect-error
-      style={newStyle}
-      {...props}
+      style={xin_feng_ge}
+      {...shu_xing}
     />
   )
 })

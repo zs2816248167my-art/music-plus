@@ -113,11 +113,11 @@ const state: InitState = {
 }
 
 
-for (const source of music.sources) {
-  const songList = music[source.id as Source]?.songList
-  if (!songList) continue
-  state.sources.push(source.id as Source)
-  state.sortList[source.id as Source] = songList.sortList as SortInfo[]
+for (const lai_yuan of music.sources) {
+  const ge_qu_lie_biao = music[lai_yuan.id as Source]?.songList
+  if (!ge_qu_lie_biao) continue
+  state.sources.push(lai_yuan.id as Source)
+  state.sortList[lai_yuan.id as Source] = ge_qu_lie_biao.sortList as SortInfo[]
 }
 
 

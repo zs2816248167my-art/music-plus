@@ -11,22 +11,22 @@ interface Props {
   children: React.ReactNode | React.ReactNode[]
 }
 
-export default ({ title, children }: Props) => {
-  const theme = useTheme()
-  const colors = getDesignTokens(theme)
+export default ({ title: biao_ti, children: zi_jie_dian }: Props) => {
+  const zhu_ti = useTheme()
+  const yan_se_zu = getDesignTokens(zhu_ti)
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title} color={colors.text} size={17} >{title}</Text>
+    <View style={yang_shi.container}>
+      <Text style={yang_shi.title} color={yan_se_zu.text} size={17} >{biao_ti}</Text>
       <View>
-        {children}
+        {zi_jie_dian}
       </View>
     </View>
   )
 }
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     paddingHorizontal: 6,
     paddingTop: 10,

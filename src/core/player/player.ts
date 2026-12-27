@@ -35,7 +35,7 @@ import { setNowPlayTime } from './progress'
 import { setApiSource } from '@/core/apiSource'
 import { markPlayStart, markUrlResolved } from './ttfs'
 
-const prepareSwitch = () => {
+const zhun_bei_qie_huan = () => {
   if (typeof preparePlayerSwitch == 'function') preparePlayerSwitch()
 }
 
@@ -69,12 +69,12 @@ const chuang_jian_yan_chi_xia_yi_ge_chao_shi = (yan_chi: number) => {
 const { addDelayNextTimeout: tian_jia_yan_chi_xia_yi_ge_chao_shi, clearDelayNextTimeout: qing_kong_yan_chi_xia_yi_ge_chao_shi } = chuang_jian_yan_chi_xia_yi_ge_chao_shi(5000)
 const { addDelayNextTimeout: tian_jia_jia_zai_chao_shi, clearDelayNextTimeout: qing_kong_jia_zai_chao_shi } = chuang_jian_yan_chi_xia_yi_ge_chao_shi(100000)
 
-const chuang_jian_getting_di_zhi_biao_shi_id = (ge_qu_xin_xi: LX.Music.MusicInfo | LX.Download.ListItem) => {
+const chuang_jian_bian_liang_getting_di = (ge_qu_xin_xi: LX.Music.MusicInfo | LX.Download.ListItem) => {
   const qu_mu_xiang_xin_xi = 'progress' in ge_qu_xin_xi ? ge_qu_xin_xi.metadata.musicInfo.meta.toggleMusicInfo : ge_qu_xin_xi.meta.toggleMusicInfo
   return `${ge_qu_xin_xi.id}_${qu_mu_xiang_xin_xi?.id ?? ''}`
 }
 let di_zhi_xuan_ze: typeof playerState.playMusicInfo | undefined
-let di_zhi_xuan_ze_biao_shi_id = ''
+let di_zhi_xuan_ze_biao_shi_biao_shi = ''
 let di_zhi_xuan_ze_ban_ben = 0
 let di_zhi_yin_yuan_lai_yuan: string | undefined
 let jie_xi_bo_fang_di_zhi: ReturnType<typeof createPlaybackUrlResolver>
@@ -82,27 +82,27 @@ let huo_yue_di_zhi_qing_qiu: object | null = null
 
 export const setMusicUrl = (ge_qu_xin_xi: LX.Player.PlayMusic, shi_fou_shua_xin = false, qiang_zhi_shou_xuan = false) => {
   const xuan_ze = playerState.playMusicInfo
-  const xuan_ze_biao_shi_id = chuang_jian_getting_di_zhi_biao_shi_id(ge_qu_xin_xi)
+  const xuan_ze_biao_shi_biao_shi = chuang_jian_bian_liang_getting_di(ge_qu_xin_xi)
   if (xuan_ze.musicInfo !== ge_qu_xin_xi || global.lx.isPlayedStop) return
   const yin_yuan_lai_yuan = settingState.setting['common.apiSource']
-  const yi_bian_geng = di_zhi_xuan_ze !== xuan_ze || di_zhi_xuan_ze_biao_shi_id != xuan_ze_biao_shi_id || di_zhi_yin_yuan_lai_yuan != yin_yuan_lai_yuan
+  const yi_bian_geng = di_zhi_xuan_ze !== xuan_ze || di_zhi_xuan_ze_biao_shi_biao_shi != xuan_ze_biao_shi_biao_shi || di_zhi_yin_yuan_lai_yuan != yin_yuan_lai_yuan
   if (yi_bian_geng) di_zhi_xuan_ze_ban_ben++
   const ban_ben = di_zhi_xuan_ze_ban_ben
   const shi_fou_dang_qian = () => playerState.playMusicInfo === xuan_ze &&
-    chuang_jian_getting_di_zhi_biao_shi_id(ge_qu_xin_xi) == xuan_ze_biao_shi_id && ban_ben == di_zhi_xuan_ze_ban_ben &&
+    chuang_jian_bian_liang_getting_di(ge_qu_xin_xi) == xuan_ze_biao_shi_biao_shi && ban_ben == di_zhi_xuan_ze_ban_ben &&
     settingState.setting['common.apiSource'] == di_zhi_yin_yuan_lai_yuan && !global.lx.isPlayedStop
   if (yi_bian_geng) {
     di_zhi_xuan_ze = xuan_ze
-    di_zhi_xuan_ze_biao_shi_id = xuan_ze_biao_shi_id
+    di_zhi_xuan_ze_biao_shi_biao_shi = xuan_ze_biao_shi_biao_shi
     di_zhi_yin_yuan_lai_yuan = yin_yuan_lai_yuan
     huo_yue_di_zhi_qing_qiu = null
-    const jian_ting_zi_dong_qie_huan_yin_yuan = (xia_yi_ge_yin_yuan_biao_shi_id: string) => {
-      di_zhi_yin_yuan_lai_yuan = xia_yi_ge_yin_yuan_biao_shi_id
+    const jian_ting_zi_dong_qie_huan_yin_yuan = (xia_yi_ge_yin_yuan_biao_shi_biao_shi_2: string) => {
+      di_zhi_yin_yuan_lai_yuan = xia_yi_ge_yin_yuan_biao_shi_biao_shi_2
     }
-    const qie_huan_builtin_yin_yuan = async(xia_yi_ge_yin_yuan_biao_shi_id: string) => {
+    const qie_huan_builtin_yin_yuan = async(xia_yi_ge_yin_yuan_biao_shi_biao_shi: string) => {
       setStatusText(global.i18n.t('toggle_source_try'))
-      setApiSource(xia_yi_ge_yin_yuan_biao_shi_id)
-      jian_ting_zi_dong_qie_huan_yin_yuan(xia_yi_ge_yin_yuan_biao_shi_id)
+      setApiSource(xia_yi_ge_yin_yuan_biao_shi_biao_shi)
+      jian_ting_zi_dong_qie_huan_yin_yuan(xia_yi_ge_yin_yuan_biao_shi_biao_shi)
       try {
         return await withPlaybackTimeout(global.lx.apiInitPromise[0], 6000)
       } catch {
@@ -122,7 +122,7 @@ export const setMusicUrl = (ge_qu_xin_xi: LX.Player.PlayMusic, shi_fou_shua_xin 
     global.lx.gettingUrlId = ''
     qing_kong_jia_zai_chao_shi()
   }
-  global.lx.gettingUrlId = xuan_ze_biao_shi_id
+  global.lx.gettingUrlId = xuan_ze_biao_shi_biao_shi
   setStatusText(global.i18n.t(shi_fou_shua_xin ? 'player__refresh_url' : 'player__getting_url'))
   tian_jia_jia_zai_chao_shi()
   const yuan_shi_xin_xi = 'progress' in ge_qu_xin_xi ? ge_qu_xin_xi.metadata.musicInfo : ge_qu_xin_xi
@@ -170,7 +170,7 @@ export const switchCurrentSource = async(mu_biao: LX.Music.MusicInfoOnline, xuan
 }
 
 // 恢复上次播放的状态
-const handleRestorePlay = async(hui_fu_bo_fang_xin_xi: LX.Player.SavedPlayInfo) => {
+const chu_li_huan_yuan_bo_fang = async(hui_fu_bo_fang_xin_xi: LX.Player.SavedPlayInfo) => {
   const bo_fang_ge_qu_xin_xi = playerState.playMusicInfo
   const ge_qu_xin_xi = bo_fang_ge_qu_xin_xi.musicInfo
   if (!ge_qu_xin_xi) return
@@ -299,7 +299,7 @@ const chu_li_bo_fang = async(chu_fa = 'click') => {
   resetRandomNextMusicInfo()
 
   if (global.lx.restorePlayInfo) {
-    void handleRestorePlay(global.lx.restorePlayInfo)
+    void chu_li_huan_yuan_bo_fang(global.lx.restorePlayInfo)
     global.lx.restorePlayInfo = null
     return
   }
@@ -309,7 +309,7 @@ const chu_li_bo_fang = async(chu_fa = 'click') => {
 
   if (!ge_qu_xin_xi) return
 
-  prepareSwitch()
+  zhun_bei_qie_huan()
   global.app_event.pause()
 
   qing_kong_yan_chi_xia_yi_ge_chao_shi()
@@ -327,13 +327,13 @@ const chu_li_bo_fang = async(chu_fa = 'click') => {
  * @param listId 列表id
  * @param id 歌曲id
  */
-export const playListById = async(lie_biao_biao_shi_id: string, biao_shi_id: string) => {
-  const shang_yi_ge_lie_biao_biao_shi_id = playerState.playInfo.playerListId
-  setPlayListId(lie_biao_biao_shi_id)
-  const ge_qu_xin_xi = getList(lie_biao_biao_shi_id).find(qu_mu_xiang => qu_mu_xiang.id == biao_shi_id)
+export const playListById = async(lie_biao_shi_biao_shi_3: string, biao_shi_biao_shi: string) => {
+  const shang_yi_ge_lie_biao_shi_biao_shi_2 = playerState.playInfo.playerListId
+  setPlayListId(lie_biao_shi_biao_shi_3)
+  const ge_qu_xin_xi = getList(lie_biao_shi_biao_shi_3).find(qu_mu_xiang => qu_mu_xiang.id == biao_shi_biao_shi)
   if (!ge_qu_xin_xi) return
-  setPlayMusicInfo(lie_biao_biao_shi_id, ge_qu_xin_xi)
-  if (settingState.setting['player.isAutoCleanPlayedList'] || shang_yi_ge_lie_biao_biao_shi_id != lie_biao_biao_shi_id) clearPlayedList()
+  setPlayMusicInfo(lie_biao_shi_biao_shi_3, ge_qu_xin_xi)
+  if (settingState.setting['player.isAutoCleanPlayedList'] || shang_yi_ge_lie_biao_shi_biao_shi_2 != lie_biao_shi_biao_shi_3) clearPlayedList()
   clearTempPlayeList()
   await chu_li_bo_fang('listById')
 }
@@ -343,11 +343,11 @@ export const playListById = async(lie_biao_biao_shi_id: string, biao_shi_id: str
  * @param listId 列表id
  * @param index 播放的歌曲位置
  */
-export const playList = async(lie_biao_biao_shi_id: string, suo_yin: number) => {
-  const shang_yi_ge_lie_biao_biao_shi_id = playerState.playInfo.playerListId
-  setPlayListId(lie_biao_biao_shi_id)
-  setPlayMusicInfo(lie_biao_biao_shi_id, getList(lie_biao_biao_shi_id)[suo_yin])
-  if (settingState.setting['player.isAutoCleanPlayedList'] || shang_yi_ge_lie_biao_biao_shi_id != lie_biao_biao_shi_id) clearPlayedList()
+export const playList = async(lie_biao_shi_biao_shi_2: string, suo_yin: number) => {
+  const shang_yi_ge_lie_biao_shi_biao_shi = playerState.playInfo.playerListId
+  setPlayListId(lie_biao_shi_biao_shi_2)
+  setPlayMusicInfo(lie_biao_shi_biao_shi_2, getList(lie_biao_shi_biao_shi_2)[suo_yin])
+  if (settingState.setting['player.isAutoCleanPlayedList'] || shang_yi_ge_lie_biao_shi_biao_shi != lie_biao_shi_biao_shi_2) clearPlayedList()
   clearTempPlayeList()
   await chu_li_bo_fang('list')
 }
@@ -384,25 +384,25 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   const bo_fang_ge_qu_xin_xi_2 = playerState.playMusicInfo
   const bo_fang_xin_xi = playerState.playInfo
   // console.log(playInfo.playerListId)
-  const dang_qian_lie_biao_biao_shi_id = bo_fang_xin_xi.playerListId
-  if (!dang_qian_lie_biao_biao_shi_id) return null
-  const dang_qian_lie_biao = getList(dang_qian_lie_biao_biao_shi_id)
+  const dang_qian_lie_biao_shi_biao_shi_3 = bo_fang_xin_xi.playerListId
+  if (!dang_qian_lie_biao_shi_biao_shi_3) return null
+  const dang_qian_lie_biao = getList(dang_qian_lie_biao_shi_biao_shi_3)
 
   const yi_bo_lie_biao = playerState.playedList
   if (yi_bo_lie_biao.length) { // 移除已播放列表内不存在原列表的歌曲
-    let dang_qian_biao_shi_id: string
+    let dang_qian_biao_shi_biao_shi_4: string
     if (bo_fang_ge_qu_xin_xi_2.isTempPlay) {
       const ge_qu_xin_xi = dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex]
-      if (ge_qu_xin_xi) dang_qian_biao_shi_id = ge_qu_xin_xi.id
+      if (ge_qu_xin_xi) dang_qian_biao_shi_biao_shi_4 = ge_qu_xin_xi.id
     } else {
-      dang_qian_biao_shi_id = bo_fang_ge_qu_xin_xi_2.musicInfo!.id
+      dang_qian_biao_shi_biao_shi_4 = bo_fang_ge_qu_xin_xi_2.musicInfo!.id
     }
     // 从已播放列表移除播放列表已删除的歌曲
     let suo_yin
-    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_id) + 1; suo_yin < yi_bo_lie_biao.length; suo_yin++) {
+    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_biao_shi_4) + 1; suo_yin < yi_bo_lie_biao.length; suo_yin++) {
       const bo_fang_ge_qu_xin_xi_3 = yi_bo_lie_biao[suo_yin]
-      const dang_qian_biao_shi_id_2 = bo_fang_ge_qu_xin_xi_3.musicInfo.id
-      if (bo_fang_ge_qu_xin_xi_3.listId == dang_qian_lie_biao_biao_shi_id && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_id_2)) {
+      const dang_qian_biao_shi_biao_shi_2_3 = bo_fang_ge_qu_xin_xi_3.musicInfo.id
+      if (bo_fang_ge_qu_xin_xi_3.listId == dang_qian_lie_biao_shi_biao_shi_3 && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_biao_shi_2_3)) {
         removePlayedList(suo_yin)
         continue
       }
@@ -413,7 +413,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   }
   // const isCheckFile = findNum > 2 // 针对下载列表，如果超过两次都碰到无效歌曲，则过滤整个列表内的无效歌曲
   let { filteredList: guo_lv_hou_lie_biao, playerIndex: bo_fang_qi_suo_yin } = await filterList({ // 过滤已播放歌曲
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi_3,
     list: dang_qian_lie_biao,
     playedList: yi_bo_lie_biao,
     playerMusicInfo: dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex],
@@ -445,7 +445,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
 
   const xia_yi_ge_bo_fang_ge_qu_xin_xi = {
     musicInfo: guo_lv_hou_lie_biao[xia_yi_ge_suo_yin],
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi_3,
     isTempPlay: false,
   }
 
@@ -462,17 +462,17 @@ const chu_li_bo_fang_xia_yi_ge = async(bo_fang_ge_qu_xin_xi: LX.Player.PlayMusic
 }
 
 /** Select a queued item without discarding the rest of “play later”. */
-export const playQueuedItem = async(lie_biao_biao_shi_id: string | null, suo_yin: number, shao_hou = false) => {
+export const playQueuedItem = async(lie_biao_shi_biao_shi: string | null, suo_yin: number, shao_hou = false) => {
   if (shao_hou) {
     const xiang = playerState.tempPlayList[suo_yin]
     if (!xiang) return
     removeTempPlayList(suo_yin)
     await chu_li_bo_fang_xia_yi_ge(xiang)
-  } else if (lie_biao_biao_shi_id) {
-    const ge_qu_xin_xi = getList(lie_biao_biao_shi_id)[suo_yin]
+  } else if (lie_biao_shi_biao_shi) {
+    const ge_qu_xin_xi = getList(lie_biao_shi_biao_shi)[suo_yin]
     if (!ge_qu_xin_xi) return
-    setPlayListId(lie_biao_biao_shi_id)
-    await chu_li_bo_fang_xia_yi_ge({ listId: lie_biao_biao_shi_id, musicInfo: ge_qu_xin_xi, isTempPlay: false })
+    setPlayListId(lie_biao_shi_biao_shi)
+    await chu_li_bo_fang_xia_yi_ge({ listId: lie_biao_shi_biao_shi, musicInfo: ge_qu_xin_xi, isTempPlay: false })
   }
 }
 /**
@@ -493,26 +493,26 @@ export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
   if (bo_fang_ge_qu_xin_xi_2.musicInfo == null) return chu_li_qie_huan_ting_zhi()
 
   // console.log(playInfo.playerListId)
-  const dang_qian_lie_biao_biao_shi_id = bo_fang_xin_xi.playerListId
-  if (!dang_qian_lie_biao_biao_shi_id) return chu_li_qie_huan_ting_zhi()
-  const dang_qian_lie_biao = getList(dang_qian_lie_biao_biao_shi_id)
+  const dang_qian_lie_biao_shi_biao_shi_2 = bo_fang_xin_xi.playerListId
+  if (!dang_qian_lie_biao_shi_biao_shi_2) return chu_li_qie_huan_ting_zhi()
+  const dang_qian_lie_biao = getList(dang_qian_lie_biao_shi_biao_shi_2)
 
   const yi_bo_lie_biao = playerState.playedList
 
   if (yi_bo_lie_biao.length) { // 移除已播放列表内不存在原列表的歌曲
-    let dang_qian_biao_shi_id: string
+    let dang_qian_biao_shi_biao_shi_3: string
     if (bo_fang_ge_qu_xin_xi_2.isTempPlay) {
       const ge_qu_xin_xi = dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex]
-      if (ge_qu_xin_xi) dang_qian_biao_shi_id = ge_qu_xin_xi.id
+      if (ge_qu_xin_xi) dang_qian_biao_shi_biao_shi_3 = ge_qu_xin_xi.id
     } else {
-      dang_qian_biao_shi_id = bo_fang_ge_qu_xin_xi_2.musicInfo.id
+      dang_qian_biao_shi_biao_shi_3 = bo_fang_ge_qu_xin_xi_2.musicInfo.id
     }
     // 从已播放列表移除播放列表已删除的歌曲
     let suo_yin
-    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_id) + 1; suo_yin < yi_bo_lie_biao.length; suo_yin++) {
+    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_biao_shi_3) + 1; suo_yin < yi_bo_lie_biao.length; suo_yin++) {
       const bo_fang_ge_qu_xin_xi_3 = yi_bo_lie_biao[suo_yin]
-      const dang_qian_biao_shi_id_2 = bo_fang_ge_qu_xin_xi_3.musicInfo.id
-      if (bo_fang_ge_qu_xin_xi_3.listId == dang_qian_lie_biao_biao_shi_id && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_id_2)) {
+      const dang_qian_biao_shi_biao_shi_2_2 = bo_fang_ge_qu_xin_xi_3.musicInfo.id
+      if (bo_fang_ge_qu_xin_xi_3.listId == dang_qian_lie_biao_shi_biao_shi_2 && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_biao_shi_2_2)) {
         removePlayedList(suo_yin)
         continue
       }
@@ -530,7 +530,7 @@ export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
   }
   // const isCheckFile = findNum > 2 // 针对下载列表，如果超过两次都碰到无效歌曲，则过滤整个列表内的无效歌曲
   let { filteredList: guo_lv_hou_lie_biao, playerIndex: bo_fang_qi_suo_yin } = await filterList({ // 过滤已播放歌曲
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi_2,
     list: dang_qian_lie_biao,
     playedList: yi_bo_lie_biao,
     playerMusicInfo: dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex],
@@ -571,7 +571,7 @@ export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
 
   await chu_li_bo_fang_xia_yi_ge({
     musicInfo: guo_lv_hou_lie_biao[xia_yi_ge_suo_yin],
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi_2,
     isTempPlay: false,
   })
 }
@@ -584,25 +584,25 @@ export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
   if (bo_fang_ge_qu_xin_xi.musicInfo == null) return chu_li_qie_huan_ting_zhi()
   const bo_fang_xin_xi = playerState.playInfo
 
-  const dang_qian_lie_biao_biao_shi_id = bo_fang_xin_xi.playerListId
-  if (!dang_qian_lie_biao_biao_shi_id) return chu_li_qie_huan_ting_zhi()
-  const dang_qian_lie_biao = getList(dang_qian_lie_biao_biao_shi_id)
+  const dang_qian_lie_biao_shi_biao_shi = bo_fang_xin_xi.playerListId
+  if (!dang_qian_lie_biao_shi_biao_shi) return chu_li_qie_huan_ting_zhi()
+  const dang_qian_lie_biao = getList(dang_qian_lie_biao_shi_biao_shi)
 
   const yi_bo_lie_biao = playerState.playedList
   if (yi_bo_lie_biao.length) {
-    let dang_qian_biao_shi_id: string
+    let dang_qian_biao_shi_biao_shi: string
     if (bo_fang_ge_qu_xin_xi.isTempPlay) {
       const ge_qu_xin_xi = dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex]
-      if (ge_qu_xin_xi) dang_qian_biao_shi_id = ge_qu_xin_xi.id
+      if (ge_qu_xin_xi) dang_qian_biao_shi_biao_shi = ge_qu_xin_xi.id
     } else {
-      dang_qian_biao_shi_id = bo_fang_ge_qu_xin_xi.musicInfo.id
+      dang_qian_biao_shi_biao_shi = bo_fang_ge_qu_xin_xi.musicInfo.id
     }
     // 从已播放列表移除播放列表已删除的歌曲
     let suo_yin
-    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_id) - 1; suo_yin > -1; suo_yin--) {
+    for (suo_yin = yi_bo_lie_biao.findIndex(qu_mu_xiang => qu_mu_xiang.musicInfo.id === dang_qian_biao_shi_biao_shi) - 1; suo_yin > -1; suo_yin--) {
       const bo_fang_ge_qu_xin_xi_2 = yi_bo_lie_biao[suo_yin]
-      const dang_qian_biao_shi_id_2 = bo_fang_ge_qu_xin_xi_2.musicInfo.id
-      if (bo_fang_ge_qu_xin_xi_2.listId == dang_qian_lie_biao_biao_shi_id && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_id_2)) {
+      const dang_qian_biao_shi_biao_shi_2 = bo_fang_ge_qu_xin_xi_2.musicInfo.id
+      if (bo_fang_ge_qu_xin_xi_2.listId == dang_qian_lie_biao_shi_biao_shi && !dang_qian_lie_biao.some(qu_mu_xiang => qu_mu_xiang.id === dang_qian_biao_shi_biao_shi_2)) {
         removePlayedList(suo_yin)
         continue
       }
@@ -617,7 +617,7 @@ export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
 
   // const isCheckFile = findNum > 2
   let { filteredList: guo_lv_hou_lie_biao, playerIndex: bo_fang_qi_suo_yin } = await filterList({ // 过滤已播放歌曲
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi,
     list: dang_qian_lie_biao,
     playedList: yi_bo_lie_biao,
     playerMusicInfo: dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex],
@@ -658,7 +658,7 @@ export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
 
   await chu_li_bo_fang_xia_yi_ge({
     musicInfo: guo_lv_hou_lie_biao[xia_yi_ge_suo_yin],
-    listId: dang_qian_lie_biao_biao_shi_id,
+    listId: dang_qian_lie_biao_shi_biao_shi,
     isTempPlay: false,
   }, 'prev')
 }
@@ -669,7 +669,7 @@ export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
 export const play = () => {
   if (playerState.playMusicInfo.musicInfo == null) return
   if (isEmpty()) {
-    if (chuang_jian_getting_di_zhi_biao_shi_id(playerState.playMusicInfo.musicInfo) != global.lx.gettingUrlId) setMusicUrl(playerState.playMusicInfo.musicInfo)
+    if (chuang_jian_bian_liang_getting_di(playerState.playMusicInfo.musicInfo) != global.lx.gettingUrlId) setMusicUrl(playerState.playMusicInfo.musicInfo)
     return
   }
   void setPlay()

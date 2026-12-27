@@ -17,8 +17,8 @@ export interface ApisPageProps {
 
 export default function ApisPage({
   apis: yin_yuan_lie_biao,
-  selectedApiId: xuan_zhong_yin_yuan_id,
-  testingApiId: ce_shi_zhong_yin_yuan_id,
+  selectedApiId: xuan_zhong_yin_yuan_biao_shi,
+  testingApiId: ce_shi_zhong_yin_yuan_biao_shi,
   onImportFile: dao_ru_wen_jian,
   onPasteCode: zhan_tie_dai_ma,
   onSelect: xuan_ze_yin_yuan,
@@ -45,7 +45,7 @@ export default function ApisPage({
       {yin_yuan_lie_biao.length ? (
         <div className="api-list">
           {yin_yuan_lie_biao.map((yin_yuan_xiang) => (
-            <article className="setting-row api-card" data-selected={xuan_zhong_yin_yuan_id === yin_yuan_xiang.id} key={yin_yuan_xiang.id}>
+            <article className="setting-row api-card" data-selected={xuan_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id} key={yin_yuan_xiang.id}>
               <div className="section-head">
                 <div>
                   <h3>{yin_yuan_xiang.name}</h3>
@@ -67,21 +67,21 @@ export default function ApisPage({
                 </label>
                 <button
                   type="button"
-                  className={`btn ${xuan_zhong_yin_yuan_id === yin_yuan_xiang.id ? 'active' : ''}`}
-                  data-selected={xuan_zhong_yin_yuan_id === yin_yuan_xiang.id}
+                  className={`btn ${xuan_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id ? 'active' : ''}`}
+                  data-selected={xuan_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id}
                   onClick={() => xuan_ze_yin_yuan(yin_yuan_xiang)}
                 >
                   <Check size={14} />
-                  {xuan_zhong_yin_yuan_id === yin_yuan_xiang.id ? '默认主源' : '设为主源'}
+                  {xuan_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id ? '默认主源' : '设为主源'}
                 </button>
                 <button
                   type="button"
                   className="btn"
-                  disabled={ce_shi_zhong_yin_yuan_id === yin_yuan_xiang.id}
+                  disabled={ce_shi_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id}
                   onClick={() => ce_shi_yin_yuan(yin_yuan_xiang)}
                 >
                   <FlaskConical size={14} />
-                  {ce_shi_zhong_yin_yuan_id === yin_yuan_xiang.id ? '测试中…' : '连通测试'}
+                  {ce_shi_zhong_yin_yuan_biao_shi === yin_yuan_xiang.id ? '测试中…' : '连通测试'}
                 </button>
                 {!yin_yuan_xiang.builtin && (
                   <button type="button" className="btn" onClick={() => shan_chu_yin_yuan(yin_yuan_xiang)}>

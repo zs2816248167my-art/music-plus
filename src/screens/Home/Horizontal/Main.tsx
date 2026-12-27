@@ -10,22 +10,22 @@ import SceneTransition from '@/components/common/SceneTransition'
 
 
 const Main = () => {
-  const [id, setId] = useState(commonState.navActiveId)
+  const [biao_shi_2, ji_he_biao_shi] = useState(commonState.navActiveId)
 
   useEffect(() => {
-    const handleUpdate = (id: CommonState['navActiveId']) => {
+    const chu_li_geng_xin = (biao_shi: CommonState['navActiveId']) => {
       requestAnimationFrame(() => {
-        setId(id)
+        ji_he_biao_shi(biao_shi)
       })
     }
-    global.state_event.on('navActiveIdUpdated', handleUpdate)
+    global.state_event.on('navActiveIdUpdated', chu_li_geng_xin)
     return () => {
-      global.state_event.off('navActiveIdUpdated', handleUpdate)
+      global.state_event.off('navActiveIdUpdated', chu_li_geng_xin)
     }
   }, [])
 
-  const component = useMemo(() => {
-    switch (id) {
+  const zu_jian = useMemo(() => {
+    switch (biao_shi_2) {
       case 'nav_songlist': return <SongList />
       case 'nav_top': return <Leaderboard />
       case 'nav_report': return <Report />
@@ -34,9 +34,9 @@ const Main = () => {
       case 'nav_search':
       default: return <Search />
     }
-  }, [id])
+  }, [biao_shi_2])
 
-  return <SceneTransition sceneKey={id} direction="fade">{component}</SceneTransition>
+  return <SceneTransition sceneKey={biao_shi_2} direction="fade">{zu_jian}</SceneTransition>
 }
 
 

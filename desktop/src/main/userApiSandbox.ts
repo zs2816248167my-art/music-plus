@@ -7,11 +7,11 @@ import type { Track, UserApiRecord, UserApiRuntimeStatus, UserApiSourceCapabilit
 declare const require: NodeRequire
 
 const {
-  BUILTIN_USER_API_ID,
-  BUILTIN_USER_APIS,
-  BUILTIN_USER_API,
-  BUILTIN_USER_API_IDS: nei_zhi_yin_yuan_id_lie_biao,
-  isBuiltinUserApiId: kun_bang_bao_pan_duan_nei_zhi_id,
+  BUILTIN_USER_API_ID: nei_zhi_yong_hu_jie_kou_biao_shi,
+  BUILTIN_USER_APIS: nei_zhi_yong_hu_jie_kou_zu,
+  BUILTIN_USER_API: nei_zhi_yong_hu_jie_kou,
+  BUILTIN_USER_API_IDS: nei_zhi_yin_yuan_biao_shi_lie_biao,
+  isBuiltinUserApiId: bian_liang_kun_bang_bao_pan,
 } = require('./sdkBundle.cjs') as {
   BUILTIN_USER_API_ID: string
   BUILTIN_USER_APIS: UserApiRecord[]
@@ -20,8 +20,8 @@ const {
   isBuiltinUserApiId: (id?: string | null) => boolean
 }
 
-export { BUILTIN_USER_API_ID, BUILTIN_USER_APIS, BUILTIN_USER_API }
-export const isBuiltinUserApiId = (yin_yuan_id?: string | null): boolean => kun_bang_bao_pan_duan_nei_zhi_id(yin_yuan_id)
+export { nei_zhi_yong_hu_jie_kou_biao_shi as BUILTIN_USER_API_ID, nei_zhi_yong_hu_jie_kou_zu as BUILTIN_USER_APIS, nei_zhi_yong_hu_jie_kou as BUILTIN_USER_API }
+export const isBuiltinUserApiId = (yin_yuan_biao_shi_3?: string | null): boolean => bian_liang_kun_bang_bao_pan(yin_yuan_biao_shi_3)
 
 const yi_bu_jie_ya_inflate = promisify(inflate)
 const yi_bu_ya_suo_deflate = promisify(deflate)
@@ -111,17 +111,17 @@ const shi_fou_si_wang_ipv4_zi_jie = (
 }
 
 // 将压缩、完整或内嵌 IPv4 的 IPv6 字面量解析为 8 个 16 位无符号整数段
-const jie_xi_ipv6_ba_duan = (ipv6_wen_ben: string): number[] | null => {
-  let gui_fan_wen_ben = ipv6_wen_ben.trim().toLowerCase()
+const jie_xi_ipv6_ba_duan = (bian_liang_ipv6_wen_ben: string): number[] | null => {
+  let gui_fan_wen_ben = bian_liang_ipv6_wen_ben.trim().toLowerCase()
   if (!gui_fan_wen_ben) return null
   const nei_qian_ipv4_pi_pei = gui_fan_wen_ben.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
   if (nei_qian_ipv4_pi_pei) {
-    const ipv4_duan_lie_biao = nei_qian_ipv4_pi_pei.slice(2, 6).map(Number)
-    if (ipv4_duan_lie_biao.some(duan_zhi => !Number.isInteger(duan_zhi) || duan_zhi < 0 || duan_zhi > 255)) {
+    const bian_liang_ipv4_duan_lie_biao = nei_qian_ipv4_pi_pei.slice(2, 6).map(Number)
+    if (bian_liang_ipv4_duan_lie_biao.some(duan_zhi => !Number.isInteger(duan_zhi) || duan_zhi < 0 || duan_zhi > 255)) {
       return null
     }
-    const gao_shi_liu_wei = ((ipv4_duan_lie_biao[0] << 8) | ipv4_duan_lie_biao[1]).toString(16)
-    const di_shi_liu_wei = ((ipv4_duan_lie_biao[2] << 8) | ipv4_duan_lie_biao[3]).toString(16)
+    const gao_shi_liu_wei = ((bian_liang_ipv4_duan_lie_biao[0] << 8) | bian_liang_ipv4_duan_lie_biao[1]).toString(16)
+    const di_shi_liu_wei = ((bian_liang_ipv4_duan_lie_biao[2] << 8) | bian_liang_ipv4_duan_lie_biao[3]).toString(16)
     gui_fan_wen_ben = `${nei_qian_ipv4_pi_pei[1]}${gao_shi_liu_wei}:${di_shi_liu_wei}`
   }
 
@@ -149,14 +149,14 @@ const jie_xi_ipv6_ba_duan = (ipv6_wen_ben: string): number[] | null => {
 
 // 校验请求 URL 是否命中本地、私网或受限 IPv4/IPv6 地址（防 SSRF）
 const shi_fou_bei_lan_jie_di_zhi = (qing_qiu_di_zhi: string): boolean => {
-  let jie_xi_url: URL
+  let jie_xi_di_zhi: URL
   try {
-    jie_xi_url = new URL(qing_qiu_di_zhi)
+    jie_xi_di_zhi = new URL(qing_qiu_di_zhi)
   } catch {
     return true
   }
-  if (jie_xi_url.protocol !== 'http:' && jie_xi_url.protocol !== 'https:') return true
-  const qu_kuo_hao_zhu_ji = jie_xi_url.hostname.trim().toLowerCase().replace(/^\[|\]$/g, '')
+  if (jie_xi_di_zhi.protocol !== 'http:' && jie_xi_di_zhi.protocol !== 'https:') return true
+  const qu_kuo_hao_zhu_ji = jie_xi_di_zhi.hostname.trim().toLowerCase().replace(/^\[|\]$/g, '')
   const wu_qu_yu_zhu_ji = qu_kuo_hao_zhu_ji.split('%')[0]
   if (
     !wu_qu_yu_zhu_ji ||
@@ -167,45 +167,45 @@ const shi_fou_bei_lan_jie_di_zhi = (qing_qiu_di_zhi: string): boolean => {
     return true
   }
 
-  const ipv4_pi_pei = wu_qu_yu_zhu_ji.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
-  if (ipv4_pi_pei) {
-    const [di_yi_duan, di_er_duan, di_san_duan, di_si_duan] = ipv4_pi_pei.slice(1, 5).map(Number)
+  const bian_liang_ipv4_pi_pei = wu_qu_yu_zhu_ji.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+  if (bian_liang_ipv4_pi_pei) {
+    const [di_yi_duan, di_er_duan, di_san_duan, di_si_duan] = bian_liang_ipv4_pi_pei.slice(1, 5).map(Number)
     return shi_fou_si_wang_ipv4_zi_jie(di_yi_duan, di_er_duan, di_san_duan, di_si_duan)
   }
 
   if (wu_qu_yu_zhu_ji.includes(':')) {
-    const ipv6_ba_duan = jie_xi_ipv6_ba_duan(wu_qu_yu_zhu_ji)
-    if (!ipv6_ba_duan) return true
+    const bian_liang_ipv6_bian_liang_ba_duan = jie_xi_ipv6_ba_duan(wu_qu_yu_zhu_ji)
+    if (!bian_liang_ipv6_bian_liang_ba_duan) return true
     const qian_wu_duan_quan_ling =
-      ipv6_ba_duan[0] === 0 &&
-      ipv6_ba_duan[1] === 0 &&
-      ipv6_ba_duan[2] === 0 &&
-      ipv6_ba_duan[3] === 0 &&
-      ipv6_ba_duan[4] === 0
+      bian_liang_ipv6_bian_liang_ba_duan[0] === 0 &&
+      bian_liang_ipv6_bian_liang_ba_duan[1] === 0 &&
+      bian_liang_ipv6_bian_liang_ba_duan[2] === 0 &&
+      bian_liang_ipv6_bian_liang_ba_duan[3] === 0 &&
+      bian_liang_ipv6_bian_liang_ba_duan[4] === 0
     // 拦截 IPv6 未指定地址 (:: / 0:0:0:0:0:0:0:0) 与回环地址 (::1 / 0:0:0:0:0:0:0:1)
     if (
       qian_wu_duan_quan_ling &&
-      ipv6_ba_duan[5] === 0 &&
-      ipv6_ba_duan[6] === 0 &&
-      (ipv6_ba_duan[7] === 0 || ipv6_ba_duan[7] === 1)
+      bian_liang_ipv6_bian_liang_ba_duan[5] === 0 &&
+      bian_liang_ipv6_bian_liang_ba_duan[6] === 0 &&
+      (bian_liang_ipv6_bian_liang_ba_duan[7] === 0 || bian_liang_ipv6_bian_liang_ba_duan[7] === 1)
     ) {
       return true
     }
     // 拦截 IPv4-mapped IPv6 地址 (::ffff:...)
-    if (qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0xffff) {
+    if (qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0xffff) {
       return true
     }
     // 拦截旧式 IPv4 兼容 IPv6 中的私网段 (::w.x.y.z)
-    if (qian_wu_duan_quan_ling && ipv6_ba_duan[5] === 0) {
+    if (qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0) {
       return shi_fou_si_wang_ipv4_zi_jie(
-        (ipv6_ba_duan[6] >> 8) & 0xff,
-        ipv6_ba_duan[6] & 0xff,
-        (ipv6_ba_duan[7] >> 8) & 0xff,
-        ipv6_ba_duan[7] & 0xff,
+        (bian_liang_ipv6_bian_liang_ba_duan[6] >> 8) & 0xff,
+        bian_liang_ipv6_bian_liang_ba_duan[6] & 0xff,
+        (bian_liang_ipv6_bian_liang_ba_duan[7] >> 8) & 0xff,
+        bian_liang_ipv6_bian_liang_ba_duan[7] & 0xff,
       )
     }
     // 拦截 IPv6 链路本地地址 (fe80::/10) 与唯一本地地址 (fc00::/7)
-    if ((ipv6_ba_duan[0] & 0xffc0) === 0xfe80 || (ipv6_ba_duan[0] & 0xfe00) === 0xfc00) {
+    if ((bian_liang_ipv6_bian_liang_ba_duan[0] & 0xffc0) === 0xfe80 || (bian_liang_ipv6_bian_liang_ba_duan[0] & 0xfe00) === 0xfc00) {
       return true
     }
   }
@@ -486,12 +486,12 @@ export class UserApiManager {
   private readonly yun_xing_shi_ying_she = new Map<string, sha_xiang_yun_xing_zhuang_tai>()
 
   getRuntimeList(zi_ding_yi_yin_yuan_lie_biao: UserApiRecord[], nei_zhi_kong_zhi: string[] | boolean = true): UserApiRecord[] {
-    const jin_yong_nei_zhi_id_ji_he = Array.isArray(nei_zhi_kong_zhi)
+    const jin_yong_nei_zhi_biao_shi_ji_he = Array.isArray(nei_zhi_kong_zhi)
       ? new Set(nei_zhi_kong_zhi)
-      : new Set(nei_zhi_kong_zhi === false ? nei_zhi_yin_yuan_id_lie_biao : [])
-    const nei_zhi_yin_yuan_lie_biao = BUILTIN_USER_APIS.map(yin_yuan_ji_lu => ({
+      : new Set(nei_zhi_kong_zhi === false ? nei_zhi_yin_yuan_biao_shi_lie_biao : [])
+    const nei_zhi_yin_yuan_lie_biao = nei_zhi_yong_hu_jie_kou_zu.map(yin_yuan_ji_lu => ({
       ...yin_yuan_ji_lu,
-      enabled: !jin_yong_nei_zhi_id_ji_he.has(yin_yuan_ji_lu.id),
+      enabled: !jin_yong_nei_zhi_biao_shi_ji_he.has(yin_yuan_ji_lu.id),
       builtin: true,
     }))
     const guo_lv_hou_zi_ding_yi = zi_ding_yi_yin_yuan_lie_biao.filter(
@@ -537,23 +537,23 @@ export class UserApiManager {
     }
   }
 
-  unload(yin_yuan_id: string): void {
-    this.yun_xing_shi_ying_she.delete(yin_yuan_id)
+  unload(yin_yuan_biao_shi_2: string): void {
+    this.yun_xing_shi_ying_she.delete(yin_yuan_biao_shi_2)
   }
 
   async requestMusicUrl(
-    yin_yuan_id: string,
+    yin_yuan_biao_shi: string,
     ping_tai_yuan: string,
     ge_qu_xin_xi: Track,
     yin_zhi: string,
     chao_shi_hao_miao = 10000,
   ): Promise<string> {
     const yin_yuan_ji_lu =
-      this.yun_xing_shi_ying_she.get(yin_yuan_id)?.yin_yuan_ji_lu ??
-      BUILTIN_USER_APIS.find(nei_zhi_xiang => nei_zhi_xiang.id === yin_yuan_id)
+      this.yun_xing_shi_ying_she.get(yin_yuan_biao_shi)?.yin_yuan_ji_lu ??
+      nei_zhi_yong_hu_jie_kou_zu.find(nei_zhi_xiang => nei_zhi_xiang.id === yin_yuan_biao_shi)
     if (!yin_yuan_ji_lu) throw new Error('音源不存在')
     await this.ensureLoaded(yin_yuan_ji_lu)
-    const yun_xing_shi = this.yun_xing_shi_ying_she.get(yin_yuan_id)
+    const yun_xing_shi = this.yun_xing_shi_ying_she.get(yin_yuan_biao_shi)
     if (!yun_xing_shi || yun_xing_shi.yun_xing_zhuang_tai !== 'ready') throw new Error('音源尚未就绪')
     const ping_tai_neng_li = yun_xing_shi.ping_tai_neng_li_ying_she[ping_tai_yuan]
     if (!ping_tai_neng_li?.actions.includes('musicUrl')) throw new Error(`音源不支持 ${ping_tai_yuan} 播放地址`)
@@ -582,10 +582,10 @@ export class UserApiManager {
     if (mei_ti_mid) lx_ge_qu_zi_liao.strMediaMid = mei_ti_mid
     const zhuan_ji_mid = ge_qu_xin_xi.albumMid ?? ge_qu_xin_xi.meta?.albumMid
     if (zhuan_ji_mid) lx_ge_qu_zi_liao.albumMid = zhuan_ji_mid
-    const ping_tai_ge_qu_id = ge_qu_xin_xi.songId ?? ge_qu_xin_xi.meta?.id
-    if (ping_tai_ge_qu_id != null && ping_tai_ge_qu_id !== '') lx_ge_qu_zi_liao.songId = ping_tai_ge_qu_id
-    const ban_quan_id = ge_qu_xin_xi.copyrightId ?? ge_qu_xin_xi.meta?.copyrightId
-    if (ban_quan_id) lx_ge_qu_zi_liao.copyrightId = ban_quan_id
+    const ping_tai_ge_qu_biao_shi = ge_qu_xin_xi.songId ?? ge_qu_xin_xi.meta?.id
+    if (ping_tai_ge_qu_biao_shi != null && ping_tai_ge_qu_biao_shi !== '') lx_ge_qu_zi_liao.songId = ping_tai_ge_qu_biao_shi
+    const ban_quan_biao_shi = ge_qu_xin_xi.copyrightId ?? ge_qu_xin_xi.meta?.copyrightId
+    if (ban_quan_biao_shi) lx_ge_qu_zi_liao.copyrightId = ban_quan_biao_shi
 
     const qing_qiu_xin_xi = {
       type: yin_zhi,

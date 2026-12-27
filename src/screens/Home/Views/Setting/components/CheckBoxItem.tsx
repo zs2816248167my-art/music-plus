@@ -6,15 +6,15 @@ import CheckBox, { type CheckBoxProps } from '@/components/common/CheckBox'
 import { createStyle } from '@/utils/tools'
 
 
-export default memo((props: CheckBoxProps) => {
+export default memo((shu_xing: CheckBoxProps) => {
   return (
-    <View style={styles.container}>
-      <CheckBox {...props} />
+    <View style={yang_shi.container}>
+      <CheckBox {...shu_xing} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     paddingLeft: 25,
     // marginTop: -10,

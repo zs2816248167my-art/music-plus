@@ -6,7 +6,7 @@ import settingState from '@/store/setting/state'
 
 type Hook = (time: number, isPlayedStop: boolean) => void
 
-const timeoutTools = {
+const chao_shi_gong_ju = {
   bgTimeout: null as number | null,
   timeout: null as ReturnType<typeof setInterval> | null,
   startTime: 0,
@@ -24,9 +24,9 @@ const timeoutTools = {
     return Math.max(this.time - Math.round((performance.now() - this.startTime) / 1000), -1)
   },
   callHooks() {
-    const time = this.getTime()
-    for (const hook of this.timeHooks) {
-      hook(time, global.lx.isPlayedStop)
+    const shi_jian_4 = this.getTime()
+    for (const gou_zi_4 of this.timeHooks) {
+      gou_zi_4(shi_jian_4, global.lx.isPlayedStop)
     }
   },
   clearTimeout() {
@@ -38,62 +38,62 @@ const timeoutTools = {
     this.time = -1
     this.callHooks()
   },
-  start(time: number) {
+  start(shi_jian_3: number) {
     this.clearTimeout()
-    this.time = time
+    this.time = shi_jian_3
     this.startTime = performance.now()
     this.bgTimeout = BackgroundTimer.setTimeout(() => {
       this.clearTimeout()
       this.exit()
-    }, time * 1000)
+    }, shi_jian_3 * 1000)
     this.timeout = setInterval(() => {
       this.callHooks()
     }, 1000)
   },
-  addTimeHook(hook: Hook) {
-    this.timeHooks.push(hook)
-    hook(this.getTime(), global.lx.isPlayedStop)
+  addTimeHook(gou_zi_3: Hook) {
+    this.timeHooks.push(gou_zi_3)
+    gou_zi_3(this.getTime(), global.lx.isPlayedStop)
   },
-  removeTimeHook(hook: Hook) {
-    this.timeHooks.splice(this.timeHooks.indexOf(hook), 1)
+  removeTimeHook(gou_zi_2: Hook) {
+    this.timeHooks.splice(this.timeHooks.indexOf(gou_zi_2), 1)
   },
 }
 
 
-export const startTimeoutExit = (time: number) => {
-  timeoutTools.start(time)
+export const startTimeoutExit = (shi_jian_2: number) => {
+  chao_shi_gong_ju.start(shi_jian_2)
 }
 export const stopTimeoutExit = () => {
-  timeoutTools.clearTimeout()
+  chao_shi_gong_ju.clearTimeout()
 }
 
 export const getTimeoutExitTime = () => {
-  return timeoutTools.time
+  return chao_shi_gong_ju.time
 }
 
 export const useTimeoutExitTimeInfo = () => {
-  const [info, setInfo] = useState({ time: 0, isPlayedStop: false })
+  const [xin_xi, ji_he_xin_xi] = useState({ time: 0, isPlayedStop: false })
   useEffect(() => {
-    const hook: Hook = (time, isPlayedStop) => {
-      setInfo({ time, isPlayedStop })
+    const gou_zi: Hook = (shi_jian, shi_fou_yi_bo_fang_ting_zhi) => {
+      ji_he_xin_xi({ time: shi_jian, isPlayedStop: shi_fou_yi_bo_fang_ting_zhi })
     }
-    timeoutTools.addTimeHook(hook)
-    return () => { timeoutTools.removeTimeHook(hook) }
-  }, [setInfo])
+    chao_shi_gong_ju.addTimeHook(gou_zi)
+    return () => { chao_shi_gong_ju.removeTimeHook(gou_zi) }
+  }, [ji_he_xin_xi])
 
-  return info
+  return xin_xi
 }
 
-export const onTimeUpdate = (handler: Hook) => {
-  timeoutTools.addTimeHook(handler)
+export const onTimeUpdate = (chu_li_qi: Hook) => {
+  chao_shi_gong_ju.addTimeHook(chu_li_qi)
 
   return () => {
-    timeoutTools.removeTimeHook(handler)
+    chao_shi_gong_ju.removeTimeHook(chu_li_qi)
   }
 }
 
 
 export const cancelTimeoutExit = () => {
   global.lx.isPlayedStop = false
-  timeoutTools.callHooks()
+  chao_shi_gong_ju.callHooks()
 }

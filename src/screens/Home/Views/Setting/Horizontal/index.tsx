@@ -6,7 +6,7 @@ import { createStyle } from '@/utils/tools'
 import { BorderWidths } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   container: {
     flex: 1,
     flexDirection: 'row',
@@ -27,17 +27,17 @@ const styles = createStyle({
 })
 
 export default () => {
-  const theme = useTheme()
-  const mainRef = useRef<MainType>(null)
+  const zhu_ti = useTheme()
+  const zhu_yin_yong = useRef<MainType>(null)
 
   return (
-    <View style={{ ...styles.container, borderTopColor: theme['c-border-background'] }}>
-      <View style={{ ...styles.nav, borderRightColor: theme['c-border-background'] }}>
-        <NavList onChangeId={(id) => mainRef.current?.setActiveId(id)} />
+    <View style={{ ...yang_shi.container, borderTopColor: zhu_ti['c-border-background'] }}>
+      <View style={{ ...yang_shi.nav, borderRightColor: zhu_ti['c-border-background'] }}>
+        <NavList onChangeId={(biao_shi) => zhu_yin_yong.current?.setActiveId(biao_shi)} />
       </View>
       <ScrollView keyboardShouldPersistTaps={'always'}>
-        <View style={styles.main}>
-          <Main ref={mainRef} />
+        <View style={yang_shi.main}>
+          <Main ref={zhu_yin_yong} />
         </View>
       </ScrollView>
     </View>

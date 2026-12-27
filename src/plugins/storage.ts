@@ -1,275 +1,275 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { log } from '@/utils/log'
 
-const partKeyPrefix = '@___PART___'
-const partKeyArrPrefix = '@___PART_A___'
-const partKeyPrefixRxp = /^@___PART___/
-const partKeyArrPrefixRxp = /^@___PART_A___/
-const keySplit = ','
-const limit = 500000
-const restoreJournalKey = '@musicplus_restore_journal'
-const writes = { pending: Promise.resolve() as Promise<unknown>, frozen: false }
-const queueWrite = async <T>(action: () => Promise<T>): Promise<T> => {
-  const result = writes.pending.then(async() => {
+const bu_fen_jian_ming_qian_zhui = '@___PART___'
+const bu_fen_jian_ming_shu_zu_qian_zhui = '@___PART_A___'
+const bu_fen_jian_ming_qian_zhui_zheng_ze = /^@___PART___/
+const bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze = /^@___PART_A___/
+const jian_ming_chai_fen = ','
+const xian_zhi = 500000
+const huan_yuan_bian_liang_journal_jian_ming = '@musicplus_restore_journal'
+const xie_ru_zu = { pending: Promise.resolve() as Promise<unknown>, frozen: false }
+const dui_lie_xie_ru = async <T>(dong_zuo: () => Promise<T>): Promise<T> => {
+  const jie_guo = xie_ru_zu.pending.then(async() => {
     // A successful restore must restart before old in-memory state can write again.
-    if (writes.frozen) return new Promise<T>(() => {})
-    return action()
+    if (xie_ru_zu.frozen) return new Promise<T>(() => {})
+    return dong_zuo()
   })
-  writes.pending = result.catch(() => {})
-  return result
+  xie_ru_zu.pending = jie_guo.catch(() => {})
+  return jie_guo
 }
 
-const buildData = (key: string, value: any, datas: Array<[string, string]>) => {
-  let valueStr = JSON.stringify(value)
-  if (valueStr.length <= limit) {
-    datas.push([key, valueStr])
+const gou_jian_shu_ju = (jian_ming_19: string, shu_zhi_11: any, shu_ju_zu_8: Array<[string, string]>) => {
+  let shu_zhi_zi_fu_chuan = JSON.stringify(shu_zhi_11)
+  if (shu_zhi_zi_fu_chuan.length <= xian_zhi) {
+    shu_ju_zu_8.push([jian_ming_19, shu_zhi_zi_fu_chuan])
     return
   }
 
-  const partKeys = []
-  for (let i = 0, len = Math.floor(valueStr.length / limit); i <= len; i++) {
-    let partKey = `${partKeyArrPrefix}${key}${i}`
-    partKeys.push(partKey)
-    datas.push([partKey, valueStr.substring(i * limit, (i + 1) * limit)])
+  const bu_fen_jian_ming_zu_5 = []
+  for (let suo_yin_3 = 0, chang_du = Math.floor(shu_zhi_zi_fu_chuan.length / xian_zhi); suo_yin_3 <= chang_du; suo_yin_3++) {
+    let bu_fen_jian_ming = `${bu_fen_jian_ming_shu_zu_qian_zhui}${jian_ming_19}${suo_yin_3}`
+    bu_fen_jian_ming_zu_5.push(bu_fen_jian_ming)
+    shu_ju_zu_8.push([bu_fen_jian_ming, shu_zhi_zi_fu_chuan.substring(suo_yin_3 * xian_zhi, (suo_yin_3 + 1) * xian_zhi)])
   }
-  datas.push([key, partKeyArrPrefix + JSON.stringify(partKeys)])
+  shu_ju_zu_8.push([jian_ming_19, bu_fen_jian_ming_shu_zu_qian_zhui + JSON.stringify(bu_fen_jian_ming_zu_5)])
 }
 
 // 1.4.0 之前的数据分片存储方式，存在key的内容与分隔符冲突的问题
 // 1.4.0 开始改用数组存储，不再使用分隔符的方式
-const handleGetDataOld = async<T>(partKeys: string): Promise<T> => {
-  const keys = partKeys.replace(partKeyPrefixRxp, '').split(keySplit)
+const chu_li_huo_qu_shu_ju_jiu = async<T>(bu_fen_jian_ming_zu_4: string): Promise<T> => {
+  const jian_ming_zu_7 = bu_fen_jian_ming_zu_4.replace(bu_fen_jian_ming_qian_zhui_zheng_ze, '').split(jian_ming_chai_fen)
 
-  return AsyncStorage.multiGet(keys).then(datas => {
-    return JSON.parse(datas.map(data => data[1]).join(''))
+  return AsyncStorage.multiGet(jian_ming_zu_7).then(shu_ju_zu_7 => {
+    return JSON.parse(shu_ju_zu_7.map(shu_ju_2 => shu_ju_2[1]).join(''))
   })
 }
 
-const handleGetData = async<T>(partKeys: string): Promise<T> => {
-  if (partKeys.startsWith(partKeyPrefix)) return handleGetDataOld<T>(partKeys)
+const chu_li_huo_qu_shu_ju = async<T>(bu_fen_jian_ming_zu_3: string): Promise<T> => {
+  if (bu_fen_jian_ming_zu_3.startsWith(bu_fen_jian_ming_qian_zhui)) return chu_li_huo_qu_shu_ju_jiu<T>(bu_fen_jian_ming_zu_3)
 
-  const keys = JSON.parse(partKeys.replace(partKeyArrPrefixRxp, '')) as string[]
-  return AsyncStorage.multiGet(keys).then(datas => {
-    return JSON.parse(datas.map(data => data[1]).join(''))
+  const jian_ming_zu_6 = JSON.parse(bu_fen_jian_ming_zu_3.replace(bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze, '')) as string[]
+  return AsyncStorage.multiGet(jian_ming_zu_6).then(shu_ju_zu_6 => {
+    return JSON.parse(shu_ju_zu_6.map(shu_ju => shu_ju[1]).join(''))
   })
 }
 
-const writeData = async(key: string, value: any) => {
-  const datas: Array<[string, string]> = []
-  buildData(key, value, datas)
+const xie_ru_shu_ju = async(jian_ming_18: string, shu_zhi_10: any) => {
+  const shu_ju_zu_5: Array<[string, string]> = []
+  gou_jian_shu_ju(jian_ming_18, shu_zhi_10, shu_ju_zu_5)
 
   try {
-    await removeDataNow(key)
-    await AsyncStorage.multiSet(datas)
-  } catch (e: any) {
+    await yi_chu_shu_ju_bian_liang_now(jian_ming_18)
+    await AsyncStorage.multiSet(shu_ju_zu_5)
+  } catch (shi_jian_11: any) {
     // saving error
-    log.error('storage error[saveData]:', key, e.message)
-    throw e
+    log.error('storage error[saveData]:', jian_ming_18, shi_jian_11.message)
+    throw shi_jian_11
   }
 }
 
-export const getData = async<T = unknown>(key: string): Promise<T | null> => {
-  let value: string | null
+export const getData = async<T = unknown>(jian_ming_17: string): Promise<T | null> => {
+  let shu_zhi_9: string | null
   try {
-    value = await AsyncStorage.getItem(key)
-  } catch (e: any) {
+    shu_zhi_9 = await AsyncStorage.getItem(jian_ming_17)
+  } catch (shi_jian_10: any) {
     // error reading value
-    log.error('storage error[getData]:', key, e.message)
-    throw e
+    log.error('storage error[getData]:', jian_ming_17, shi_jian_10.message)
+    throw shi_jian_10
   }
-  if (value && (partKeyPrefixRxp.test(value) || partKeyArrPrefixRxp.test(value))) {
-    return handleGetData<T>(value)
-  } else if (value == null) return value
-  return JSON.parse(value)
+  if (shu_zhi_9 && (bu_fen_jian_ming_qian_zhui_zheng_ze.test(shu_zhi_9) || bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze.test(shu_zhi_9))) {
+    return chu_li_huo_qu_shu_ju<T>(shu_zhi_9)
+  } else if (shu_zhi_9 == null) return shu_zhi_9
+  return JSON.parse(shu_zhi_9)
 }
 
-const removeDataNow = async(key: string) => {
-  let value: string | null
+const yi_chu_shu_ju_bian_liang_now = async(jian_ming_16: string) => {
+  let shu_zhi_8: string | null
   try {
-    value = await AsyncStorage.getItem(key)
-  } catch (e: any) {
+    shu_zhi_8 = await AsyncStorage.getItem(jian_ming_16)
+  } catch (shi_jian_9: any) {
     // error reading value
-    log.error('storage error[removeData]:', key, e.message)
-    throw e
+    log.error('storage error[removeData]:', jian_ming_16, shi_jian_9.message)
+    throw shi_jian_9
   }
-  if (value) {
-    if (partKeyPrefixRxp.test(value)) {
-      let partKeys = value.replace(partKeyPrefixRxp, '').split(keySplit)
-      partKeys.push(key)
+  if (shu_zhi_8) {
+    if (bu_fen_jian_ming_qian_zhui_zheng_ze.test(shu_zhi_8)) {
+      let bu_fen_jian_ming_zu_2 = shu_zhi_8.replace(bu_fen_jian_ming_qian_zhui_zheng_ze, '').split(jian_ming_chai_fen)
+      bu_fen_jian_ming_zu_2.push(jian_ming_16)
       try {
-        await AsyncStorage.multiRemove(partKeys)
-      } catch (e: any) {
+        await AsyncStorage.multiRemove(bu_fen_jian_ming_zu_2)
+      } catch (shi_jian_8: any) {
         // remove error
-        log.error('storage error[removeData]:', key, e.message)
-        throw e
+        log.error('storage error[removeData]:', jian_ming_16, shi_jian_8.message)
+        throw shi_jian_8
       }
       return
-    } else if (partKeyArrPrefixRxp.test(value)) {
-      let partKeys = JSON.parse(value.replace(partKeyArrPrefixRxp, '')) as string[]
-      partKeys.push(key)
+    } else if (bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze.test(shu_zhi_8)) {
+      let bu_fen_jian_ming_zu = JSON.parse(shu_zhi_8.replace(bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze, '')) as string[]
+      bu_fen_jian_ming_zu.push(jian_ming_16)
       try {
-        await AsyncStorage.multiRemove(partKeys)
-      } catch (e: any) {
+        await AsyncStorage.multiRemove(bu_fen_jian_ming_zu)
+      } catch (shi_jian_7: any) {
         // remove error
-        log.error('storage error[removeData]:', key, e.message)
-        throw e
+        log.error('storage error[removeData]:', jian_ming_16, shi_jian_7.message)
+        throw shi_jian_7
       }
       return
     }
   }
 
   try {
-    await AsyncStorage.removeItem(key)
-  } catch (e: any) {
+    await AsyncStorage.removeItem(jian_ming_16)
+  } catch (shi_jian_6: any) {
     // remove error
-    log.error('storage error[removeData]:', key, e.message)
-    throw e
+    log.error('storage error[removeData]:', jian_ming_16, shi_jian_6.message)
+    throw shi_jian_6
   }
 }
 
 export const getAllKeys = async() => {
-  let keys
+  let jian_ming_zu_5
   try {
-    keys = await AsyncStorage.getAllKeys()
-  } catch (e: any) {
+    jian_ming_zu_5 = await AsyncStorage.getAllKeys()
+  } catch (shi_jian_5: any) {
     // read key error
-    log.error('storage error[getAllKeys]:', e.message)
-    throw e
+    log.error('storage error[getAllKeys]:', shi_jian_5.message)
+    throw shi_jian_5
   }
 
-  return keys
+  return jian_ming_zu_5
 }
 
 
-export const getDataMultiple = async<T extends readonly string[]>(keys: T) => {
+export const getDataMultiple = async<T extends readonly string[]>(jian_ming_zu_4: T) => {
   type RawData = { [K in keyof T]: [T[K], string | null] }
-  let datas: RawData
+  let shu_ju_zu_4: RawData
   try {
-    datas = await AsyncStorage.multiGet(keys) as RawData
-  } catch (e: any) {
+    shu_ju_zu_4 = await AsyncStorage.multiGet(jian_ming_zu_4) as RawData
+  } catch (shi_jian_4: any) {
     // read error
-    log.error('storage error[getDataMultiple]:', e.message)
-    throw e
+    log.error('storage error[getDataMultiple]:', shi_jian_4.message)
+    throw shi_jian_4
   }
-  const promises: Array<Promise<ReadonlyArray<[unknown | null]>>> = []
-  for (const [, value] of datas) {
-    if (value && (partKeyPrefixRxp.test(value) || partKeyArrPrefixRxp.test(value))) {
-      promises.push(handleGetData(value))
+  const cheng_nuo_zu: Array<Promise<ReadonlyArray<[unknown | null]>>> = []
+  for (const [, shu_zhi_7] of shu_ju_zu_4) {
+    if (shu_zhi_7 && (bu_fen_jian_ming_qian_zhui_zheng_ze.test(shu_zhi_7) || bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze.test(shu_zhi_7))) {
+      cheng_nuo_zu.push(chu_li_huo_qu_shu_ju(shu_zhi_7))
     } else {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-      promises.push(Promise.resolve(value ? JSON.parse(value) : value))
+      cheng_nuo_zu.push(Promise.resolve(shu_zhi_7 ? JSON.parse(shu_zhi_7) : shu_zhi_7))
     }
   }
-  return Promise.all(promises).then(values => {
-    return datas.map(([key], index) => ([key, values[index]])) as { [K in keyof T]: [T[K], unknown] }
+  return Promise.all(cheng_nuo_zu).then(shu_zhi_zu => {
+    return shu_ju_zu_4.map(([jian_ming_15], suo_yin_2) => ([jian_ming_15, shu_zhi_zu[suo_yin_2]])) as { [K in keyof T]: [T[K], unknown] }
   })
 }
 
-const writeDataMultiple = async(datas: Array<[string, any]>) => {
-  const allData: Array<[string, string]> = []
-  for (const [key, value] of datas) {
-    buildData(key, value, allData)
+const xie_ru_shu_ju_bian_liang_multiple = async(shu_ju_zu_3: Array<[string, any]>) => {
+  const quan_bu_shu_ju: Array<[string, string]> = []
+  for (const [jian_ming_14, shu_zhi_6] of shu_ju_zu_3) {
+    gou_jian_shu_ju(jian_ming_14, shu_zhi_6, quan_bu_shu_ju)
   }
   try {
-    await removeDataMultipleNow(datas.map(k => k[0]))
-    await AsyncStorage.multiSet(allData)
-  } catch (e: any) {
+    await yi_chu_shu_ju_bian_liang_multiple_bian_liang_now(shu_ju_zu_3.map(jian_ming_13 => jian_ming_13[0]))
+    await AsyncStorage.multiSet(quan_bu_shu_ju)
+  } catch (shi_jian_3: any) {
     // save error
-    log.error('storage error[saveDataMultiple]:', e.message)
-    throw e
+    log.error('storage error[saveDataMultiple]:', shi_jian_3.message)
+    throw shi_jian_3
   }
 }
 
 
-const removeDataMultipleNow = async(keys: string[]) => {
-  if (!keys.length) return
-  const datas = await AsyncStorage.multiGet(keys)
-  let allKeys = []
-  for (const [key, value] of datas) {
-    allKeys.push(key)
-    if (value) {
-      if (partKeyPrefixRxp.test(value)) {
-        allKeys.push(...value.replace(partKeyPrefixRxp, '').split(keySplit))
-      } else if (partKeyArrPrefixRxp.test(value)) {
-        allKeys.push(...JSON.parse(value.replace(partKeyArrPrefixRxp, '')) as string[])
+const yi_chu_shu_ju_bian_liang_multiple_bian_liang_now = async(jian_ming_zu_3: string[]) => {
+  if (!jian_ming_zu_3.length) return
+  const shu_ju_zu_2 = await AsyncStorage.multiGet(jian_ming_zu_3)
+  let quan_bu_jian_ming_zu = []
+  for (const [jian_ming_12, shu_zhi_5] of shu_ju_zu_2) {
+    quan_bu_jian_ming_zu.push(jian_ming_12)
+    if (shu_zhi_5) {
+      if (bu_fen_jian_ming_qian_zhui_zheng_ze.test(shu_zhi_5)) {
+        quan_bu_jian_ming_zu.push(...shu_zhi_5.replace(bu_fen_jian_ming_qian_zhui_zheng_ze, '').split(jian_ming_chai_fen))
+      } else if (bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze.test(shu_zhi_5)) {
+        quan_bu_jian_ming_zu.push(...JSON.parse(shu_zhi_5.replace(bu_fen_jian_ming_shu_zu_qian_zhui_zheng_ze, '')) as string[])
       }
     }
   }
   try {
-    await AsyncStorage.multiRemove(allKeys)
-  } catch (e: any) {
+    await AsyncStorage.multiRemove(quan_bu_jian_ming_zu)
+  } catch (shi_jian_2: any) {
     // remove error
-    log.error('storage error[removeDataMultiple]:', e.message)
-    throw e
+    log.error('storage error[removeDataMultiple]:', shi_jian_2.message)
+    throw shi_jian_2
   }
 }
 
-const clearAllNow = async() => {
+const qing_kong_quan_bu_bian_liang_now = async() => {
   try {
     await AsyncStorage.clear()
-  } catch (e: any) {
+  } catch (shi_jian: any) {
     // clear error
-    log.error('storage error[clearAll]:', e.message)
-    throw e
+    log.error('storage error[clearAll]:', shi_jian.message)
+    throw shi_jian
   }
 }
 
-export const saveData = async(key: string, value: any) => queueWrite(async() => writeData(key, value))
-export const removeData = async(key: string) => queueWrite(async() => removeDataNow(key))
-export const saveDataMultiple = async(datas: Array<[string, any]>) => queueWrite(async() => writeDataMultiple(datas))
-export const removeDataMultiple = async(keys: string[]) => queueWrite(async() => removeDataMultipleNow(keys))
-export const clearAll = async() => queueWrite(clearAllNow)
+export const saveData = async(jian_ming_11: string, shu_zhi_4: any) => dui_lie_xie_ru(async() => xie_ru_shu_ju(jian_ming_11, shu_zhi_4))
+export const removeData = async(jian_ming_10: string) => dui_lie_xie_ru(async() => yi_chu_shu_ju_bian_liang_now(jian_ming_10))
+export const saveDataMultiple = async(shu_ju_zu: Array<[string, any]>) => dui_lie_xie_ru(async() => xie_ru_shu_ju_bian_liang_multiple(shu_ju_zu))
+export const removeDataMultiple = async(jian_ming_zu_2: string[]) => dui_lie_xie_ru(async() => yi_chu_shu_ju_bian_liang_multiple_bian_liang_now(jian_ming_zu_2))
+export const clearAll = async() => dui_lie_xie_ru(qing_kong_quan_bu_bian_liang_now)
 
-export const getLogicalStorageSnapshot = async(include: (key: string) => boolean) => queueWrite(async() => {
-  const keys = (await getAllKeys()).filter(key => !key.startsWith(partKeyPrefix) && !key.startsWith(partKeyArrPrefix) && include(key)).sort()
-  return getDataMultiple(keys)
+export const getLogicalStorageSnapshot = async(bian_liang_include_2: (key: string) => boolean) => dui_lie_xie_ru(async() => {
+  const jian_ming_zu = (await getAllKeys()).filter(jian_ming_9 => !jian_ming_9.startsWith(bu_fen_jian_ming_qian_zhui) && !jian_ming_9.startsWith(bu_fen_jian_ming_shu_zu_qian_zhui) && bian_liang_include_2(jian_ming_9)).sort()
+  return getDataMultiple(jian_ming_zu)
 })
 
 interface RestoreJournal { before: Array<[string, string]>, replacementKeys: string[] }
-const rollbackRestore = async(journal: RestoreJournal) => {
-  if (!Array.isArray(journal.before) || !Array.isArray(journal.replacementKeys)) throw new Error('恢复日志损坏')
-  if (journal.replacementKeys.length) await AsyncStorage.multiRemove(journal.replacementKeys)
-  if (journal.before.length) await AsyncStorage.multiSet(journal.before)
-  await removeDataNow(restoreJournalKey)
+const bian_liang_rollback_huan_yuan = async(bian_liang_journal_3: RestoreJournal) => {
+  if (!Array.isArray(bian_liang_journal_3.before) || !Array.isArray(bian_liang_journal_3.replacementKeys)) throw new Error('恢复日志损坏')
+  if (bian_liang_journal_3.replacementKeys.length) await AsyncStorage.multiRemove(bian_liang_journal_3.replacementKeys)
+  if (bian_liang_journal_3.before.length) await AsyncStorage.multiSet(bian_liang_journal_3.before)
+  await yi_chu_shu_ju_bian_liang_now(huan_yuan_bian_liang_journal_jian_ming)
 }
 
 // Run before any startup reads. An interrupted restore returns to the previous snapshot.
-export const recoverPendingStorageRestore = async() => queueWrite(async() => {
-  const journal = await getData<RestoreJournal>(restoreJournalKey)
-  if (journal) await rollbackRestore(journal)
+export const recoverPendingStorageRestore = async() => dui_lie_xie_ru(async() => {
+  const bian_liang_journal_2 = await getData<RestoreJournal>(huan_yuan_bian_liang_journal_jian_ming)
+  if (bian_liang_journal_2) await bian_liang_rollback_huan_yuan(bian_liang_journal_2)
 })
 
-export const replaceStorageSnapshot = async(records: Array<[string, unknown]>, include: (key: string) => boolean) => queueWrite(async() => {
-  const currentKeys = (await getAllKeys()).filter(key => !key.startsWith(partKeyPrefix) && !key.startsWith(partKeyArrPrefix) && include(key))
-  if (new Set(records.map(([key]) => key)).size != records.length || records.some(([key]) => !include(key))) throw new Error('备份包含无效或重复的数据键')
-  const encoded: Array<[string, string]> = []
-  for (const [key, value] of records) buildData(key, value, encoded)
-  const oldRaw = await AsyncStorage.multiGet(await getAllKeys())
-  const affected = new Set(currentKeys)
-  for (const [key, value] of oldRaw) {
-    if (!affected.has(key) || !value) continue
-    if (value.startsWith(partKeyArrPrefix)) for (const part of JSON.parse(value.slice(partKeyArrPrefix.length)) as string[]) affected.add(part)
-    else if (value.startsWith(partKeyPrefix)) for (const part of value.slice(partKeyPrefix.length).split(keySplit)) affected.add(part)
+export const replaceStorageSnapshot = async(ji_lu_zu: Array<[string, unknown]>, bian_liang_include: (key: string) => boolean) => dui_lie_xie_ru(async() => {
+  const dang_qian_jian_ming_zu = (await getAllKeys()).filter(jian_ming_8 => !jian_ming_8.startsWith(bu_fen_jian_ming_qian_zhui) && !jian_ming_8.startsWith(bu_fen_jian_ming_shu_zu_qian_zhui) && bian_liang_include(jian_ming_8))
+  if (new Set(ji_lu_zu.map(([jian_ming_7]) => jian_ming_7)).size != ji_lu_zu.length || ji_lu_zu.some(([jian_ming_6]) => !bian_liang_include(jian_ming_6))) throw new Error('备份包含无效或重复的数据键')
+  const bian_liang_encoded: Array<[string, string]> = []
+  for (const [jian_ming_5, shu_zhi_3] of ji_lu_zu) gou_jian_shu_ju(jian_ming_5, shu_zhi_3, bian_liang_encoded)
+  const jiu_yuan_shi = await AsyncStorage.multiGet(await getAllKeys())
+  const bian_liang_affected = new Set(dang_qian_jian_ming_zu)
+  for (const [jian_ming_4, shu_zhi_2] of jiu_yuan_shi) {
+    if (!bian_liang_affected.has(jian_ming_4) || !shu_zhi_2) continue
+    if (shu_zhi_2.startsWith(bu_fen_jian_ming_shu_zu_qian_zhui)) for (const bu_fen_2 of JSON.parse(shu_zhi_2.slice(bu_fen_jian_ming_shu_zu_qian_zhui.length)) as string[]) bian_liang_affected.add(bu_fen_2)
+    else if (shu_zhi_2.startsWith(bu_fen_jian_ming_qian_zhui)) for (const bu_fen of shu_zhi_2.slice(bu_fen_jian_ming_qian_zhui.length).split(jian_ming_chai_fen)) bian_liang_affected.add(bu_fen)
   }
-  const journal: RestoreJournal = {
-    before: oldRaw.filter((pair): pair is [string, string] => affected.has(pair[0]) && pair[1] != null),
-    replacementKeys: encoded.map(([key]) => key),
+  const bian_liang_journal: RestoreJournal = {
+    before: jiu_yuan_shi.filter((bian_liang_pair): bian_liang_pair is [string, string] => bian_liang_affected.has(bian_liang_pair[0]) && bian_liang_pair[1] != null),
+    replacementKeys: bian_liang_encoded.map(([jian_ming_3]) => jian_ming_3),
   }
-  await writeData(restoreJournalKey, journal)
+  await xie_ru_shu_ju(huan_yuan_bian_liang_journal_jian_ming, bian_liang_journal)
   try {
-    if (affected.size) await AsyncStorage.multiRemove([...affected])
-    if (encoded.length) await AsyncStorage.multiSet(encoded)
-    const verified = await AsyncStorage.multiGet(encoded.map(([key]) => key))
-    if (verified.some(([key, value], index) => key != encoded[index][0] || value != encoded[index][1])) throw new Error('恢复数据校验失败')
-    await removeDataNow(restoreJournalKey)
-    writes.frozen = true
-  } catch (error) {
-    try { await rollbackRestore(journal) } catch {
-      writes.frozen = true
-      const recoveryError = new Error('恢复失败，旧数据恢复尚未完成；重新打开软件会再次尝试恢复旧数据')
-      recoveryError.name = 'StorageRestoreRecoveryError'
-      throw recoveryError
+    if (bian_liang_affected.size) await AsyncStorage.multiRemove([...bian_liang_affected])
+    if (bian_liang_encoded.length) await AsyncStorage.multiSet(bian_liang_encoded)
+    const bian_liang_verified = await AsyncStorage.multiGet(bian_liang_encoded.map(([jian_ming_2]) => jian_ming_2))
+    if (bian_liang_verified.some(([jian_ming, shu_zhi], suo_yin) => jian_ming != bian_liang_encoded[suo_yin][0] || shu_zhi != bian_liang_encoded[suo_yin][1])) throw new Error('恢复数据校验失败')
+    await yi_chu_shu_ju_bian_liang_now(huan_yuan_bian_liang_journal_jian_ming)
+    xie_ru_zu.frozen = true
+  } catch (cuo_wu) {
+    try { await bian_liang_rollback_huan_yuan(bian_liang_journal) } catch {
+      xie_ru_zu.frozen = true
+      const bian_liang_recovery_cuo_wu = new Error('恢复失败，旧数据恢复尚未完成；重新打开软件会再次尝试恢复旧数据')
+      bian_liang_recovery_cuo_wu.name = 'StorageRestoreRecoveryError'
+      throw bian_liang_recovery_cuo_wu
     }
-    throw error
+    throw cuo_wu
   }
 })

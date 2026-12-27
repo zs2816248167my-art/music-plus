@@ -165,7 +165,7 @@ export default function DetailView({
                 onPlay={() => bo_fang_qu_mu(qu_mu)}
                 onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
                 onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
-                onAdd={tian_jia_dao_ge_dan ? (ge_dan_id) => tian_jia_dao_ge_dan(ge_dan_id, qu_mu) : undefined}
+                onAdd={tian_jia_dao_ge_dan ? (ge_dan_biao_shi) => tian_jia_dao_ge_dan(ge_dan_biao_shi, qu_mu) : undefined}
                 lists={ke_xuan_ge_dan_lie_biao}
                 proxyImage={dai_li_tu_pian}
                 onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}

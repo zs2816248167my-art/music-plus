@@ -13,7 +13,7 @@ export interface AudioRingCanvasProps {
 
 const pin_duan_shu = 32
 const guang_huan_wen_li_chi_cun = 256
-const guang_zhu_fang_xiang = Array.from({ length: pin_duan_shu * 2 }, (_kong_zhi, suo_yin) => {
+const guang_zhu_fang_xiang = Array.from({ length: pin_duan_shu * 2 }, (nei_bu_kong_zhi, suo_yin) => {
   const hu_du = ((suo_yin + 0.5) * Math.PI) / pin_duan_shu
   return {
     heng: Math.sin(hu_du),
@@ -36,7 +36,7 @@ const sheng_cheng_yu_hong_bei_guang_huan = (zhu_se: string): HTMLCanvasElement =
   li_ping_hua_bu.height = guang_huan_wen_li_chi_cun
   const hui_bi = li_ping_hua_bu.getContext('2d')
   if (!hui_bi) return li_ping_hua_bu
-  const [r, g, b] = jie_xi_se_zhi_rgb(zhu_se)
+  const [jie_guo, zu, yi] = jie_xi_se_zhi_rgb(zhu_se)
   const zhong_xin = guang_huan_wen_li_chi_cun * 0.5
   const huan_ban_jing = guang_huan_wen_li_chi_cun * 0.405
   const jian_bian = hui_bi.createRadialGradient(
@@ -47,11 +47,11 @@ const sheng_cheng_yu_hong_bei_guang_huan = (zhu_se: string): HTMLCanvasElement =
     zhong_xin,
     huan_ban_jing * 1.18,
   )
-  jian_bian.addColorStop(0, `rgba(${r},${g},${b},0)`)
-  jian_bian.addColorStop(0.45, `rgba(${r},${g},${b},0.34)`)
-  jian_bian.addColorStop(0.55, `rgba(${r},${g},${b},0.52)`)
-  jian_bian.addColorStop(0.72, `rgba(${r},${g},${b},0.16)`)
-  jian_bian.addColorStop(1, `rgba(${r},${g},${b},0)`)
+  jian_bian.addColorStop(0, `rgba(${jie_guo},${zu},${yi},0)`)
+  jian_bian.addColorStop(0.45, `rgba(${jie_guo},${zu},${yi},0.34)`)
+  jian_bian.addColorStop(0.55, `rgba(${jie_guo},${zu},${yi},0.52)`)
+  jian_bian.addColorStop(0.72, `rgba(${jie_guo},${zu},${yi},0.16)`)
+  jian_bian.addColorStop(1, `rgba(${jie_guo},${zu},${yi},0)`)
   hui_bi.fillStyle = jian_bian
   hui_bi.fillRect(0, 0, guang_huan_wen_li_chi_cun, guang_huan_wen_li_chi_cun)
   return li_ping_hua_bu

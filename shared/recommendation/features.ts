@@ -168,8 +168,8 @@ export function inferLanguage(ge_qu_huo_wen_ben: CanonicalTrack | string): strin
   const ping_jie_wen_ben = typeof ge_qu_huo_wen_ben === 'string'
     ? ge_qu_huo_wen_ben
     : `${ge_qu_huo_wen_ben.name} ${ge_qu_huo_wen_ben.singer} ${ge_qu_huo_wen_ben.albumName ?? ''}`
-  for (const [yu_zhong_id, gui_ze_zheng_ze] of yu_zhong_gui_ze_lie_biao) {
-    if (gui_ze_zheng_ze.test(ping_jie_wen_ben)) return yu_zhong_id
+  for (const [yu_zhong_biao_shi_2, gui_ze_zheng_ze] of yu_zhong_gui_ze_lie_biao) {
+    if (gui_ze_zheng_ze.test(ping_jie_wen_ben)) return yu_zhong_biao_shi_2
   }
   if (/[\u3040-\u30ff]/.test(ping_jie_wen_ben)) return 'ja'
   if (/[\uac00-\ud7af]/.test(ping_jie_wen_ben)) return 'ko'
@@ -184,7 +184,7 @@ export function inferStyles(ge_qu_huo_wen_ben: CanonicalTrack | string): string[
   const ping_jie_wen_ben = typeof ge_qu_huo_wen_ben === 'string'
     ? ge_qu_huo_wen_ben
     : `${ge_qu_huo_wen_ben.name} ${ge_qu_huo_wen_ben.singer} ${ge_qu_huo_wen_ben.albumName ?? ''}`
-  return feng_ge_gui_ze_lie_biao.filter(([, gui_ze_zheng_ze]) => gui_ze_zheng_ze.test(ping_jie_wen_ben)).map(([feng_ge_id]) => feng_ge_id)
+  return feng_ge_gui_ze_lie_biao.filter(([, gui_ze_zheng_ze]) => gui_ze_zheng_ze.test(ping_jie_wen_ben)).map(([feng_ge_biao_shi_2]) => feng_ge_biao_shi_2)
 }
 
 // 推断歌曲或文本匹配的情绪标签列表
@@ -192,7 +192,7 @@ export function inferMoods(ge_qu_huo_wen_ben: CanonicalTrack | string): string[]
   const ping_jie_wen_ben = typeof ge_qu_huo_wen_ben === 'string'
     ? ge_qu_huo_wen_ben
     : `${ge_qu_huo_wen_ben.name} ${ge_qu_huo_wen_ben.singer} ${ge_qu_huo_wen_ben.albumName ?? ''}`
-  return qing_xu_gui_ze_lie_biao.filter(([, gui_ze_zheng_ze]) => gui_ze_zheng_ze.test(ping_jie_wen_ben)).map(([qing_xu_id]) => qing_xu_id)
+  return qing_xu_gui_ze_lie_biao.filter(([, gui_ze_zheng_ze]) => gui_ze_zheng_ze.test(ping_jie_wen_ben)).map(([qing_xu_biao_shi_2]) => qing_xu_biao_shi_2)
 }
 
 // 将平台官方歌单标签（如 华语/R&B/Soul/怀旧/夜晚/校园）映射为结构化特征
@@ -210,14 +210,14 @@ export function mapOfficialTagsToFeatures(biao_qian_lie_biao: string[] | undefin
     const biao_qian = String(yuan_shi_zhi ?? '').trim()
     if (!biao_qian) continue
     yuan_shi_biao_qian.push(biao_qian)
-    for (const [yu_zhong_id, zheng_ze] of yu_zhong_gui_ze_lie_biao) {
-      if (zheng_ze.test(biao_qian)) yu_zhong_ji_he.add(yu_zhong_id)
+    for (const [yu_zhong_biao_shi, zheng_ze] of yu_zhong_gui_ze_lie_biao) {
+      if (zheng_ze.test(biao_qian)) yu_zhong_ji_he.add(yu_zhong_biao_shi)
     }
-    for (const [feng_ge_id, zheng_ze] of feng_ge_gui_ze_lie_biao) {
-      if (zheng_ze.test(biao_qian)) feng_ge_ji_he.add(feng_ge_id)
+    for (const [feng_ge_biao_shi, zheng_ze] of feng_ge_gui_ze_lie_biao) {
+      if (zheng_ze.test(biao_qian)) feng_ge_ji_he.add(feng_ge_biao_shi)
     }
-    for (const [qing_xu_id, zheng_ze] of qing_xu_gui_ze_lie_biao) {
-      if (zheng_ze.test(biao_qian)) qing_xu_ji_he.add(qing_xu_id)
+    for (const [qing_xu_biao_shi, zheng_ze] of qing_xu_gui_ze_lie_biao) {
+      if (zheng_ze.test(biao_qian)) qing_xu_ji_he.add(qing_xu_biao_shi)
     }
   }
   return {

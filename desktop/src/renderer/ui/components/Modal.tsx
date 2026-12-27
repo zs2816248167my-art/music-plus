@@ -63,7 +63,7 @@ export default function Modal({
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div className="modal-head">
           <div>
-            <span className="eyebrow">MUSIC++</span>
+            <span className="eyebrow">Auralis · 星聆</span>
             <h2 id="modal-title">{dan_chuang_biao_ti}</h2>
           </div>
           <button className="icon-btn" aria-label="关闭" onClick={guan_bi_dan_chuang}>

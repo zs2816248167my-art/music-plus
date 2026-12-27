@@ -13,81 +13,81 @@ import type { PathItem } from './ListItem'
 
 
 export default memo(({
-  title,
-  path,
-  onRefreshDir,
-  onOpenDir,
+  title: biao_ti,
+  path: lu_jing_2,
+  onRefreshDir: xiang_ying_shua_xin_mu_lu,
+  onOpenDir: xiang_ying_da_kai_mu_lu,
 }: {
   title: string
   path: string
   onRefreshDir: (dir: string) => Promise<PathItem[]>
   onOpenDir: (dir: string) => Promise<PathItem[]>
 }) => {
-  const theme = useTheme()
-  const newFolderTypeRef = useRef<NewFolderType>(null)
-  const openDirModalTypeRef = useRef<OpenDirModalType>(null)
-  const storagePathsRef = useRef<string[]>([])
-  const statusBarHeight = useStatusbarHeight()
+  const zhu_ti = useTheme()
+  const xin_wen_jian_jia_lei_xing_yin_yong = useRef<NewFolderType>(null)
+  const da_kai_mu_lu_dan_chuang_lei_xing_yin_yong = useRef<OpenDirModalType>(null)
+  const cun_chu_lu_jing_zu_yin_yong = useRef<string[]>([])
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
 
-  const checkExternalStoragePath = useCallback(() => {
-    storagePathsRef.current = []
-    void getExternalStoragePaths().then(async(storagePaths) => {
-      for (const path of storagePaths) {
+  const jian_cha_bian_liang_external_cun_chu_lu_jing = useCallback(() => {
+    cun_chu_lu_jing_zu_yin_yong.current = []
+    void getExternalStoragePaths().then(async(cun_chu_lu_jing_zu) => {
+      for (const lu_jing of cun_chu_lu_jing_zu) {
         try {
-          if (!(await stat(path)).canRead) continue
+          if (!(await stat(lu_jing)).canRead) continue
         } catch { continue }
-        storagePathsRef.current.push(path)
+        cun_chu_lu_jing_zu_yin_yong.current.push(lu_jing)
       }
     })
   }, [])
   useEffect(() => {
-    checkExternalStoragePath()
-  }, [checkExternalStoragePath])
+    jian_cha_bian_liang_external_cun_chu_lu_jing()
+  }, [jian_cha_bian_liang_external_cun_chu_lu_jing])
 
-  const refresh = () => {
-    void onRefreshDir(path)
-    checkExternalStoragePath()
+  const shua_xin = () => {
+    void xiang_ying_shua_xin_mu_lu(lu_jing_2)
+    jian_cha_bian_liang_external_cun_chu_lu_jing()
   }
 
-  const openStorage = () => {
-    openDirModalTypeRef.current?.show(storagePathsRef.current)
+  const da_kai_cun_chu = () => {
+    da_kai_mu_lu_dan_chuang_lei_xing_yin_yong.current?.show(cun_chu_lu_jing_zu_yin_yong.current)
   }
 
-  const handleShowNewFolderModal = () => {
-    newFolderTypeRef.current?.show(path)
+  const chu_li_xian_shi_xin_wen_jian_jia_dan_chuang = () => {
+    xin_wen_jian_jia_lei_xing_yin_yong.current?.show(lu_jing_2)
   }
 
   return (
     <>
       <View style={{
-        ...styles.header,
-        height: scaleSizeH(50) + statusBarHeight,
-        paddingTop: statusBarHeight,
-        backgroundColor: theme['c-content-background'],
+        ...yang_shi.header,
+        height: scaleSizeH(50) + zhuang_tai_lan_gao_du,
+        paddingTop: zhuang_tai_lan_gao_du,
+        backgroundColor: zhu_ti['c-content-background'],
       }} onStartShouldSetResponder={() => true}>
-        <View style={styles.titleContent}>
-          <Text color={theme['c-primary-font']} numberOfLines={1}>{title}</Text>
-          <Text style={styles.subTitle} color={theme['c-primary-font']} size={13} numberOfLines={1}>{path}</Text>
+        <View style={yang_shi.titleContent}>
+          <Text color={zhu_ti['c-primary-font']} numberOfLines={1}>{biao_ti}</Text>
+          <Text style={yang_shi.subTitle} color={zhu_ti['c-primary-font']} size={13} numberOfLines={1}>{lu_jing_2}</Text>
         </View>
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionBtn} onPress={openStorage}>
-            <Icon name="sd-card" color={theme['c-primary-font']} size={22} />
+        <View style={yang_shi.actions}>
+          <TouchableOpacity style={yang_shi.actionBtn} onPress={da_kai_cun_chu}>
+            <Icon name="sd-card" color={zhu_ti['c-primary-font']} size={22} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={handleShowNewFolderModal}>
-            <Icon name="add_folder" color={theme['c-primary-font']} size={22} />
+          <TouchableOpacity style={yang_shi.actionBtn} onPress={chu_li_xian_shi_xin_wen_jian_jia_dan_chuang}>
+            <Icon name="add_folder" color={zhu_ti['c-primary-font']} size={22} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={refresh}>
-            <Icon name="available_updates" color={theme['c-primary-font']} size={22} />
+          <TouchableOpacity style={yang_shi.actionBtn} onPress={shua_xin}>
+            <Icon name="available_updates" color={zhu_ti['c-primary-font']} size={22} />
           </TouchableOpacity>
         </View>
       </View>
-      <OpenStorageModal ref={openDirModalTypeRef} onOpenDir={onOpenDir} />
-      <NewFolderModal ref={newFolderTypeRef} onRefreshDir={onRefreshDir} />
+      <OpenStorageModal ref={da_kai_mu_lu_dan_chuang_lei_xing_yin_yong} onOpenDir={xiang_ying_da_kai_mu_lu} />
+      <NewFolderModal ref={xin_wen_jian_jia_lei_xing_yin_yong} onRefreshDir={xiang_ying_shua_xin_mu_lu} />
     </>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   header: {
     flexGrow: 0,
     flexShrink: 0,

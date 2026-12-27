@@ -5,7 +5,7 @@ export type Line = Lines[number]
 type PlayHook = (line: number, text: string) => void
 type SetLyricHook = (lines: Lines) => void
 
-const lrcTools = {
+const ge_ci_gong_ju = {
   isInited: false,
   lrc: null as Lyric | null,
   currentLineData: { line: 0, text: '' },
@@ -27,121 +27,121 @@ const lrcTools = {
       offset: 100, // offset time(ms), default is 150 ms
     })
   },
-  onPlay(line: number, text: string) {
-    this.currentLineData.line = line
+  onPlay(hang_2: number, wen_ben_2: string) {
+    this.currentLineData.line = hang_2
     // console.log(line)
-    this.currentLineData.text = text
-    for (const hook of this.playHooks) hook(line, text)
+    this.currentLineData.text = wen_ben_2
+    for (const gou_zi_7 of this.playHooks) gou_zi_7(hang_2, wen_ben_2)
   },
-  onSetLyric(lines: Lines) {
-    this.currentLines = lines
+  onSetLyric(hang_lie_biao_3: Lines) {
+    this.currentLines = hang_lie_biao_3
     this.currentLineData.line = 0
     this.currentLineData.text = ''
-    for (const hook of this.playHooks) hook(-1, '')
-    for (const hook of this.setLyricHooks) hook(lines)
+    for (const gou_zi_6 of this.playHooks) gou_zi_6(-1, '')
+    for (const gou_zi_5 of this.setLyricHooks) gou_zi_5(hang_lie_biao_3)
   },
-  addPlayHook(hook: PlayHook) {
-    this.playHooks.push(hook)
-    hook(this.currentLineData.line, this.currentLineData.text)
+  addPlayHook(gou_zi_4: PlayHook) {
+    this.playHooks.push(gou_zi_4)
+    gou_zi_4(this.currentLineData.line, this.currentLineData.text)
   },
-  removePlayHook(hook: PlayHook) {
-    this.playHooks.splice(this.playHooks.indexOf(hook), 1)
+  removePlayHook(gou_zi_3: PlayHook) {
+    this.playHooks.splice(this.playHooks.indexOf(gou_zi_3), 1)
   },
-  addSetLyricHook(hook: SetLyricHook) {
-    this.setLyricHooks.push(hook)
-    hook(this.currentLines)
+  addSetLyricHook(gou_zi_2: SetLyricHook) {
+    this.setLyricHooks.push(gou_zi_2)
+    gou_zi_2(this.currentLines)
   },
-  removeSetLyricHook(hook: SetLyricHook) {
-    this.setLyricHooks.splice(this.setLyricHooks.indexOf(hook), 1)
+  removeSetLyricHook(gou_zi: SetLyricHook) {
+    this.setLyricHooks.splice(this.setLyricHooks.indexOf(gou_zi), 1)
   },
   setLyric() {
-    const extendedLyrics = [] as string[]
-    if (this.isShowTranslation && this.translationText) extendedLyrics.push(this.translationText)
-    if (this.isShowRoma && this.romaText) extendedLyrics.push(this.romaText)
-    this.lrc!.setLyric(this.lyricText, extendedLyrics)
+    const bian_liang_extended_ge_ci = [] as string[]
+    if (this.isShowTranslation && this.translationText) bian_liang_extended_ge_ci.push(this.translationText)
+    if (this.isShowRoma && this.romaText) bian_liang_extended_ge_ci.push(this.romaText)
+    this.lrc!.setLyric(this.lyricText, bian_liang_extended_ge_ci)
   },
 }
 
 
 export const init = async() => {
-  lrcTools.init()
+  ge_ci_gong_ju.init()
 }
 
-export const setLyric = (lyric: string, translation?: string, romalrc?: string) => {
-  lrcTools.isPlay = false
-  lrcTools.lyricText = lyric
-  lrcTools.translationText = translation
-  lrcTools.romaText = romalrc
-  lrcTools.setLyric()
+export const setLyric = (ge_ci: string, fan_yi?: string, bian_liang_romalrc?: string) => {
+  ge_ci_gong_ju.isPlay = false
+  ge_ci_gong_ju.lyricText = ge_ci
+  ge_ci_gong_ju.translationText = fan_yi
+  ge_ci_gong_ju.romaText = bian_liang_romalrc
+  ge_ci_gong_ju.setLyric()
 }
-export const setPlaybackRate = (playbackRate: number) => {
-  lrcTools.lrc!.setPlaybackRate(playbackRate)
+export const setPlaybackRate = (bo_fang_bei_su: number) => {
+  ge_ci_gong_ju.lrc!.setPlaybackRate(bo_fang_bei_su)
 }
-export const toggleTranslation = (isShow: boolean) => {
-  lrcTools.isShowTranslation = isShow
-  if (!lrcTools.lyricText) return
-  lrcTools.setLyric()
+export const toggleTranslation = (shi_fou_xian_shi_2: boolean) => {
+  ge_ci_gong_ju.isShowTranslation = shi_fou_xian_shi_2
+  if (!ge_ci_gong_ju.lyricText) return
+  ge_ci_gong_ju.setLyric()
 }
-export const toggleRoma = (isShow: boolean) => {
-  lrcTools.isShowRoma = isShow
-  if (!lrcTools.lyricText) return
-  lrcTools.setLyric()
+export const toggleRoma = (shi_fou_xian_shi: boolean) => {
+  ge_ci_gong_ju.isShowRoma = shi_fou_xian_shi
+  if (!ge_ci_gong_ju.lyricText) return
+  ge_ci_gong_ju.setLyric()
 }
-export const play = (time: number) => {
+export const play = (shi_jian: number) => {
   // console.log(time)
-  lrcTools.isPlay = true
-  lrcTools.lrc!.play(time)
+  ge_ci_gong_ju.isPlay = true
+  ge_ci_gong_ju.lrc!.play(shi_jian)
 }
 export const pause = () => {
   // console.log('pause')
-  lrcTools.isPlay = false
-  lrcTools.lrc!.pause()
+  ge_ci_gong_ju.isPlay = false
+  ge_ci_gong_ju.lrc!.pause()
 }
 
 /** Background surfaces share the same parsed lines as the full player. */
-export const subscribeLyrics = (onSet: SetLyricHook, onPlay: PlayHook) => {
-  lrcTools.addSetLyricHook(onSet)
-  lrcTools.addPlayHook(onPlay)
+export const subscribeLyrics = (xiang_ying_ji_he: SetLyricHook, xiang_ying_bo_fang: PlayHook) => {
+  ge_ci_gong_ju.addSetLyricHook(xiang_ying_ji_he)
+  ge_ci_gong_ju.addPlayHook(xiang_ying_bo_fang)
   return () => {
-    lrcTools.removeSetLyricHook(onSet)
-    lrcTools.removePlayHook(onPlay)
+    ge_ci_gong_ju.removeSetLyricHook(xiang_ying_ji_he)
+    ge_ci_gong_ju.removePlayHook(xiang_ying_bo_fang)
   }
 }
 
 // on lyric play hook
-export const useLrcPlay = (autoUpdate = true) => {
-  const [lrcInfo, setLrcInfo] = useState(lrcTools.currentLineData)
+export const useLrcPlay = (zi_dong_geng_xin = true) => {
+  const [ge_ci_xin_xi, ji_he_ge_ci_xin_xi] = useState(ge_ci_gong_ju.currentLineData)
   useEffect(() => {
-    if (!autoUpdate) return
-    const setLrcCallback: SetLyricHook = () => {
-      setLrcInfo({ line: 0, text: '' })
+    if (!zi_dong_geng_xin) return
+    const ji_he_ge_ci_hui_diao: SetLyricHook = () => {
+      ji_he_ge_ci_xin_xi({ line: 0, text: '' })
     }
-    const playCallback: PlayHook = (line, text) => {
-      setLrcInfo({ line, text })
+    const bo_fang_hui_diao: PlayHook = (hang, wen_ben) => {
+      ji_he_ge_ci_xin_xi({ line: hang, text: wen_ben })
     }
-    lrcTools.addSetLyricHook(setLrcCallback)
-    lrcTools.addPlayHook(playCallback)
-    setLrcInfo(lrcTools.currentLineData)
+    ge_ci_gong_ju.addSetLyricHook(ji_he_ge_ci_hui_diao)
+    ge_ci_gong_ju.addPlayHook(bo_fang_hui_diao)
+    ji_he_ge_ci_xin_xi(ge_ci_gong_ju.currentLineData)
     return () => {
-      lrcTools.removeSetLyricHook(setLrcCallback)
-      lrcTools.removePlayHook(playCallback)
+      ge_ci_gong_ju.removeSetLyricHook(ji_he_ge_ci_hui_diao)
+      ge_ci_gong_ju.removePlayHook(bo_fang_hui_diao)
     }
-  }, [autoUpdate])
+  }, [zi_dong_geng_xin])
 
-  return lrcInfo
+  return ge_ci_xin_xi
 }
 
 // on lyric set hook
 export const useLrcSet = () => {
-  const [lines, setLines] = useState<Lines>(lrcTools.currentLines)
+  const [hang_lie_biao_2, ji_he_hang_lie_biao] = useState<Lines>(ge_ci_gong_ju.currentLines)
   useEffect(() => {
-    const callback = (lines: Lines) => {
-      setLines(lines)
+    const hui_diao = (hang_lie_biao: Lines) => {
+      ji_he_hang_lie_biao(hang_lie_biao)
     }
-    lrcTools.addSetLyricHook(callback)
-    return () => { lrcTools.removeSetLyricHook(callback) }
+    ge_ci_gong_ju.addSetLyricHook(hui_diao)
+    return () => { ge_ci_gong_ju.removeSetLyricHook(hui_diao) }
   }, [])
 
-  return lines
+  return hang_lie_biao_2
 }
 

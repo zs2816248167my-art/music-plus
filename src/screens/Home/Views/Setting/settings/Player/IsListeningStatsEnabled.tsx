@@ -7,15 +7,15 @@ import CheckBoxItem from '../../components/CheckBoxItem'
 import { createStyle } from '@/utils/tools'
 
 export default memo(() => {
-  const t = useI18n()
-  const enabled = useSettingValue('player.isListeningStatsEnabled')
+  const fan_yi = useI18n()
+  const yi_qi_yong = useSettingValue('player.isListeningStatsEnabled')
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={enabled} label={t('report_enable_stats')} onChange={value => { updateSetting({ 'player.isListeningStatsEnabled': value }) }} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={yi_qi_yong} label={fan_yi('report_enable_stats')} onChange={shu_zhi => { updateSetting({ 'player.isListeningStatsEnabled': shu_zhi }) }} />
     </View>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: { marginTop: 5 },
 })

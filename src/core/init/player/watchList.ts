@@ -3,16 +3,16 @@ import { updatePlayIndex } from '@/core/player/playInfo'
 import { throttleBackgroundTimer } from '@/utils/tools'
 import playerState from '@/store/player/state'
 
-const changedListIds = new Set<string | null>()
+const yi_bian_geng_lie_biao_shi_zu = new Set<string | null>()
 
 export default () => {
-  const throttleListChange = throttleBackgroundTimer(() => {
-    const isSkip = !changedListIds.has(playerState.playInfo.playerListId) && !changedListIds.has(playerState.playMusicInfo.listId)
-    changedListIds.clear()
-    if (isSkip) return
+  const jie_liu_lie_biao_bian_geng = throttleBackgroundTimer(() => {
+    const shi_fou_tiao_guo = !yi_bian_geng_lie_biao_shi_zu.has(playerState.playInfo.playerListId) && !yi_bian_geng_lie_biao_shi_zu.has(playerState.playMusicInfo.listId)
+    yi_bian_geng_lie_biao_shi_zu.clear()
+    if (shi_fou_tiao_guo) return
 
-    const { playIndex } = updatePlayIndex()
-    if (playIndex < 0) { // 歌曲被移除
+    const { playIndex: bo_fang_suo_yin } = updatePlayIndex()
+    if (bo_fang_suo_yin < 0) { // 歌曲被移除
       // if (global.lx.isPlayedStop) {
       //   stop()
       //   setTimeout(() => {
@@ -26,17 +26,17 @@ export default () => {
     }
   })
 
-  const handleListChange = (listIds: string[]) => {
-    for (const id of listIds) {
-      changedListIds.add(id)
+  const chu_li_lie_biao_bian_geng = (lie_biao_shi_zu: string[]) => {
+    for (const biao_shi of lie_biao_shi_zu) {
+      yi_bian_geng_lie_biao_shi_zu.add(biao_shi)
     }
-    throttleListChange()
+    jie_liu_lie_biao_bian_geng()
   }
 
-  const handleDownloadListChange = () => {
-    handleListChange(['download'])
+  const chu_li_xia_zai_lie_biao_bian_geng = () => {
+    chu_li_lie_biao_bian_geng(['download'])
   }
 
-  global.app_event.on('myListMusicUpdate', handleListChange)
-  global.app_event.on('downloadListUpdate', handleDownloadListChange)
+  global.app_event.on('myListMusicUpdate', chu_li_lie_biao_bian_geng)
+  global.app_event.on('downloadListUpdate', chu_li_xia_zai_lie_biao_bian_geng)
 }

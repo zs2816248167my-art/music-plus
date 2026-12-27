@@ -14,84 +14,84 @@ export interface SearchResult {
 
 /**
  * 按搜索关键词重新排序列表
- * @param list 歌曲列表
- * @param keyword 搜索关键词
+ * @param lie_biao_3 歌曲列表
+ * @param guan_jian_ci 搜索关键词
  * @returns 排序后的列表
  */
-const handleSortList = (list: LX.Music.MusicInfoOnline[], keyword: string) => {
-  let arr: any[] = []
-  for (const item of list) {
+const chu_li_pai_xu_lie_biao = (lie_biao_3: LX.Music.MusicInfoOnline[], guan_jian_ci: string) => {
+  let shu_zu: any[] = []
+  for (const tiao_mu_2 of lie_biao_3) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    sortInsert(arr, {
-      num: similar(keyword, `${item.name} ${item.singer}`),
-      data: item,
+    sortInsert(shu_zu, {
+      num: similar(guan_jian_ci, `${tiao_mu_2.name} ${tiao_mu_2.singer}`),
+      data: tiao_mu_2,
     })
   }
-  return arr.map(item => item.data).reverse()
+  return shu_zu.map(tiao_mu => tiao_mu.data).reverse()
 }
 
 
-const setLists = (results: SearchResult[], page: number, text: string): LX.Music.MusicInfoOnline[] => {
-  let pages = []
-  let totals = []
-  let limit = 0
-  let list = [] as LX.Music.MusicInfoOnline[]
-  for (const source of results) {
-    state.maxPages[source.source] = source.allPage
-    limit = Math.max(source.limit, limit)
-    if (source.allPage < page) continue
-    arrPush(list, source.list)
-    pages.push(source.allPage)
-    totals.push(source.total)
+const ji_he_lie_biao_zu = (jie_guo_zu: SearchResult[], ye_ma_3: number, wen_ben_5: string): LX.Music.MusicInfoOnline[] => {
+  let ye_shu = []
+  let zong_shu_zu = []
+  let xian_zhi = 0
+  let lie_biao_2 = [] as LX.Music.MusicInfoOnline[]
+  for (const lai_yuan_2 of jie_guo_zu) {
+    state.maxPages[lai_yuan_2.source] = lai_yuan_2.allPage
+    xian_zhi = Math.max(lai_yuan_2.limit, xian_zhi)
+    if (lai_yuan_2.allPage < ye_ma_3) continue
+    arrPush(lie_biao_2, lai_yuan_2.list)
+    ye_shu.push(lai_yuan_2.allPage)
+    zong_shu_zu.push(lai_yuan_2.total)
   }
-  list = handleSortList(list.map(s => toNewMusicInfo(s) as LX.Music.MusicInfoOnline), text)
-  let listInfo = state.listInfos.all
-  listInfo.maxPage = Math.max(0, ...pages)
-  const total = Math.max(0, ...totals)
-  if (page == 1 || (total && list.length)) listInfo.total = total
-  else listInfo.total = limit * page
+  lie_biao_2 = chu_li_pai_xu_lie_biao(lie_biao_2.map(wen_ben_4 => toNewMusicInfo(wen_ben_4) as LX.Music.MusicInfoOnline), wen_ben_5)
+  let lie_biao_xin_xi_3 = state.listInfos.all
+  lie_biao_xin_xi_3.maxPage = Math.max(0, ...ye_shu)
+  const zong_shu = Math.max(0, ...zong_shu_zu)
+  if (ye_ma_3 == 1 || (zong_shu && lie_biao_2.length)) lie_biao_xin_xi_3.total = zong_shu
+  else lie_biao_xin_xi_3.total = xian_zhi * ye_ma_3
   // listInfo.limit = limit
-  listInfo.page = page
-  listInfo.list = deduplicationList(page > 1 ? [...listInfo.list, ...list] : list)
+  lie_biao_xin_xi_3.page = ye_ma_3
+  lie_biao_xin_xi_3.list = deduplicationList(ye_ma_3 > 1 ? [...lie_biao_xin_xi_3.list, ...lie_biao_2] : lie_biao_2)
   state.source = 'all'
 
-  return listInfo.list
+  return lie_biao_xin_xi_3.list
 }
 
-const setList = (datas: SearchResult, page: number, text: string): LX.Music.MusicInfoOnline[] => {
+const ji_he_lie_biao = (shu_ju_zu: SearchResult, ye_ma_2: number, wen_ben_3: string): LX.Music.MusicInfoOnline[] => {
   // console.log(datas.source, datas.list)
-  let listInfo = state.listInfos[datas.source]!
-  const list = datas.list.map(s => toNewMusicInfo(s) as LX.Music.MusicInfoOnline)
-  listInfo.list = deduplicationList(page == 1 ? list : [...listInfo.list, ...list])
-  if (page == 1 || (datas.total && datas.list.length)) listInfo.total = datas.total
-  else listInfo.total = datas.limit * page
-  listInfo.maxPage = datas.allPage
-  listInfo.page = page
-  listInfo.limit = datas.limit
-  state.source = datas.source
+  let lie_biao_xin_xi_2 = state.listInfos[shu_ju_zu.source]!
+  const lie_biao = shu_ju_zu.list.map(wen_ben_2 => toNewMusicInfo(wen_ben_2) as LX.Music.MusicInfoOnline)
+  lie_biao_xin_xi_2.list = deduplicationList(ye_ma_2 == 1 ? lie_biao : [...lie_biao_xin_xi_2.list, ...lie_biao])
+  if (ye_ma_2 == 1 || (shu_ju_zu.total && shu_ju_zu.list.length)) lie_biao_xin_xi_2.total = shu_ju_zu.total
+  else lie_biao_xin_xi_2.total = shu_ju_zu.limit * ye_ma_2
+  lie_biao_xin_xi_2.maxPage = shu_ju_zu.allPage
+  lie_biao_xin_xi_2.page = ye_ma_2
+  lie_biao_xin_xi_2.limit = shu_ju_zu.limit
+  state.source = shu_ju_zu.source
 
-  return listInfo.list
+  return lie_biao_xin_xi_2.list
 }
 
 export default {
-  setSource(source: InitState['source']) {
-    state.source = source
+  setSource(lai_yuan: InitState['source']) {
+    state.source = lai_yuan
   },
-  setSearchText(searchText: InitState['searchText']) {
-    state.searchText = searchText
+  setSearchText(sou_suo_wen_ben: InitState['searchText']) {
+    state.searchText = sou_suo_wen_ben
   },
-  setListInfo(result: SearchResult | SearchResult[], page: number, text: string) {
-    if (Array.isArray(result)) {
-      return setLists(result, page, text)
+  setListInfo(jie_guo: SearchResult | SearchResult[], ye_ma: number, wen_ben: string) {
+    if (Array.isArray(jie_guo)) {
+      return ji_he_lie_biao_zu(jie_guo, ye_ma, wen_ben)
     } else {
-      return setList(result, page, text)
+      return ji_he_lie_biao(jie_guo, ye_ma, wen_ben)
     }
   },
-  clearListInfo(sourceId: Source) {
-    let listInfo = state.listInfos[sourceId]!
-    listInfo.list = []
-    listInfo.page = 0
-    listInfo.maxPage = 0
-    listInfo.total = 0
+  clearListInfo(lai_yuan_biao_shi: Source) {
+    let lie_biao_xin_xi = state.listInfos[lai_yuan_biao_shi]!
+    lie_biao_xin_xi.list = []
+    lie_biao_xin_xi.page = 0
+    lie_biao_xin_xi.maxPage = 0
+    lie_biao_xin_xi.total = 0
   },
 }

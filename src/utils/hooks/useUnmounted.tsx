@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 
 export function useUnmounted() {
-  const isUnmountedRef = useRef(false)
+  const shi_fou_yi_xie_zai_yin_yong = useRef(false)
   useEffect(() => {
-    isUnmountedRef.current = false
+    shi_fou_yi_xie_zai_yin_yong.current = false
     return () => {
-      isUnmountedRef.current = true
+      shi_fou_yi_xie_zai_yin_yong.current = true
     }
   }, [])
 
-  return isUnmountedRef
+  return shi_fou_yi_xie_zai_yin_yong
 }

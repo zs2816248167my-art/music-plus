@@ -40,10 +40,10 @@ const state: InitState = {
   maxPages: {},
 }
 
-for (const source of music.sources) {
-  if (!music[source.id as LX.OnlineSource]?.musicSearch) continue
-  state.sources.push(source.id as LX.OnlineSource)
-  state.listInfos[source.id as LX.OnlineSource] = {
+for (const lai_yuan of music.sources) {
+  if (!music[lai_yuan.id as LX.OnlineSource]?.musicSearch) continue
+  state.sources.push(lai_yuan.id as LX.OnlineSource)
+  state.listInfos[lai_yuan.id as LX.OnlineSource] = {
     page: 1,
     maxPage: 0,
     limit: 30,
@@ -51,7 +51,7 @@ for (const source of music.sources) {
     list: [],
     key: '',
   }
-  state.maxPages[source.id as LX.OnlineSource] = 0
+  state.maxPages[lai_yuan.id as LX.OnlineSource] = 0
 }
 state.sources.push('all')
 

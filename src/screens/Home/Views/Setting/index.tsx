@@ -10,7 +10,7 @@ import { setNavActiveId } from '@/core/common'
 export type { SettingScreenIds } from './Main'
 
 export default () => {
-  const isHorizontalMode = useHorizontalMode()
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
   useBackHandler(useCallback(() => {
     if (Object.keys(commonState.componentIds).length == 1 && commonState.navActiveId == 'nav_setting') {
       setNavActiveId(commonState.lastNavActiveId)
@@ -19,7 +19,7 @@ export default () => {
     return false
   }, []))
 
-  return isHorizontalMode
+  return shi_fou_heng_xiang_mo_shi
     ? <Horizontal />
     : <Vertical />
 }

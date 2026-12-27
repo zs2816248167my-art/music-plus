@@ -9,7 +9,7 @@ import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 import { useStatusbarHeight } from '@/store/common/hook'
 
-const styles = createStyle({
+const yang_shi = createStyle({
   centeredView: {
     flex: 1,
     // justifyContent: 'flex-end',
@@ -62,34 +62,34 @@ export interface PopupType {
 }
 
 export default forwardRef<PopupType, PopupProps>(({
-  onHide = () => {},
-  keyHide = true,
-  bgHide = true,
-  closeBtn = true,
-  position = 'bottom',
-  title = '',
-  children,
-}: PopupProps, ref) => {
-  const theme = useTheme()
-  const { keyboardShown, keyboardHeight } = useKeyboard()
-  const statusBarHeight = useStatusbarHeight()
+  onHide: xiang_ying_yin_cang = () => {},
+  keyHide: jian_ming_yin_cang = true,
+  bgHide: bei_jing_yin_cang = true,
+  closeBtn: guan_bi_an_niu = true,
+  position: wei_zhi = 'bottom',
+  title: biao_ti = '',
+  children: zi_jie_dian,
+}: PopupProps, yin_yong) => {
+  const zhu_ti = useTheme()
+  const { keyboardShown: bian_liang_keyboard_bian_liang_shown, keyboardHeight: bian_liang_keyboard_gao_du } = useKeyboard()
+  const zhuang_tai_lan_gao_du = useStatusbarHeight()
 
-  const modalRef = useRef<ModalType>(null)
+  const dan_chuang_yin_yong = useRef<ModalType>(null)
 
-  useImperativeHandle(ref, () => ({
-    setVisible(visible: boolean) {
-      modalRef.current?.setVisible(visible)
+  useImperativeHandle(yin_yong, () => ({
+    setVisible(ke_jian: boolean) {
+      dan_chuang_yin_yong.current?.setVisible(ke_jian)
     },
   }))
 
-  const closeBtnComponent = useMemo(() => closeBtn
-    ? <TouchableOpacity style={styles.closeBtn} onPress={() => modalRef.current?.setVisible(false)}>
-        <Icon name="close" style={{ color: theme['c-font-label'] }} size={12} />
+  const guan_bi_an_niu_zu_jian = useMemo(() => guan_bi_an_niu
+    ? <TouchableOpacity style={yang_shi.closeBtn} onPress={() => dan_chuang_yin_yong.current?.setVisible(false)}>
+        <Icon name="close" style={{ color: zhu_ti['c-font-label'] }} size={12} />
       </TouchableOpacity>
-    : null, [closeBtn, theme])
+    : null, [guan_bi_an_niu, zhu_ti])
 
-  const [centeredViewStyle, modalViewStyle] = useMemo(() => {
-    switch (position) {
+  const [yi_zhong_xin_shi_tu_feng_ge, dan_chuang_shi_tu_feng_ge] = useMemo(() => {
+    switch (wei_zhi) {
       case 'top':
         return [
           {
@@ -122,7 +122,7 @@ export default forwardRef<PopupType, PopupProps>(({
             minWidth: '45%',
             maxWidth: '78%',
             height: '100%',
-            paddingTop: statusBarHeight,
+            paddingTop: zhuang_tai_lan_gao_du,
             // backgroundColor: 'white',
           },
         ] as const
@@ -141,7 +141,7 @@ export default forwardRef<PopupType, PopupProps>(({
             minWidth: '45%',
             maxWidth: '78%',
             height: '100%',
-            paddingTop: statusBarHeight,
+            paddingTop: zhuang_tai_lan_gao_du,
             // backgroundColor: 'white',
           },
         ] as const
@@ -166,17 +166,17 @@ export default forwardRef<PopupType, PopupProps>(({
           },
         ] as const
     }
-  }, [position, statusBarHeight])
+  }, [wei_zhi, zhuang_tai_lan_gao_du])
 
   return (
-    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.2)" ref={modalRef}>
-      <View style={{ ...styles.centeredView, ...centeredViewStyle, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, ...modalViewStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
-          <View style={styles.header}>
-            <Text size={13} style={styles.title} numberOfLines={1}>{title}</Text>
-            {closeBtnComponent}
+    <Modal onHide={xiang_ying_yin_cang} keyHide={jian_ming_yin_cang} bgHide={bei_jing_yin_cang} bgColor="rgba(50,50,50,.2)" ref={dan_chuang_yin_yong}>
+      <View style={{ ...yang_shi.centeredView, ...yi_zhong_xin_shi_tu_feng_ge, paddingBottom: bian_liang_keyboard_bian_liang_shown ? bian_liang_keyboard_gao_du : 0 }}>
+        <View style={{ ...yang_shi.modalView, ...dan_chuang_shi_tu_feng_ge, backgroundColor: zhu_ti['c-content-background'] }} onStartShouldSetResponder={() => true}>
+          <View style={yang_shi.header}>
+            <Text size={13} style={yang_shi.title} numberOfLines={1}>{biao_ti}</Text>
+            {guan_bi_an_niu_zu_jian}
           </View>
-          {children}
+          {zi_jie_dian}
         </View>
       </View>
     </Modal>

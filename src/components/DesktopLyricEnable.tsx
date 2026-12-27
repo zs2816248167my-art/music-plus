@@ -12,63 +12,63 @@ export interface DesktopLyricEnableType {
   setEnabled: (enabled: boolean) => void
 }
 
-export default forwardRef<DesktopLyricEnableType, {}>((props, ref) => {
-  const t = useI18n()
-  const [visible, setVisible] = useState(false)
+export default forwardRef<DesktopLyricEnableType, {}>((shu_xing, yin_yong) => {
+  const fan_yi = useI18n()
+  const [ke_jian, ji_he_ke_jian] = useState(false)
   // const setIsShowDesktopLyric = useDispatch('common', 'setIsShowDesktopLyric')
-  const confirmAlertRef = useRef<ConfirmAlertType>(null)
+  const que_ren_jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
 
-  useImperativeHandle(ref, () => ({
-    setEnabled(enabled) {
-      void handleChangeEnableDesktopLyric(enabled)
+  useImperativeHandle(yin_yong, () => ({
+    setEnabled(yi_qi_yong) {
+      void chu_li_bian_geng_qi_yong_zhuo_mian_ge_ci(yi_qi_yong)
     },
   }))
 
-  const handleShowModal = () => {
-    if (visible) confirmAlertRef.current?.setVisible(true)
+  const chu_li_xian_shi_dan_chuang = () => {
+    if (ke_jian) que_ren_jing_gao_yin_yong.current?.setVisible(true)
     else {
-      setVisible(true)
+      ji_he_ke_jian(true)
       requestAnimationFrame(() => {
-        confirmAlertRef.current?.setVisible(true)
+        que_ren_jing_gao_yin_yong.current?.setVisible(true)
       })
     }
   }
-  const handleChangeEnableDesktopLyric = async(isEnable: boolean) => {
-    if (isEnable) {
+  const chu_li_bian_geng_qi_yong_zhuo_mian_ge_ci = async(shi_fou_qi_yong: boolean) => {
+    if (shi_fou_qi_yong) {
       try {
         await checkDesktopLyricOverlayPermission()
         await showDesktopLyric()
-      } catch (err) {
-        console.log(err)
-        handleShowModal()
+      } catch (cuo_wu) {
+        console.log(cuo_wu)
+        chu_li_xian_shi_dan_chuang()
         // return false
       }
     } else await hideDesktopLyric()
     // return true
-    updateSetting({ 'desktopLyric.enable': isEnable })
+    updateSetting({ 'desktopLyric.enable': shi_fou_qi_yong })
   }
 
-  const handleTipsCancel = () => {
+  const chu_li_lian_xiang_zu_qu_xiao = () => {
     updateSetting({ 'desktopLyric.enable': false })
-    toast(t('disagree_tip'), 'long')
+    toast(fan_yi('disagree_tip'), 'long')
   }
-  const handleTipsConfirm = () => {
-    confirmAlertRef.current?.setVisible(false)
+  const chu_li_lian_xiang_zu_que_ren = () => {
+    que_ren_jing_gao_yin_yong.current?.setVisible(false)
     void openDesktopLyricOverlayPermissionActivity()
   }
 
   return (
-    visible
+    ke_jian
       ? (
           <ConfirmAlert
-            ref={confirmAlertRef}
-            onCancel={handleTipsCancel}
-            onConfirm={handleTipsConfirm}
+            ref={que_ren_jing_gao_yin_yong}
+            onCancel={chu_li_lian_xiang_zu_qu_xiao}
+            onConfirm={chu_li_lian_xiang_zu_que_ren}
             bgHide={false}
             closeBtn={false}
-            cancelText={t('disagree')}
-            confirmText={t('agree_go')}
-            text={t('setting_lyric_desktop_permission_tip')} />
+            cancelText={fan_yi('disagree')}
+            confirmText={fan_yi('agree_go')}
+            text={fan_yi('setting_lyric_desktop_permission_tip')} />
         )
       : null
   )

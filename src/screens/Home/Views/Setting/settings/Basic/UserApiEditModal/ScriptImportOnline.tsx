@@ -14,32 +14,32 @@ interface UrlInputType {
   getText: () => string
   focus: () => void
 }
-const UrlInput = forwardRef<UrlInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const [placeholder, setPlaceholder] = useState('')
-  const inputRef = useRef<InputType>(null)
+const UrlInput = forwardRef<UrlInputType, {}>((shu_xing_2, yin_yong_2) => {
+  const zhu_ti = useTheme()
+  const [wen_ben_2, ji_he_wen_ben] = useState('')
+  const [bian_liang_placeholder, ji_he_bian_liang_placeholder] = useState('')
+  const shu_ru_yin_yong = useRef<InputType>(null)
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong_2, () => ({
     getText() {
-      return text.trim()
+      return wen_ben_2.trim()
     },
-    setText(text) {
-      setText(text)
-      setPlaceholder(global.i18n.t('user_api_btn_import_online_input_tip'))
+    setText(wen_ben) {
+      ji_he_wen_ben(wen_ben)
+      ji_he_bian_liang_placeholder(global.i18n.t('user_api_btn_import_online_input_tip'))
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong.current?.focus()
     },
   }))
 
   return (
     <Input
-      ref={inputRef}
-      placeholder={placeholder}
-      value={text}
-      onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      ref={shu_ru_yin_yong}
+      placeholder={bian_liang_placeholder}
+      value={wen_ben_2}
+      onChangeText={ji_he_wen_ben}
+      style={{ ...yang_shi.input, backgroundColor: zhu_ti['c-primary-input-background'] }}
     />
   )
 })
@@ -50,72 +50,72 @@ export interface ScriptImportOnlineType {
 }
 
 
-export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
-  const t = useI18n()
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const urlInputRef = useRef<UrlInputType>(null)
-  const [visible, setVisible] = useState(false)
-  const [btn, setBtn] = useState({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
+export default forwardRef<ScriptImportOnlineType, {}>((shu_xing, yin_yong) => {
+  const fan_yi = useI18n()
+  const jing_gao_yin_yong = useRef<ConfirmAlertType>(null)
+  const di_zhi_shu_ru_yin_yong = useRef<UrlInputType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const [an_niu, ji_he_an_niu] = useState({ disabled: false, text: fan_yi('user_api_btn_import_online_input_confirm') })
 
-  const handleShow = () => {
-    alertRef.current?.setVisible(true)
-    setBtn({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
+  const chu_li_xian_shi = () => {
+    jing_gao_yin_yong.current?.setVisible(true)
+    ji_he_an_niu({ disabled: false, text: fan_yi('user_api_btn_import_online_input_confirm') })
     requestAnimationFrame(() => {
-      urlInputRef.current?.setText('')
+      di_zhi_shu_ru_yin_yong.current?.setText('')
       setTimeout(() => {
-        urlInputRef.current?.focus()
+        di_zhi_shu_ru_yin_yong.current?.focus()
       }, 300)
     })
   }
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong, () => ({
     show() {
-      if (visible) handleShow()
+      if (ke_jian) chu_li_xian_shi()
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow()
+          chu_li_xian_shi()
         })
       }
     },
   }))
 
-  const handleImport = async() => {
-    let url = urlInputRef.current?.getText() ?? ''
-    if (!/^https?:\/\//.test(url)) {
-      url = ''
-      urlInputRef.current?.setText('')
+  const chu_li_dao_ru = async() => {
+    let di_zhi = di_zhi_shu_ru_yin_yong.current?.getText() ?? ''
+    if (!/^https?:\/\//.test(di_zhi)) {
+      di_zhi = ''
+      di_zhi_shu_ru_yin_yong.current?.setText('')
     }
-    if (!url.length) return
-    setBtn({ disabled: true, text: t('user_api_btn_import_online_input_loading') })
-    let script: string
+    if (!di_zhi.length) return
+    ji_he_an_niu({ disabled: true, text: fan_yi('user_api_btn_import_online_input_loading') })
+    let jiao_ben: string
     try {
-      script = await httpFetch(url).promise.then(resp => resp.body) as string
-    } catch (err: any) {
-      toast(t('user_api_import_failed_tip', { message: err.message }), 'long')
+      jiao_ben = await httpFetch(di_zhi).promise.then(xiang_ying => xiang_ying.body) as string
+    } catch (cuo_wu: any) {
+      toast(fan_yi('user_api_import_failed_tip', { message: cuo_wu.message }), 'long')
       return
     } finally {
-      setBtn({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
+      ji_he_an_niu({ disabled: false, text: fan_yi('user_api_btn_import_online_input_confirm') })
     }
-    if (script.length > 9_000_000) {
-      toast(t('user_api_import_failed_tip', { message: 'Too large script' }), 'long')
+    if (jiao_ben.length > 9_000_000) {
+      toast(fan_yi('user_api_import_failed_tip', { message: 'Too large script' }), 'long')
       return
     }
-    void handleImportScript(script)
+    void handleImportScript(jiao_ben)
 
-    alertRef.current?.setVisible(false)
+    jing_gao_yin_yong.current?.setVisible(false)
   }
 
   return (
-    visible
+    ke_jian
       ? <ConfirmAlert
-          ref={alertRef}
-          onConfirm={handleImport}
-          disabledConfirm={btn.disabled}
-          confirmText={btn.text}
+          ref={jing_gao_yin_yong}
+          onConfirm={chu_li_dao_ru}
+          disabledConfirm={an_niu.disabled}
+          confirmText={an_niu.text}
         >
-          <View style={styles.reurlContent}>
-            <Text style={{ marginBottom: 5 }}>{ t('user_api_btn_import_online')}</Text>
-            <UrlInput ref={urlInputRef} />
+          <View style={yang_shi.reurlContent}>
+            <Text style={{ marginBottom: 5 }}>{ fan_yi('user_api_btn_import_online')}</Text>
+            <UrlInput ref={di_zhi_shu_ru_yin_yong} />
           </View>
         </ConfirmAlert>
       : null
@@ -123,7 +123,7 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   reurlContent: {
     flexGrow: 1,
     flexShrink: 1,

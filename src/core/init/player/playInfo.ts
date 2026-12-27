@@ -3,18 +3,18 @@ import { getListMusics } from '@/core/list'
 import { playList, play } from '@/core/player/player'
 
 
-export default async(setting: LX.AppSetting) => {
-  const info = await getPlayInfo()
+export default async(she_zhi: LX.AppSetting) => {
+  const xin_xi = await getPlayInfo()
   global.lx.restorePlayInfo = null
-  if (!info?.listId || info.index < 0) return
+  if (!xin_xi?.listId || xin_xi.index < 0) return
 
-  const list = await getListMusics(info.listId)
-  if (!list[info.index]) return
-  global.lx.restorePlayInfo = info
+  const lie_biao = await getListMusics(xin_xi.listId)
+  if (!lie_biao[xin_xi.index]) return
+  global.lx.restorePlayInfo = xin_xi
 
-  await playList(info.listId, info.index)
+  await playList(xin_xi.listId, xin_xi.index)
 
-  if (setting['player.startupAutoPlay']) setTimeout(play)
+  if (she_zhi['player.startupAutoPlay']) setTimeout(play)
 
 
   // if (!info.list || !info.list[info.index]) {

@@ -5,9 +5,9 @@ import playerState from '@/store/player/state'
 import { updateNowPlayingTitles } from '@/plugins/player/utils'
 import { setLastLyric } from '@/core/player/playInfo'
 
-const updateRemoteLyric = async(lrc?: string) => {
-  setLastLyric(lrc)
-  if (lrc == null) {
+const geng_xin_yuan_cheng_ge_ci = async(ge_ci?: string) => {
+  setLastLyric(ge_ci)
+  if (ge_ci == null) {
     void updateNowPlayingTitles({
       title: playerState.musicInfo.name,
       artist: playerState.musicInfo.singer ?? '',
@@ -15,42 +15,42 @@ const updateRemoteLyric = async(lrc?: string) => {
     })
   } else {
     void updateNowPlayingTitles({
-      title: lrc,
+      title: ge_ci,
       artist: `${playerState.musicInfo.name}${playerState.musicInfo.singer ? ` - ${playerState.musicInfo.singer}` : ''}`,
       album: playerState.musicInfo.album ?? '',
     })
   }
 }
 
-export default async(setting: LX.AppSetting) => {
+export default async(she_zhi: LX.AppSetting) => {
   await initLyricPlayer()
   await Promise.all([
-    setPlaybackRate(setting['player.playbackRate']),
-    toggleTranslation(setting['player.isShowLyricTranslation']),
-    toggleRoma(setting['player.isShowLyricRoma']),
+    setPlaybackRate(she_zhi['player.playbackRate']),
+    toggleTranslation(she_zhi['player.isShowLyricTranslation']),
+    toggleRoma(she_zhi['player.isShowLyricRoma']),
   ])
 
-  if (setting['desktopLyric.enable']) {
+  if (she_zhi['desktopLyric.enable']) {
     showDesktopLyric().catch(() => {
       updateSetting({ 'desktopLyric.enable': false })
     })
   }
-  if (setting['player.isShowBluetoothLyric']) {
+  if (she_zhi['player.isShowBluetoothLyric']) {
     showRemoteLyric(true).catch(() => {
       updateSetting({ 'player.isShowBluetoothLyric': false })
     })
   }
-  onDesktopLyricPositionChange(position => {
+  onDesktopLyricPositionChange(wei_zhi => {
     updateSetting({
-      'desktopLyric.position.x': position.x,
-      'desktopLyric.position.y': position.y,
+      'desktopLyric.position.x': wei_zhi.x,
+      'desktopLyric.position.y': wei_zhi.y,
     })
   })
-  onLyricLinePlay(({ text, extendedLyrics }) => {
-    if (!text && !playerState.isPlay) {
-      void updateRemoteLyric()
+  onLyricLinePlay(({ text: wen_ben, extendedLyrics: bian_liang_extended_ge_ci }) => {
+    if (!wen_ben && !playerState.isPlay) {
+      void geng_xin_yuan_cheng_ge_ci()
     } else {
-      void updateRemoteLyric(text)
+      void geng_xin_yuan_cheng_ge_ci(wen_ben)
     }
   })
 

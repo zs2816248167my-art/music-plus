@@ -2,34 +2,34 @@ import { useEffect, useState } from 'react'
 import state from './state'
 
 export const useSetting = () => {
-  const [setting, updateSetting] = useState(state.setting)
+  const [she_zhi, geng_xin_she_zhi] = useState(state.setting)
 
   useEffect(() => {
-    const handleUpdate = () => {
-      updateSetting(state.setting)
+    const chu_li_geng_xin_2 = () => {
+      geng_xin_she_zhi(state.setting)
     }
-    global.state_event.on('configUpdated', handleUpdate)
+    global.state_event.on('configUpdated', chu_li_geng_xin_2)
     return () => {
-      global.state_event.off('configUpdated', handleUpdate)
+      global.state_event.off('configUpdated', chu_li_geng_xin_2)
     }
   }, [])
 
-  return setting
+  return she_zhi
 }
 
-export const useSettingValue = <T extends keyof LX.AppSetting>(key: T): LX.AppSetting[T] => {
-  const [value, update] = useState(state.setting[key])
+export const useSettingValue = <T extends keyof LX.AppSetting>(jian_ming: T): LX.AppSetting[T] => {
+  const [shu_zhi, geng_xin] = useState(state.setting[jian_ming])
 
   useEffect(() => {
-    const handleUpdate = (keys: Array<keyof LX.AppSetting>) => {
-      if (!keys.includes(key)) return
-      update(state.setting[key])
+    const chu_li_geng_xin = (jian_ming_zu: Array<keyof LX.AppSetting>) => {
+      if (!jian_ming_zu.includes(jian_ming)) return
+      geng_xin(state.setting[jian_ming])
     }
-    global.state_event.on('configUpdated', handleUpdate)
+    global.state_event.on('configUpdated', chu_li_geng_xin)
     return () => {
-      global.state_event.off('configUpdated', handleUpdate)
+      global.state_event.off('configUpdated', chu_li_geng_xin)
     }
-  }, [key])
+  }, [jian_ming])
 
-  return value
+  return shu_zhi
 }

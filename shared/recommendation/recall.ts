@@ -131,8 +131,8 @@ export function buildRecallPlan(yong_hu_hua_xiang: RecommendationProfile, zhao_h
   const ye_ma = zhao_hui_xuan_xiang.page ?? 1
   const ji_hua_lie_biao: RecallPlan[] = []
 
-  const shou_xuan_yu_zhong_id = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan].topLanguages[0] ?? yong_hu_hua_xiang.languages[0]?.id ?? ''
-  const yu_zhong_ci = yu_zhong_cha_xun_ci[shou_xuan_yu_zhong_id] ?? ''
+  const shou_xuan_yu_zhong_biao_shi = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan].topLanguages[0] ?? yong_hu_hua_xiang.languages[0]?.id ?? ''
+  const yu_zhong_ci = yu_zhong_cha_xun_ci[shou_xuan_yu_zhong_biao_shi] ?? ''
 
   // 1. 风格/情绪场景扩展通道（跨歌手核心搜索通道）
   const chang_jing_feng_ge_lie_biao = [
@@ -141,25 +141,25 @@ export function buildRecallPlan(yong_hu_hua_xiang: RecommendationProfile, zhao_h
       ...yong_hu_hua_xiang.styles.slice(0, 3).map(feng_ge_xiang => feng_ge_xiang.id),
     ]),
   ]
-  for (const feng_ge_id of chang_jing_feng_ge_lie_biao.slice(0, 3)) {
-    const feng_ge_ci = feng_ge_cha_xun_ci[feng_ge_id] ?? feng_ge_id
+  for (const feng_ge_biao_shi_2 of chang_jing_feng_ge_lie_biao.slice(0, 3)) {
+    const feng_ge_ci = feng_ge_cha_xun_ci[feng_ge_biao_shi_2] ?? feng_ge_biao_shi_2
     tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao, 'scene_style', [yu_zhong_ci, feng_ge_ci].filter(Boolean).join(' '), ye_ma, 15)
   }
-  const qing_xu_id = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan].topMoods[0] ?? yong_hu_hua_xiang.moods[0]?.id
-  if (qing_xu_id) {
-    const qing_xu_ci = qing_xu_cha_xun_ci[qing_xu_id] ?? qing_xu_id
+  const qing_xu_biao_shi = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan].topMoods[0] ?? yong_hu_hua_xiang.moods[0]?.id
+  if (qing_xu_biao_shi) {
+    const qing_xu_ci = qing_xu_cha_xun_ci[qing_xu_biao_shi] ?? qing_xu_biao_shi
     tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao, 'scene_style', [yu_zhong_ci, qing_xu_ci, '精选'].filter(Boolean).join(' '), ye_ma, 15)
   } else if (!chang_jing_feng_ge_lie_biao.length) {
     tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao, 'scene_style', [yu_zhong_ci, shi_duan_mo_ren_cha_xun[dang_qian_shi_jian_duan]].filter(Boolean).join(' '), ye_ma, 15)
   }
 
   // 2. 歌单共现通道查询词（只使用风格/情绪/语种合辑词，禁止使用种子歌手名防止命中歌手全集）
-  for (const feng_ge_id of chang_jing_feng_ge_lie_biao.slice(0, 2)) {
-    const feng_ge_ci = feng_ge_cha_xun_ci[feng_ge_id] ?? feng_ge_id
+  for (const feng_ge_biao_shi of chang_jing_feng_ge_lie_biao.slice(0, 2)) {
+    const feng_ge_ci = feng_ge_cha_xun_ci[feng_ge_biao_shi] ?? feng_ge_biao_shi
     tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao, 'playlist_cooccurrence', [yu_zhong_ci, feng_ge_ci].filter(Boolean).join(' '), ye_ma, 10)
   }
-  if (qing_xu_id) {
-    const qing_xu_ci = qing_xu_cha_xun_ci[qing_xu_id] ?? qing_xu_id
+  if (qing_xu_biao_shi) {
+    const qing_xu_ci = qing_xu_cha_xun_ci[qing_xu_biao_shi] ?? qing_xu_biao_shi
     tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao, 'playlist_cooccurrence', [yu_zhong_ci, qing_xu_ci].filter(Boolean).join(' '), ye_ma, 10)
   }
   if (!ji_hua_lie_biao.some(ji_hua => ji_hua.channel === 'playlist_cooccurrence')) {
@@ -228,7 +228,7 @@ export async function runMultiChannelRecall(
 
   const hou_xuan_ge_qu_ying_she = new Map<string, CanonicalTrack>()
   const shang_xia_wen_ying_she = new Map<string, CandidateContext>()
-  const ping_bi_ge_qu_id_ji_he = new Set(yong_hu_hua_xiang.blockedTrackIds)
+  const ping_bi_ge_qu_biao_shi_ji_he = new Set(yong_hu_hua_xiang.blockedTrackIds)
   const zui_jin_ge_qu_jian_ji_he = new Set(yong_hu_hua_xiang.recentTrackKeys)
   const zhong_zi_ge_shou_jian_ji_he = new Set(
     yong_hu_hua_xiang.seedArtistKeys ?? yong_hu_hua_xiang.artists.map(ge_shou => normalizeText(ge_shou.name)).filter(Boolean),
@@ -249,7 +249,7 @@ export async function runMultiChannelRecall(
     yi_you_qu_zhong_jian?: string,
   ) => {
     if (!hou_xuan_ge_qu?.id || !hou_xuan_ge_qu.name || !hou_xuan_ge_qu.singer) return
-    if (ping_bi_ge_qu_id_ji_he.has(hou_xuan_ge_qu.id)) return
+    if (ping_bi_ge_qu_biao_shi_ji_he.has(hou_xuan_ge_qu.id)) return
     const qu_zhong_jian = yi_you_qu_zhong_jian ?? getTrackDedupeKey(hou_xuan_ge_qu)
     if (zui_jin_ge_qu_jian_ji_he.has(qu_zhong_jian)) return
     if (!hou_xuan_ge_qu_ying_she.has(qu_zhong_jian)) {
@@ -304,14 +304,14 @@ export async function runMultiChannelRecall(
         tracks: await dai_chao_shi_zhi_xing(async() => shu_ju_ti_gong_fang.getSimilarSongs!(zhong_zi, 15), Math.min(1500, zong_yu_suan_hao_miao * 0.65), []),
       })),
     )
-    for (const { seed, tracks } of jie_guo_er_wei) {
-      const zhong_zi_jian = getTrackDedupeKey(seed)
-      tracks.forEach((ge_qu, pai_ming) => {
+    for (const { seed: zhong_zi_3, tracks: qu_mu_lie_biao_2 } of jie_guo_er_wei) {
+      const zhong_zi_jian = getTrackDedupeKey(zhong_zi_3)
+      qu_mu_lie_biao_2.forEach((ge_qu, pai_ming) => {
         const wei_zhi_fen = 1.6 / (1 + pai_ming * 0.16)
         const kua_ge_shou_bei_lv = shi_fou_zhong_zi_ge_shou(ge_qu) ? 0.45 : 1.0
         const qu_zhong_jian = getTrackDedupeKey(ge_qu)
         tian_jia_hou_xuan_ge_qu(ge_qu, 'similar_song', pai_ming, {
-          similarSeedNames: [seed.name],
+          similarSeedNames: [zhong_zi_3.name],
           similarScore: wei_zhi_fen * kua_ge_shou_bei_lv,
         }, qu_zhong_jian)
         xiang_si_hou_xuan_zhong_zi_guan_lian.push({ key: qu_zhong_jian, seedKey: zhong_zi_jian })
@@ -328,11 +328,11 @@ export async function runMultiChannelRecall(
       })),
     )
     const yi_jian_ge_dan = new Set<string>()
-    for (const { seed, playlists } of jie_guo_er_wei) {
-      const zhong_zi_jian = getTrackDedupeKey(seed)
+    for (const { seed: zhong_zi_2, playlists: ge_dan_lie_biao } of jie_guo_er_wei) {
+      const zhong_zi_jian = getTrackDedupeKey(zhong_zi_2)
       const zhong_zi_biao_qian_ji = zhong_zi_biao_qian_ying_she.get(zhong_zi_jian) ?? new Set<string>()
       zhong_zi_biao_qian_ying_she.set(zhong_zi_jian, zhong_zi_biao_qian_ji)
-      for (const ge_dan of playlists) {
+      for (const ge_dan of ge_dan_lie_biao) {
         if (!ge_dan?.id || !ge_dan.name) continue
         // 用真实歌单官方标签反哺画像（即使歌单后续被筛选，其官方标签也能帮助理解种子风格）
         const biao_qian_quan = Math.max(1, Math.log1p(Math.max(0, ge_dan.playCount ?? 1000)))
@@ -347,7 +347,7 @@ export async function runMultiChannelRecall(
         const wei_yi_jian = `${ge_dan.source}:${ge_dan.id}`
         if (!yi_jian_ge_dan.has(wei_yi_jian)) {
           yi_jian_ge_dan.add(wei_yi_jian)
-          zhen_shi_ge_dan_chi.push({ playlist: ge_dan, seedName: seed.name })
+          zhen_shi_ge_dan_chi.push({ playlist: ge_dan, seedName: zhong_zi_2.name })
         }
       }
     }
@@ -422,17 +422,17 @@ export async function runMultiChannelRecall(
       tags: string[]
     }>()
 
-    for (const { playlist, seedName, tracks } of ge_dan_qu_mu_er_wei) {
-      if (!tracks.length) continue
+    for (const { playlist: ge_dan_2, seedName: zhong_zi_ming_cheng, tracks: qu_mu_lie_biao } of ge_dan_qu_mu_er_wei) {
+      if (!qu_mu_lie_biao.length) continue
       // 拉到曲目后二次质检：单歌手占比 > 45% 的歌单视为歌手合集，直接剔除
-      if (isSingleArtistDominatedTracks(tracks, 0.45)) continue
-      const an_quan_bo_fang_liang = Number.isFinite(playlist.playCount) ? Math.max(0, playlist.playCount!) : 0
-      const an_quan_qu_mu_zong_shu = Number.isFinite(playlist.total) ? Math.max(1, playlist.total!) : tracks.length
+      if (isSingleArtistDominatedTracks(qu_mu_lie_biao, 0.45)) continue
+      const an_quan_bo_fang_liang = Number.isFinite(ge_dan_2.playCount) ? Math.max(0, ge_dan_2.playCount!) : 0
+      const an_quan_qu_mu_zong_shu = Number.isFinite(ge_dan_2.total) ? Math.max(1, ge_dan_2.total!) : qu_mu_lie_biao.length
       const ge_dan_ji_chu_quan_zhong = Math.max(0.4, Math.log1p(an_quan_bo_fang_liang) / Math.log2(2 + an_quan_qu_mu_zong_shu))
-      const ge_dan_biao_qian = playlist.tags ?? []
+      const ge_dan_biao_qian = ge_dan_2.tags ?? []
 
-      tracks.forEach((ge_qu, pai_ming) => {
-        if (!ge_qu?.id || ping_bi_ge_qu_id_ji_he.has(ge_qu.id)) return
+      qu_mu_lie_biao.forEach((ge_qu, pai_ming) => {
+        if (!ge_qu?.id || ping_bi_ge_qu_biao_shi_ji_he.has(ge_qu.id)) return
         const qu_zhong_jian = getTrackDedupeKey(ge_qu)
         if (zui_jin_ge_qu_jian_ji_he.has(qu_zhong_jian)) return
         const kua_ge_shou_xi_shu = shi_fou_zhong_zi_ge_shou(ge_qu) ? 0.25 : 1.0
@@ -447,8 +447,8 @@ export async function runMultiChannelRecall(
         }
         tong_ji_xiang.count += 1
         tong_ji_xiang.score += ge_dan_ji_chu_quan_zhong * (1 / (1 + pai_ming * 0.08)) * kua_ge_shou_xi_shu
-        if (playlist.name && !tong_ji_xiang.names.includes(playlist.name)) tong_ji_xiang.names.push(playlist.name)
-        if (seedName && !tong_ji_xiang.seedNames.includes(seedName)) tong_ji_xiang.seedNames.push(seedName)
+        if (ge_dan_2.name && !tong_ji_xiang.names.includes(ge_dan_2.name)) tong_ji_xiang.names.push(ge_dan_2.name)
+        if (zhong_zi_ming_cheng && !tong_ji_xiang.seedNames.includes(zhong_zi_ming_cheng)) tong_ji_xiang.seedNames.push(zhong_zi_ming_cheng)
         for (const biao_qian of ge_dan_biao_qian) {
           if (biao_qian && !tong_ji_xiang.tags.includes(biao_qian)) tong_ji_xiang.tags.push(biao_qian)
         }
@@ -504,9 +504,9 @@ export async function runMultiChannelRecall(
   await Promise.allSettled([xiang_si_ge_qu_ren_wu, bang_dan_ren_wu, ge_dan_gong_xian_ren_wu, sou_suo_tong_dao_ren_wu])
 
   // 将种子的官方歌单标签同步透传给对应 simiSong 候选，避免跨歌手真相似曲因自身歌名无风格词而被单歌单共现反超
-  for (const { key, seedKey } of xiang_si_hou_xuan_zhong_zi_guan_lian) {
-    const shang_xia_wen = shang_xia_wen_ying_she.get(key)
-    const zhong_zi_biao_qian = zhong_zi_biao_qian_ying_she.get(seedKey)
+  for (const { key: jian_ming, seedKey: zhong_zi_jian_ming } of xiang_si_hou_xuan_zhong_zi_guan_lian) {
+    const shang_xia_wen = shang_xia_wen_ying_she.get(jian_ming)
+    const zhong_zi_biao_qian = zhong_zi_biao_qian_ying_she.get(zhong_zi_jian_ming)
     if (shang_xia_wen && zhong_zi_biao_qian?.size) {
       shang_xia_wen.sourceTags = [...new Set([...(shang_xia_wen.sourceTags ?? []), ...zhong_zi_biao_qian])].slice(0, 6)
     }

@@ -13,40 +13,40 @@ interface RuleInputType {
   getText: () => string
   focus: () => void
 }
-const RuleInput = forwardRef<RuleInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const t = useI18n()
-  const [text, setText] = useState('')
-  const inputRef = useRef<InputType>(null)
-  const [height, setHeight] = useState(100)
+const RuleInput = forwardRef<RuleInputType, {}>((shu_xing, yin_yong_2) => {
+  const zhu_ti_2 = useTheme()
+  const fan_yi_2 = useI18n()
+  const [wen_ben_2, ji_he_wen_ben] = useState('')
+  const shu_ru_yin_yong_2 = useRef<InputType>(null)
+  const [gao_du, ji_he_gao_du] = useState(100)
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(yin_yong_2, () => ({
     getText() {
-      return text.trim()
+      return wen_ben_2.trim()
     },
-    setText(text) {
-      setText(text)
+    setText(wen_ben) {
+      ji_he_wen_ben(wen_ben)
     },
     focus() {
-      inputRef.current?.focus()
+      shu_ru_yin_yong_2.current?.focus()
     },
   }))
 
-  const handleLayout = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
-    setHeight(nativeEvent.layout.height)
+  const chu_li_bu_ju = useCallback(({ nativeEvent: bian_liang_native_shi_jian }: LayoutChangeEvent) => {
+    ji_he_gao_du(bian_liang_native_shi_jian.layout.height)
   }, [])
 
   return (
-    <View style={styles.inputContent} onLayout={handleLayout}>
+    <View style={yang_shi.inputContent} onLayout={chu_li_bu_ju}>
       <Input
-        ref={inputRef}
-        value={text}
-        onChangeText={setText}
+        ref={shu_ru_yin_yong_2}
+        value={wen_ben_2}
+        onChangeText={ji_he_wen_ben}
         multiline
         textAlignVertical="top"
-        placeholder={t('setting_dislike_list_input_tip')}
+        placeholder={fan_yi_2('setting_dislike_list_input_tip')}
         size={13}
-        style={{ ...styles.input, height, backgroundColor: theme['c-primary-input-background'] }}
+        style={{ ...yang_shi.input, height: gao_du, backgroundColor: zhu_ti_2['c-primary-input-background'] }}
       />
     </View>
   )
@@ -61,59 +61,59 @@ export interface DislikeEditModalType {
   show: (rules: string) => void
 }
 
-export default forwardRef<DislikeEditModalType, DislikeEditModalProps>(({ onSave }, ref) => {
-  const dialogRef = useRef<DialogType>(null)
+export default forwardRef<DislikeEditModalType, DislikeEditModalProps>(({ onSave: xiang_ying_bao_cun }, yin_yong) => {
+  const dui_hua_kuang_yin_yong = useRef<DialogType>(null)
   // const sourceSelectorRef = useRef<SourceSelectorType>(null)
-  const inputRef = useRef<RuleInputType>(null)
-  const [visible, setVisible] = useState(false)
-  const theme = useTheme()
-  const t = useI18n()
+  const shu_ru_yin_yong = useRef<RuleInputType>(null)
+  const [ke_jian, ji_he_ke_jian] = useState(false)
+  const zhu_ti = useTheme()
+  const fan_yi = useI18n()
 
-  const handleShow = (rules: string) => {
-    dialogRef.current?.setVisible(true)
+  const chu_li_xian_shi = (gui_ze_zu_3: string) => {
+    dui_hua_kuang_yin_yong.current?.setVisible(true)
     requestAnimationFrame(() => {
-      inputRef.current?.setText(rules.length ? rules + '\n' : rules)
+      shu_ru_yin_yong.current?.setText(gui_ze_zu_3.length ? gui_ze_zu_3 + '\n' : gui_ze_zu_3)
       // sourceSelectorRef.current?.setSource(source)
       // setTimeout(() => {
       //   inputRef.current?.focus()
       // }, 300)
     })
   }
-  useImperativeHandle(ref, () => ({
-    show(rules) {
-      if (visible) handleShow(rules)
+  useImperativeHandle(yin_yong, () => ({
+    show(gui_ze_zu_2) {
+      if (ke_jian) chu_li_xian_shi(gui_ze_zu_2)
       else {
-        setVisible(true)
+        ji_he_ke_jian(true)
         requestAnimationFrame(() => {
-          handleShow(rules)
+          chu_li_xian_shi(gui_ze_zu_2)
         })
       }
     },
   }))
 
-  const handleCancel = () => {
-    dialogRef.current?.setVisible(false)
+  const chu_li_qu_xiao = () => {
+    dui_hua_kuang_yin_yong.current?.setVisible(false)
   }
-  const handleConfirm = () => {
-    let rules = inputRef.current?.getText() ?? ''
-    handleCancel()
-    onSave(rules)
+  const chu_li_que_ren = () => {
+    let gui_ze_zu = shu_ru_yin_yong.current?.getText() ?? ''
+    chu_li_qu_xiao()
+    xiang_ying_bao_cun(gui_ze_zu)
   }
 
   return (
-    visible
+    ke_jian
       ? (
-          <Dialog height='80%' ref={dialogRef} bgHide={false}>
-            <View style={styles.content}>
-              <RuleInput ref={inputRef} />
-              <Text style={styles.inputTipText} size={13} color={theme['c-600']}>{t('setting_dislike_list_tips')}</Text>
+          <Dialog height='80%' ref={dui_hua_kuang_yin_yong} bgHide={false}>
+            <View style={yang_shi.content}>
+              <RuleInput ref={shu_ru_yin_yong} />
+              <Text style={yang_shi.inputTipText} size={13} color={zhu_ti['c-600']}>{fan_yi('setting_dislike_list_tips')}</Text>
             </View>
-            <View style={styles.btns}>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
-                <Text size={14} color={theme['c-button-font']}>{t('cancel')}</Text>
+            <View style={yang_shi.btns}>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_qu_xiao}>
+                <Text size={14} color={zhu_ti['c-button-font']}>{fan_yi('cancel')}</Text>
               </Button>
-              <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleConfirm}>
-                <Text size={14} color={theme['c-button-font']}>{t('confirm')}</Text>
+              <Button style={{ ...yang_shi.btn, backgroundColor: zhu_ti['c-button-background'] }} onPress={chu_li_que_ren}>
+                <Text size={14} color={zhu_ti['c-button-font']}>{fan_yi('confirm')}</Text>
               </Button>
             </View>
           </Dialog>
@@ -122,7 +122,7 @@ export default forwardRef<DislikeEditModalType, DislikeEditModalProps>(({ onSave
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     flexGrow: 1,
     flexShrink: 1,

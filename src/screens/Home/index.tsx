@@ -18,16 +18,16 @@ interface Props {
 }
 
 
-export default ({ componentId }: Props) => {
-  const isHorizontalMode = useHorizontalMode()
+export default ({ componentId: zu_jian_biao_shi }: Props) => {
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
   useEffect(startRecentTracking, [])
   useEffect(startHomeWidgetArtworkSync, [])
   useEffect(() => {
-    setComponentId(COMPONENT_IDS.home, componentId)
+    setComponentId(COMPONENT_IDS.home, zu_jian_biao_shi)
     // eslint-disable-next-line react-hooks/exhaustive-deps
 
     if (settingState.setting['player.startupPushPlayDetailScreen']) {
-      navigations.pushPlayDetailScreen(componentId, true)
+      navigations.pushPlayDetailScreen(zu_jian_biao_shi, true)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -37,7 +37,7 @@ export default ({ componentId }: Props) => {
       <PlaybackQueue />
       <PlayerTools />
       {
-        isHorizontalMode
+        shi_fou_heng_xiang_mo_shi
           ? <Horizontal />
           : <Vertical />
       }

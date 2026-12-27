@@ -32,29 +32,29 @@ export interface MainType {
   setActiveId: (id: SettingScreenIds) => void
 }
 
-const Main = forwardRef<MainType, {}>((props, ref) => {
-  const [id, setId] = useState(global.lx.settingActiveId)
-  const previousId = useRef(id)
-  const direction = SETTING_SCREENS.indexOf(id) < SETTING_SCREENS.indexOf(previousId.current)
+const Main = forwardRef<MainType, {}>((shu_xing, yin_yong) => {
+  const [biao_shi_2, ji_he_biao_shi] = useState(global.lx.settingActiveId)
+  const shang_yi_biao_shi = useRef(biao_shi_2)
+  const bian_liang_direction = SETTING_SCREENS.indexOf(biao_shi_2) < SETTING_SCREENS.indexOf(shang_yi_biao_shi.current)
     ? 'horizontal-reverse'
     : 'horizontal'
 
   useLayoutEffect(() => {
-    previousId.current = id
-  }, [id])
+    shang_yi_biao_shi.current = biao_shi_2
+  }, [biao_shi_2])
 
-  useImperativeHandle(ref, () => ({
-    setActiveId(id) {
+  useImperativeHandle(yin_yong, () => ({
+    setActiveId(biao_shi) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          setId(id)
+          ji_he_biao_shi(biao_shi)
         })
       })
     },
   }))
 
-  const component = useMemo(() => {
-    switch (id) {
+  const zu_jian = useMemo(() => {
+    switch (biao_shi_2) {
       case 'player': return <Player />
       case 'lyric_desktop': return <LyricDesktop />
       case 'search': return <Search />
@@ -66,9 +66,9 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
       case 'basic':
       default: return <Basic />
     }
-  }, [id])
+  }, [biao_shi_2])
 
-  return <SceneTransition sceneKey={id} direction={direction}>{component}</SceneTransition>
+  return <SceneTransition sceneKey={biao_shi_2} direction={bian_liang_direction}>{zu_jian}</SceneTransition>
 })
 
 

@@ -17,37 +17,37 @@ import { useTheme } from '@/store/theme/hook'
 import { isBuiltinUserApiId } from '@/config/builtinUserApi'
 // import { importUserApi, removeUserApi } from '@/core/userApi'
 
-const apiSourceList = apiSourceInfo.map(api => ({
-  id: api.id,
-  name: api.name,
-  disabled: api.disabled,
+const jie_kou_lai_yuan_lie_biao = apiSourceInfo.map(jie_kou_2 => ({
+  id: jie_kou_2.id,
+  name: jie_kou_2.name,
+  disabled: jie_kou_2.disabled,
 }))
 
-const useActive = (id: string) => {
-  const activeLangId = useSettingValue('common.apiSource')
-  const isActive = useMemo(() => activeLangId == id, [activeLangId, id])
-  return isActive
+const useActive = (biao_shi_5: string) => {
+  const ji_huo_yu_yan_biao_shi = useSettingValue('common.apiSource')
+  const shi_fou_ji_huo_2 = useMemo(() => ji_huo_yu_yan_biao_shi == biao_shi_5, [ji_huo_yu_yan_biao_shi, biao_shi_5])
+  return shi_fou_ji_huo_2
 }
 
-const Item = ({ id, name, desc, statusLabel, change }: {
+const Item = ({ id: biao_shi_4, name: ming_cheng_3, desc: miao_shu_2, statusLabel: zhuang_tai_biao_qian_3, change: bian_geng }: {
   id: string
   name: string
   desc?: string
   statusLabel?: string
   change: (id: string) => void
 }) => {
-  const isActive = useActive(id)
-  const theme = useTheme()
+  const shi_fou_ji_huo = useActive(biao_shi_4)
+  const zhu_ti = useTheme()
   // const [toggleCheckBox, setToggleCheckBox] = useState(false)
   return (
-    <CheckBox marginBottom={5} check={isActive} onChange={() => { change(id) }} need>
-      <Text style={styles.sourceLabel}>
-        {name}
+    <CheckBox marginBottom={5} check={shi_fou_ji_huo} onChange={() => { bian_geng(biao_shi_4) }} need>
+      <Text style={yang_shi.sourceLabel}>
+        {ming_cheng_3}
         {
-          desc ? <Text style={styles.sourceDesc} color={theme['c-500']} size={13}>  {desc}</Text> : null
+          miao_shu_2 ? <Text style={yang_shi.sourceDesc} color={zhu_ti['c-500']} size={13}>  {miao_shu_2}</Text> : null
         }
         {
-          statusLabel ? <Text style={styles.sourceStatus} size={13}>  {statusLabel}</Text> : null
+          zhuang_tai_biao_qian_3 ? <Text style={yang_shi.sourceStatus} size={13}>  {zhuang_tai_biao_qian_3}</Text> : null
         }
       </Text>
     </CheckBox>
@@ -55,66 +55,66 @@ const Item = ({ id, name, desc, statusLabel, change }: {
 }
 
 export default memo(() => {
-  const t = useI18n()
-  const list = useMemo(() => apiSourceList.map(s => ({
+  const fan_yi = useI18n()
+  const lie_biao = useMemo(() => jie_kou_lai_yuan_lie_biao.map(wen_ben => ({
     // @ts-expect-error
-    name: t(`setting_basic_source_${s.id}`) || s.name,
-    id: s.id,
-  })), [t])
-  const setApiSourceId = useCallback((id: string) => {
-    setApiSource(id)
+    name: fan_yi(`setting_basic_source_${wen_ben.id}`) || wen_ben.name,
+    id: wen_ben.id,
+  })), [fan_yi])
+  const ji_he_jie_kou_lai_yuan_biao_shi = useCallback((biao_shi_3: string) => {
+    setApiSource(biao_shi_3)
   }, [])
-  const userApiListRaw = useUserApiList()
-  const apiStatus = useStatus()
-  const apiSourceSetting = useSettingValue('common.apiSource')
-  const userApiList = useMemo(() => {
-    const getApiStatus = () => {
-      let status
-      if (apiStatus.status) status = t('setting_basic_source_status_success')
-      else if (apiStatus.message == 'initing') status = t('setting_basic_source_status_initing')
-      else status = t('setting_basic_source_status_failed')
+  const yong_hu_jie_kou_lie_biao_yuan_shi = useUserApiList()
+  const jie_kou_zhuang_tai = useStatus()
+  const jie_kou_lai_yuan_she_zhi = useSettingValue('common.apiSource')
+  const yong_hu_jie_kou_lie_biao = useMemo(() => {
+    const huo_qu_jie_kou_zhuang_tai = () => {
+      let zhuang_tai
+      if (jie_kou_zhuang_tai.status) zhuang_tai = fan_yi('setting_basic_source_status_success')
+      else if (jie_kou_zhuang_tai.message == 'initing') zhuang_tai = fan_yi('setting_basic_source_status_initing')
+      else zhuang_tai = fan_yi('setting_basic_source_status_failed')
 
-      return status
+      return zhuang_tai
     }
-    return userApiListRaw.map(api => {
-      const statusLabel = api.id == apiSourceSetting ? `[${getApiStatus()}]` : ''
+    return yong_hu_jie_kou_lie_biao_yuan_shi.map(jie_kou => {
+      const zhuang_tai_biao_qian_2 = jie_kou.id == jie_kou_lai_yuan_she_zhi ? `[${huo_qu_jie_kou_zhuang_tai()}]` : ''
       return {
-        id: api.id,
-        name: api.name,
-        label: `${api.name}${statusLabel}`,
-        desc: [/^\d/.test(api.version) ? `v${api.version}` : api.version, isBuiltinUserApiId(api.id) ? t('ui_builtin_source') : ''].filter(Boolean).join(' · '),
-        statusLabel,
+        id: jie_kou.id,
+        name: jie_kou.name,
+        label: `${jie_kou.name}${zhuang_tai_biao_qian_2}`,
+        desc: [/^\d/.test(jie_kou.version) ? `v${jie_kou.version}` : jie_kou.version, isBuiltinUserApiId(jie_kou.id) ? fan_yi('ui_builtin_source') : ''].filter(Boolean).join(' · '),
+        statusLabel: zhuang_tai_biao_qian_2,
         // status: apiStatus.status,
         // message: apiStatus.message,
         // disabled: false,
       }
     })
-  }, [userApiListRaw, apiStatus, apiSourceSetting, t])
+  }, [yong_hu_jie_kou_lie_biao_yuan_shi, jie_kou_zhuang_tai, jie_kou_lai_yuan_she_zhi, fan_yi])
 
-  const modalRef = useRef<UserApiEditModalType>(null)
-  const handleShow = () => {
-    modalRef.current?.show()
+  const dan_chuang_yin_yong = useRef<UserApiEditModalType>(null)
+  const chu_li_xian_shi = () => {
+    dan_chuang_yin_yong.current?.show()
   }
 
   return (
-    <SubTitle title={t('setting_basic_source')}>
-      <View style={styles.list}>
+    <SubTitle title={fan_yi('setting_basic_source')}>
+      <View style={yang_shi.list}>
         {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
+          lie_biao.map(({ id: biao_shi_2, name: ming_cheng_2 }) => <Item name={ming_cheng_2} id={biao_shi_2} key={biao_shi_2} change={ji_he_jie_kou_lai_yuan_biao_shi} />)
         }
         {
-          userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
+          yong_hu_jie_kou_lie_biao.map(({ id: biao_shi, name: ming_cheng, desc: miao_shu, statusLabel: zhuang_tai_biao_qian }) => <Item name={ming_cheng} desc={miao_shu} statusLabel={zhuang_tai_biao_qian} id={biao_shi} key={biao_shi} change={ji_he_jie_kou_lai_yuan_biao_shi} />)
         }
       </View>
-      <View style={styles.btn}>
-        <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
+      <View style={yang_shi.btn}>
+        <Button onPress={chu_li_xian_shi}>{fan_yi('setting_basic_source_user_api_btn')}</Button>
       </View>
-      <UserApiEditModal ref={modalRef} />
+      <UserApiEditModal ref={dan_chuang_yin_yong} />
     </SubTitle>
   )
 })
 
-const styles = createStyle({
+const yang_shi = createStyle({
   list: {
     flexGrow: 0,
     flexShrink: 1,

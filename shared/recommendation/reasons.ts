@@ -123,7 +123,7 @@ export function getRecommendationReasons(
     })
   }
 
-  const chang_jing_feng_ge = dang_qian_chang_jing.topStyles.find(feng_ge_id => quan_bu_feng_ge.includes(feng_ge_id))
+  const chang_jing_feng_ge = dang_qian_chang_jing.topStyles.find(feng_ge_biao_shi => quan_bu_feng_ge.includes(feng_ge_biao_shi))
   if (chang_jing_feng_ge) {
     li_you_wei_du_lie_biao.push({
       key: 'scene',

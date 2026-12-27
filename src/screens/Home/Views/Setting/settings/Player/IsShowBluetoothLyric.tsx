@@ -13,15 +13,15 @@ import { updateNowPlayingTitles } from '@/plugins/player/utils'
 import playerState from '@/store/player/state'
 
 export default memo(() => {
-  const t = useI18n()
-  const isShowBluetoothLyric = useSettingValue('player.isShowBluetoothLyric')
-  const setShowBluetoothLyric = async(isShowBluetoothLyric: boolean) => {
-    if (isShowBluetoothLyric) {
+  const fan_yi = useI18n()
+  const shi_fou_xian_shi_bian_liang_bluetooth_ge_ci_2 = useSettingValue('player.isShowBluetoothLyric')
+  const ji_he_xian_shi_bian_liang_bluetooth_ge_ci = async(shi_fou_xian_shi_bian_liang_bluetooth_ge_ci: boolean) => {
+    if (shi_fou_xian_shi_bian_liang_bluetooth_ge_ci) {
       await remoteLyricTip()
     }
-    updateSetting({ 'player.isShowBluetoothLyric': isShowBluetoothLyric })
-    void showRemoteLyric(isShowBluetoothLyric)
-    if (!isShowBluetoothLyric) {
+    updateSetting({ 'player.isShowBluetoothLyric': shi_fou_xian_shi_bian_liang_bluetooth_ge_ci })
+    void showRemoteLyric(shi_fou_xian_shi_bian_liang_bluetooth_ge_ci)
+    if (!shi_fou_xian_shi_bian_liang_bluetooth_ge_ci) {
       setLastLyric()
       void updateNowPlayingTitles({
         title: playerState.musicInfo.name,
@@ -32,14 +32,14 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isShowBluetoothLyric} onChange={setShowBluetoothLyric} label={t('setting_play_show_bluetooth_lyric')} />
+    <View style={yang_shi.content}>
+      <CheckBoxItem check={shi_fou_xian_shi_bian_liang_bluetooth_ge_ci_2} onChange={ji_he_xian_shi_bian_liang_bluetooth_ge_ci} label={fan_yi('setting_play_show_bluetooth_lyric')} />
     </View>
   )
 })
 
 
-const styles = createStyle({
+const yang_shi = createStyle({
   content: {
     marginTop: 5,
   },

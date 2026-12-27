@@ -49,46 +49,46 @@ import { dataVerify, sourceVerify } from './utils'
 //   }
 // }
 
-const handlePlaySonglist = async({ paths, data }) => {
-  let songlistInfo = {
+const chu_li_bo_fang_ge_dan = async({ paths: lu_jing_zu, data: shu_ju }) => {
+  let ge_dan_xin_xi = {
     source: null,
     id: null,
     url: null,
     index: null,
   }
-  if (data) {
-    songlistInfo = data
+  if (shu_ju) {
+    ge_dan_xin_xi = shu_ju
   } else {
-    songlistInfo.source = paths[0]
-    songlistInfo.url = paths[1]
-    songlistInfo.index = paths[2]
-    if (songlistInfo.index != null) {
-      songlistInfo.index = parseInt(songlistInfo.index)
-      if (Number.isNaN(songlistInfo.index)) delete songlistInfo.index
+    ge_dan_xin_xi.source = lu_jing_zu[0]
+    ge_dan_xin_xi.url = lu_jing_zu[1]
+    ge_dan_xin_xi.index = lu_jing_zu[2]
+    if (ge_dan_xin_xi.index != null) {
+      ge_dan_xin_xi.index = parseInt(ge_dan_xin_xi.index)
+      if (Number.isNaN(ge_dan_xin_xi.index)) delete ge_dan_xin_xi.index
     }
   }
 
-  sourceVerify(songlistInfo.source)
+  sourceVerify(ge_dan_xin_xi.source)
 
-  songlistInfo = dataVerify([
+  ge_dan_xin_xi = dataVerify([
     { key: 'source', types: ['string'] },
     { key: 'id', types: ['string', 'number'], max: 64 },
     { key: 'url', types: ['string'], max: 500 },
     { key: 'index', types: ['number'], max: 1000000 },
-  ], songlistInfo)
+  ], ge_dan_xin_xi)
 
-  if (!songlistInfo.id && !songlistInfo.url) throw new Error('id or url missing')
+  if (!ge_dan_xin_xi.id && !ge_dan_xin_xi.url) throw new Error('id or url missing')
 
-  await playSonglist(songlistInfo.source, songlistInfo.id ?? songlistInfo.url, songlistInfo.index)
+  await playSonglist(ge_dan_xin_xi.source, ge_dan_xin_xi.id ?? ge_dan_xin_xi.url, ge_dan_xin_xi.index)
 }
 
-export const handleSonglistAction = async(action, info) => {
-  switch (action) {
+export const handleSonglistAction = async(dong_zuo, xin_xi) => {
+  switch (dong_zuo) {
     // case 'open':
     //   handleOpenSonglist(info)
     //   break
     case 'play':
-      await handlePlaySonglist(info)
+      await chu_li_bo_fang_ge_dan(xin_xi)
       break
     // default: throw new Error('Unknown action: ' + action)
   }

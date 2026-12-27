@@ -2,22 +2,22 @@
 import { log as writeLog } from '@/utils/log'
 
 export default {
-  r_info(...params: any[]) {
-    writeLog.info(...params)
+  r_info(...can_shu_6: any[]) {
+    writeLog.info(...can_shu_6)
   },
-  r_warn(...params: any[]) {
-    writeLog.warn(...params)
+  r_warn(...can_shu_5: any[]) {
+    writeLog.warn(...can_shu_5)
   },
-  r_error(...params: any[]) {
-    writeLog.error(...params)
+  r_error(...can_shu_4: any[]) {
+    writeLog.error(...can_shu_4)
   },
-  info(...params: any[]) {
-    if (global.lx.isEnableSyncLog) writeLog.info(...params)
+  info(...can_shu_3: any[]) {
+    if (global.lx.isEnableSyncLog) writeLog.info(...can_shu_3)
   },
-  warn(...params: any[]) {
-    if (global.lx.isEnableSyncLog) writeLog.warn(...params)
+  warn(...can_shu_2: any[]) {
+    if (global.lx.isEnableSyncLog) writeLog.warn(...can_shu_2)
   },
-  error(...params: any[]) {
-    if (global.lx.isEnableSyncLog) writeLog.error(...params)
+  error(...can_shu: any[]) {
+    if (global.lx.isEnableSyncLog) writeLog.error(...can_shu)
   },
 }
