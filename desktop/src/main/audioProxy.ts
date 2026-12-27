@@ -419,6 +419,56 @@ export class AudioProxy {
     this.jin_xing_zhong_yu_re_biao.clear()
   }
 
+  async getImageCacheStats(): Promise<{ bytes: number; files: number }> {
+    if (!this.tu_pian_huan_cun_mu_lu || !existsSync(this.tu_pian_huan_cun_mu_lu)) {
+      return { bytes: 0, files: 0 }
+    }
+    try {
+      const wen_jian_lie_biao = await readdir(this.tu_pian_huan_cun_mu_lu)
+      let zong_zi_jie = 0
+      let wen_jian_shu = 0
+      for (const wen_jian_ming of wen_jian_lie_biao) {
+        try {
+          const wen_jian_xin_xi = await stat(join(this.tu_pian_huan_cun_mu_lu, wen_jian_ming))
+          if (wen_jian_xin_xi.isFile()) {
+            zong_zi_jie += wen_jian_xin_xi.size
+            wen_jian_shu += 1
+          }
+        } catch {
+          // 忽略并发清理导致的单文件读取失败
+        }
+      }
+      return { bytes: zong_zi_jie, files: wen_jian_shu }
+    } catch {
+      return { bytes: 0, files: 0 }
+    }
+  }
+
+  async clearImageCache(): Promise<number> {
+    this.tu_pian_huan_cun_biao.clear()
+    this.jin_xing_zhong_tu_pian_biao.clear()
+    this.tu_pian_huan_cun_zi_jie_shu = 0
+    if (!this.tu_pian_huan_cun_mu_lu || !existsSync(this.tu_pian_huan_cun_mu_lu)) return 0
+    let qing_li_zi_jie = 0
+    try {
+      const wen_jian_lie_biao = await readdir(this.tu_pian_huan_cun_mu_lu)
+      for (const wen_jian_ming of wen_jian_lie_biao) {
+        const wan_zheng_lu_jing = join(this.tu_pian_huan_cun_mu_lu, wen_jian_ming)
+        try {
+          const wen_jian_xin_xi = await stat(wan_zheng_lu_jing)
+          if (!wen_jian_xin_xi.isFile()) continue
+          await unlink(wan_zheng_lu_jing)
+          qing_li_zi_jie += wen_jian_xin_xi.size
+        } catch {
+          // 忽略已被占用或删除的缓存文件
+        }
+      }
+    } catch {
+      // 忽略目录不可读异常
+    }
+    return qing_li_zi_jie
+  }
+
   async prefetchAndVerify(
     yuan_shi_di_zhi: string,
     xuan_xiang?: { prerollBytes?: number; timeoutMs?: number },

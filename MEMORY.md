@@ -543,3 +543,25 @@
   - **真实 Electron 33 播放验证**：在 Electron 真实 `<audio>` 实测 chunked 未知总长 `audio/mpeg` 伪标 FLAC 经代理纠偏为 `audio/flac` 正常播放，且本机《二十二.flac》《影子.mp3》全部 `ok: true`；
   - **本机同步更新**：执行 `cd desktop && npm run pack:win` 同步更新本机桌面快捷方式 `Auralis 星聆.lnk` 指向的 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `EDCC16CEB4190F453CE6C9E2520BD08D38FFE6456838F54136E4D6F8E7CECDB9`（用户数据零损）。
 
+
+### 30. 全仓 Bug 联合审查修复与四项实用功能完善（Antigravity + Codex，2026-12-28）
+- **协同方式**：Antigravity 与独立 Codex CLI（`codex` MCP + `codex-b exec`，激活配置 `WawAPI - CLI`）全流程协作——先由三路并行只读审查与源码交叉复核锁定 11 项高置信度真实 Bug 与 4 项功能缺口；随后 Antigravity 落地后端/共享层/Android 端与桌面端基础层改动，Codex CLI 以双路零冲突并行完成桌面端主进程 5 文件与渲染层 5 文件编码，Antigravity 逐行审查 diff 补齐边界与全套回归测试，最后经 Codex CLI 只读全量 diff 审查捕获并闭环 Android 端快照回写期间外部删歌单事件保护 P1。
+- **核心修复与新增功能（24 个文件）**：
+  1. **云同步后端与共享同步协议加固（`server/src/{app,db}.ts`、`shared/sync/{types,merge}.ts`）**：
+     - 将 `PUT /api/sync/snapshot` 版本冲突校验移入 `BEGIN IMMEDIATE` 事务内实现严格乐观锁；`POST /api/auth/refresh` 改为事务内条件 `UPDATE ... WHERE revoked_at IS NULL AND expires_at > ?` 原子轮换并顺带清理过期/旧吊销令牌；SQLite 开启 `WAL`、`busy_timeout = 5000`、用户名/邮箱 `COLLATE NOCASE` 唯一索引与令牌索引；补齐密码 256 字符上限防 `scryptSync` DoS、邮箱格式校验与 `SQLITE_BUSY` 映射 503；
+     - 修复 `shared/sync/merge.ts` 中 `he_bing_tui_jian_fan_kui` 先展开对象覆盖本地同键导致的 3 处合并死逻辑，确保 `dislikedArtists` 权重、`skippedTracks` 计数与 `recentImpressions` 正确合并；
+     - 在 `PlaylistsDomainData` 与 `mergePlaylists` 中新增向后兼容的 `deletedPlaylistIds` 删除时间戳墓碑（Tombstone）机制，根治跨端删除自建歌单后云同步“删了又复活”，并支持以更新时间戳重建复活。
+  2. **Android 端同步与切歌竞态修复（`src/core/accountSync.ts`、`src/core/player/player.ts`）**：
+     - `accountSync.ts` 改为持久化分域真实 `domainUpdatedAt`（不再在读取快照时刷新为当前时间，彻底修复云端设置无法下发到 Android）、记录并同步 `deletedPlaylistIds` 墓碑、同步返回回写前对期间变动域二次合并；按 Codex 最终审查 P1 意见，在 `applyMergedSnapshot` 异步回写期间仅抑制内部回写事件，对用户主动歌单操作（如 `list_remove`/`list_create`）照常记录墓碑并在回写后自动补调度同步；
+     - `player.ts` 引入单调递增切歌操作序号 `qie_ge_cao_zuo_xu_hao`，在 `playNext`/`playPrev` 异步 `filterList` 返回后拦截已被新操作取代的旧切歌。
+  3. **Windows 桌面端安全、可靠性与四项功能完善（`desktop/src/{shared/ipcTypes,preload/index,main/{storage,userApiSandbox,cache,audioProxy,downloadService,accountSync,musicService,ipc,index},renderer/ui/{App,pages/LibraryPage,pages/SettingsPage,immersive/ImmersivePlayer,immersive/PlayerSettingsDrawer}}.ts(x)`）**：
+     - 修复 `storage.ts` `patch()` 传入 `undefined` 与 `ipc.ts` 备份导入缺少结构校验导致状态覆写损坏；修复 `userApiSandbox.ts` `requestFromSandbox` 改用手动逐跳重定向校验（上限 5 跳、每跳校验 SSRF、跨源剥离敏感头）；修复 `ipc.ts` `api:toggle` 在旧配置 `builtinApiEnabled === false` 下启用单个内置源误解锁其余内置源；修复 `accountSync.ts` 同步期间（含 409 重试路径）保护本地新增改动不被旧合并覆盖；修复 `App.tsx` 自定义歌词复合键 `${source}:${id}` 防跨平台 ID 碰撞（兼容旧键）与随机模式队列外排除当前曲目；补齐 `ipc.ts` 与 `index.ts` 全链路窗口 `isDestroyed()` 防护；
+     - **下载管理闭环**：下载写入 `.part` 临时文件待 `finish && close` 后原子 `renameSync`、主进程退出 `abortAllSync()` 自动取消并清理残损 `.part`、`LibraryPage` 支持失败/已取消任务一键「重试下载」；
+     - **缓存占用查看与一键清理**：`AudioProxy` / `SWRCache` / `MusicService` 暴露缓存统计与磁盘清理，设置页展示封面与接口缓存占用并支持一键清理；
+     - **沉浸页自定义歌词导出 `.lrc`**：`PlayerSettingsDrawer` 歌词编辑器新增「导出 .lrc」按钮并对接 `dialog:exportLyric`。
+- **已实测通过（2026-12-28）**：
+  - 云同步后端（`server/`）：`npm run build` 通过、`npm test` **9/9 全通过**（新增 3 项回归覆盖反馈合并、歌单墓碑/复活、并发原子刷新、并发原子 PUT、大小写唯一性与密码长度拦截）；
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（Vite 1.51s）通过、`npm test` **84/84 全通过**（新增 5 项回归覆盖备份缺省字段兜底、302 私网重定向 SSRF、`.part` 原子改名+失败重试+退出清理、同步期防本地覆盖+墓碑传播、缓存统计与一键清理）；
+  - 根目录（Android TS）：`npm run typecheck` 通过、`npm run lint`（0 错 0 警）通过、`npm test` **334/334 全通过**（新增 2 项回归覆盖分域真实时间戳、删歌单墓碑与回写期用户删歌单防丢）；
+  - **本机同步更新**：执行 `cd desktop && npm run pack:win` 成功更新本机 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `EDCC16CEB4190F453CE6C9E2520BD08D38FFE6456838F54136E4D6F8E7CECDB9`（用户数据零损）。
+- **未验证项**：Android 端本次修改尚未重新打包 Debug/Release APK 在真机/模拟器中实机点测；桌面端新增「重试下载」「清理缓存」「导出 .lrc」按钮尚未在图形界面人工点测。

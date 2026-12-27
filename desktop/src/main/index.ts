@@ -7,6 +7,7 @@ import { AudioProxy } from './audioProxy'
 import { registerIpc } from './ipc'
 import { UserApiManager } from './userApiSandbox'
 import { MusicService } from './musicService'
+import { DownloadService } from './downloadService'
 
 process.on('unhandledRejection', cuo_wu => {
   console.warn('[main] unhandledRejection:', cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu))
@@ -21,6 +22,7 @@ let xi_tong_tuo_pan: Tray | null = null
 let zheng_zai_tui_chu = false
 let ben_di_cun_chu: JsonStorage | null = null
 let yin_pin_dai_li: AudioProxy | null = null
+let xia_zai_fu_wu: DownloadService | null = null
 const kuai_jie_jian_zhuang_tai = { playPause: false, next: false, previous: false }
 const yin_yuan_guan_li_qi = new UserApiManager()
 
@@ -63,6 +65,10 @@ const xian_shi_zhu_chuang_kou = (): void => {
   zhu_chuang_kou.focus()
 }
 
+const fa_song_dao_chuang_kou = (tong_dao: string, ...can_shu: unknown[]): void => {
+  if (zhu_chuang_kou && !zhu_chuang_kou.isDestroyed() && !zhu_chuang_kou.webContents.isDestroyed()) zhu_chuang_kou.webContents.send(tong_dao, ...can_shu)
+}
+
 const chuang_jian_zhu_chuang_kou = (): void => {
   if (zhu_chuang_kou) return xian_shi_zhu_chuang_kou()
   const ying_yong_tu_biao = jia_zai_ying_yong_tu_biao()
@@ -90,8 +96,8 @@ const chuang_jian_zhu_chuang_kou = (): void => {
     if (/^https?:\/\//i.test(mu_biao_di_zhi)) void shell.openExternal(mu_biao_di_zhi)
     return { action: 'deny' }
   })
-  zhu_chuang_kou.on('maximize', () => zhu_chuang_kou?.webContents.send('window:maximized', true))
-  zhu_chuang_kou.on('unmaximize', () => zhu_chuang_kou?.webContents.send('window:maximized', false))
+  zhu_chuang_kou.on('maximize', () => fa_song_dao_chuang_kou('window:maximized', true))
+  zhu_chuang_kou.on('unmaximize', () => fa_song_dao_chuang_kou('window:maximized', false))
   zhu_chuang_kou.on('close', guan_bi_shi_jian => {
     if (!zheng_zai_tui_chu && ben_di_cun_chu?.getSnapshot().setting.minimizeToTray) {
       guan_bi_shi_jian.preventDefault()
@@ -114,9 +120,9 @@ const chuang_jian_xi_tong_tuo_pan = (): void => {
   xi_tong_tuo_pan.setContextMenu(
     Menu.buildFromTemplate([
       { label: '显示 / 隐藏', click: () => (zhu_chuang_kou?.isVisible() ? zhu_chuang_kou.hide() : xian_shi_zhu_chuang_kou()) },
-      { label: '播放 / 暂停', click: () => zhu_chuang_kou?.webContents.send('playback:command', 'toggle') },
-      { label: '上一首', click: () => zhu_chuang_kou?.webContents.send('playback:command', 'previous') },
-      { label: '下一首', click: () => zhu_chuang_kou?.webContents.send('playback:command', 'next') },
+      { label: '播放 / 暂停', click: () => fa_song_dao_chuang_kou('playback:command', 'toggle') },
+      { label: '上一首', click: () => fa_song_dao_chuang_kou('playback:command', 'previous') },
+      { label: '下一首', click: () => fa_song_dao_chuang_kou('playback:command', 'next') },
       { type: 'separator' },
       {
         label: '退出',
@@ -149,6 +155,9 @@ if (!huo_de_dan_shi_li_suo) {
       yin_pin_dai_li_shi_li,
       join(app.getPath('userData'), 'cache', 'api-cache.json'),
     )
+    xia_zai_fu_wu = new DownloadService(ben_di_cun_chu, yin_yue_fu_wu, ji_lu_lie_biao => {
+      fa_song_dao_chuang_kou('downloads:progress', ji_lu_lie_biao)
+    })
     await yin_pin_dai_li_shi_li.start()
     registerIpc(
       ben_di_cun_chu,
@@ -158,6 +167,7 @@ if (!huo_de_dan_shi_li_suo) {
       yin_yuan_guan_li_qi,
       yin_yue_fu_wu,
       () => ({ ...kuai_jie_jian_zhuang_tai }),
+      xia_zai_fu_wu,
     )
 
     // 启动预热当前主音源和默认排序前两个启用内置音源。
@@ -183,17 +193,18 @@ if (!huo_de_dan_shi_li_suo) {
     chuang_jian_xi_tong_tuo_pan()
     void yin_yue_fu_wu.warmup()
     kuai_jie_jian_zhuang_tai.playPause = globalShortcut.register('MediaPlayPause', () =>
-      zhu_chuang_kou?.webContents.send('playback:command', 'toggle'),
+      fa_song_dao_chuang_kou('playback:command', 'toggle'),
     )
     kuai_jie_jian_zhuang_tai.next = globalShortcut.register('MediaNextTrack', () =>
-      zhu_chuang_kou?.webContents.send('playback:command', 'next'),
+      fa_song_dao_chuang_kou('playback:command', 'next'),
     )
     kuai_jie_jian_zhuang_tai.previous = globalShortcut.register('MediaPreviousTrack', () =>
-      zhu_chuang_kou?.webContents.send('playback:command', 'previous'),
+      fa_song_dao_chuang_kou('playback:command', 'previous'),
     )
   })
   app.on('before-quit', () => {
     zheng_zai_tui_chu = true
+    xia_zai_fu_wu?.abortAllSync()
     globalShortcut.unregisterAll()
     ben_di_cun_chu?.flushSync()
     yin_pin_dai_li?.close()

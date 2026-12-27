@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 export interface CachePolicy {
@@ -69,6 +69,26 @@ export class SWRCache<T> {
     this.jin_xing_zhong_qing_qiu.clear()
     if (this.chi_jiu_hua_ding_shi_qi) clearTimeout(this.chi_jiu_hua_ding_shi_qi)
     this.chi_jiu_hua_ding_shi_qi = null
+  }
+
+  async getDiskSizeBytes(): Promise<number> {
+    if (!this.ci_pan_lu_jing) return 0
+    try {
+      const wen_jian_xin_xi = await stat(this.ci_pan_lu_jing)
+      return wen_jian_xin_xi.isFile() ? wen_jian_xin_xi.size : 0
+    } catch {
+      return 0
+    }
+  }
+
+  async clearDisk(): Promise<number> {
+    this.clear()
+    const yuan_shi_da_xiao = await this.getDiskSizeBytes()
+    if (this.ci_pan_lu_jing) {
+      await this.chi_jiu_hua_dui_lie.catch(() => undefined)
+      await unlink(this.ci_pan_lu_jing).catch(() => undefined)
+    }
+    return yuan_shi_da_xiao
   }
 
   private hou_tai_shua_xin(huan_cun_jian: string, jia_zai_qi: () => Promise<T>, huan_cun_ce_lve: CachePolicy): void {

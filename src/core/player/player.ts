@@ -296,6 +296,7 @@ const chu_li_bo_fang = async(chu_fa = 'click') => {
   }
 
   global.lx.isPlayedStop &&= false
+  qie_ge_cao_zuo_xu_hao += 1
   resetRandomNextMusicInfo()
 
   if (global.lx.restorePlayInfo) {
@@ -456,6 +457,8 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   return xia_yi_ge_bo_fang_ge_qu_xin_xi
 }
 
+let qie_ge_cao_zuo_xu_hao = 0
+
 const chu_li_bo_fang_xia_yi_ge = async(bo_fang_ge_qu_xin_xi: LX.Player.PlayMusicInfo, chu_fa = 'next') => {
   setPlayMusicInfo(bo_fang_ge_qu_xin_xi.listId, bo_fang_ge_qu_xin_xi.musicInfo, bo_fang_ge_qu_xin_xi.isTempPlay)
   await chu_li_bo_fang(chu_fa)
@@ -463,6 +466,7 @@ const chu_li_bo_fang_xia_yi_ge = async(bo_fang_ge_qu_xin_xi: LX.Player.PlayMusic
 
 /** Select a queued item without discarding the rest of “play later”. */
 export const playQueuedItem = async(lie_biao_shi_biao_shi: string | null, suo_yin: number, shao_hou = false) => {
+  qie_ge_cao_zuo_xu_hao += 1
   if (shao_hou) {
     const xiang = playerState.tempPlayList[suo_yin]
     if (!xiang) return
@@ -481,6 +485,7 @@ export const playQueuedItem = async(lie_biao_shi_biao_shi: string | null, suo_yi
  * @returns
  */
 export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> => {
+  const dang_qian_qie_ge_xu_hao = ++qie_ge_cao_zuo_xu_hao
   if (playerState.tempPlayList.length) { // 如果稍后播放列表存在歌曲则直接播放改列表的歌曲
     const bo_fang_ge_qu_xin_xi = playerState.tempPlayList[0]
     removeTempPlayList(0)
@@ -536,6 +541,7 @@ export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
     playerMusicInfo: dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex],
     isNext: true,
   })
+  if (dang_qian_qie_ge_xu_hao !== qie_ge_cao_zuo_xu_hao) return
 
   if (!guo_lv_hou_lie_biao.length) return chu_li_qie_huan_ting_zhi()
   // let currentIndex: number = filteredList.indexOf(currentList[playInfo.playerPlayIndex])
@@ -580,6 +586,7 @@ export const playNext = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
  * 上一曲
  */
 export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> => {
+  const dang_qian_qie_ge_xu_hao = ++qie_ge_cao_zuo_xu_hao
   const bo_fang_ge_qu_xin_xi = playerState.playMusicInfo
   if (bo_fang_ge_qu_xin_xi.musicInfo == null) return chu_li_qie_huan_ting_zhi()
   const bo_fang_xin_xi = playerState.playInfo
@@ -623,6 +630,7 @@ export const playPrev = async(shi_fou_zi_dong_qie_huan = false): Promise<void> =
     playerMusicInfo: dang_qian_lie_biao[bo_fang_xin_xi.playerPlayIndex],
     isNext: false,
   })
+  if (dang_qian_qie_ge_xu_hao !== qie_ge_cao_zuo_xu_hao) return
   if (!guo_lv_hou_lie_biao.length) return chu_li_qie_huan_ting_zhi()
 
   // let currentIndex = filteredList.indexOf(currentList[playInfo.playerPlayIndex])

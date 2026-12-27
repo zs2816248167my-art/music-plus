@@ -928,6 +928,10 @@ export default function app() {
     const suo_yin = dang_qian ? lie_biao.findIndex((xiang) => tong_yi_qu_mu(xiang, dang_qian)) : -1
     if (mo_shi === 'shuffle') {
       if (lie_biao.length === 1) return lie_biao[0]
+      if (dang_qian) {
+        const hou_xuan_chi = lie_biao.filter((xiang) => !tong_yi_qu_mu(xiang, dang_qian))
+        if (hou_xuan_chi.length) return hou_xuan_chi[Math.floor(Math.random() * hou_xuan_chi.length)]
+      }
       let xia_yi_suo_yin = suo_yin
       while (xia_yi_suo_yin === suo_yin) xia_yi_suo_yin = Math.floor(Math.random() * lie_biao.length)
       return lie_biao[xia_yi_suo_yin]
@@ -1447,7 +1451,9 @@ export default function app() {
     const xia_yi_zi_jian_lie_biao = [...zhuang_tai_yin_yong.current.userList, { id: ben_di_biao_shi_5, name: qu_kong_bai }]
     const xia_yi_ge_dan_ji_he = { ...zhuang_tai_yin_yong.current.lists, [ben_di_biao_shi_5]: chu_shi_qu_mu_lie_biao }
     const xia_yi_feng_mian_biao = feng_mian ? { ...zhuang_tai_yin_yong.current.playlistCovers, [ben_di_biao_shi_5]: feng_mian } : zhuang_tai_yin_yong.current.playlistCovers
-    await chi_jiu_hua_geng_xin({ userList: xia_yi_zi_jian_lie_biao, lists: xia_yi_ge_dan_ji_he, playlistCovers: xia_yi_feng_mian_biao })
+    const deletedPlaylistIds = { ...(zhuang_tai_yin_yong.current.deletedPlaylistIds ?? {}) }
+    delete deletedPlaylistIds[ben_di_biao_shi_5]
+    await chi_jiu_hua_geng_xin({ userList: xia_yi_zi_jian_lie_biao, lists: xia_yi_ge_dan_ji_he, playlistCovers: xia_yi_feng_mian_biao, deletedPlaylistIds })
     tui_ge_qu_ti_shi(`已创建歌单「${qu_kong_bai}」`, 'success')
     return ben_di_biao_shi_5
   }, [chi_jiu_hua_geng_xin, tui_ge_qu_ti_shi])
@@ -1948,6 +1954,11 @@ export default function app() {
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, downloads: lie_biao }))
                 tui_ge_qu_ti_shi('已删除下载记录', 'info')
               })}
+              onRetryDownload={(ji_lu) => void window.musicPlus.downloads.retry(ji_lu.id).then(async () => {
+                const lie_biao = await window.musicPlus.downloads.list()
+                she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, downloads: lie_biao }))
+                tui_ge_qu_ti_shi('已重新开始下载', 'success')
+              }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onOpenDownload={(ji_lu) => {
                 if (ji_lu.status === 'completed' && ji_lu.filePath) {
                   const shi_windows_lu_jing = (lu_jing: string) => /^[a-zA-Z]:[\\/]/.test(lu_jing) || /^\\\\/.test(lu_jing)
@@ -2068,6 +2079,12 @@ export default function app() {
               onFontSizeChange={(da_xiao) => void chi_jiu_hua_she_zhi('fontSize', da_xiao)}
               onQualityChange={(bo_fang_yin_zhi) => { void geng_xin_she_zhi({ playQuality: bo_fang_yin_zhi }); tui_ge_qu_ti_shi(`默认音质已设为 ${bo_fang_yin_zhi.toUpperCase()}`, 'success') }}
               onPatchSetting={(zhi_ji_he) => void geng_xin_she_zhi(zhi_ji_he)}
+              onGetCacheInfo={() => window.musicPlus.app.getCacheInfo()}
+              onClearCache={async () => {
+                const jie_guo = await window.musicPlus.app.clearCache()
+                tui_ge_qu_ti_shi(`已释放 ${(jie_guo.clearedBytes / (1024 * 1024)).toFixed(2)} MB 缓存`, 'success')
+                return jie_guo
+              }}
               onSelectDownloadDir={() => void window.musicPlus.downloads.selectDir().then((mu_lu) => {
                 if (mu_lu) {
                   she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, setting: { ...shang_yi.setting, downloadDir: mu_lu } }))
@@ -2128,7 +2145,7 @@ export default function app() {
         open={xian_shi_chen_jin}
         track={dang_qian_qu_mu}
         lyric={ge_ci}
-        customLyric={dang_qian_qu_mu ? zhuang_tai.customLyrics?.[dang_qian_qu_mu.id] : undefined}
+        customLyric={dang_qian_qu_mu ? zhuang_tai.customLyrics?.[`${dang_qian_qu_mu.source}:${dang_qian_qu_mu.id}`] ?? zhuang_tai.customLyrics?.[dang_qian_qu_mu.id] : undefined}
         playing={shi_fou_bo_fang_zhong}
         favorite={shi_fou_qu_mu_shou_cang(dang_qian_qu_mu)}
         playMode={bo_fang_mo_shi}
@@ -2161,11 +2178,19 @@ export default function app() {
         onSetSleepTimer={she_zhi_shui_mian_ding_shi_qi}
         onUpdateImmersive={geng_xin_chen_jin}
         onSaveCustomLyric={(qu_mu_biao_shi, ge_ci) => {
+          const fu_he_biao_shi = dang_qian_qu_mu?.source ? `${dang_qian_qu_mu.source}:${qu_mu_biao_shi}` : qu_mu_biao_shi
           const xia_yi = { ...(zhuang_tai_yin_yong.current.customLyrics ?? {}) }
-          if (ge_ci === null) delete xia_yi[qu_mu_biao_shi]
-          else xia_yi[qu_mu_biao_shi] = ge_ci
+          if (fu_he_biao_shi !== qu_mu_biao_shi) delete xia_yi[qu_mu_biao_shi]
+          if (ge_ci === null) delete xia_yi[fu_he_biao_shi]
+          else xia_yi[fu_he_biao_shi] = ge_ci
           void chi_jiu_hua_she_zhi('customLyrics', xia_yi)
           tui_ge_qu_ti_shi(ge_ci === null ? '已恢复在线原歌词' : '自定义歌词已保存', 'success')
+        }}
+        onExportCustomLyric={(nei_rong) => {
+          if (!dang_qian_qu_mu) return
+          void window.musicPlus.dialog.exportLyric(`${dang_qian_qu_mu.name} - ${dang_qian_qu_mu.singer}`, nei_rong)
+            .then((jie_guo) => { if (jie_guo.ok) tui_ge_qu_ti_shi('歌词已导出', 'success') })
+            .catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))
         }}
         onOpenComments={() => dang_qian_qu_mu && da_kai_ping_lun(dang_qian_qu_mu)}
         onOpenArtist={(ge_shou) => { she_zhi_xian_shi_chen_jin(false); void da_kai_ge_shou(ge_shou) }}
@@ -2351,6 +2376,7 @@ export default function app() {
                     userList: zhuang_tai.userList.filter((xiang) => xiang.id !== dialog_modal.id),
                     lists: xia_yi_ge_dan_ji_he,
                     playlistCovers: xia_yi_feng_mian_biao,
+                    deletedPlaylistIds: { ...(zhuang_tai.deletedPlaylistIds ?? {}), [dialog_modal.id]: Date.now() },
                   }).then(() => {
                     dao_hang({ page: 'recommend' })
                     tui_ge_qu_ti_shi(`已删除歌单「${dialog_modal.name}」`, 'info')

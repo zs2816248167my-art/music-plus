@@ -1,4 +1,5 @@
-import { Download, FolderOpen, Keyboard, Moon, Palette, Save, Sun } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Download, FolderOpen, Keyboard, Moon, Palette, Save, Sun, Trash2 } from 'lucide-react'
 import type { AudioQuality, DesktopSetting, DesktopTheme, MotionIntensity, ShortcutStatus } from '../../../shared/ipcTypes'
 import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 
@@ -15,6 +16,8 @@ export interface SettingsPageProps {
   onSelectDownloadDir?: () => void
   onExportBackup?: () => void
   onImportBackup?: () => void
+  onGetCacheInfo?: () => Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
+  onClearCache?: () => Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number } | void>
 }
 
 const zhu_ti_xuan_xiang_lie_biao: Array<{
@@ -50,7 +53,17 @@ export default function SettingsPage({
   onSelectDownloadDir: xuan_ze_xia_zai_mu_lu,
   onExportBackup: dao_chu_bei_fen,
   onImportBackup: dao_ru_bei_fen,
+  onGetCacheInfo: huo_qu_huan_cun_xin_xi,
+  onClearCache: qing_li_huan_cun,
 }: SettingsPageProps) {
+  const [huan_cun_xin_xi, she_zhi_huan_cun_xin_xi] = useState<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number } | null>(null)
+  const [zheng_zai_qing_li, she_zhi_zheng_zai_qing_li] = useState(false)
+  useEffect(() => {
+    let huo_yue = true
+    void huo_qu_huan_cun_xin_xi?.().then((jie_guo) => { if (huo_yue) she_zhi_huan_cun_xin_xi(jie_guo) }).catch(() => undefined)
+    return () => { huo_yue = false }
+  }, [])
+  const ge_shi_hua_mb = (zi_jie: number) => (zi_jie / (1024 * 1024)).toFixed(2)
   return (
     <div className="setting-stack">
       <div className="section-head">
@@ -179,7 +192,18 @@ export default function SettingsPage({
           <button type="button" className="btn" disabled={!dao_ru_bei_fen} onClick={dao_ru_bei_fen}>
             <Download size={14} /> 导入备份
           </button>
+          <button type="button" className="btn" disabled={!qing_li_huan_cun || zheng_zai_qing_li} onClick={() => {
+            if (!qing_li_huan_cun) return
+            she_zhi_zheng_zai_qing_li(true)
+            void qing_li_huan_cun().then((jie_guo) => {
+              if (jie_guo) she_zhi_huan_cun_xin_xi(jie_guo)
+              else return huo_qu_huan_cun_xin_xi?.().then(she_zhi_huan_cun_xin_xi)
+            }).catch(() => undefined).finally(() => she_zhi_zheng_zai_qing_li(false))
+          }}>
+            <Trash2 size={14} /> {zheng_zai_qing_li ? '清理中…' : '清理缓存'}
+          </button>
         </div>
+        {huan_cun_xin_xi && <p className="muted" style={{ marginBottom: 0 }}>封面与接口缓存：{ge_shi_hua_mb(huan_cun_xin_xi.totalBytes)} MB（{huan_cun_xin_xi.imageFiles} 个封面文件）</p>}
         <p className="muted" style={{ marginBottom: 0, overflowWrap: 'anywhere' }}>
           当前目录：{zhuo_mian_she_zhi.downloadDir || '使用系统默认目录'}
         </p>

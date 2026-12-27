@@ -45,7 +45,8 @@ function chu_shi_hua() {
   }
   const she_zhi = {}
   const tong_bu = jia_zai('src/core/accountSync.ts', {
-    '../../shared/sync': { ALL_SYNC_DOMAINS: ['playlists', 'recentTracks', 'userApis', 'settings'] },
+    '../../shared/sync': { ALL_SYNC_DOMAINS: ['playlists', 'recentTracks', 'userApis', 'settings'], sanitizeSettingsForSync: zhi => zhi },
+    '@/store/setting/state': { default: { setting: {} } },
     '@/config/constant': chang_liang,
     '@/plugins/storage': du_qu,
     '@/utils/listManage': guan_li,
@@ -160,3 +161,39 @@ for (const shi_bai of [false, true]) {
     assert.deepEqual(ding_shi, [5000])
   })
 }
+
+test('Android 快照使用真实分域时间戳（未改设置时为 0）并在删歌单时写入 deletedPlaylistIds 墓碑', async() => {
+  const { tong_bu, cun_chu, shi_jian, ge_dan } = chu_shi_hua()
+  ge_dan.getListMusics = async() => []
+  cun_chu.set(jian.accountSyncState, { autoSync: false })
+  await tong_bu.initAccountSync()
+
+  const chu_shi = await tong_bu.collectLocalSnapshot(['settings', 'playlists'])
+  assert.equal(chu_shi.settings.updatedAt, 0)
+  assert.equal(chu_shi.playlists.updatedAt, 0)
+  assert.equal(chu_shi.playlists.deletedPlaylistIds, undefined)
+
+  shi_jian.emit('configUpdated', ['theme.id'], {})
+  shi_jian.emit('list_remove', ['userlist_deleted_1'])
+
+  const geng_xin = await tong_bu.collectLocalSnapshot(['settings', 'playlists'])
+  assert.ok(geng_xin.settings.updatedAt > 0)
+  assert.ok(geng_xin.playlists.updatedAt > 0)
+  assert.ok(geng_xin.playlists.deletedPlaylistIds.userlist_deleted_1 > 0)
+})
+
+test('Android 快照回写期间发生用户删歌单不丢失墓碑，且回写结束后自动补调度同步', async() => {
+  const { tong_bu, cun_chu, shi_jian, she_zhi, ding_shi, ge_dan } = chu_shi_hua()
+  ge_dan.getListMusics = async() => []
+  cun_chu.set(jian.accountSession, { user: {} })
+  cun_chu.set(jian.accountSyncState, { autoSync: false })
+  await tong_bu.initAccountSync()
+  await tong_bu.updateAccountSyncConfig({ autoSync: true })
+  she_zhi.updateSetting = () => {
+    shi_jian.emit('list_remove', ['userlist_removed_mid_apply'])
+  }
+  await tong_bu.applyMergedSnapshot({ settings: { setting: {} } })
+  const kuai_zhao = await tong_bu.collectLocalSnapshot(['playlists'])
+  assert.ok(kuai_zhao.playlists.deletedPlaylistIds.userlist_removed_mid_apply > 0)
+  assert.deepEqual(ding_shi, [1500])
+})

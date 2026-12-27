@@ -362,6 +362,15 @@ export class MusicService {
     this.jie_kou_huan_cun = new SWRCache({ maxEntries: 512, diskPath: huan_cun_wen_jian_lu_jing })
   }
 
+  async getApiCacheStats(): Promise<{ bytes: number }> {
+    return { bytes: await this.jie_kou_huan_cun.getDiskSizeBytes() }
+  }
+
+  async clearCaches(): Promise<number> {
+    this.jie_xi_huan_cun.clear()
+    return this.jie_kou_huan_cun.clearDisk()
+  }
+
   async warmup(lai_yuan: OnlineMusicSource = 'wy'): Promise<void> {
     await Promise.allSettled([
       this.hotSearch(lai_yuan),

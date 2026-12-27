@@ -409,6 +409,7 @@ export interface DesktopState {
     versions: Record<string, number>
   }
   domainUpdatedAt?: Partial<Record<SyncDomain, number>>
+  deletedPlaylistIds?: Record<string, number>
   listeningEvents?: ListeningEvent[]
   downloads?: DownloadRecord[]
   customLyrics?: Record<string, string>
@@ -452,6 +453,7 @@ export interface MusicPlusApi {
   downloads: {
     list(): Promise<DownloadRecord[]>
     start(track: Track, quality?: AudioQuality): Promise<DownloadRecord>
+    retry(id: string): Promise<DownloadRecord>
     cancel(id: string): Promise<DownloadRecord[]>
     remove(id: string, deleteFile?: boolean): Promise<DownloadRecord[]>
     selectDir(): Promise<string | null>
@@ -485,6 +487,7 @@ export interface MusicPlusApi {
     openImage(): Promise<{ dataUrl: string; filePath: string } | null>
     exportBackup(): Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>
     importBackup(): Promise<{ ok: boolean; importedPlaylists: number; importedTracks: number; canceled?: boolean }>
+    exportLyric(fileName: string, content: string): Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>
   }
   apis: {
     list(): Promise<UserApiRecord[]>
@@ -502,6 +505,8 @@ export interface MusicPlusApi {
     getVersion(): Promise<string>
     getShortcutStatus(): Promise<ShortcutStatus>
     openExternal(url: string): Promise<void>
+    getCacheInfo(): Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
+    clearCache(): Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
   }
 }
 

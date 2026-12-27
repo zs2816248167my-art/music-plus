@@ -20,16 +20,55 @@ import { getRecommendationFeedback, saveRecommendationFeedback } from '@/core/mu
 let dang_qian_hui_hua: AccountSession | null = null
 let yi_chu_shi_hua = false
 let zheng_zai_hui_xie = false
+let hui_xie_qi_jian_you_bian_geng = false
 let tui_ge_qu_ding_shi_qi: ReturnType<typeof setTimeout> | null = null
 let tong_bu_suo: Promise<void> | null = null
+const hui_xie_nei_bu_list_shi_jian = new Set(['list_data_overwrite', 'list_music_overwrite'])
 interface AccountSyncConfig { autoSync: boolean, enabledDomains: SyncDomain[], conflictStrategy: SyncConflictStrategy }
 let tong_bu_pei_zhi: AccountSyncConfig = { autoSync: true, enabledDomains: [...ALL_SYNC_DOMAINS], conflictStrategy: 'merge' }
 let ge_yu_ban_ben: Partial<Record<SyncDomain, SyncDomainMeta>> = {}
+let ge_yu_geng_xin_shi_jian: Partial<Record<SyncDomain, number>> = {}
+let yi_shan_ge_dan_biao: Record<string, number> = {}
 let shang_ci_tong_bu_shi_jian: number | null = null
+const bao_liu_ge_dan_biao_shi_ji = new Set<string>([LIST_IDS.DEFAULT, LIST_IDS.LOVE, LIST_IDS.TEMP, LIST_IDS.DOWNLOAD])
 const qing_chu_hui_hua = () => { dang_qian_hui_hua = null }
 const tong_zhi_geng_xin = () => { global.state_event.accountSyncUpdated() }
 const huo_qu_zhang_hao_zhuang_tai = async() => import('@/store/account/state')
-const bao_cun_tong_bu_zhuang_tai = async() => saveData(cun_chu_qian_zhui.accountSyncState, { ...tong_bu_pei_zhi, versions: ge_yu_ban_ben, lastSyncAt: shang_ci_tong_bu_shi_jian, serverUrl: (await huo_qu_zhang_hao_zhuang_tai()).default.serverUrl })
+const bao_cun_tong_bu_zhuang_tai = async() => saveData(cun_chu_qian_zhui.accountSyncState, {
+  ...tong_bu_pei_zhi,
+  versions: ge_yu_ban_ben,
+  domainUpdatedAt: ge_yu_geng_xin_shi_jian,
+  deletedPlaylistIds: yi_shan_ge_dan_biao,
+  lastSyncAt: shang_ci_tong_bu_shi_jian,
+  serverUrl: (await huo_qu_zhang_hao_zhuang_tai()).default.serverUrl,
+})
+
+const cai_jian_yi_shan_ge_dan = (yuan_biao: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(yuan_biao)
+      .filter(([ge_dan_id, shi_jian]) => Boolean(ge_dan_id) && !bao_liu_ge_dan_biao_shi_ji.has(ge_dan_id) && Number.isFinite(shi_jian) && shi_jian > 0)
+      .sort((qian, hou) => hou[1] - qian[1])
+      .slice(0, 500),
+  )
+
+export const markSyncDomainUpdated = (tong_bu_yu: SyncDomain, shi_jian_chuo = Date.now(), qiang_zhi = false) => {
+  if (zheng_zai_hui_xie && !qiang_zhi) return
+  ge_yu_geng_xin_shi_jian[tong_bu_yu] = Math.max(ge_yu_geng_xin_shi_jian[tong_bu_yu] ?? 0, shi_jian_chuo)
+}
+
+export const recordDeletedPlaylistIds = (ge_dan_id_lie_biao: string[], shi_jian_chuo = Date.now(), qiang_zhi = false) => {
+  if (zheng_zai_hui_xie && !qiang_zhi) return
+  let yi_bian_geng = false
+  for (const ge_dan_id of ge_dan_id_lie_biao) {
+    if (!ge_dan_id || bao_liu_ge_dan_biao_shi_ji.has(ge_dan_id)) continue
+    yi_shan_ge_dan_biao[ge_dan_id] = Math.max(yi_shan_ge_dan_biao[ge_dan_id] ?? 0, shi_jian_chuo)
+    yi_bian_geng = true
+  }
+  if (yi_bian_geng) {
+    yi_shan_ge_dan_biao = cai_jian_yi_shan_ge_dan(yi_shan_ge_dan_biao)
+    markSyncDomainUpdated('playlists', shi_jian_chuo, qiang_zhi)
+  }
+}
 
 const mei_pi_shu_liang = 8
 const pi_liang_zhi_xing = async<T, R>(shu_ju: readonly T[], zhi_xing: (xiang: T) => Promise<R>) => {
@@ -52,14 +91,20 @@ const fen_pi_bao_cun = async(shu_ju: Map<string, unknown>) => {
 export const collectLocalSnapshot = async(tong_bu_yu: SyncDomain[] = tong_bu_pei_zhi.enabledDomains): Promise<SyncSnapshot> => {
   const du_qu = async<T>(cun_chu_jian: string, mo_ren_zhi: T): Promise<T> => (await getData<T>(cun_chu_jian) ?? mo_ren_zhi)
   const jie_guo: SyncSnapshot = {}
-  const dang_qian_shi_jian = Date.now()
+  const huo_qu_yu_shi_jian = (shu_ju_yu: SyncDomain): number => ge_yu_geng_xin_shi_jian[shu_ju_yu] ?? 0
   if (tong_bu_yu.includes('playlists')) {
     const zi_jian_ge_dan = [...listState.userList] as unknown as PlaylistsDomainData['userList']
     const ge_dan_biao_shi = ['default', 'love', 'temp', ...listState.userList.map(tiao_mu => tiao_mu.id)]
     const ge_dan_qu_mu = Object.fromEntries(await pi_liang_zhi_xing(ge_dan_biao_shi, async biao_shi => [biao_shi, await getListMusics(biao_shi)] as const))
     const tong_bu_qu_mu = ge_dan_qu_mu as unknown as PlaylistsDomainData['lists']
     const ge_dan_feng_mian = await du_qu<PlaylistsDomainData['playlistCovers']>('musicplus_playlist_covers', {})
-    const ge_dan_shu_ju: PlaylistsDomainData = { userList: zi_jian_ge_dan, lists: tong_bu_qu_mu, playlistCovers: ge_dan_feng_mian, updatedAt: dang_qian_shi_jian }
+    const ge_dan_shu_ju: PlaylistsDomainData = {
+      userList: zi_jian_ge_dan,
+      lists: tong_bu_qu_mu,
+      playlistCovers: ge_dan_feng_mian,
+      ...(Object.keys(yi_shan_ge_dan_biao).length > 0 ? { deletedPlaylistIds: { ...yi_shan_ge_dan_biao } } : {}),
+      updatedAt: huo_qu_yu_shi_jian('playlists'),
+    }
     jie_guo.playlists = ge_dan_shu_ju
   }
   if (tong_bu_yu.includes('recentTracks')) {
@@ -70,26 +115,32 @@ export const collectLocalSnapshot = async(tong_bu_yu: SyncDomain[] = tong_bu_pei
       ri_qi_jian.slice(cun_chu_qian_zhui.listeningDay.length), await getData(ri_qi_jian),
     ] as const))
     const bo_fang_jin_du = await du_qu<RecentTracksDomainData['playProgress']>(cun_chu_qian_zhui.playInfo, null)
-    const shu_ju: RecentTracksDomainData = { recentTracks: zui_jin_bo_fang, listeningDays: ting_ge_ri_qi, listeningDayData: ting_ge_ri_shu_ju, playProgress: bo_fang_jin_du, updatedAt: dang_qian_shi_jian }
+    const zui_jin_shi_jian = Math.max(
+      huo_qu_yu_shi_jian('recentTracks'),
+      Number(bo_fang_jin_du?.updatedAt ?? 0),
+      ...zui_jin_bo_fang.slice(0, 5).map(xiang => Number(xiang.playedAt ?? xiang.time ?? 0)),
+    )
+    const shu_ju: RecentTracksDomainData = { recentTracks: zui_jin_bo_fang, listeningDays: ting_ge_ri_qi, listeningDayData: ting_ge_ri_shu_ju, playProgress: bo_fang_jin_du, updatedAt: zui_jin_shi_jian }
     jie_guo.recentTracks = shu_ju
   }
   if (tong_bu_yu.includes('preferences')) {
+    const tui_jian_fan_kui = await getRecommendationFeedback()
     const pian_hao: PreferencesDomainData = {
       dislikeList: (await getDislikeListRules()).split('\n').filter(Boolean),
       searchHistory: await du_qu(cun_chu_qian_zhui.searchHistoryList, []),
-      recommendationFeedback: await getRecommendationFeedback(),
-      updatedAt: dang_qian_shi_jian,
+      recommendationFeedback: tui_jian_fan_kui,
+      updatedAt: Math.max(huo_qu_yu_shi_jian('preferences'), Number(tui_jian_fan_kui?.updatedAt ?? 0)),
     }
     jie_guo.preferences = pian_hao
   }
   if (tong_bu_yu.includes('userApis')) {
     const yin_yuan_lie_biao = await Promise.all(userApiState.list.filter(yin_yuan => !isBuiltinUserApiId(yin_yuan.id)).map(async yin_yuan => ({ ...yin_yuan, script: await du_qu(`${cun_chu_qian_zhui.userApi}${yin_yuan.id}`, '') })))
     const tong_bu_yin_yuan = yin_yuan_lie_biao as unknown as UserApisDomainData['apis']
-    const zi_ding_yi_yin_yuan: UserApisDomainData = { apis: tong_bu_yin_yuan, selectedApiId: settingState.setting['common.apiSource'] || null, updatedAt: dang_qian_shi_jian }
+    const zi_ding_yi_yin_yuan: UserApisDomainData = { apis: tong_bu_yin_yuan, selectedApiId: settingState.setting['common.apiSource'] || null, updatedAt: huo_qu_yu_shi_jian('userApis') }
     jie_guo.userApis = zi_ding_yi_yin_yuan
   }
   if (tong_bu_yu.includes('settings')) {
-    const she_zhi: SettingsDomainData = { setting: sanitizeSettingsForSync(settingState.setting as unknown as Record<string, unknown>), theme: await du_qu(cun_chu_qian_zhui.theme, null), fontSize: await du_qu(cun_chu_qian_zhui.fontSize, null), updatedAt: dang_qian_shi_jian }
+    const she_zhi: SettingsDomainData = { setting: sanitizeSettingsForSync(settingState.setting as unknown as Record<string, unknown>), theme: await du_qu(cun_chu_qian_zhui.theme, null), fontSize: await du_qu(cun_chu_qian_zhui.fontSize, null), updatedAt: huo_qu_yu_shi_jian('settings') }
     jie_guo.settings = she_zhi
   }
   return jie_guo
@@ -126,6 +177,10 @@ export const applyMergedSnapshot = async(kuai_zhao: SyncSnapshot, tong_bu_yu: Sy
         }
       }
       await saveData('musicplus_playlist_covers', shu_ju.playlistCovers)
+      if (shu_ju.deletedPlaylistIds && typeof shu_ju.deletedPlaylistIds === 'object') {
+        yi_shan_ge_dan_biao = cai_jian_yi_shan_ge_dan({ ...yi_shan_ge_dan_biao, ...shu_ju.deletedPlaylistIds })
+      }
+      ge_yu_geng_xin_shi_jian.playlists = Math.max(ge_yu_geng_xin_shi_jian.playlists ?? 0, Number(shu_ju.updatedAt ?? 0))
       for (const yi_shan_biao_shi of jiu_biao_shi) {
         if (!yi_shan_biao_shi || bao_liu.has(yi_shan_biao_shi)) continue
         await removeData(`${cun_chu_qian_zhui.list}${yi_shan_biao_shi}`)
@@ -171,11 +226,19 @@ export const applyMergedSnapshot = async(kuai_zhao: SyncSnapshot, tong_bu_yu: Sy
         await saveData(cun_chu_qian_zhui.fontSize, she_zhi.fontSize)
         setFontSize(she_zhi.fontSize)
       }
+      ge_yu_geng_xin_shi_jian.settings = Math.max(ge_yu_geng_xin_shi_jian.settings ?? 0, Number(she_zhi.updatedAt ?? 0))
     }
   } finally {
     // 等待本轮回写触发的微任务事件，避免再次调度自动同步。
     await Promise.resolve()
     zheng_zai_hui_xie = false
+    if (hui_xie_qi_jian_you_bian_geng) {
+      hui_xie_qi_jian_you_bian_geng = false
+      if (dang_qian_hui_hua && tong_bu_pei_zhi.autoSync) {
+        if (tui_ge_qu_ding_shi_qi) clearTimeout(tui_ge_qu_ding_shi_qi)
+        tui_ge_qu_ding_shi_qi = setTimeout(() => { void syncNow().catch(() => undefined) }, 1500)
+      }
+    }
   }
 }
 
@@ -194,6 +257,7 @@ export const syncNow = async() => {
         zhang_hao_zhuang_tai.statusMessage = '没有启用同步内容'
         return
       }
+      const kai_shi_shi_ke = Date.now()
       const [ben_di_kuai_zhao, la_qu_jie_guo] = await Promise.all([collectLocalSnapshot(tong_bu_yu), accountClient.pullSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, tong_bu_yu)])
       let he_bing_kuai_zhao = mergeSnapshot(ben_di_kuai_zhao, la_qu_jie_guo.snapshot, tong_bu_pei_zhi.conflictStrategy)
       let ji_chu_ban_ben = Object.fromEntries(tong_bu_yu.map(shu_ju_yu => [shu_ju_yu, la_qu_jie_guo.domains[shu_ju_yu]?.version ?? 0]))
@@ -208,7 +272,21 @@ export const syncNow = async() => {
         ji_chu_ban_ben = Object.fromEntries(tong_bu_yu.map(shu_ju_yu => [shu_ju_yu, chong_tu[shu_ju_yu]?.meta.version ?? la_qu_jie_guo.domains[shu_ju_yu]?.version ?? 0]))
         tui_ge_qu_jie_guo = await accountClient.pushSnapshot(zhang_hao_zhuang_tai.serverUrl, dang_qian_hui_hua, { domains: he_bing_kuai_zhao, baseVersions: ji_chu_ban_ben })
       }
-      await applyMergedSnapshot(he_bing_kuai_zhao, tong_bu_yu)
+      const qi_jian_bian_dong_yu = tong_bu_yu.filter(shu_ju_yu => (ge_yu_geng_xin_shi_jian[shu_ju_yu] ?? 0) > kai_shi_shi_ke)
+      let dai_hui_xie_kuai_zhao = he_bing_kuai_zhao
+      if (qi_jian_bian_dong_yu.length > 0 && tong_bu_pei_zhi.conflictStrategy !== 'cloud') {
+        const zui_xin_ben_di = await collectLocalSnapshot(qi_jian_bian_dong_yu)
+        dai_hui_xie_kuai_zhao = { ...he_bing_kuai_zhao }
+        for (const shu_ju_yu of qi_jian_bian_dong_yu) {
+          const zai_he_bing = mergeSnapshot(
+            { [shu_ju_yu]: zui_xin_ben_di[shu_ju_yu] },
+            { [shu_ju_yu]: he_bing_kuai_zhao[shu_ju_yu] },
+            tong_bu_pei_zhi.conflictStrategy,
+          )
+          if (zai_he_bing[shu_ju_yu]) dai_hui_xie_kuai_zhao[shu_ju_yu] = zai_he_bing[shu_ju_yu] as any
+        }
+      }
+      await applyMergedSnapshot(dai_hui_xie_kuai_zhao, tong_bu_yu)
       ge_yu_ban_ben = tui_ge_qu_jie_guo.domains
       shang_ci_tong_bu_shi_jian = Date.now()
       zhang_hao_zhuang_tai.domainVersions = ge_yu_ban_ben
@@ -216,6 +294,10 @@ export const syncNow = async() => {
       zhang_hao_zhuang_tai.statusMessage = '同步完成'
       if (dang_qian_hui_hua) await saveData(cun_chu_qian_zhui.accountSession, dang_qian_hui_hua)
       await bao_cun_tong_bu_zhuang_tai()
+      if (qi_jian_bian_dong_yu.length > 0 && tong_bu_pei_zhi.autoSync) {
+        if (tui_ge_qu_ding_shi_qi) clearTimeout(tui_ge_qu_ding_shi_qi)
+        tui_ge_qu_ding_shi_qi = setTimeout(() => { void syncNow().catch(() => undefined) }, 1500)
+      }
     } catch (cuo_wu) {
       const { default: zhang_hao_zhuang_tai } = await huo_qu_zhang_hao_zhuang_tai()
       zhang_hao_zhuang_tai.lastError = cuo_wu instanceof Error ? cuo_wu.message : '同步失败'
@@ -287,6 +369,10 @@ export const initAccountSync = async() => {
     zhang_hao_zhuang_tai.serverUrl = yi_cun_pei_zhi.serverUrl ?? ''
     tong_bu_pei_zhi = { autoSync: yi_cun_pei_zhi.autoSync ?? true, enabledDomains: yi_cun_pei_zhi.enabledDomains ?? [...ALL_SYNC_DOMAINS], conflictStrategy: yi_cun_pei_zhi.conflictStrategy ?? 'merge' }
     ge_yu_ban_ben = yi_cun_pei_zhi.versions ?? {}
+    ge_yu_geng_xin_shi_jian = yi_cun_pei_zhi.domainUpdatedAt && typeof yi_cun_pei_zhi.domainUpdatedAt === 'object' ? { ...yi_cun_pei_zhi.domainUpdatedAt } : {}
+    yi_shan_ge_dan_biao = yi_cun_pei_zhi.deletedPlaylistIds && typeof yi_cun_pei_zhi.deletedPlaylistIds === 'object'
+      ? cai_jian_yi_shan_ge_dan(yi_cun_pei_zhi.deletedPlaylistIds as Record<string, number>)
+      : {}
     shang_ci_tong_bu_shi_jian = yi_cun_pei_zhi.lastSyncAt ?? null
     zhang_hao_zhuang_tai.lastSyncAt = shang_ci_tong_bu_shi_jian
     zhang_hao_zhuang_tai.domainVersions = ge_yu_ban_ben
@@ -298,13 +384,44 @@ export const initAccountSync = async() => {
     zhang_hao_zhuang_tai.isLoggedIn = true
     if (tong_bu_pei_zhi.autoSync) void syncNow().catch(() => undefined)
   }
-  const an_pai_tong_bu = () => {
-    if (!dang_qian_hui_hua || !tong_bu_pei_zhi.autoSync || zheng_zai_hui_xie) return
+  const an_pai_tong_bu = (shu_ju_yu?: SyncDomain) => {
+    if (zheng_zai_hui_xie) return
+    if (shu_ju_yu) markSyncDomainUpdated(shu_ju_yu)
+    if (!dang_qian_hui_hua || !tong_bu_pei_zhi.autoSync) return
     if (tui_ge_qu_ding_shi_qi) clearTimeout(tui_ge_qu_ding_shi_qi)
     tui_ge_qu_ding_shi_qi = setTimeout(() => { void syncNow().catch(() => undefined) }, 5000)
   }
-  global.state_event.on('mylistUpdated', an_pai_tong_bu)
+  global.state_event.on('mylistUpdated', () => { an_pai_tong_bu('playlists') })
+  global.state_event.on('configUpdated', () => { an_pai_tong_bu('settings') })
+  global.state_event.on('themeUpdated', () => { an_pai_tong_bu('settings') })
+  global.state_event.on('fontSizeUpdated', () => { an_pai_tong_bu('settings') })
+  global.state_event.on('apiSourceUpdated', () => { an_pai_tong_bu('userApis') })
   for (const shi_jian_ming of ['list_create', 'list_remove', 'list_update', 'list_update_position', 'list_data_overwrite', 'list_music_overwrite', 'list_music_add', 'list_music_move', 'list_music_remove', 'list_music_update', 'list_music_clear', 'list_music_update_position'] as const) {
-    global.list_event.on(shi_jian_ming, async(...can_shu: unknown[]) => { if (can_shu[can_shu.length - 1] !== true) an_pai_tong_bu() })
+    global.list_event.on(shi_jian_ming, async(...can_shu: unknown[]) => {
+      if (can_shu[can_shu.length - 1] === true) return
+      if (zheng_zai_hui_xie) {
+        if (hui_xie_nei_bu_list_shi_jian.has(shi_jian_ming)) return
+        if (shi_jian_ming === 'list_remove' && Array.isArray(can_shu[0])) {
+          recordDeletedPlaylistIds(can_shu[0].map(String), Date.now(), true)
+        } else if (shi_jian_ming === 'list_create' && Array.isArray(can_shu[1])) {
+          for (const xin_ge_dan of can_shu[1] as Array<{ id?: string }>) {
+            if (xin_ge_dan?.id) delete yi_shan_ge_dan_biao[xin_ge_dan.id]
+          }
+          markSyncDomainUpdated('playlists', Date.now(), true)
+        } else {
+          markSyncDomainUpdated('playlists', Date.now(), true)
+        }
+        hui_xie_qi_jian_you_bian_geng = true
+        return
+      }
+      if (shi_jian_ming === 'list_remove' && Array.isArray(can_shu[0])) {
+        recordDeletedPlaylistIds(can_shu[0].map(String))
+      } else if (shi_jian_ming === 'list_create' && Array.isArray(can_shu[1])) {
+        for (const xin_ge_dan of can_shu[1] as Array<{ id?: string }>) {
+          if (xin_ge_dan?.id) delete yi_shan_ge_dan_biao[xin_ge_dan.id]
+        }
+      }
+      an_pai_tong_bu('playlists')
+    })
   }
 }

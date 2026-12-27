@@ -27,6 +27,15 @@ export interface AppOptions {
   bodyLimitBytes?: number
 }
 
+const mi_ma_zui_da_chang_du = 256
+const you_xiang_ge_shi_zheng_ze = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const jiu_ling_pai_bao_liu_hao_miao = 7 * 24 * 60 * 60 * 1000
+
+const shi_sqlite_mang_cuo_wu = (yi_chang: unknown): boolean => {
+  const wen_ben = String(yi_chang ?? '')
+  return wen_ben.includes('SQLITE_BUSY') || wen_ben.includes('database is locked')
+}
+
 // 内部 HTTP 业务异常
 class HttpYiChang extends Error {
   constructor(
@@ -112,9 +121,16 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
       return yong_hu_hang
     }
 
+    const qing_li_guo_qi_shua_xin_ling_pai = (dang_qian_shi_jian: number): void => {
+      shu_ju_ku
+        .prepare('DELETE FROM refresh_tokens WHERE expires_at <= ? OR (revoked_at IS NOT NULL AND revoked_at < ?)')
+        .run(dang_qian_shi_jian, dang_qian_shi_jian - jiu_ling_pai_bao_liu_hao_miao)
+    }
+
     const qian_fa_renzheng_ling_pai = (yong_hu_hang: UserRow, she_bei_ming_cheng?: unknown, ping_tai_ming_cheng?: unknown): AuthResponse => {
       const shua_xin_ling_pai = newRefreshToken()
       const dang_qian_shi_jian = Date.now()
+      qing_li_guo_qi_shua_xin_ling_pai(dang_qian_shi_jian)
       shu_ju_ku.prepare('INSERT INTO refresh_tokens (id,user_id,token_hash,device_name,platform,expires_at,created_at) VALUES (?,?,?,?,?,?,?)')
         .run(
           randomUUID(),
@@ -145,7 +161,10 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
       const mi_ma = typeof qing_qiu_ti.password === 'string' ? qing_qiu_ti.password : ''
       const you_xiang = typeof qing_qiu_ti.email === 'string' && qing_qiu_ti.email.trim() ? qing_qiu_ti.email.trim().toLowerCase() : null
       if (yong_hu_ming.length < 3 || yong_hu_ming.length > 32) throw new HttpYiChang(400, 'INVALID_USERNAME', '用户名长度必须为 3 到 32 个字符')
-      if (mi_ma.length < 6) throw new HttpYiChang(400, 'INVALID_PASSWORD', '密码至少需要 6 个字符')
+      if (mi_ma.length < 6 || mi_ma.length > mi_ma_zui_da_chang_du) throw new HttpYiChang(400, 'INVALID_PASSWORD', `密码长度必须为 6 到 ${mi_ma_zui_da_chang_du} 个字符`)
+      if (you_xiang && (you_xiang.length > 128 || !you_xiang_ge_shi_zheng_ze.test(you_xiang))) {
+        throw new HttpYiChang(400, 'INVALID_EMAIL', '邮箱格式无效')
+      }
       const dang_qian_shi_jian = Date.now()
       const xin_yong_hu_id = randomUUID()
       const xian_shi_ming_cheng = typeof qing_qiu_ti.displayName === 'string' && qing_qiu_ti.displayName.trim() ? qing_qiu_ti.displayName.trim() : yong_hu_ming
@@ -169,6 +188,9 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
           ? qing_qiu_ti.email.trim()
           : ''
       const mi_ma = typeof qing_qiu_ti.password === 'string' ? qing_qiu_ti.password : ''
+      if (mi_ma.length > mi_ma_zui_da_chang_du) {
+        throw new HttpYiChang(401, 'INVALID_CREDENTIALS', '用户名、邮箱或密码错误')
+      }
       const yong_hu_hang = shu_ju_ku
         .prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE')
         .get(deng_lu_biao_shi, deng_lu_biao_shi) as UserRow | undefined
@@ -182,14 +204,33 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
     if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/refresh') {
       const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
       const shua_xin_ling_pai = typeof qing_qiu_ti.refreshToken === 'string' ? qing_qiu_ti.refreshToken : ''
+      if (!shua_xin_ling_pai) throw new HttpYiChang(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
       const ling_pai_ha_xi = hashRefreshToken(shua_xin_ling_pai)
-      const lian_biao_hang = shu_ju_ku
-        .prepare('SELECT r.*, u.* FROM refresh_tokens r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ? AND r.revoked_at IS NULL AND r.expires_at > ?')
-        .get(ling_pai_ha_xi, Date.now()) as (UserRow & { token_hash: string, device_name: string, platform: string }) | undefined
-      if (!lian_biao_hang) throw new HttpYiChang(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
-      shu_ju_ku.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ?').run(Date.now(), ling_pai_ha_xi)
-      fa_song_json(xiang_ying, 200, qian_fa_renzheng_ling_pai(lian_biao_hang, lian_biao_hang.device_name, lian_biao_hang.platform))
-      return
+      const dang_qian_shi_jian = Date.now()
+      shu_ju_ku.exec('BEGIN IMMEDIATE')
+      try {
+        const diao_xiao_jie_guo = shu_ju_ku
+          .prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?')
+          .run(dang_qian_shi_jian, ling_pai_ha_xi, dang_qian_shi_jian)
+        if (Number(diao_xiao_jie_guo.changes) !== 1) {
+          shu_ju_ku.exec('ROLLBACK')
+          throw new HttpYiChang(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
+        }
+        const lian_biao_hang = shu_ju_ku
+          .prepare('SELECT r.device_name, r.platform, u.* FROM refresh_tokens r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?')
+          .get(ling_pai_ha_xi) as (UserRow & { device_name: string | null, platform: string | null }) | undefined
+        if (!lian_biao_hang) {
+          shu_ju_ku.exec('ROLLBACK')
+          throw new HttpYiChang(401, 'INVALID_REFRESH_TOKEN', '刷新令牌无效或已过期')
+        }
+        const ren_zheng_xiang_ying = qian_fa_renzheng_ling_pai(lian_biao_hang, lian_biao_hang.device_name, lian_biao_hang.platform)
+        shu_ju_ku.exec('COMMIT')
+        fa_song_json(xiang_ying, 200, ren_zheng_xiang_ying)
+        return
+      } catch (yi_chang) {
+        try { shu_ju_ku.exec('ROLLBACK') } catch { /* 事务可能已回滚 */ }
+        throw yi_chang
+      }
     }
 
     if (qing_qiu_fang_fa === 'POST' && qing_qiu_lu_jing === '/api/auth/logout') {
@@ -213,8 +254,12 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
       const qing_qiu_ti = await du_qu_json_qing_qiu_ti(qing_qiu, qing_qiu_ti_shang_xian)
       const jiu_mi_ma = typeof qing_qiu_ti.currentPassword === 'string' ? qing_qiu_ti.currentPassword : ''
       const xin_mi_ma = typeof qing_qiu_ti.newPassword === 'string' ? qing_qiu_ti.newPassword : ''
-      if (!verifyPassword(jiu_mi_ma, dang_qian_yong_hu.password_hash)) throw new HttpYiChang(401, 'INVALID_PASSWORD', '当前密码错误')
-      if (xin_mi_ma.length < 6) throw new HttpYiChang(400, 'INVALID_PASSWORD', '新密码至少需要 6 个字符')
+      if (jiu_mi_ma.length > mi_ma_zui_da_chang_du || !verifyPassword(jiu_mi_ma, dang_qian_yong_hu.password_hash)) {
+        throw new HttpYiChang(401, 'INVALID_PASSWORD', '当前密码错误')
+      }
+      if (xin_mi_ma.length < 6 || xin_mi_ma.length > mi_ma_zui_da_chang_du) {
+        throw new HttpYiChang(400, 'INVALID_PASSWORD', `新密码长度必须为 6 到 ${mi_ma_zui_da_chang_du} 个字符`)
+      }
       shu_ju_ku.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(hashPassword(xin_mi_ma), Date.now(), dang_qian_yong_hu.id)
       shu_ju_ku.prepare('UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(Date.now(), dang_qian_yong_hu.id)
       fa_song_json(xiang_ying, 200, { success: true })
@@ -253,37 +298,38 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
       ) {
         throw new HttpYiChang(400, 'INVALID_DOMAINS', 'domains 必须包含有效的同步域对象')
       }
-      const chong_tu_ying_she: Record<string, { data: unknown, meta: unknown }> = {}
-      for (const [tong_bu_yu] of ti_jiao_yu_tiao_mu) {
-        const xian_you_yu_hang = shu_ju_ku.prepare('SELECT * FROM sync_domains WHERE user_id = ? AND domain = ?').get(dang_qian_yong_hu.id, tong_bu_yu) as DomainRow | undefined
-        const yu_qi_ban_ben = Number(ji_zhun_ban_ben_ying_she[tong_bu_yu] ?? 0)
-        if (!qing_qiu_ti.force && (xian_you_yu_hang?.version ?? 0) !== yu_qi_ban_ben) {
-          if (xian_you_yu_hang) {
-            chong_tu_ying_she[tong_bu_yu] = {
-              data: JSON.parse(xian_you_yu_hang.data_json),
-              meta: { domain: tong_bu_yu, version: xian_you_yu_hang.version, hash: xian_you_yu_hang.hash, updatedAt: xian_you_yu_hang.updated_at },
-            }
-          } else {
-            chong_tu_ying_she[tong_bu_yu] = {
-              data: {},
-              meta: { domain: tong_bu_yu, version: 0, hash: '', updatedAt: 0 },
-            }
-          }
-        }
-      }
-      if (Object.keys(chong_tu_ying_she).length) {
-        fa_song_json(xiang_ying, 409, { error: { code: 'SYNC_CONFLICT', message: '同步版本冲突' }, conflicts: chong_tu_ying_she })
-        return
-      }
       const dang_qian_shi_jian = Date.now()
       shu_ju_ku.exec('BEGIN IMMEDIATE')
       try {
+        const chong_tu_ying_she: Record<string, { data: unknown, meta: unknown }> = {}
+        const xian_you_ban_ben_ying_she = new Map<string, number>()
+        for (const [tong_bu_yu] of ti_jiao_yu_tiao_mu) {
+          const xian_you_yu_hang = shu_ju_ku.prepare('SELECT * FROM sync_domains WHERE user_id = ? AND domain = ?').get(dang_qian_yong_hu.id, tong_bu_yu) as DomainRow | undefined
+          const dang_qian_ban_ben = xian_you_yu_hang?.version ?? 0
+          xian_you_ban_ben_ying_she.set(tong_bu_yu, dang_qian_ban_ben)
+          const yu_qi_ban_ben = Number(ji_zhun_ban_ben_ying_she[tong_bu_yu] ?? 0)
+          if (!qing_qiu_ti.force && dang_qian_ban_ben !== yu_qi_ban_ben) {
+            if (xian_you_yu_hang) {
+              chong_tu_ying_she[tong_bu_yu] = {
+                data: JSON.parse(xian_you_yu_hang.data_json),
+                meta: { domain: tong_bu_yu, version: xian_you_yu_hang.version, hash: xian_you_yu_hang.hash, updatedAt: xian_you_yu_hang.updated_at },
+              }
+            } else {
+              chong_tu_ying_she[tong_bu_yu] = {
+                data: {},
+                meta: { domain: tong_bu_yu, version: 0, hash: '', updatedAt: 0 },
+              }
+            }
+          }
+        }
+        if (Object.keys(chong_tu_ying_she).length) {
+          shu_ju_ku.exec('ROLLBACK')
+          fa_song_json(xiang_ying, 409, { error: { code: 'SYNC_CONFLICT', message: '同步版本冲突' }, conflicts: chong_tu_ying_she })
+          return
+        }
         const geng_xin_yuan_shu_ju: Record<string, unknown> = {}
         for (const [tong_bu_yu, yu_shu_ju] of ti_jiao_yu_tiao_mu) {
-          const xian_you_ban_ben_hang = shu_ju_ku
-            .prepare('SELECT version FROM sync_domains WHERE user_id = ? AND domain = ?')
-            .get(dang_qian_yong_hu.id, tong_bu_yu) as { version: number } | undefined
-          const xin_ban_ben_hao = (xian_you_ban_ben_hang?.version ?? 0) + 1
+          const xin_ban_ben_hao = (xian_you_ban_ben_ying_she.get(tong_bu_yu) ?? 0) + 1
           const shu_ju_json = JSON.stringify(yu_shu_ju)
           const shu_ju_ha_xi = createHash('sha256').update(shu_ju_json).digest('hex')
           shu_ju_ku.prepare(`INSERT INTO sync_domains (user_id,domain,version,data_json,hash,updated_at) VALUES (?,?,?,?,?,?)
@@ -295,7 +341,7 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
         fa_song_json(xiang_ying, 200, { domains: geng_xin_yuan_shu_ju })
         return
       } catch (yi_chang) {
-        shu_ju_ku.exec('ROLLBACK')
+        try { shu_ju_ku.exec('ROLLBACK') } catch { /* 事务可能已回滚 */ }
         throw yi_chang
       }
     }
@@ -306,7 +352,11 @@ export function createApp(pei_zhi_xuan_xiang: AppOptions = {}): Server {
   return createServer((qing_qiu, xiang_ying) => {
     void chu_li_qing_qiu(qing_qiu, xiang_ying).catch(yi_chang => {
       if (xiang_ying.headersSent) { xiang_ying.destroy(); return }
-      const http_yi_chang = yi_chang instanceof HttpYiChang ? yi_chang : new HttpYiChang(500, 'INTERNAL_ERROR', '服务器内部错误')
+      const http_yi_chang = yi_chang instanceof HttpYiChang
+        ? yi_chang
+        : shi_sqlite_mang_cuo_wu(yi_chang)
+          ? new HttpYiChang(503, 'DATABASE_BUSY', '服务繁忙，请稍后重试')
+          : new HttpYiChang(500, 'INTERNAL_ERROR', '服务器内部错误')
       fa_song_json(xiang_ying, http_yi_chang.zhuang_tai_ma, { error: { code: http_yi_chang.cuo_wu_dai_ma, message: http_yi_chang.message } })
     })
   })

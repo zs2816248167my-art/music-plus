@@ -42,6 +42,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
   downloads: {
     list: () => ipcRenderer.invoke('downloads:list'),
     start: (qu_mu, yin_zhi) => ipcRenderer.invoke('downloads:start', qu_mu, yin_zhi),
+    retry: ren_wu_biao_shi_3 => ipcRenderer.invoke('downloads:retry', ren_wu_biao_shi_3),
     cancel: ren_wu_biao_shi_2 => ipcRenderer.invoke('downloads:cancel', ren_wu_biao_shi_2),
     remove: (ren_wu_biao_shi, shan_chu_wen_jian) => ipcRenderer.invoke('downloads:remove', ren_wu_biao_shi, shan_chu_wen_jian),
     selectDir: () => ipcRenderer.invoke('downloads:selectDir'),
@@ -87,6 +88,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     openImage: () => ipcRenderer.invoke('dialog:image'),
     exportBackup: () => ipcRenderer.invoke('dialog:exportBackup'),
     importBackup: () => ipcRenderer.invoke('dialog:importBackup'),
+    exportLyric: (wen_jian_ming, ge_ci_nei_rong) => ipcRenderer.invoke('dialog:exportLyric', wen_jian_ming, ge_ci_nei_rong),
   },
   apis: {
     list: () => ipcRenderer.invoke('api:list'),
@@ -104,6 +106,8 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     getVersion: () => ipcRenderer.invoke('app:version'),
     getShortcutStatus: () => ipcRenderer.invoke('app:shortcutStatus'),
     openExternal: di_zhi => ipcRenderer.invoke('app:openExternal', di_zhi),
+    getCacheInfo: () => ipcRenderer.invoke('app:getCacheInfo'),
+    clearCache: () => ipcRenderer.invoke('app:clearCache'),
   },
 }
 

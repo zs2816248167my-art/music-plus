@@ -16,6 +16,7 @@ export interface PlaylistsDomainData {
   userList: SyncUserListInfo[]
   lists: Record<string, SyncMusicItem[]>
   playlistCovers: Record<string, string>
+  deletedPlaylistIds?: Record<string, number>
   updatedAt: number
 }
 

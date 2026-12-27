@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, unlinkSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, renameSync, unlinkSync } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import { extname, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
@@ -125,6 +125,9 @@ export class DownloadService {
   ) {
     const chu_shi_zhuang_tai = this.cun_chu.get()
     const chu_shi_ji_lu = chu_shi_zhuang_tai.downloads ?? []
+    for (const ji_lu of chu_shi_ji_lu) {
+      if (ji_lu.status === 'downloading' && ji_lu.filePath) this.qing_li_part_tong_bu(ji_lu.filePath)
+    }
     const xiu_fu_hou_ji_lu = chu_shi_ji_lu.map(ji_lu =>
       ji_lu.status === 'downloading'
         ? { ...ji_lu, status: 'failed' as const, error: '应用退出时下载未完成' }
@@ -235,12 +238,44 @@ export class DownloadService {
     return geng_xin_hou_lie_biao
   }
 
+  async retry(ji_lu_biao_shi: string): Promise<DownloadRecord> {
+    const ji_lu = this.list().find(xiang => xiang.id === ji_lu_biao_shi)
+    if (!ji_lu) throw new Error('下载记录不存在')
+    if (ji_lu.status === 'downloading') return structuredClone(ji_lu)
+    const xia_zai_mu_lu = this.cun_chu.get().setting.downloadDir || mo_ren_xia_zai_mu_lu()
+    mkdirSync(xia_zai_mu_lu, { recursive: true })
+    const xin_ji_lu: DownloadRecord = { ...ji_lu, filePath: join(xia_zai_mu_lu, sanitizeFileName(`${ji_lu.track.name} - ${ji_lu.track.singer}`)), status: 'downloading', progress: 0, receivedBytes: 0, error: undefined, createdAt: Date.now(), syncedToLocal: undefined }
+    this.bao_cun_ji_lu(this.list().map(xiang => xiang.id === ji_lu_biao_shi ? xin_ji_lu : xiang))
+    const ren_wu = this.zhi_xing_xia_zai(xin_ji_lu).catch(cuo_wu => this.biao_ji_shi_bai(xin_ji_lu.id, cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu))).finally(() => this.xia_zai_ren_wu_biao.delete(xin_ji_lu.id))
+    this.xia_zai_ren_wu_biao.set(xin_ji_lu.id, ren_wu)
+    return structuredClone(xin_ji_lu)
+  }
+
+  abortAllSync(): void {
+    for (const kong_zhi_qi of this.kong_zhi_qi_biao.values()) kong_zhi_qi.abort()
+    this.kong_zhi_qi_biao.clear()
+    if (this.fa_song_ding_shi_qi) {
+      clearTimeout(this.fa_song_ding_shi_qi)
+      this.fa_song_ding_shi_qi = null
+    }
+    this.dai_fa_song_ji_lu = null
+    let you_bian_geng = false
+    const ji_lu_lie_biao = this.list().map(ji_lu => {
+      if (ji_lu.status !== 'downloading') return ji_lu
+      you_bian_geng = true
+      if (ji_lu.filePath) this.qing_li_part_tong_bu(ji_lu.filePath)
+      return { ...ji_lu, status: 'failed' as const, error: '应用退出时下载未完成' }
+    })
+    if (you_bian_geng) this.cun_chu.set('downloads', ji_lu_lie_biao)
+  }
+
   async remove(ji_lu_biao_shi_3: string, shan_chu_wen_jian = false): Promise<DownloadRecord[]> {
     const mu_biao_ji_lu = this.list().find(xiang => xiang.id === ji_lu_biao_shi_3)
     this.kong_zhi_qi_biao.get(ji_lu_biao_shi_3)?.abort()
     await this.xia_zai_ren_wu_biao.get(ji_lu_biao_shi_3)?.catch(() => undefined)
     this.kong_zhi_qi_biao.delete(ji_lu_biao_shi_3)
     const zui_xin_mu_biao = this.list().find(xiang => xiang.id === ji_lu_biao_shi_3) ?? mu_biao_ji_lu
+    if (zui_xin_mu_biao?.filePath) this.qing_li_part_tong_bu(zui_xin_mu_biao.filePath)
     if (shan_chu_wen_jian && zui_xin_mu_biao?.filePath) {
       if (existsSync(zui_xin_mu_biao.filePath)) {
         try {
@@ -344,7 +379,9 @@ export class DownloadService {
 
       this.geng_xin_ji_lu(ji_lu.id, { filePath: zui_zhong_lu_jing, size: zong_zi_jie_shu })
 
-      xie_ru_liu = createWriteStream(zui_zhong_lu_jing)
+      const lin_shi_lu_jing = `${zui_zhong_lu_jing}.part`
+      this.qing_li_part_tong_bu(zui_zhong_lu_jing)
+      xie_ru_liu = createWriteStream(lin_shi_lu_jing)
       yi_chuang_jian_xie_ru_liu = true
       const du_qu_liu = Readable.fromWeb(shang_you_xiang_ying.body as any)
       let yi_jie_shou_zi_jie = 0
@@ -356,6 +393,14 @@ export class DownloadService {
       })
 
       await new Promise<void>((wan_cheng, ju_jue) => {
+        let yi_finish = false
+        let yi_close = false
+        const jian_cha_guan_bi = (): void => {
+          if (yi_finish && yi_close) {
+            qing_li_zhong_zhi_jian_ting()
+            wan_cheng()
+          }
+        }
         const zhong_zhi_chu_li = (): void => {
           const zhong_zhi_cuo_wu = new Error('下载已取消')
           if (!du_qu_liu.destroyed) du_qu_liu.destroy(zhong_zhi_cuo_wu)
@@ -379,15 +424,16 @@ export class DownloadService {
           ju_jue(cuo_wu)
         })
         xie_ru_liu!.once('finish', () => {
-          qing_li_zhong_zhi_jian_ting()
-          wan_cheng()
+          yi_finish = true
+          jian_cha_guan_bi()
         })
+        xie_ru_liu!.once('close', () => { yi_close = true; jian_cha_guan_bi() })
         du_qu_liu.pipe(xie_ru_liu!)
       })
 
       if (kong_zhi_qi.signal.aborted) {
         if (yi_chuang_jian_xie_ru_liu) {
-          await this.qing_li_can_sun_wen_jian(xie_ru_liu, zui_zhong_lu_jing)
+          await this.qing_li_can_sun_wen_jian(xie_ru_liu, `${zui_zhong_lu_jing}.part`)
         }
         this.geng_xin_ji_lu(ji_lu.id, { status: 'canceled' })
         return
@@ -395,9 +441,16 @@ export class DownloadService {
 
       if (!this.list().some(xiang => xiang.id === ji_lu.id)) {
         if (yi_chuang_jian_xie_ru_liu) {
-          await this.qing_li_can_sun_wen_jian(xie_ru_liu, zui_zhong_lu_jing)
+          await this.qing_li_can_sun_wen_jian(xie_ru_liu, `${zui_zhong_lu_jing}.part`)
         }
         return
+      }
+
+      try {
+        renameSync(lin_shi_lu_jing, zui_zhong_lu_jing)
+      } catch (cuo_wu) {
+        this.qing_li_part_tong_bu(zui_zhong_lu_jing)
+        throw new Error(`下载文件原子重命名失败：${cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu)}`)
       }
 
       const ben_di_qu_mu = this.tong_bu_dao_ben_di_qu_ku(ji_lu, zui_zhong_lu_jing)
@@ -413,7 +466,7 @@ export class DownloadService {
       }
     } catch (cuo_wu) {
       if (yi_chuang_jian_xie_ru_liu) {
-        await this.qing_li_can_sun_wen_jian(xie_ru_liu, zui_zhong_lu_jing)
+        await this.qing_li_can_sun_wen_jian(xie_ru_liu, `${zui_zhong_lu_jing}.part`)
       }
       if (shi_fou_lian_jie_chao_shi) {
         throw new Error(`下载连接超时（${Math.round(this.lian_jie_chao_shi_hao_miao / 1000) || 1}秒未收到响应头）`)
@@ -452,6 +505,12 @@ export class DownloadService {
         await unlink(wen_jian_lu_jing).catch(() => undefined)
       }
     }
+  }
+
+  private qing_li_part_tong_bu(wen_jian_lu_jing: string): void {
+    const lin_shi_lu_jing = `${wen_jian_lu_jing}.part`
+    if (!existsSync(lin_shi_lu_jing)) return
+    try { unlinkSync(lin_shi_lu_jing) } catch { /* 文件可能仍被系统短暂占用 */ }
   }
 
   private biao_ji_shi_bai(ji_lu_biao_shi_2: string, cuo_wu_xin_xi: string): void {

@@ -45,6 +45,7 @@ export interface ImmersivePlayerProps {
   onSetSleepTimer: (minutes: number | null, afterCurrent?: boolean) => void
   onUpdateImmersive: (patch: Partial<ImmersiveConfig>) => void
   onSaveCustomLyric: (trackId: string, lrc: string | null) => void
+  onExportCustomLyric?: (content: string) => void
   onOpenComments: () => void
   onOpenArtist: (singer: string) => void
   onOpenSongInfo: () => void

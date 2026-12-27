@@ -261,13 +261,72 @@ export const requestFromSandbox = async (
       'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36'
   }
   const chao_shi_hao_miao = Math.min(Math.max(Number(qing_qiu_xuan_xiang.timeout) || 12000, 1), 15000)
-  const yuan_shi_xiang_ying = await fetch(qing_qiu_di_zhi, {
-    method: qing_qiu_fang_fa,
-    headers: qing_qiu_tou,
-    body: qing_qiu_ti as any,
-    redirect: Number(qing_qiu_xuan_xiang.follow_max) === 0 ? 'manual' : 'follow',
-    signal: AbortSignal.timeout(chao_shi_hao_miao),
-  })
+  const yun_xu_zui_da_tiao_shu =
+    qing_qiu_xuan_xiang.follow_max === undefined
+      ? 5
+      : Math.min(Math.max(Math.trunc(Number(qing_qiu_xuan_xiang.follow_max) || 0), 0), 5)
+  const jie_zhi_shi_ke = Date.now() + chao_shi_hao_miao
+  let dang_qian_di_zhi = qing_qiu_di_zhi
+  let dang_qian_fang_fa = qing_qiu_fang_fa
+  let dang_qian_qing_qiu_tou = { ...qing_qiu_tou }
+  let dang_qian_qing_qiu_ti = qing_qiu_ti
+  let yuan_shi_xiang_ying: Response | null = null
+
+  for (let yi_tiao_ci_shu = 0; yi_tiao_ci_shu <= yun_xu_zui_da_tiao_shu; yi_tiao_ci_shu += 1) {
+    if (shi_fou_bei_lan_jie_di_zhi(dang_qian_di_zhi)) throw new Error('请求地址被安全策略拒绝')
+    const sheng_yu_chao_shi = Math.max(1, jie_zhi_shi_ke - Date.now())
+    const ben_ci_xiang_ying = await fetch(dang_qian_di_zhi, {
+      method: dang_qian_fang_fa,
+      headers: dang_qian_qing_qiu_tou,
+      body: dang_qian_fang_fa === 'GET' || dang_qian_fang_fa === 'HEAD' ? undefined : (dang_qian_qing_qiu_ti as any),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(sheng_yu_chao_shi),
+    })
+    const chong_ding_xiang_di_zhi = ben_ci_xiang_ying.headers.get('location')
+    const shi_chong_ding_xiang =
+      ben_ci_xiang_ying.status >= 300 &&
+      ben_ci_xiang_ying.status < 400 &&
+      Boolean(chong_ding_xiang_di_zhi)
+    if (!shi_chong_ding_xiang || yun_xu_zui_da_tiao_shu === 0) {
+      yuan_shi_xiang_ying = ben_ci_xiang_ying
+      break
+    }
+    void ben_ci_xiang_ying.body?.cancel().catch(() => undefined)
+    if (yi_tiao_ci_shu >= yun_xu_zui_da_tiao_shu) {
+      throw new Error('请求重定向次数超过安全限制')
+    }
+    let xia_yi_di_zhi: URL
+    let dang_qian_jie_xi_di_zhi: URL
+    try {
+      dang_qian_jie_xi_di_zhi = new URL(dang_qian_di_zhi)
+      xia_yi_di_zhi = new URL(chong_ding_xiang_di_zhi!, dang_qian_jie_xi_di_zhi)
+    } catch {
+      throw new Error('重定向地址无效')
+    }
+    if (shi_fou_bei_lan_jie_di_zhi(xia_yi_di_zhi.toString())) {
+      throw new Error('重定向地址被安全策略拒绝')
+    }
+    if (xia_yi_di_zhi.origin !== dang_qian_jie_xi_di_zhi.origin) {
+      const guo_lv_tou: Record<string, string> = {}
+      for (const [tou_jian, tou_zhi] of Object.entries(dang_qian_qing_qiu_tou)) {
+        if (tou_jian === 'authorization' || tou_jian === 'cookie' || tou_jian === 'proxy-authorization') continue
+        guo_lv_tou[tou_jian] = tou_zhi
+      }
+      dang_qian_qing_qiu_tou = guo_lv_tou
+    }
+    if (
+      ben_ci_xiang_ying.status === 303 ||
+      ((ben_ci_xiang_ying.status === 301 || ben_ci_xiang_ying.status === 302) && dang_qian_fang_fa === 'POST')
+    ) {
+      dang_qian_fang_fa = 'GET'
+      dang_qian_qing_qiu_ti = undefined
+      delete dang_qian_qing_qiu_tou['content-type']
+      delete dang_qian_qing_qiu_tou['content-length']
+    }
+    dang_qian_di_zhi = xia_yi_di_zhi.toString()
+  }
+
+  if (!yuan_shi_xiang_ying) throw new Error('请求未获得有效响应')
   const yuan_shi_nei_rong =
     qing_qiu_xuan_xiang.binary === true
       ? Buffer.from(await yuan_shi_xiang_ying.arrayBuffer())

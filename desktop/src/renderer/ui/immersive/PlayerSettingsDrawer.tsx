@@ -16,6 +16,7 @@ export interface PlayerSettingsDrawerProps {
   playbackRate: number
   immersive: ImmersiveConfig
   customLyric?: string
+  lyric?: { lyric?: string; tlyric?: string; rlyric?: string } | null
   sleepTimerLabel?: string
   sleepTimerRemainingSec: number | null
   sleepAfterCurrent: boolean
@@ -28,6 +29,7 @@ export interface PlayerSettingsDrawerProps {
   onSetSleepTimer: (minutes: number | null, afterCurrent?: boolean) => void
   onUpdateImmersive: (patch: Partial<ImmersiveConfig>) => void
   onSaveCustomLyric: (trackId: string, lrc: string | null) => void
+  onExportCustomLyric?: (content: string) => void
   onOpenQueue: () => void
   onAddToPlaylist: () => void
   onDownload: () => void
@@ -606,6 +608,14 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
                 }}
               >
                 恢复在线原歌词
+              </button>
+              <button
+                type="button"
+                className="settings-reset"
+                disabled={!shu_xing.onExportCustomLyric || !(ge_ci_bian_ji_nei_rong.trim() || shu_xing.lyric?.lyric?.trim())}
+                onClick={() => shu_xing.onExportCustomLyric?.(ge_ci_bian_ji_nei_rong.trim() ? ge_ci_bian_ji_nei_rong : shu_xing.lyric?.lyric ?? '')}
+              >
+                导出 .lrc
               </button>
             </div>
           </div>

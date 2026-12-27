@@ -11,7 +11,7 @@ import { DownloadService } from '../dist/desktop/src/main/downloadService.js'
 import { AccountSync } from '../dist/desktop/src/main/accountSync.js'
 import { MusicService } from '../dist/desktop/src/main/musicService.js'
 import { JsonStorage } from '../dist/desktop/src/main/storage.js'
-import { UserApiManager } from '../dist/desktop/src/main/userApiSandbox.js'
+import { UserApiManager, requestFromSandbox } from '../dist/desktop/src/main/userApiSandbox.js'
 
 test('isPrivateHost 全面拦截 IPv4、IPv6 私网/链路本地/未指定与 IPv4-mapped SSRF 地址', () => {
   for (const si_wang_zhu_ji of [
@@ -745,6 +745,220 @@ test('MusicService.lyric 对本地歌曲按多级链路解析歌词，且空歌�
     )
     assert.equal(fu_biao_ti_pi_pei?.id, 'wy_ok')
   } finally {
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('JsonStorage.patch 忽略 undefined 且规范化兜底防备份缺省字段破坏状态', () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-storage-guard-'))
+  try {
+    const cun_chu = new JsonStorage(lin_shi_mu_lu)
+    cun_chu.patch({
+      recentTracks: [{ id: '1', source: 'wy', name: '测试歌', singer: '歌手' }],
+      dislikeList: ['规则A'],
+      searchHistory: ['周杰伦'],
+    })
+    cun_chu.patch({
+      recentTracks: undefined,
+      dislikeList: undefined,
+      searchHistory: undefined,
+      lists: undefined,
+    })
+    const dang_qian = cun_chu.get()
+    assert.equal(dang_qian.recentTracks.length, 1)
+    assert.deepEqual(dang_qian.dislikeList, ['规则A'])
+    assert.deepEqual(dang_qian.searchHistory, ['周杰伦'])
+    assert.ok(Array.isArray(dang_qian.lists.default))
+  } finally {
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('requestFromSandbox 拦截 302 重定向到私网/回环地址的 SSRF 绕过', async () => {
+  const yuan_shi_fetch = globalThis.fetch
+  let diao_yong_ci_shu = 0
+  globalThis.fetch = async (di_zhi) => {
+    diao_yong_ci_shu += 1
+    if (String(di_zhi).startsWith('https://public.example.test/start')) {
+      return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:9999/secret' } })
+    }
+    throw new Error('不应发起到内网的二次请求')
+  }
+  try {
+    await assert.rejects(
+      requestFromSandbox('https://public.example.test/start', { method: 'GET' }),
+      /安全策略拒绝/,
+    )
+    assert.equal(diao_yong_ci_shu, 1)
+  } finally {
+    globalThis.fetch = yuan_shi_fetch
+  }
+})
+
+test('DownloadService 使用 .part 原子改名落盘、支持失败 retry 与 abortAllSync 清理残损 .part', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-dl-part-retry-'))
+  const xia_zai_mu_lu = join(lin_shi_mu_lu, 'downloads')
+  const cun_chu = new JsonStorage(lin_shi_mu_lu)
+  cun_chu.set('setting', { downloadDir: xia_zai_mu_lu })
+  const yuan_shi_fetch = globalThis.fetch
+  let qing_qiu_ci_shu = 0
+
+  globalThis.fetch = async () => {
+    qing_qiu_ci_shu += 1
+    if (qing_qiu_ci_shu === 1) {
+      return new Response(null, { status: 500 })
+    }
+    const shu_ju = Buffer.alloc(1024, 9)
+    return new Response(shu_ju, {
+      status: 200,
+      headers: { 'content-type': 'audio/mpeg', 'content-length': String(shu_ju.length) },
+    })
+  }
+
+  try {
+    const yin_yue_fu_wu = {
+      resolve: async () => ({
+        url: 'https://cdn.example.com/song.mp3',
+        rawUrl: 'https://cdn.example.com/song.mp3',
+        quality: '320k',
+        source: 'wy',
+      }),
+      lyric: async () => ({ lyric: '' }),
+    }
+    const xia_zai_qi = new DownloadService(cun_chu, yin_yue_fu_wu)
+    const deng_dai_zhuang_tai = (ren_wu_id, mu_biao_ji) =>
+      new Promise((wan_cheng, ju_jue) => {
+        const jian_cha = (lie_biao) => {
+          const zhao_dao = lie_biao.find((xiang) => xiang.id === ren_wu_id)
+          if (zhao_dao && mu_biao_ji.includes(zhao_dao.status)) {
+            clearTimeout(chao_shi)
+            qu_xiao()
+            wan_cheng(zhao_dao)
+          }
+        }
+        const chao_shi = setTimeout(() => { qu_xiao(); ju_jue(new Error('等待下载状态超时')) }, 5000)
+        const qu_xiao = xia_zai_qi.onProgress(jian_cha)
+        jian_cha(xia_zai_qi.list())
+      })
+
+    const ren_wu = await xia_zai_qi.start({ id: 'r1', source: 'wy', name: '重试歌', singer: '歌手' }, '320k')
+    const shi_bai_ji_lu = await deng_dai_zhuang_tai(ren_wu.id, ['failed'])
+    assert.equal(shi_bai_ji_lu.status, 'failed')
+    assert.equal(existsSync(`${shi_bai_ji_lu.filePath}.part`), false)
+
+    await xia_zai_qi.retry(ren_wu.id)
+    const cheng_gong_ji_lu = await deng_dai_zhuang_tai(ren_wu.id, ['completed'])
+    assert.equal(cheng_gong_ji_lu.status, 'completed')
+    assert.equal(existsSync(cheng_gong_ji_lu.filePath), true)
+    assert.equal(existsSync(`${cheng_gong_ji_lu.filePath}.part`), false)
+
+    // 模拟退出时仍有 downloading 记录和 .part 残留
+    const can_sun_lu_jing = join(xia_zai_mu_lu, 'aborted.mp3')
+    writeFileSync(`${can_sun_lu_jing}.part`, Buffer.from('partial'))
+    cun_chu.set('downloads', [{
+      id: 'dl-aborted',
+      track: { id: 'a1', source: 'wy', name: '退出中断歌', singer: '歌手' },
+      filePath: can_sun_lu_jing,
+      quality: '320k',
+      size: 100,
+      receivedBytes: 7,
+      status: 'downloading',
+      progress: 0.07,
+      createdAt: Date.now(),
+    }])
+    xia_zai_qi.abortAllSync()
+    assert.equal(existsSync(`${can_sun_lu_jing}.part`), false)
+    assert.equal(cun_chu.get().downloads[0].status, 'failed')
+  } finally {
+    globalThis.fetch = yuan_shi_fetch
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('AccountSync 同步期间保护本地新增改动不被旧合并结果覆盖，并传播歌单删除标记', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-sync-race-'))
+  try {
+    const cun_chu = new JsonStorage(lin_shi_mu_lu)
+    cun_chu.patch({
+      userList: [{ id: 'p1', name: '初始歌单' }],
+      lists: { default: [], love: [{ id: 's1', source: 'wy', name: '旧红心', singer: 'A' }], temp: [], p1: [] },
+      deletedPlaylistIds: { p_old: 1000 },
+      accountSession: { accessToken: 't', refreshToken: 'r', user: { id: 'u1', username: 'u' } },
+    })
+    const tong_bu = new AccountSync(cun_chu)
+    let jie_suo_put
+    let yi_diao_du = false
+    tong_bu.schedule = () => { yi_diao_du = true }
+    tong_bu.request = async (lu_jing, fang_fa = 'GET', qing_qiu_shu_ju) => {
+      if (fang_fa === 'GET') {
+        return {
+          snapshot: {
+            playlists: {
+              userList: [{ id: 'p_old', name: '云端已删歌单', updatedAt: 500 }],
+              lists: { default: [], love: [], temp: [], p_old: [{ id: 'x', source: 'wy' }] },
+              playlistCovers: { p_old: 'cover' },
+              updatedAt: 500,
+            },
+          },
+          domains: { playlists: { domain: 'playlists', version: 1, hash: 'h1', updatedAt: 500 } },
+        }
+      }
+      assert.equal(qing_qiu_shu_ju.domains.playlists.deletedPlaylistIds.p_old, 1000)
+      assert.equal(qing_qiu_shu_ju.domains.playlists.userList.some(item => item.id === 'p_old'), false)
+      await new Promise((wan_cheng) => { jie_suo_put = wan_cheng })
+      return { domains: { playlists: { domain: 'playlists', version: 2, hash: 'h2', updatedAt: 2000 } } }
+    }
+
+    const tong_bu_ren_wu = tong_bu.sync(['playlists'], 'merge')
+    await new Promise((wan_cheng) => setTimeout(wan_cheng, 20))
+    // 同步网络耗时期间，用户在本地新增了红心歌曲
+    cun_chu.set('lists', {
+      ...cun_chu.get().lists,
+      love: [
+        ...cun_chu.get().lists.love,
+        { id: 's2', source: 'wy', name: '同步中新增红心', singer: 'B' },
+      ],
+    })
+    jie_suo_put()
+    await tong_bu_ren_wu
+
+    const zui_zhong = cun_chu.get()
+    assert.equal(zui_zhong.lists.love.some(item => item.id === 's2'), true)
+    assert.equal(zui_zhong.userList.some(item => item.id === 'p_old'), false)
+    assert.equal(yi_diao_du, true)
+  } finally {
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('AudioProxy 与 MusicService 缓存统计与一键清理正常释放磁盘空间', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-cache-clear-'))
+  const tu_pian_mu_lu = join(lin_shi_mu_lu, 'images')
+  const jie_kou_huan_cun_lu_jing = join(lin_shi_mu_lu, 'api-cache.json')
+  const cun_chu = new JsonStorage(lin_shi_mu_lu)
+  const dai_li = new AudioProxy(tu_pian_mu_lu)
+  const yin_yue_fu_wu = new MusicService(cun_chu, new UserApiManager(), dai_li, jie_kou_huan_cun_lu_jing)
+  try {
+    writeFileSync(jie_kou_huan_cun_lu_jing, JSON.stringify({ demo: { value: 1, storedAt: 1, freshUntil: 2, staleUntil: 3 } }))
+    const tu_pian_wen_jian = join(tu_pian_mu_lu, 'demo.jpg')
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(tu_pian_mu_lu, { recursive: true })
+    writeFileSync(tu_pian_wen_jian, Buffer.alloc(2048, 3))
+
+    const qian_tu = await dai_li.getImageCacheStats()
+    const qian_api = await yin_yue_fu_wu.getApiCacheStats()
+    assert.equal(qian_tu.files, 1)
+    assert.equal(qian_tu.bytes, 2048)
+    assert.ok(qian_api.bytes > 0)
+
+    const qing_tu = await dai_li.clearImageCache()
+    const qing_api = await yin_yue_fu_wu.clearCaches()
+    assert.equal(qing_tu, 2048)
+    assert.equal(qing_api, qian_api.bytes)
+    assert.deepEqual(await dai_li.getImageCacheStats(), { bytes: 0, files: 0 })
+    assert.deepEqual(await yin_yue_fu_wu.getApiCacheStats(), { bytes: 0 })
+  } finally {
+    dai_li.close()
     rmSync(lin_shi_mu_lu, { recursive: true, force: true })
   }
 })

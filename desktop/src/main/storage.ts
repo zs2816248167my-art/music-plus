@@ -105,6 +105,7 @@ const sheng_cheng_mo_ren_zhuang_tai = (): Store => ({
     versions: {},
   },
   domainUpdatedAt: {},
+  deletedPlaylistIds: {},
   listeningEvents: [],
   downloads: [],
   customLyrics: {},
@@ -112,7 +113,12 @@ const sheng_cheng_mo_ren_zhuang_tai = (): Store => ({
 })
 
 const ying_she_tong_bu_yu = (zi_duan_jian: keyof Store): SyncDomain | null => {
-  if (zi_duan_jian === 'userList' || zi_duan_jian === 'lists' || zi_duan_jian === 'playlistCovers') return 'playlists'
+  if (
+    zi_duan_jian === 'userList' ||
+    zi_duan_jian === 'lists' ||
+    zi_duan_jian === 'playlistCovers' ||
+    zi_duan_jian === 'deletedPlaylistIds'
+  ) return 'playlists'
   if (
     zi_duan_jian === 'recentTracks' ||
     zi_duan_jian === 'listeningDays' ||
@@ -194,6 +200,7 @@ export class JsonStorage {
   patch(bu_ding_dui_xiang: Partial<Store>): Store {
     const bian_geng_tong_bu_yu_ji_he = new Set<SyncDomain>()
     for (const [zi_duan_jian, zi_duan_zhi] of Object.entries(bu_ding_dui_xiang) as Array<[keyof Store, unknown]>) {
+      if (zi_duan_zhi === undefined) continue
       const suo_shu_tong_bu_yu = ying_she_tong_bu_yu(zi_duan_jian)
       if (suo_shu_tong_bu_yu) bian_geng_tong_bu_yu_ji_he.add(suo_shu_tong_bu_yu)
       if (zi_duan_jian === 'setting' && zi_duan_zhi && typeof zi_duan_zhi === 'object') {
@@ -221,14 +228,24 @@ export class JsonStorage {
 
   private gui_fan_hua_zhuang_tai(shu_ru_zhuang_tai: Partial<Store>): Store {
     const ji_chu_zhuang_tai = sheng_cheng_mo_ren_zhuang_tai()
-    const ge_dan_ying_she = { ...ji_chu_zhuang_tai.lists, ...(shu_ru_zhuang_tai.lists ?? {}) }
-    const yong_hu_ge_dan_lie_biao = (shu_ru_zhuang_tai.userList ?? ji_chu_zhuang_tai.userList).filter(
-      ge_dan_xiang => ge_dan_xiang && !bao_liu_ge_dan_biao_shi_ji_he.has(String(ge_dan_xiang.id)),
+    const yuan_shi_ge_dan_ying_she =
+      shu_ru_zhuang_tai.lists && typeof shu_ru_zhuang_tai.lists === 'object' && !Array.isArray(shu_ru_zhuang_tai.lists)
+        ? shu_ru_zhuang_tai.lists
+        : {}
+    const ge_dan_ying_she: Store['lists'] = { ...ji_chu_zhuang_tai.lists }
+    for (const [ge_dan_jian, qu_mu_lie_biao] of Object.entries(yuan_shi_ge_dan_ying_she)) {
+      if (Array.isArray(qu_mu_lie_biao)) ge_dan_ying_she[ge_dan_jian] = qu_mu_lie_biao.filter(Boolean)
+    }
+    const yong_hu_ge_dan_lie_biao = (Array.isArray(shu_ru_zhuang_tai.userList) ? shu_ru_zhuang_tai.userList : ji_chu_zhuang_tai.userList).filter(
+      ge_dan_xiang => ge_dan_xiang && typeof ge_dan_xiang === 'object' && !bao_liu_ge_dan_biao_shi_ji_he.has(String(ge_dan_xiang.id)),
     )
+    const gui_fan_zi_ding_yi_yin_yuan = Array.isArray(shu_ru_zhuang_tai.userApis)
+      ? shu_ru_zhuang_tai.userApis.filter(yin_yuan => Boolean(yin_yuan && typeof yin_yuan === 'object'))
+      : ji_chu_zhuang_tai.userApis
     const dang_qian_xuan_zhong_yin_yuan_biao_shi =
       typeof shu_ru_zhuang_tai.selectedApiId === 'string' &&
       (isBuiltinUserApiId(shu_ru_zhuang_tai.selectedApiId) ||
-        (shu_ru_zhuang_tai.userApis ?? []).some(yin_yuan_xiang => yin_yuan_xiang.id === shu_ru_zhuang_tai.selectedApiId))
+        gui_fan_zi_ding_yi_yin_yuan.some(yin_yuan_xiang => yin_yuan_xiang.id === shu_ru_zhuang_tai.selectedApiId))
         ? shu_ru_zhuang_tai.selectedApiId
         : BUILTIN_USER_API_ID
     const yun_xu_zhu_ti_ji_he = new Set(['midnight', 'aurora', 'vinyl', 'light', 'cyber'])
@@ -236,6 +253,23 @@ export class JsonStorage {
       typeof shu_ru_zhuang_tai.theme === 'string' && yun_xu_zhu_ti_ji_he.has(shu_ru_zhuang_tai.theme)
         ? shu_ru_zhuang_tai.theme
         : ji_chu_zhuang_tai.theme
+    const you_xiao_zi_hao =
+      typeof shu_ru_zhuang_tai.fontSize === 'number' && Number.isFinite(shu_ru_zhuang_tai.fontSize)
+        ? Math.min(28, Math.max(11, shu_ru_zhuang_tai.fontSize))
+        : ji_chu_zhuang_tai.fontSize
+    const gui_fan_yi_shan_ge_dan: Record<string, number> = {}
+    if (shu_ru_zhuang_tai.deletedPlaylistIds && typeof shu_ru_zhuang_tai.deletedPlaylistIds === 'object') {
+      for (const [ge_dan_id, shan_chu_shi_jian] of Object.entries(shu_ru_zhuang_tai.deletedPlaylistIds)) {
+        const shi_jian_chuo = Number(shan_chu_shi_jian)
+        if (!ge_dan_id || bao_liu_ge_dan_biao_shi_ji_he.has(ge_dan_id) || !Number.isFinite(shi_jian_chuo) || shi_jian_chuo <= 0) continue
+        gui_fan_yi_shan_ge_dan[ge_dan_id] = shi_jian_chuo
+      }
+    }
+    const xian_liang_yi_shan_ge_dan = Object.fromEntries(
+      Object.entries(gui_fan_yi_shan_ge_dan)
+        .sort((qian, hou) => hou[1] - qian[1])
+        .slice(0, 500),
+    )
     const chen_jin_shi_shu_ru =
       shu_ru_zhuang_tai.immersive && typeof shu_ru_zhuang_tai.immersive === 'object'
         ? (shu_ru_zhuang_tai.immersive as Partial<ImmersiveConfig>)
@@ -262,11 +296,35 @@ export class JsonStorage {
       ...ji_chu_zhuang_tai,
       ...shu_ru_zhuang_tai,
       theme: you_xiao_zhu_ti,
+      fontSize: you_xiao_zi_hao,
       selectedApiId: dang_qian_xuan_zhong_yin_yuan_biao_shi,
       userList: yong_hu_ge_dan_lie_biao,
       lists: ge_dan_ying_she,
-      localTracks: shu_ru_zhuang_tai.localTracks ?? ji_chu_zhuang_tai.localTracks,
-      playlistCovers: shu_ru_zhuang_tai.playlistCovers ?? ji_chu_zhuang_tai.playlistCovers,
+      localTracks: Array.isArray(shu_ru_zhuang_tai.localTracks)
+        ? shu_ru_zhuang_tai.localTracks.filter(Boolean)
+        : ji_chu_zhuang_tai.localTracks,
+      playlistCovers:
+        shu_ru_zhuang_tai.playlistCovers && typeof shu_ru_zhuang_tai.playlistCovers === 'object' && !Array.isArray(shu_ru_zhuang_tai.playlistCovers)
+          ? { ...shu_ru_zhuang_tai.playlistCovers }
+          : ji_chu_zhuang_tai.playlistCovers,
+      recentTracks: Array.isArray(shu_ru_zhuang_tai.recentTracks)
+        ? shu_ru_zhuang_tai.recentTracks.filter(Boolean)
+        : ji_chu_zhuang_tai.recentTracks,
+      listeningDays: Array.isArray(shu_ru_zhuang_tai.listeningDays)
+        ? shu_ru_zhuang_tai.listeningDays.filter(xiang => typeof xiang === 'string')
+        : ji_chu_zhuang_tai.listeningDays,
+      playProgress:
+        shu_ru_zhuang_tai.playProgress && typeof shu_ru_zhuang_tai.playProgress === 'object' && !Array.isArray(shu_ru_zhuang_tai.playProgress)
+          ? shu_ru_zhuang_tai.playProgress
+          : null,
+      dislikeList: Array.isArray(shu_ru_zhuang_tai.dislikeList)
+        ? shu_ru_zhuang_tai.dislikeList.filter(xiang => typeof xiang === 'string')
+        : ji_chu_zhuang_tai.dislikeList,
+      searchHistory: Array.isArray(shu_ru_zhuang_tai.searchHistory)
+        ? shu_ru_zhuang_tai.searchHistory.filter(xiang => typeof xiang === 'string')
+        : ji_chu_zhuang_tai.searchHistory,
+      userApis: gui_fan_zi_ding_yi_yin_yuan,
+      deletedPlaylistIds: xian_liang_yi_shan_ge_dan,
       recommendationFeedback: tui_jian_fan_kui_shu_ru
         ? {
             ...mo_ren_tui_jian_fan_kui,

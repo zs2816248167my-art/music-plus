@@ -1,4 +1,4 @@
-import { FolderOpen, HardDrive, Play, Trash2, Upload } from 'lucide-react'
+import { FolderOpen, HardDrive, Play, RotateCcw, Trash2, Upload } from 'lucide-react'
 import type { DownloadRecord, Track } from '../../../shared/ipcTypes'
 import StateView from '../components/StateView'
 import TrackRow from '../components/TrackRow'
@@ -17,6 +17,7 @@ export interface LibraryPageProps {
   onImportLocal?: () => void
   onRemoveLocal?: (track: Track) => void
   onPlay: (track: Track) => void
+  onRetryDownload?: (record: DownloadRecord) => void
   onCancelDownload?: (record: DownloadRecord) => void
   onRemoveDownload?: (record: DownloadRecord, deleteFile?: boolean) => void
   onOpenDownload?: (record: DownloadRecord) => void
@@ -214,6 +215,11 @@ export default function LibraryPage(shu_xing: LibraryPageProps) {
                       >
                         <FolderOpen size={15} />
                       </button>
+                      {(xia_zai_ji_lu.status === 'failed' || xia_zai_ji_lu.status === 'canceled') && (
+                        <button type="button" className="icon-btn" disabled={!shu_xing.onRetryDownload} onClick={() => shu_xing.onRetryDownload?.(xia_zai_ji_lu)} title="重新下载" aria-label="重新下载">
+                          <RotateCcw size={15} />
+                        </button>
+                      )}
                       {xia_zai_ji_lu.status === 'downloading' ? (
                         <button
                           type="button"

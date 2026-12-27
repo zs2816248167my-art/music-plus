@@ -9,9 +9,9 @@ import type { SyncConflictStrategy, SyncDomain } from '../../../shared/sync/type
 import { AccountSync } from './accountSync'
 import { AudioProxy } from './audioProxy'
 import { MusicService } from './musicService'
-import { BUILTIN_USER_API_ID, isBuiltinUserApiId, parseScriptMetadata, UserApiManager } from './userApiSandbox'
+import { BUILTIN_USER_API_ID, BUILTIN_USER_APIS, isBuiltinUserApiId, parseScriptMetadata, UserApiManager } from './userApiSandbox'
 import { JsonStorage } from './storage'
-import { DownloadService } from './downloadService'
+import { DownloadService, sanitizeFileName } from './downloadService'
 import { computeListeningReport, computeTrackSummary } from './listeningStats'
 
 const yin_pin_kuo_zhan_ming = new Set(['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus'])
@@ -111,6 +111,7 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
   zhu_ce_chu_li_qi('downloads:list', () => xia_zai_bian_liang_service.list())
   zhu_ce_chu_li_qi('downloads:start', (qu_mu: Track, yin_zhi?: string) => xia_zai_bian_liang_service.start(qu_mu, yin_zhi as any))
   zhu_ce_chu_li_qi('downloads:cancel', (ren_wu_biao_shi_2: string) => xia_zai_bian_liang_service.cancel(ren_wu_biao_shi_2))
+  zhu_ce_chu_li_qi('downloads:retry', (id: string) => xia_zai_bian_liang_service.retry(id))
   zhu_ce_chu_li_qi('downloads:remove', (ren_wu_biao_shi: string, shan_chu_wen_jian?: boolean) => xia_zai_bian_liang_service.remove(ren_wu_biao_shi, shan_chu_wen_jian))
   zhu_ce_chu_li_qi('downloads:selectDir', async () => {
     const jie_guo = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
@@ -193,33 +194,63 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
     writeFileSync(jie_guo.filePath, JSON.stringify(bei_fen_shu_ju, null, 2), 'utf8')
     return { ok: true, filePath: jie_guo.filePath }
   })
+  zhu_ce_chu_li_qi('dialog:exportLyric', async (wen_jian_ming: string, ge_ci_nei_rong: string) => {
+    let ming_cheng = sanitizeFileName(wen_jian_ming).replace(/\.lrc$/i, '')
+    ming_cheng = `${ming_cheng || '歌词'}.lrc`
+    const jie_guo = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), ming_cheng), filters: [{ name: 'LRC 歌词', extensions: ['lrc'] }] })
+    if (jie_guo.canceled || !jie_guo.filePath) return { ok: false, canceled: true }
+    writeFileSync(jie_guo.filePath, ge_ci_nei_rong, 'utf8')
+    return { ok: true, filePath: jie_guo.filePath }
+  })
+  const huo_qu_huan_cun_tong_ji = async () => {
+    const [tu_pian_tong_ji, jie_kou_tong_ji] = await Promise.all([
+      dai_li.getImageCacheStats(),
+      yin_yue_bian_liang_service.getApiCacheStats(),
+    ])
+    return {
+      imageBytes: tu_pian_tong_ji.bytes,
+      imageFiles: tu_pian_tong_ji.files,
+      apiBytes: jie_kou_tong_ji.bytes,
+      totalBytes: tu_pian_tong_ji.bytes + jie_kou_tong_ji.bytes,
+    }
+  }
+  zhu_ce_chu_li_qi('app:getCacheInfo', () => huo_qu_huan_cun_tong_ji())
+  zhu_ce_chu_li_qi('app:clearCache', async () => {
+    dai_li.clearPrerollCache()
+    const [tu_pian_qing_li_zi_jie, jie_kou_qing_li_zi_jie] = await Promise.all([
+      dai_li.clearImageCache(),
+      yin_yue_bian_liang_service.clearCaches(),
+    ])
+    const zui_xin_tong_ji = await huo_qu_huan_cun_tong_ji()
+    return {
+      clearedBytes: tu_pian_qing_li_zi_jie + jie_kou_qing_li_zi_jie,
+      ...zui_xin_tong_ji,
+    }
+  })
   zhu_ce_chu_li_qi('dialog:importBackup', async () => {
     const jie_guo = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Auralis · 星聆 备份', extensions: ['json'] }] })
     const wen_jian_lu_jing = jie_guo.filePaths[0]
     if (jie_guo.canceled || !wen_jian_lu_jing) return { ok: false, importedPlaylists: 0, importedTracks: 0, canceled: true }
-    const jie_xi_shu_ju = JSON.parse(await readFile(wen_jian_lu_jing, 'utf8')) as Partial<DesktopState>
+    const jie_xi_shu_ju: unknown = JSON.parse(await readFile(wen_jian_lu_jing, 'utf8'))
+    if (!jie_xi_shu_ju || typeof jie_xi_shu_ju !== 'object' || Array.isArray(jie_xi_shu_ju)) throw new Error('备份文件格式无效')
+    const bei_fen = jie_xi_shu_ju as Partial<DesktopState>
     const dang_qian_zhuang_tai = cun_chu.get()
-    const geng_xin_bu_ding: Partial<DesktopState> = {
-      userList: jie_xi_shu_ju.userList,
-      lists: jie_xi_shu_ju.lists,
-      playlistCovers: jie_xi_shu_ju.playlistCovers,
-      recentTracks: jie_xi_shu_ju.recentTracks,
-      localTracks: jie_xi_shu_ju.localTracks,
-      dislikeList: jie_xi_shu_ju.dislikeList,
-      searchHistory: jie_xi_shu_ju.searchHistory,
-      userApis: (jie_xi_shu_ju.userApis ?? []).filter(yin_yuan => !yin_yuan.builtin),
-      selectedApiId: jie_xi_shu_ju.selectedApiId,
-      theme: jie_xi_shu_ju.theme,
-      fontSize: jie_xi_shu_ju.fontSize,
-      listeningEvents: jie_xi_shu_ju.listeningEvents,
-      customLyrics: jie_xi_shu_ju.customLyrics,
-      immersive: jie_xi_shu_ju.immersive,
-      setting: { ...dang_qian_zhuang_tai.setting, ...(jie_xi_shu_ju.setting ?? {}), downloadDir: dang_qian_zhuang_tai.setting.downloadDir },
+    const geng_xin_bu_ding: Partial<DesktopState> = {}
+    const he_fa_shu_ju: Partial<Record<keyof DesktopState, (zhi: unknown) => boolean>> = {
+      userList: Array.isArray, lists: zhi => Boolean(zhi && typeof zhi === 'object' && !Array.isArray(zhi)), playlistCovers: zhi => Boolean(zhi && typeof zhi === 'object' && !Array.isArray(zhi)),
+      recentTracks: Array.isArray, localTracks: Array.isArray, dislikeList: Array.isArray, searchHistory: Array.isArray, selectedApiId: zhi => typeof zhi === 'string',
+      theme: zhi => typeof zhi === 'string', fontSize: zhi => typeof zhi === 'number', listeningEvents: Array.isArray, customLyrics: zhi => Boolean(zhi && typeof zhi === 'object' && !Array.isArray(zhi)), immersive: zhi => Boolean(zhi && typeof zhi === 'object' && !Array.isArray(zhi)),
     }
+    for (const [jian, jian_yan] of Object.entries(he_fa_shu_ju) as [keyof DesktopState, (zhi: unknown) => boolean][]) {
+      const zhi = bei_fen[jian]
+      if (zhi !== undefined && jian_yan(zhi)) (geng_xin_bu_ding as any)[jian] = zhi
+    }
+    if (Array.isArray(bei_fen.userApis)) geng_xin_bu_ding.userApis = bei_fen.userApis.filter(yin_yuan => !yin_yuan.builtin)
+    if (bei_fen.setting && typeof bei_fen.setting === 'object' && !Array.isArray(bei_fen.setting)) geng_xin_bu_ding.setting = { ...dang_qian_zhuang_tai.setting, ...bei_fen.setting, downloadDir: dang_qian_zhuang_tai.setting.downloadDir }
     cun_chu.patch(geng_xin_bu_ding)
     tong_bu.schedule()
-    const dao_ru_ge_dan_shu = Object.keys(jie_xi_shu_ju.lists ?? {}).filter(ge_dan_biao_shi => !['default', 'love', 'temp'].includes(ge_dan_biao_shi)).length
-    const dao_ru_qu_mu_shu = Object.values(jie_xi_shu_ju.lists ?? {}).reduce((zong_shu, lie_biao) => zong_shu + (Array.isArray(lie_biao) ? lie_biao.length : 0), 0) + (jie_xi_shu_ju.localTracks?.length ?? 0)
+    const dao_ru_ge_dan_shu = Object.keys(bei_fen.lists ?? {}).filter(ge_dan_biao_shi => !['default', 'love', 'temp'].includes(ge_dan_biao_shi)).length
+    const dao_ru_qu_mu_shu = Object.values(bei_fen.lists ?? {}).reduce((zong_shu, lie_biao) => zong_shu + (Array.isArray(lie_biao) ? lie_biao.length : 0), 0) + (bei_fen.localTracks?.length ?? 0)
     return { ok: true, importedPlaylists: dao_ru_ge_dan_shu, importedTracks: dao_ru_qu_mu_shu }
   })
 
@@ -262,7 +293,7 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
   zhu_ce_chu_li_qi('api:toggle', (yin_yuan_biao_shi_2: string, yi_qi_yong: boolean) => {
     if (isBuiltinUserApiId(yin_yuan_biao_shi_2)) {
       const dang_qian_she_zhi = cun_chu.get().setting
-      const yi_jin_yong_ji_he = new Set(Array.isArray(dang_qian_she_zhi.disabledBuiltinApiIds) ? dang_qian_she_zhi.disabledBuiltinApiIds : [])
+      const yi_jin_yong_ji_he = new Set(Array.isArray(dang_qian_she_zhi.disabledBuiltinApiIds) ? dang_qian_she_zhi.disabledBuiltinApiIds : dang_qian_she_zhi.builtinApiEnabled === false ? BUILTIN_USER_APIS.map(a => a.id) : [])
       if (yi_qi_yong) yi_jin_yong_ji_he.delete(yin_yuan_biao_shi_2)
       else yi_jin_yong_ji_he.add(yin_yuan_biao_shi_2)
       const xin_she_zhi = { ...dang_qian_she_zhi, disabledBuiltinApiIds: [...yi_jin_yong_ji_he] }
@@ -294,7 +325,8 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
 
   ipcMain.on('playback:update', (nei_bu_shi_jian_2, qu_mu: Track | null, zheng_zai_bo_fang: boolean) => {
     const dang_qian_chuang_kou = huo_qu_chuang_kou()
+    if (!dang_qian_chuang_kou || dang_qian_chuang_kou.isDestroyed() || dang_qian_chuang_kou.webContents.isDestroyed()) return
     dang_qian_chuang_kou?.setTitle(qu_mu ? `${zheng_zai_bo_fang ? '▶' : 'Ⅱ'} ${qu_mu.name} — Auralis · 星聆` : 'Auralis · 星聆')
   })
-  ipcMain.on('playback:command', (nei_bu_shi_jian, dong_zuo: 'toggle' | 'next' | 'previous') => huo_qu_chuang_kou()?.webContents.send('playback:command', dong_zuo))
+  ipcMain.on('playback:command', (nei_bu_shi_jian, dong_zuo: 'toggle' | 'next' | 'previous') => { const dang_qian_chuang_kou = huo_qu_chuang_kou(); if (dang_qian_chuang_kou && !dang_qian_chuang_kou.isDestroyed() && !dang_qian_chuang_kou.webContents.isDestroyed()) dang_qian_chuang_kou.webContents.send('playback:command', dong_zuo) })
 }
