@@ -474,6 +474,6 @@
   - **云同步后端（`server/`）**：`npm run build` 通过、`npm test` **6/6 全通过**；
   - **Android 原生（`android/`）**：`.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（验证子集化 TTF 字体与压缩图片经 AAPT2 编译通过及全部原生单元测试通过）；
   - **双平台实网评论 E2E 验证**：8 路实网场景（`wy→wy`、`wy→tx`、`tx(无数字songId)→tx`、`kw→wy`、`kw→tx` 热评/最新）**8/8 全部正常返回 19~21 条真实评论**。
-- **未完成 / 留待后续**：
-  - 执行 `desktop/` `npm run pack:win` 更新本机 `desktop/release/win-unpacked/Auralis.exe` 时，因本机当前有 `Auralis.exe` 进程正在运行占用导致覆盖被拒绝（用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 前后一致为 `D4CF531115ED47159271ED2893A9BB067E616D936593E2A5961B8B04230E10DD`，零损），关闭正在运行的 `Auralis` 后执行 `cd desktop && npm run pack:win` 即可一键覆盖生效。
+- **本机同步更新**：已执行 `cd desktop && npm run pack:win` 成功原位更新本机桌面快捷方式 `Auralis 星聆.lnk` 指向的 `desktop/release/win-unpacked/Auralis.exe`，更新前后用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `D4CF531115ED47159271ED2893A9BB067E616D936593E2A5961B8B04230E10DD`（零损）。
+- **已提交留痕**：Commit `911c7e04` 已提交至本地 `main` 分支（尚未推送远端）。
 
