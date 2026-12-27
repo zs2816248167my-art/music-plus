@@ -416,3 +416,25 @@
   - **Electron 真实 WebGL2 HDR GPU 四向实拍验收**：实拍 `0° / 131° / -97° / 35°` 四个完整方位截图，实测 `backend: "webgl2-hdr"`、`avgFrameMs: 16.68ms`、`p95FrameMs: 16.9ms`（稳锁 60 FPS）、`drawCalls: 12`、0 运行时错误，实图确认背面与两侧星点饱满、银河带 360° 环绕连续、回正胶囊一键复位；
   - **本机同步更新**：执行 `npm run pack:win` 同步更新 `desktop/release/win-unpacked/MUSIC++.exe` 并校验 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损。
 - **尚未验证 / 留待后续**：Android 端本次 360° 立体宇宙改动尚未重新打包 Debug APK 在模拟器上实拍 180° 旋转画面，尚未推送至 GitHub 远端。
+
+### 24. 双端（Windows + Android）跨歌手音乐推荐算法重构与三档探索模式切换（Antigravity + Codex，2026-12-27）
+- **协同方式**：Antigravity 与 Codex CLI 两轮只读代码诊断 + 架构联合收敛，先实网验证免登录相似接口可用性（网易云 `simiSong`/`simiPlaylist` 与 QQ `get_simsongs` 均可用，`simiArtist` 需登录已排除），由 Antigravity 完成双端全量编码、回归测试与实网压测，再经 Codex CLI 两轮只读 diff 审查精准捕获并闭环 3 项桌面端并发 P1（切模式重建 FM 会话、`man_you_hui_hua_id` 隔离跨会话异步补池与出队校验、日推异步完成后重读最新反馈防覆盖）及 1 项同名种子标签串扰 P2。
+- **核心改造**：
+  1. **多平台免登录真相似能力（`src/utils/musicSdk/{wy,tx}/simi.js`、`index.js`）**：接入网易云 `/weapi/v1/discovery/simiSong` 与 `/weapi/discovery/simiPlaylist`（保留官方 `tags` 与播放量）及 QQ `rcmusic.similarSongRadioServer.get_simsongs`；双端统一采用「网易云优先、灰歌/不足 5 首时 QQ 自动补位」并走内存/SWR 缓存。
+  2. **共享推荐引擎与云同步契约升级（`shared/recommendation/{types,features,profile,recall,rank,rerank,fm,reasons,index}.ts`、`shared/sync/{types,merge}.ts`）**：
+     - 彻底移除拿 `"歌名 歌手"` 搜歌招来翻唱/Live 的伪 `item_to_item`，禁止空结果回退到种子歌手直搜；
+     - 新增歌手个人合集歌单双重过滤（标题合集识别 + 拉曲后单歌手占比 >45% 剔除），仅在优质跨歌手合辑上做 Swing 共现，并将官方歌单 `tags` 反哺进用户画像及透传给对应 `simiSong` 候选（按种子去重键关联防同名串扰）；
+     - 精排拆分「跨歌手池」与「同歌手池」独立归一化打分并引入少历史歌手阻尼；重排落实三档探索模式（`taste` 贴近口味 / `balanced` 均衡发现 / `discovery` 大胆破圈）硬配额、单曲/少历史收紧上限与最小歌手间距，绝不用同歌手凑满列表；
+     - 私人漫游 FM 补齐跨批次歌手冷却滑窗（`recentArtists`）、滚动 15 首种子歌手上限、邻近防重与曝光记录；修正推荐理由文案（杜绝把歌手名错写成 `《歌手名》`）；`RecommendationFeedbackState.mode` 兼容接入跨端云同步合并。
+  3. **Windows 桌面端与 Android 端同步接入**：
+     - 桌面端（`desktop/src/{shared/ipcTypes,main/{ipc,musicService},renderer/ui/{App,pages/RecommendPage}}.ts(x)`）：修复 `buildSignalsFromState` 漏填 `listenedRatioTotal` 与双重计 `measuredSessions` 导致的完播率归零 Bug 并纳入红心收藏；日推缓存按 `(date, source, mode)` 隔离；推荐页顶栏新增「贴近口味 / 均衡发现 / 大胆破圈」三档切换胶囊并同步联动私人漫游 FM。
+     - Android 端（`src/core/music/{recommendation,recommendationFeedback}.ts`、`src/screens/Home/Views/Search/BlankView/ListeningHome.tsx`、`src/lang/{zh-cn,zh-tw,en-us}.json`）：接入 `getSimilarSongs` / `getSimilarPlaylists`（网易云优先+QQ补位）、持久化读写 `mode`，并在推荐页新增三档模式胶囊与三语文案。
+- **已实测通过（2026-12-27）**：
+  - 根目录（Android TS）：`npm run typecheck` 通过、`npm run lint`（0 错误 0 警告）通过、`npm test` **全通过**（含新增单曲防同歌手霸屏、歌手合集过滤、官方标签反哺、三档硬配额与 FM 跨批次冷却测试）、`npm run build-test`（Metro Android bundle）通过；
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（Vite 1.65s）通过、`npm test` **67/67 全通过**（含新增完播率聚合修复与三档模式缓存隔离测试）；
+  - 云同步后端（`server/`）：`npm run build` 通过、`npm test` **6/6 全通过**；
+  - **真实线上单曲 E2E 实测（网易云 + QQ 实网）**：
+    - 单曲普通歌《我不难过 - 孙燕姿》：`balanced` 耗时 `1229ms`（30 首含 25 位不同歌手、孙燕姿 0 霸屏，前排命中《还是分开-张叶蕾》《侧脸-于果》《阴天-莫文蔚》《富士山下-陈奕迅》《岁月神偷-金玟岐》且 FM 连续 15 首相邻重复 0）；`discovery` 耗时 `921ms`（30 首 30 位完全不同歌手）；
+    - 单曲无版权灰歌《晴天 - 周杰伦》：`balanced` 耗时 `1104ms`（30 首含 28 位不同歌手、周杰伦 0 霸屏，通过 `simiPlaylist` 官方标签反哺与跨歌手扩展正常出曲，FM 相邻重复 0）。
+  - **本机桌面版同步更新**：执行 `npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/MUSIC++.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `10D1AB461197D4D6FC618FC5D1AE3B0C116A2014ED84521D9E9FC84AE129BBCF`（用户数据零损）。
+- **尚未验证 / 留待后续**：Android 端本次改动尚未重新打包 Debug APK 在模拟器上人工点测三档切换 UI；尚未推送至 GitHub 远端。

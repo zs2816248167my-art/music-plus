@@ -1,4 +1,6 @@
 // 推荐引擎核心类型与数据结构契约定义
+import type { RecommendationMode } from '../sync/types'
+
 export interface CanonicalTrack {
   id: string
   source: string
@@ -19,6 +21,7 @@ export interface CanonicalPlaylist {
   cover?: string
   playCount?: number
   total?: number
+  tags?: string[]
   raw?: unknown
 }
 
@@ -38,7 +41,7 @@ export interface ListeningSignal {
 
 export type TimeBucket = 'morning' | 'daytime' | 'evening' | 'late_night'
 export type VersionFlag = 'live' | 'dj' | 'instrumental' | 'cover' | 'remix' | 'speedup' | 'original'
-export type RecallChannel = 'playlist_cooccurrence' | 'artist_deep' | 'scene_style' | 'nostalgia' | 'exploration' | 'item_to_item' | 'album'
+export type RecallChannel = 'similar_song' | 'playlist_cooccurrence' | 'artist_deep' | 'scene_style' | 'nostalgia' | 'exploration' | 'item_to_item' | 'album'
 
 export interface CandidateContext {
   hits: number
@@ -49,6 +52,10 @@ export interface CandidateContext {
   cooccurrenceSeedNames: string[]
   cooccurrencePlaylistCount: number
   sourcePlaylistNames: string[]
+  similarSeedNames?: string[]
+  similarScore?: number
+  sourceTags?: string[]
+  isSeedArtist?: boolean
   isNostalgia: boolean
   isExploration: boolean
 }
@@ -72,6 +79,8 @@ export interface RecommendationProvider {
   searchSongs: (query: string, page: number, limit: number) => Promise<CanonicalTrack[]>
   searchPlaylists?: (query: string, page: number, limit: number) => Promise<CanonicalPlaylist[]>
   getPlaylistTracks?: (playlist: CanonicalPlaylist, limit?: number) => Promise<CanonicalTrack[]>
+  getSimilarSongs?: (seed: CanonicalTrack, limit?: number) => Promise<CanonicalTrack[]>
+  getSimilarPlaylists?: (seed: CanonicalTrack, limit?: number) => Promise<CanonicalPlaylist[]>
   getChartTracks?: (limit?: number) => Promise<CanonicalTrack[]>
   getHotPlaylists?: (limit?: number) => Promise<CanonicalPlaylist[]>
 }
@@ -84,6 +93,9 @@ export interface FMState {
   moodBoosts: Record<string, number>
   languageBoosts: Record<string, number>
   seenTrackIds: string[]
+  recentArtists?: string[]
+  seedArtistKeys?: string[]
+  mode?: RecommendationMode
   consecutiveSkips: number
 }
 
@@ -107,15 +119,19 @@ export interface TimeBucketProfile {
 
 export interface RecommendationProfile {
   isColdStart: boolean
+  isSparseHistory?: boolean
   totalSignals: number
   longTerm: Record<string, number>
   shortTerm: Record<string, number>
   artists: Array<{ name: string, weight: number }>
+  seedArtistKeys?: string[]
+  seedTracks?: Array<{ track: CanonicalTrack, weight: number }>
   languages: Array<{ id: string, weight: number }>
   styles: Array<{ id: string, weight: number }>
   moods: Array<{ id: string, weight: number }>
   albums: Array<{ name: string, weight: number }>
   tokens: Array<{ id: string, weight: number }>
+  inferredTags?: Array<{ tag: string, weight: number }>
   versionPreferences: Record<VersionFlag, number>
   timeBuckets: Record<TimeBucket, TimeBucketProfile>
   negativeArtists: Record<string, number>
@@ -133,6 +149,7 @@ export interface RecommendationProfile {
 export interface ScoreBreakdown {
   longTerm: number
   shortTerm: number
+  similarSong?: number
   cooccurrence: number
   timeScene: number
   recallPrior: number
@@ -157,6 +174,7 @@ export type {
   RecommendationFeedbackRecord,
   RecommendationFeedbackState,
   RecommendationImpressionRecord,
+  RecommendationMode,
 } from '../sync/types'
 
 export interface RecallPlan {

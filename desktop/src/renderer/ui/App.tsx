@@ -18,6 +18,7 @@ import type {
   PlaylistTagGroup,
   PlaylistTagItem,
   PlayMode,
+  RecommendationMode,
   RecommendResult,
   ResolveResult,
   ShortcutStatus,
@@ -824,16 +825,21 @@ export default function app() {
     }
   }, [jie_suan_ting_ge_shi_jian, chi_jiu_hua_geng_xin, tui_song_ti_shi, lai_yuan, man_you_mo_shi])
 
+  const dang_qian_tui_jian_mo_shi: RecommendationMode =
+    zhuang_tai.recommendationFeedback?.mode === 'taste' || zhuang_tai.recommendationFeedback?.mode === 'discovery'
+      ? zhuang_tai.recommendationFeedback.mode
+      : 'balanced'
+
   const qi_dong_si_ren_man_you = useCallback(async () => {
     try {
-      const xia_yi = await window.musicPlus.music.fmNext(lai_yuan, { reset: true })
+      const xia_yi = await window.musicPlus.music.fmNext(lai_yuan, { reset: true, mode: dang_qian_tui_jian_mo_shi })
       she_zhi_man_you_mo_shi(true)
       if (xia_yi.tracks.length) void bo_fang_qu_mu(xia_yi.tracks[0], xia_yi.tracks)
       tui_song_ti_shi('私人漫游已开启', 'success')
     } catch (cuo_wu) {
       tui_song_ti_shi(`私人漫游启动失败：${cleanError(cuo_wu)}`, 'error')
     }
-  }, [bo_fang_qu_mu, tui_song_ti_shi, lai_yuan])
+  }, [bo_fang_qu_mu, tui_song_ti_shi, lai_yuan, dang_qian_tui_jian_mo_shi])
 
   const chu_li_dislike = useCallback((qu_mu: Track) => {
     void window.musicPlus.library.recordRecommendationFeedback({ type: 'dislike_track', track: qu_mu })
@@ -907,13 +913,13 @@ export default function app() {
     const suo_yin = dang_qian_qu_mu ? dui_lie.findIndex((xiang) => tong_yi_qu_mu(xiang, dang_qian_qu_mu)) : -1
     if (suo_yin < 0 || dui_lie.length - suo_yin - 1 > 5) return
     man_you_la_qu_yin_yong.current = true
-    void window.musicPlus.music.fmNext(lai_yuan).then((xia_yi) => {
+    void window.musicPlus.music.fmNext(lai_yuan, { mode: dang_qian_tui_jian_mo_shi }).then((xia_yi) => {
       she_zhi_dui_lie((dang_qian) => {
         const jian_ji = new Set(dang_qian.map((xiang) => `${xiang.source}:${xiang.id}`))
         return [...dang_qian, ...xia_yi.tracks.filter((xiang) => !jian_ji.has(`${xiang.source}:${xiang.id}`))]
       })
     }).catch(() => undefined).finally(() => { man_you_la_qu_yin_yong.current = false })
-  }, [dang_qian_qu_mu, man_you_mo_shi, dui_lie, lai_yuan])
+  }, [dang_qian_qu_mu, man_you_mo_shi, dui_lie, lai_yuan, dang_qian_tui_jian_mo_shi])
 
   const qie_huan_bo_fang = useCallback(() => {
     const yin_pin = huo_qu_huo_yue_yin_pin()
@@ -1086,12 +1092,12 @@ export default function app() {
   }, [ben_di_query, lai_yuan])
 
   // 加载「为我推荐」
-  const jia_zai_tui_jian = useCallback(async (mu_biao_lai_yuan: OnlineMusicSource = lai_yuan, shua_xin = false) => {
+  const jia_zai_tui_jian = useCallback(async (mu_biao_lai_yuan: OnlineMusicSource = lai_yuan, shua_xin = false, mo_shi_can_shu: RecommendationMode = dang_qian_tui_jian_mo_shi) => {
     const xu_hao = tui_jian_shou_wei_yin_yong.current.next()
     she_zhi_tui_jian_loading(true)
     she_zhi_tui_jian_cuo_wu(undefined)
     try {
-      const shu_ju = await window.musicPlus.music.recommendations(mu_biao_lai_yuan, { refresh: shua_xin })
+      const shu_ju = await window.musicPlus.music.recommendations(mu_biao_lai_yuan, { refresh: shua_xin, mode: mo_shi_can_shu })
       if (!tui_jian_shou_wei_yin_yong.current.isLatest(xu_hao)) return
       she_zhi_tui_jian(shu_ju)
     } catch (cuo_wu) {
@@ -1100,7 +1106,23 @@ export default function app() {
     } finally {
       if (tui_jian_shou_wei_yin_yong.current.isLatest(xu_hao)) she_zhi_tui_jian_loading(false)
     }
-  }, [lai_yuan])
+  }, [lai_yuan, dang_qian_tui_jian_mo_shi])
+
+  const qie_huan_tui_jian_mo_shi = useCallback((xin_mo_shi: RecommendationMode) => {
+    if (xin_mo_shi === dang_qian_tui_jian_mo_shi) return
+    const dang_qian_fan_kui = zhuang_tai_yin_yong.current.recommendationFeedback ?? {
+      dislikedTrackIds: [],
+      dislikedArtists: {},
+      skippedTracks: {},
+      recentImpressions: {},
+      updatedAt: 0,
+    }
+    const geng_xin_fan_kui = { ...dang_qian_fan_kui, mode: xin_mo_shi, updatedAt: Date.now() }
+    she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, recommendationFeedback: geng_xin_fan_kui }))
+    void window.musicPlus.library.recordRecommendationFeedback({ type: 'set_mode', mode: xin_mo_shi }).catch(() => undefined)
+    const wen_an = xin_mo_shi === 'taste' ? '贴近口味' : xin_mo_shi === 'discovery' ? '大胆破圈' : '均衡发现'
+    tui_song_ti_shi(`推荐模式已切换为「${wen_an}」`, 'info')
+  }, [dang_qian_tui_jian_mo_shi, tui_song_ti_shi])
 
   useEffect(() => {
     if (lu_you.page === 'recommend') void jia_zai_tui_jian(lai_yuan)
@@ -1565,6 +1587,8 @@ export default function app() {
               onHeroModeChange={(mo_shi) => void geng_xin_she_zhi({ recommendHeroMode: mo_shi })}
               enable3DEffects={qi_yong_3d_xiao_guo}
               source={lai_yuan}
+              recommendationMode={dang_qian_tui_jian_mo_shi}
+              onRecommendationModeChange={(mo_shi) => void qie_huan_tui_jian_mo_shi(mo_shi)}
               result={tui_jian}
               loading={tui_jian_loading}
               error={tui_jian_cuo_wu}

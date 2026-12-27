@@ -150,4 +150,81 @@ test('shared sync merge 向后兼容与合并限长', () => {
   assert.deepEqual(merged.recommendationFeedback.dislikedTrackIds, ['x'])
   const many = { dislikeList: [], searchHistory: [], recommendationFeedback: { dislikedTrackIds: Array.from({ length: 600 }, (_, index) => String(index)), dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 3 }, updatedAt: 3 }
   assert.equal(merge.mergePreferences(many, many).recommendationFeedback.dislikedTrackIds.length, 500)
+  const localMode = { dislikeList: [], searchHistory: [], recommendationFeedback: { mode: 'taste', dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 10 }, updatedAt: 10 }
+  const cloudMode = { dislikeList: [], searchHistory: [], recommendationFeedback: { mode: 'discovery', dislikedTrackIds: [], dislikedArtists: {}, skippedTracks: {}, recentImpressions: {}, updatedAt: 20 }, updatedAt: 20 }
+  assert.equal(merge.mergePreferences(localMode, cloudMode).recommendationFeedback.mode, 'discovery')
+})
+
+test('单曲听歌不无脑推同歌手：过滤歌手合集、启用真相似与官方标签反哺、三档模式硬配额生效', async() => {
+  const seedTrack = track('287035', '我不难过', '孙燕姿', '未完成')
+  const sameArtistPool = Array.from({ length: 12 }, (_, i) => track(`syz-${i}`, `孙燕姿歌曲${i}`, '孙燕姿', `专辑${i}`))
+  const simiCrossArtist = [
+    track('sim-1', '阴天', '莫文蔚', '你可以'),
+    track('sim-2', '岁月神偷', '金玟岐', '岁月神偷'),
+    track('sim-3', '还是分开', '张叶蕾', '还是分开'),
+    track('sim-4', '侧脸', '于果', '侧脸'),
+    track('sim-5', '后来', '刘若英', '我等你'),
+    track('sim-6', '可惜不是你', '梁静茹', '丝路'),
+  ]
+  const playlistTracksGood = [
+    track('pl-1', '忽然之间', '莫文蔚', '就是莫文蔚'),
+    track('pl-2', '体面', '于文文', '体面'),
+    track('pl-3', '追光者', '岑宁儿', '夏至未至'),
+    track('pl-4', '说散就散', '袁娅维', '说散就散'),
+    track('pl-5', '小幸运', '田馥甄', '我的少女时代'),
+    track('pl-6', '匆匆那年', '王菲', '匆匆那年'),
+    track('pl-7', '淘汰', '陈奕迅', '认了吧'),
+    track('pl-8', '红豆', '王菲', '唱游'),
+    track('pl-9', '演员', '薛之谦', '绅士'),
+    track('pl-10', '晴天', '周杰伦', '叶惠美'),
+  ]
+  const provider = {
+    searchSongs: async query => query.includes('孙燕姿')
+      ? sameArtistPool
+      : Array.from({ length: 12 }, (_, i) => track(`scene-${query}-${i}`, `跨歌手曲目${i}`, `跨界歌手${i}`, '精选合辑')),
+    getSimilarSongs: async() => simiCrossArtist,
+    getSimilarPlaylists: async() => [
+      { id: 'artist-all', source: 'wy', name: '孙燕姿全集精选50首', playCount: 9_000_000, tags: ['华语', '流行'] },
+      { id: 'hidden-artist-only', source: 'wy', name: '华语好歌', playCount: 8_000_000, tags: ['华语', '怀旧'] },
+      { id: 'real-comp', source: 'wy', name: '经典华语神仙打架年代', playCount: 5_000_000, tags: ['华语', '流行', '怀旧', '伤感'] },
+    ],
+    getPlaylistTracks: async pl => pl.id === 'hidden-artist-only' ? sameArtistPool : playlistTracksGood,
+    getChartTracks: async() => Array.from({ length: 12 }, (_, i) => track(`chart-${i}`, `热榜新歌${i}`, `热榜歌手${i}`, '热榜')),
+  }
+
+  const balanced = await recommendation.recommendTracks([signal(seedTrack, now, { isFavorite: true })], provider, { now, mode: 'balanced', limit: 30 })
+  const discovery = await recommendation.recommendTracks([signal(seedTrack, now, { isFavorite: true })], provider, { now, mode: 'discovery', limit: 30 })
+  const taste = await recommendation.recommendTracks([signal(seedTrack, now, { isFavorite: true })], provider, { now, mode: 'taste', limit: 30 })
+
+  assert.ok(balanced.length >= 18)
+  assert.ok(balanced.filter(item => item.track.singer === '孙燕姿').length <= 2, '单曲少历史均衡模式种子歌手不得超过 2 首')
+  assert.ok(discovery.filter(item => item.track.singer === '孙燕姿').length <= 1, '大胆破圈模式单曲种子歌手不得超过 1 首')
+  assert.ok(taste.filter(item => item.track.singer === '孙燕姿').length <= 3, '贴近口味模式单曲种子歌手不得超过 3 首')
+  assert.ok(balanced.slice(0, 3).some(item => item.track.singer !== '孙燕姿' && item.primaryChannel === 'similar_song'))
+  assert.ok(balanced.some(item => item.reasons.some(r => /与你常听的《我不难过》听感相似/.test(r.text))))
+  assert.ok(balanced.every(item => item.reasons.every(r => !/《孙燕姿》/.test(r.text))))
+})
+
+test('FM 跨批次歌手冷却与滚动窗口限制', () => {
+  const candidates = [
+    track('s1', '种子歌手歌1', '周杰伦', '专辑1'),
+    track('s2', '种子歌手歌2', '周杰伦', '专辑2'),
+    track('s3', '种子歌手歌3', '周杰伦', '专辑3'),
+    track('s4', '种子歌手歌4', '周杰伦', '专辑4'),
+    ...Array.from({ length: 14 }, (_, i) => track(`x-${i}`, `跨歌手${i}`, `歌手${i}`, `专${i}`)),
+  ]
+  const session = recommendation.createFMSession(candidates, {
+    state: {
+      mode: 'balanced',
+      seedArtistKeys: ['周杰伦'],
+      recentArtists: ['周杰伦', '歌手0', '歌手1'],
+      artistBoosts: { 周杰伦: 1.8 },
+    },
+  })
+  const ordered = recommendation.rerankFMQueue(session, { limit: 15, mode: 'balanced', seedArtistKeys: ['周杰伦'], isSparseHistory: true })
+  assert.notEqual(ordered[0].singer, '周杰伦', '冷却窗口内的歌手不得排在下一批首位')
+  assert.ok(ordered.filter(t => t.singer === '周杰伦').length <= 2, '滚动 15 首内少历史种子歌手最多 2 首')
+  for (let i = 1; i < ordered.length; i++) {
+    assert.notEqual(ordered[i].singer, ordered[i - 1].singer, 'FM 队列相邻两首不得同歌手')
+  }
 })

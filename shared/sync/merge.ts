@@ -132,7 +132,10 @@ function he_bing_tui_jian_fan_kui(ben_di_fan_kui?: RecommendationFeedbackState, 
       .sort((qian_xiang, hou_xiang) => hou_xiang[1].shownAt - qian_xiang[1].shownAt)
       .slice(0, 400),
   )
-  return {
+  const tui_jian_mo_shi = zuo_ce_zhuang_tai.updatedAt >= you_ce_zhuang_tai.updatedAt
+    ? (zuo_ce_zhuang_tai.mode ?? you_ce_zhuang_tai.mode)
+    : (you_ce_zhuang_tai.mode ?? zuo_ce_zhuang_tai.mode)
+  const he_bing_fan_kui: RecommendationFeedbackState = {
     dislikedTrackIds: bu_xi_huan_ge_qu_id_lie_biao,
     dislikedArtists: xian_liang_ge_shou_ying_she,
     skippedTracks: xian_liang_tiao_guo_ying_she,
@@ -141,6 +144,8 @@ function he_bing_tui_jian_fan_kui(ben_di_fan_kui?: RecommendationFeedbackState, 
     explorationTotalCount: Math.max(zuo_ce_zhuang_tai.explorationTotalCount ?? 0, you_ce_zhuang_tai.explorationTotalCount ?? 0),
     updatedAt: Math.max(zuo_ce_zhuang_tai.updatedAt, you_ce_zhuang_tai.updatedAt),
   }
+  if (tui_jian_mo_shi) he_bing_fan_kui.mode = tui_jian_mo_shi
+  return he_bing_fan_kui
 }
 
 // 合并自定义音源接口列表与选中状态

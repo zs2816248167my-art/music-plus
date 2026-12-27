@@ -11,7 +11,7 @@ const { parseScriptMetadata, UserApiManager, requestFromSandbox, BUILTIN_USER_AP
 const { AudioProxy } = require('../dist/desktop/src/main/audioProxy.js')
 const { JsonStorage } = require('../dist/desktop/src/main/storage.js')
 const { AccountSync } = require('../dist/desktop/src/main/accountSync.js')
-const { normalizeTrack, MusicService } = require('../dist/desktop/src/main/musicService.js')
+const { buildSignalsFromState, normalizeTrack, MusicService } = require('../dist/desktop/src/main/musicService.js')
 const { sdkSources } = require('../dist/desktop/src/main/sdkBundle.cjs')
 
 test('parseScriptMetadata supports both /*! @tag */ block comments and // @tag line comments', () => {
@@ -666,8 +666,12 @@ test('AudioProxy image cache coalesces in-flight requests and serves L1 then L2 
 
 test('MusicService FM queue returns a prepared batch immediately and replenishes in background', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'musicplus-fm-fast-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
-  const service = new MusicService(new JsonStorage(dir), {}, {})
+  const storage = new JsonStorage(dir)
+  t.after(async () => {
+    storage.flushSync()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const service = new MusicService(storage, {}, {})
   service.search = async () => ({ list: [], total: 0, page: 1, limit: 30, source: 'wy' })
   service.searchPlaylists = async () => ({ list: [], total: 0, page: 1 })
   service.playlists = async () => ({ list: [], sortList: [], total: 0, page: 1 })
@@ -721,4 +725,70 @@ test('MusicService search, playlists and charts use SWR cache and in-flight dedu
   await Promise.all([service.charts('wy'), service.charts('wy')])
   assert.equal(playlistCalls, 1)
   assert.equal(chartCalls, 1)
+})
+
+test('buildSignalsFromState computes listenedRatioTotal without double-counting sessions and includes favorites', () => {
+  const now = Date.now()
+  const signals = buildSignalsFromState({
+    recentTracks: [{ id: 'wy_1', source: 'wy', name: '晴天', singer: '周杰伦', interval: '04:00', playedAt: now }],
+    listeningEvents: [
+      { trackId: 'wy_1', source: 'wy', name: '晴天', singer: '周杰伦', interval: '04:00', playedAt: now, durationSec: 210 },
+    ],
+    lists: {
+      love: [{ id: 'wy_2', source: 'wy', name: '我不难过', singer: '孙燕姿', interval: '04:40' }],
+    },
+  })
+  const played = signals.find(item => item.track.id === 'wy_1')
+  const loved = signals.find(item => item.track.id === 'wy_2')
+  assert.ok(played)
+  assert.equal(played.measuredSessions, 1)
+  assert.ok(played.listenedRatioTotal >= 0.85)
+  assert.equal(played.completedCount, 1)
+  assert.ok(loved)
+  assert.equal(loved.isFavorite, true)
+})
+
+test('MusicService recommendations isolate cache by mode and record mode changes cleanly', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'musicplus-mode-cache-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(dir)
+  storage.patch({
+    recentTracks: [{ id: '287035', source: 'wy', name: '我不难过', singer: '孙燕姿', interval: '04:40', playedAt: Date.now() }],
+    listeningEvents: [{ trackId: '287035', source: 'wy', name: '我不难过', singer: '孙燕姿', interval: '04:40', playedAt: Date.now(), durationSec: 260 }],
+  })
+  const service = new MusicService(storage, {}, {})
+  service.search = async query => ({
+    list: Array.from({ length: 10 }, (_, i) => ({ id: `wy_s_${query}_${i}`, source: 'wy', name: `曲目${i}`, singer: query.includes('孙燕姿') ? '孙燕姿' : `歌手${i}`, interval: '03:30' })),
+    total: 10, page: 1, limit: 30, source: 'wy',
+  })
+  service.searchPlaylists = async () => ({ list: [], total: 0, page: 1 })
+  service.playlists = async () => ({ list: [], sortList: [], total: 0, page: 1 })
+  service.charts = async () => [{ id: '1', bangid: '1', name: '热歌榜', source: 'wy' }]
+  service.chartTracks = async () => ({
+    list: Array.from({ length: 12 }, (_, i) => ({ id: `wy_c_${i}`, source: 'wy', name: `热歌${i}`, singer: `热榜歌手${i}`, interval: '03:40' })),
+    total: 12, page: 1, limit: 30, source: 'wy',
+  })
+  const origWySimi = sdkSources.wy.simi
+  const origTxSimi = sdkSources.tx.simi
+  sdkSources.wy.simi = {
+    getSimilarSongs: async () => ({
+      source: 'wy',
+      list: Array.from({ length: 8 }, (_, i) => ({ songmid: 5000 + i, source: 'wy', name: `相似曲${i}`, singer: `跨歌手${i}`, interval: '04:00' })),
+    }),
+    getSimilarPlaylists: async () => ({ source: 'wy', list: [] }),
+  }
+  sdkSources.tx.simi = { getSimilarSongs: async () => ({ source: 'tx', list: [] }) }
+  t.after(() => {
+    sdkSources.wy.simi = origWySimi
+    sdkSources.tx.simi = origTxSimi
+  })
+
+  const balanced = await service.recommendations('wy', { mode: 'balanced' })
+  assert.equal(balanced.mode, 'balanced')
+  assert.ok(balanced.songs.filter(s => s.singer === '孙燕姿').length <= 2)
+
+  const discovery = await service.recommendations('wy', { mode: 'discovery' })
+  assert.equal(discovery.mode, 'discovery')
+  assert.ok(discovery.songs.filter(s => s.singer === '孙燕姿').length <= 1)
+  assert.equal(storage.getSnapshot().recommendationFeedback?.mode, 'discovery')
 })

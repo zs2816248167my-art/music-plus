@@ -1,6 +1,6 @@
 import { DeviceEventEmitter } from 'react-native'
 import { getData, saveData, removeData } from '@/plugins/storage'
-import { createEmptyFeedbackState, recordFeedbackAction } from '../../../shared/recommendation'
+import { createEmptyFeedbackState, normalizeRecommendationMode, recordFeedbackAction } from '../../../shared/recommendation'
 import type { CanonicalTrack, RecommendationFeedbackAction, RecommendationFeedbackState } from '../../../shared/recommendation'
 
 export const RECOMMENDATION_FEEDBACK_STORAGE_KEY = '@musicplus_recommendation_feedback'
@@ -9,6 +9,7 @@ export const RECOMMENDATION_FEEDBACK_EVENT = 'lx_recommendationFeedbackUpdated'
 const gui_fan_hua_zhuang_tai = (zhi: Partial<RecommendationFeedbackState> | null | undefined): RecommendationFeedbackState => {
   const hou_bei = createEmptyFeedbackState()
   return {
+    mode: normalizeRecommendationMode(zhi?.mode ?? hou_bei.mode),
     dislikedTrackIds: Array.isArray(zhi?.dislikedTrackIds) ? zhi.dislikedTrackIds.filter(Boolean) : hou_bei.dislikedTrackIds,
     dislikedArtists: zhi?.dislikedArtists && typeof zhi.dislikedArtists === 'object' ? zhi.dislikedArtists : hou_bei.dislikedArtists,
     skippedTracks: zhi?.skippedTracks && typeof zhi.skippedTracks === 'object' ? zhi.skippedTracks : hou_bei.skippedTracks,

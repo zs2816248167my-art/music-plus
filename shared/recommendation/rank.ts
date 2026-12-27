@@ -1,4 +1,4 @@
-import { extractTrackFeatures, getTimeBucket, getTrackDedupeKey, normalizeText, splitArtists } from './features'
+import { extractTrackFeatures, getTimeBucket, getTrackDedupeKey, mapOfficialTagsToFeatures, normalizeText, splitArtists } from './features'
 import type { CandidateContext, CanonicalTrack, RecallChannel, RecommendationProfile, ScoredCandidate, ScoreBreakdown, TimeBucket } from './types'
 
 export interface ScoreOptions {
@@ -16,14 +16,15 @@ export type RankOptions = ScoreOptions & {
   maxResults?: number
 }
 
-// 主召回通道优先级顺序
+// 主召回通道优先级顺序（真实相似与真共现绝对优先于歌手直搜）
 const tong_dao_you_xian_ji_lie_biao: RecallChannel[] = [
+  'similar_song',
   'playlist_cooccurrence',
-  'item_to_item',
-  'artist_deep',
   'scene_style',
-  'album',
   'nostalgia',
+  'item_to_item',
+  'album',
+  'artist_deep',
   'exploration',
 ]
 
@@ -38,13 +39,23 @@ function ji_suan_te_zheng_pi_pei_fen(
   yong_hu_hua_xiang: RecommendationProfile,
   qian_zhui: string,
   shi_fou_duan_qi = false,
+  fu_jia_biao_qian?: { styles: string[], moods: string[], languages: string[] },
 ): number {
   const quan_zhong_yuan = shi_fou_duan_qi ? yong_hu_hua_xiang.shortTerm : yong_hu_hua_xiang.longTerm
   const pi_pei_jian_lie_biao: string[] = []
   if (qian_zhui === 'artist') pi_pei_jian_lie_biao.push(...ge_qu_te_zheng.artists.map(ge_shou => `artist:${ge_shou}`))
-  if (qian_zhui === 'style') pi_pei_jian_lie_biao.push(...ge_qu_te_zheng.styles.map(feng_ge => `style:${feng_ge}`))
-  if (qian_zhui === 'mood') pi_pei_jian_lie_biao.push(...ge_qu_te_zheng.moods.map(qing_xu => `mood:${qing_xu}`))
-  if (qian_zhui === 'language' && ge_qu_te_zheng.language) pi_pei_jian_lie_biao.push(`language:${ge_qu_te_zheng.language}`)
+  if (qian_zhui === 'style') {
+    const quan_bu_feng_ge = [...new Set([...ge_qu_te_zheng.styles, ...(fu_jia_biao_qian?.styles ?? [])])]
+    pi_pei_jian_lie_biao.push(...quan_bu_feng_ge.map(feng_ge => `style:${feng_ge}`))
+  }
+  if (qian_zhui === 'mood') {
+    const quan_bu_qing_xu = [...new Set([...ge_qu_te_zheng.moods, ...(fu_jia_biao_qian?.moods ?? [])])]
+    pi_pei_jian_lie_biao.push(...quan_bu_qing_xu.map(qing_xu => `mood:${qing_xu}`))
+  }
+  if (qian_zhui === 'language') {
+    const quan_bu_yu_zhong = [...new Set([ge_qu_te_zheng.language, ...(fu_jia_biao_qian?.languages ?? [])].filter(Boolean))]
+    pi_pei_jian_lie_biao.push(...quan_bu_yu_zhong.map(yu_zhong => `language:${yu_zhong}`))
+  }
   if (qian_zhui === 'album' && ge_qu_te_zheng.album) pi_pei_jian_lie_biao.push(`album:${ge_qu_te_zheng.album}`)
   if (qian_zhui === 'token') pi_pei_jian_lie_biao.push(...ge_qu_te_zheng.tokens.map(ci_yuan => `token:${ci_yuan}`))
   if (!pi_pei_jian_lie_biao.length) return 0
@@ -126,12 +137,16 @@ function gou_jian_mo_ren_shang_xia_wen(da_fen_xuan_xiang: ScoreOptions): Candida
     cooccurrenceSeedNames: [],
     cooccurrencePlaylistCount: 0,
     sourcePlaylistNames: [],
+    similarSeedNames: [],
+    similarScore: 0,
+    sourceTags: [],
+    isSeedArtist: false,
     isNostalgia: Boolean(da_fen_xuan_xiang.isNostalgia),
     isExploration: Boolean(da_fen_xuan_xiang.isExploration),
   }
 }
 
-// 对单首候选歌曲进行多维精排打分
+// 对单首候选歌曲进行多维精排打分（同歌手与跨歌手分赛道校准，防止艺人权重垄断）
 export function scoreCandidate(hou_xuan_ge_qu: CanonicalTrack, yong_hu_hua_xiang: RecommendationProfile, shang_xia_wen: CandidateContext, da_fen_xuan_xiang?: ScoreOptions): ScoredCandidate
 export function scoreCandidate(hou_xuan_ge_qu: CanonicalTrack, yong_hu_hua_xiang: RecommendationProfile, da_fen_xuan_xiang?: ScoreOptions): ScoredCandidate
 export function scoreCandidate(
@@ -146,6 +161,9 @@ export function scoreCandidate(
     : shang_xia_wen_huo_xuan_xiang
   const hou_xuan_shang_xia_wen = gou_jian_mo_ren_shang_xia_wen(da_fen_xuan_xiang)
   const ge_qu_te_zheng = extractTrackFeatures(hou_xuan_ge_qu)
+  const lai_yuan_biao_qian_te_zheng = hou_xuan_shang_xia_wen.sourceTags?.length
+    ? mapOfficialTagsToFeatures(hou_xuan_shang_xia_wen.sourceTags)
+    : undefined
   const shi_fou_ying_ping_bi =
     yong_hu_hua_xiang.blockedTrackIds.includes(hou_xuan_ge_qu.id) ||
     yong_hu_hua_xiang.dislikedTrackIds.includes(hou_xuan_ge_qu.id) ||
@@ -154,32 +172,54 @@ export function scoreCandidate(
   const dang_qian_shi_jian_duan = da_fen_xuan_xiang.timeBucket ?? getTimeBucket(dang_qian_shi_jian)
   const shi_duan_hua_xiang = yong_hu_hua_xiang.timeBuckets[dang_qian_shi_jian_duan]
 
-  const chang_qi_pi_pei_du = Math.min(
-    1,
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'artist') * 0.34 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'style') * 0.25 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'mood') * 0.12 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'language') * 0.17 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'album') * 0.07 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'token') * 0.05,
+  const zhong_zi_ge_shou_ji_he = new Set(
+    yong_hu_hua_xiang.seedArtistKeys ?? yong_hu_hua_xiang.artists.map(ge_shou => normalizeText(ge_shou.name)).filter(Boolean),
   )
-  const duan_qi_pi_pei_du = Math.min(
-    1,
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'artist', true) * 0.35 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'style', true) * 0.25 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'mood', true) * 0.14 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'language', true) * 0.16 +
-    ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'token', true) * 0.1,
-  )
+  const shi_fou_zhong_zi_ge_shou = Boolean(hou_xuan_shang_xia_wen.isSeedArtist) || ge_qu_te_zheng.artists.some(jian => zhong_zi_ge_shou_ji_he.has(jian))
+  hou_xuan_shang_xia_wen.isSeedArtist = shi_fou_zhong_zi_ge_shou
+
+  const chang_qi_feng_ge = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'style', false, lai_yuan_biao_qian_te_zheng)
+  const chang_qi_qing_xu = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'mood', false, lai_yuan_biao_qian_te_zheng)
+  const chang_qi_yu_zhong = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'language', false, lai_yuan_biao_qian_te_zheng)
+  const chang_qi_zhuan_ji = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'album')
+  const chang_qi_ci_yuan = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'token')
+  const chang_qi_ge_shou = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'artist')
+
+  const duan_qi_feng_ge = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'style', true, lai_yuan_biao_qian_te_zheng)
+  const duan_qi_qing_xu = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'mood', true, lai_yuan_biao_qian_te_zheng)
+  const duan_qi_yu_zhong = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'language', true, lai_yuan_biao_qian_te_zheng)
+  const duan_qi_ci_yuan = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'token', true)
+  const duan_qi_ge_shou = ji_suan_te_zheng_pi_pei_fen(ge_qu_te_zheng, yong_hu_hua_xiang, 'artist', true)
+
+  // 分赛道归一化：跨歌手按风格/情绪/语种/词元满分归一化，不因 artist=0 损失 35% 基准分；
+  // 同歌手适度约束 artist 权重，并在少历史下阻尼防止“听一首歌全推该歌手”。
+  const ge_shou_zu_ni = yong_hu_hua_xiang.isSparseHistory ? 0.55 : 0.78
+  const chang_qi_pi_pei_du = shi_fou_zhong_zi_ge_shou
+    ? Math.min(1, chang_qi_ge_shou * 0.24 * ge_shou_zu_ni + chang_qi_feng_ge * 0.3 + chang_qi_qing_xu * 0.16 + chang_qi_yu_zhong * 0.18 + chang_qi_zhuan_ji * 0.06 + chang_qi_ci_yuan * 0.06)
+    : Math.min(1, chang_qi_feng_ge * 0.44 + chang_qi_qing_xu * 0.22 + chang_qi_yu_zhong * 0.26 + chang_qi_ci_yuan * 0.08)
+
+  const duan_qi_pi_pei_du = shi_fou_zhong_zi_ge_shou
+    ? Math.min(1, duan_qi_ge_shou * 0.22 * ge_shou_zu_ni + duan_qi_feng_ge * 0.32 + duan_qi_qing_xu * 0.18 + duan_qi_yu_zhong * 0.2 + duan_qi_ci_yuan * 0.08)
+    : Math.min(1, duan_qi_feng_ge * 0.44 + duan_qi_qing_xu * 0.24 + duan_qi_yu_zhong * 0.24 + duan_qi_ci_yuan * 0.08)
+
+  const quan_bu_feng_ge = [...new Set([...ge_qu_te_zheng.styles, ...(lai_yuan_biao_qian_te_zheng?.styles ?? [])])]
+  const quan_bu_qing_xu = [...new Set([...ge_qu_te_zheng.moods, ...(lai_yuan_biao_qian_te_zheng?.moods ?? [])])]
+  const quan_bu_yu_zhong = [...new Set([ge_qu_te_zheng.language, ...(lai_yuan_biao_qian_te_zheng?.languages ?? [])].filter(Boolean))]
   const shi_duan_chang_jing_du = Math.min(
     1,
-    (shi_duan_hua_xiang.topStyles.some(feng_ge => ge_qu_te_zheng.styles.includes(feng_ge)) ? 0.42 : 0) +
-    (shi_duan_hua_xiang.topLanguages.includes(ge_qu_te_zheng.language) ? 0.28 : 0) +
-    (shi_duan_hua_xiang.topMoods.some(qing_xu => ge_qu_te_zheng.moods.includes(qing_xu)) ? 0.3 : 0),
+    (shi_duan_hua_xiang.topStyles.some(feng_ge => quan_bu_feng_ge.includes(feng_ge)) ? 0.42 : 0) +
+    (shi_duan_hua_xiang.topLanguages.some(yu_zhong => quan_bu_yu_zhong.includes(yu_zhong)) ? 0.28 : 0) +
+    (shi_duan_hua_xiang.topMoods.some(qing_xu => quan_bu_qing_xu.includes(qing_xu)) ? 0.3 : 0),
+  )
+
+  const zhen_xiang_si_du = Math.min(
+    1.6,
+    an_quan_shu_zhi(hou_xuan_shang_xia_wen.similarScore) * 0.72 +
+    Math.min(1, (hou_xuan_shang_xia_wen.similarSeedNames?.length ?? 0) / 2) * 0.35,
   )
   const ge_dan_gong_xian_du = Math.min(
     1.5,
-    an_quan_shu_zhi(hou_xuan_shang_xia_wen.cooccurrenceScore) / 8 + Math.min(1, hou_xuan_shang_xia_wen.cooccurrenceCount / 4) * 0.42,
+    an_quan_shu_zhi(hou_xuan_shang_xia_wen.cooccurrenceScore) / 6.5 + Math.min(1, hou_xuan_shang_xia_wen.cooccurrenceCount / 3) * 0.48,
   )
   const zhao_hui_xian_yan_du = Math.min(
     1,
@@ -190,14 +230,15 @@ export function scoreCandidate(
 
   const shi_fou_tan_suo = Boolean(da_fen_xuan_xiang.isExploration ?? hou_xuan_shang_xia_wen.isExploration)
   const shi_fou_huai_jiu = Boolean(da_fen_xuan_xiang.isNostalgia ?? hou_xuan_shang_xia_wen.isNostalgia)
-  const tan_suo_jia_cheng = shi_fou_tan_suo ? Math.max(0.15, yong_hu_hua_xiang.explorationRate) * (yong_hu_hua_xiang.isColdStart ? 3 : 2.1) : 0
+  const tan_suo_jia_cheng = shi_fou_tan_suo ? Math.max(0.15, yong_hu_hua_xiang.explorationRate) * (yong_hu_hua_xiang.isColdStart ? 3 : 2.2) : 0
 
   const fen_shu_ming_xi: ScoreBreakdown = {
-    longTerm: chang_qi_pi_pei_du * 4.1,
-    shortTerm: duan_qi_pi_pei_du * 3.4,
-    cooccurrence: ge_dan_gong_xian_du * 2.2,
-    timeScene: shi_duan_chang_jing_du * 1.8,
-    recallPrior: zhao_hui_xian_yan_du * 1.5,
+    longTerm: chang_qi_pi_pei_du * 3.5,
+    shortTerm: duan_qi_pi_pei_du * 2.9,
+    similarSong: zhen_xiang_si_du * 3.6,
+    cooccurrence: ge_dan_gong_xian_du * 2.35,
+    timeScene: shi_duan_chang_jing_du * 1.85,
+    recallPrior: zhao_hui_xian_yan_du * 1.35,
     versionPenalty: ji_suan_ban_ben_cheng_fa(ge_qu_te_zheng, yong_hu_hua_xiang),
     negativePenalty: ji_suan_fu_xiang_cheng_fa(hou_xuan_ge_qu, ge_qu_te_zheng, yong_hu_hua_xiang),
     fatiguePenalty: ji_suan_pi_lao_cheng_fa(hou_xuan_ge_qu, yong_hu_hua_xiang, dang_qian_shi_jian),
@@ -208,6 +249,7 @@ export function scoreCandidate(
     ? Number.NEGATIVE_INFINITY
     : fen_shu_ming_xi.longTerm +
       fen_shu_ming_xi.shortTerm +
+      (fen_shu_ming_xi.similarSong ?? 0) +
       fen_shu_ming_xi.cooccurrence +
       fen_shu_ming_xi.timeScene +
       fen_shu_ming_xi.recallPrior +

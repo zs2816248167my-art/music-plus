@@ -9,7 +9,7 @@ import { useI18n } from '@/lang'
 import { setNavActiveId } from '@/core/common'
 import { getListMusics } from '@/core/list'
 import { playLibraryMusic, getRecentTracks, LIBRARY_EVENT, type RecentTrack } from '@/core/music/library'
-import { buildListeningProfile, getRecommendedSongs, getRecommendedPlaylists, getRecommendationSource, getRecommendationProfileKey, getTopLanguage, getPrivateFMRecommendations, MAX_RECOMMENDED_SONGS, type RecommendedTrack } from '@/core/music/recommendation'
+import { buildListeningProfile, getRecommendedSongs, getRecommendedPlaylists, getRecommendationSource, getRecommendationProfileKey, getTopLanguage, getPrivateFMRecommendations, MAX_RECOMMENDED_SONGS, type RecommendationMode, type RecommendedTrack } from '@/core/music/recommendation'
 import { updateHomeWidgetRecommendationArtwork } from '@/core/music/homeWidget'
 import { playList, togglePlay } from '@/core/player/player'
 import { playPrivateFM, playRecommendedSongs as startRecommendedSongs } from '@/core/music/recommendationPlayback'
@@ -48,6 +48,7 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
   const [favoritesLoaded, setFavoritesLoaded] = useState(false)
   const [favorites, setFavorites] = useState<LX.Music.MusicInfo[]>([])
   const [feedback, setFeedback] = useState<Awaited<ReturnType<typeof getRecommendationFeedback>> | null>(null)
+  const recommendationMode: RecommendationMode = feedback?.mode === 'taste' || feedback?.mode === 'discovery' ? feedback.mode : 'balanced'
   const [dislikeRules, setDislikeRules] = useState<string[]>([])
   const [playingAll, setPlayingAll] = useState(false)
   const [recommendationStatus, setRecommendationStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
@@ -100,16 +101,16 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
   useEffect(() => {
     recommendationHistoryRef.current.clear()
     playlistHistoryRef.current.clear()
-  }, [recommendationKey, favoriteKey, recommendationSource, feedback?.updatedAt])
+  }, [recommendationKey, favoriteKey, recommendationSource, recommendationMode, feedback?.updatedAt])
 
   useEffect(() => {
     let active = true
     setStatus('loading')
     void (async() => {
       const page = refreshKey ? refreshKey % 5 + 1 : 1
-      let items = await getRecommendedPlaylists(recentRef.current, [...playlistHistoryRef.current], page, { favorites, feedback: feedback ?? undefined, dislikeRules, now: Date.now() })
+      let items = await getRecommendedPlaylists(recentRef.current, [...playlistHistoryRef.current], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
       if (!items.length && playlistHistoryRef.current.size) {
-        items = await getRecommendedPlaylists(recentRef.current, [], page, { favorites, feedback: feedback ?? undefined, dislikeRules, now: Date.now() })
+        items = await getRecommendedPlaylists(recentRef.current, [], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
         if (active && items.length) playlistHistoryRef.current.clear()
       }
       if (!active) return
@@ -118,7 +119,7 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
       setStatus('ready')
     })().catch(() => { if (active) setStatus('error') }).finally(() => { if (active) completeRefresh('catalog') })
     return () => { active = false }
-  }, [recommendationKey, recommendationSource, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
+  }, [recommendationKey, recommendationSource, recommendationMode, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
 
   useEffect(() => {
     let active = true
@@ -128,9 +129,9 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
     const savedIds = favoriteIds
     const page = refreshKey ? refreshKey % 5 + 1 : 1
     void (async() => {
-      let items = await getRecommendedSongs(recentRef.current, recommendationSource, [...savedIds, ...previouslyShownIds], page, { favorites, feedback: feedback ?? undefined, dislikeRules, now: Date.now() })
+      let items = await getRecommendedSongs(recentRef.current, recommendationSource, [...savedIds, ...previouslyShownIds], page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
       if (!items.length && previouslyShownIds.length) {
-        items = await getRecommendedSongs(recentRef.current, recommendationSource, savedIds, page, { favorites, feedback: feedback ?? undefined, dislikeRules, now: Date.now() })
+        items = await getRecommendedSongs(recentRef.current, recommendationSource, savedIds, page, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now() })
         if (items.length) recommendationHistoryRef.current.clear()
       }
       if (!active) return
@@ -140,7 +141,7 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
       setRecommendationStatus('ready')
     })().catch(() => { if (active) setRecommendationStatus('error') }).finally(() => { if (active) completeRefresh('songs') })
     return () => { active = false }
-  }, [recommendationKey, favoriteKey, favoriteIds, favoritesLoaded, recommendationSource, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
+  }, [recommendationKey, favoriteKey, favoriteIds, favoritesLoaded, recommendationSource, recommendationMode, refreshKey, completeRefresh, favorites, feedback, dislikeRules])
 
   useEffect(() => {
     let active = true
@@ -189,7 +190,7 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
     playAllPendingRef.current = true
     setPlayingAll(true)
     try {
-      const items = await getPrivateFMRecommendations(recentRef.current, recommendationSource, { favorites, feedback: feedback ?? undefined, dislikeRules, now: Date.now(), limit: MAX_RECOMMENDED_SONGS })
+      const items = await getPrivateFMRecommendations(recentRef.current, recommendationSource, { favorites, feedback: feedback ?? undefined, mode: recommendationMode, dislikeRules, now: Date.now(), limit: MAX_RECOMMENDED_SONGS })
       const started = await playPrivateFM(items.map(item => item.music))
       if (!started) toast(t('ui_recommend_fm_error'))
     } catch {
@@ -198,7 +199,13 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
       playAllPendingRef.current = false
       setPlayingAll(false)
     }
-  }, [recommendationSource, favorites, feedback, dislikeRules, t])
+  }, [recommendationSource, recommendationMode, favorites, feedback, dislikeRules, t])
+  const changeRecommendationMode = useCallback((mode: RecommendationMode) => {
+    if (mode == recommendationMode) return
+    recommendationHistoryRef.current.clear()
+    playlistHistoryRef.current.clear()
+    void recordRecommendationFeedbackAction({ type: 'set_mode', mode }).catch(() => undefined)
+  }, [recommendationMode])
   const dislikeRecommendation = useCallback((item: RecommendedTrack) => {
     void recordRecommendationFeedbackAction({ type: 'dislike_track', track: item.music as unknown as any }).catch(() => undefined)
     setRecommendationItems(current => current.filter(candidate => candidate.music.id != item.music.id))
@@ -220,6 +227,27 @@ export default ({ refreshKey, onRefreshComplete }: ListeningHomeProps) => {
           <Icon name="play" size={13} color={colors.text} />
           <Text size={12} color={colors.text}>{t('ui_recommend_private_fm')}</Text>
         </TouchableOpacity>
+      </View>
+      <View style={styles.modeRow}>
+        {(['taste', 'balanced', 'discovery'] as const).map(mode => {
+          const active = recommendationMode == mode
+          const label = mode == 'taste'
+            ? t('ui_recommend_mode_taste')
+            : mode == 'discovery'
+              ? t('ui_recommend_mode_discovery')
+              : t('ui_recommend_mode_balanced')
+          return (
+            <TouchableOpacity
+              key={mode}
+              style={[styles.modePill, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.accent : 'transparent' }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => { changeRecommendationMode(mode) }}
+            >
+              <Text size={12} color={active ? colors.onAccent : colors.muted}>{label}</Text>
+            </TouchableOpacity>
+          )
+        })}
       </View>
       {songPages.length ? (
         <ScrollView
@@ -320,6 +348,8 @@ const styles = createStyle({
   heading: { fontWeight: '500', flexShrink: 1 },
   playAll: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8 },
   playAllDisabled: { opacity: 0.45 },
+  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  modePill: { minHeight: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   more: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
   rail: { marginHorizontal: -18, marginTop: 8 },
   railContent: { paddingHorizontal: 18, gap: 12 },

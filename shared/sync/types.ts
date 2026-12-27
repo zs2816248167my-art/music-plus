@@ -55,7 +55,10 @@ export interface RecommendationImpressionRecord {
   count: number
 }
 
+export type RecommendationMode = 'taste' | 'balanced' | 'discovery'
+
 export interface RecommendationFeedbackState {
+  mode?: RecommendationMode
   dislikedTrackIds: string[]
   dislikedArtists: Record<string, { name: string, weight: number, updatedAt: number }>
   skippedTracks: Record<string, RecommendationFeedbackRecord>

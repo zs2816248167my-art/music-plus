@@ -5,10 +5,14 @@ import type { ListInfoItem } from '@/store/songlist/state'
 import type { Message } from '@/lang'
 import {
   applyFMFeedback,
+  buildUserProfile,
   createFMSession,
+  getTrackDedupeKey,
+  normalizeRecommendationMode,
   parsePlayCount,
   recommendPlaylists as recommendSharedPlaylists,
   recommendTracks as recommendSharedTracks,
+  recordFMRecentArtists,
   rerankFMQueue,
 } from '../../../shared/recommendation'
 import type {
@@ -17,6 +21,7 @@ import type {
   FMFeedbackInput,
   FMSession,
   RecommendationFeedbackState,
+  RecommendationMode,
   RecommendationProvider,
   ListeningSignal,
 } from '../../../shared/recommendation'
@@ -54,10 +59,12 @@ interface TrackFeatures {
 }
 interface CandidateContext { hits: number, bestRank: number, channels: Set<string> }
 
+export type { RecommendationMode }
 export interface RecommendationOptions {
   favorites?: LX.Music.MusicInfo[]
   userPlaylistTracks?: LX.Music.MusicInfo[]
   feedback?: RecommendationFeedbackState
+  mode?: RecommendationMode
   dislikeRules?: string[]
   now?: number
   limit?: number
@@ -426,15 +433,16 @@ const zhuan_ge_qu_xin_xi = (qu_mu: CanonicalTrack): LX.Music.MusicInfo => {
   return ge_qu
 }
 
-const zhuan_gui_fan_ge_dan = (xiang: ListInfoItem): CanonicalPlaylist => ({
+const zhuan_gui_fan_ge_dan = (xiang: ListInfoItem & { tags?: string[], playCount?: number }): CanonicalPlaylist => ({
   id: String(xiang.id),
   source: String(xiang.source ?? ''),
   name: xiang.name,
   author: xiang.author,
   desc: xiang.desc,
   cover: xiang.img,
-  playCount: parsePlayCount(xiang.play_count),
+  playCount: parsePlayCount(xiang.playCount ?? xiang.play_count),
   total: Number(xiang.total ?? 0) || undefined,
+  tags: Array.isArray(xiang.tags) ? xiang.tags : undefined,
   raw: xiang,
 })
 
@@ -451,6 +459,24 @@ const zhuan_lie_biao_xin_xi_xiang = (xiang: CanonicalPlaylist): ListInfoItem => 
     total: xiang.total == null ? undefined : String(xiang.total),
   }
   return ge_dan
+}
+
+const jie_xi_wy_shu_zi_id = async(zhong_zi: CanonicalTrack): Promise<string | null> => {
+  const yuan_shi_meta = (zhong_zi.raw as { meta?: { songId?: string | number } } | undefined)?.meta
+  const hou_xuan_id = String(yuan_shi_meta?.songId ?? zhong_zi.id ?? '').replace(/^wy_/, '').trim()
+  if (zhong_zi.source === 'wy' && /^\d+$/.test(hou_xuan_id)) return hou_xuan_id
+  const wy_sou_suo_mo_kuai = musicSdk.wy?.musicSearch
+  const cha_xun = `${zhong_zi.name} ${zhong_zi.singer}`.trim()
+  if (!wy_sou_suo_mo_kuai?.search || !cha_xun) return null
+  return yi_huan_cun_tui_jian_qing_qiu(`provider:wy-seed-id:${cha_xun.toLowerCase()}`, wy_sou_suo_mo_kuai, async() => {
+    try {
+      const jie_guo = await wy_sou_suo_mo_kuai.search(cha_xun, 1, 3)
+      const lie_biao = Array.isArray(jie_guo) ? jie_guo : jie_guo?.list
+      const shou_xiang = Array.isArray(lie_biao) ? lie_biao[0] as { songmid?: string | number, id?: string | number } | undefined : undefined
+      const pi_pei_id = String(shou_xiang?.songmid ?? shou_xiang?.id ?? '').replace(/^wy_/, '').trim()
+      return /^\d+$/.test(pi_pei_id) ? pi_pei_id : null
+    } catch { return null }
+  })
 }
 
 const chuang_jian_tui_jian_gong_ying_qi = (lai_yuan: LX.OnlineSource): RecommendationProvider => {
@@ -487,10 +513,12 @@ const chuang_jian_tui_jian_gong_ying_qi = (lai_yuan: LX.OnlineSource): Recommend
       })
     },
     getPlaylistTracks: async(ge_dan, shang_xian = 80) => {
-      const xiang_qing = yin_yuan?.songList?.getListDetail
+      const ge_dan_lai_yuan = (ge_dan.source && ge_dan.source in musicSdk ? ge_dan.source : lai_yuan) as LX.OnlineSource
+      const mu_biao_yin_yuan = musicSdk[ge_dan_lai_yuan] ?? yin_yuan
+      const xiang_qing = mu_biao_yin_yuan?.songList?.getListDetail
       if (!xiang_qing) return []
-      return yi_huan_cun_tui_jian_qing_qiu(`provider:playlist-tracks:${lai_yuan}:${JSON.stringify([ge_dan.id, shang_xian])}`, xiang_qing, async() => {
-        const jie_guo = await xiang_qing.call(yin_yuan.songList, ge_dan.id, 1)
+      return yi_huan_cun_tui_jian_qing_qiu(`provider:playlist-tracks:${ge_dan_lai_yuan}:${JSON.stringify([ge_dan.id, shang_xian])}`, xiang_qing, async() => {
+        const jie_guo = await xiang_qing.call(mu_biao_yin_yuan.songList, ge_dan.id, 1)
         const lie_biao = Array.isArray(jie_guo) ? jie_guo : jie_guo?.list
         if (!Array.isArray(lie_biao)) return []
         return lie_biao.slice(0, shang_xian).flatMap((xiang: unknown) => {
@@ -500,6 +528,72 @@ const chuang_jian_tui_jian_gong_ying_qi = (lai_yuan: LX.OnlineSource): Recommend
             return ge_qu.id && ge_qu.name && ge_qu.singer ? [zhuan_gui_fan_qu_mu(ge_qu)] : []
           } catch { return [] }
         })
+      })
+    },
+    getSimilarSongs: async(zhong_zi, shang_xian = 15) => {
+      // 策略：网易云优先；若网易云返回不足（如无版权灰歌），自动按需补位 QQ 相似曲
+      const qu_zhong_ying_she = new Map<string, CanonicalTrack>()
+      const zhui_jia = (lie_biao: CanonicalTrack[]) => {
+        for (const xiang of lie_biao) {
+          const jian = getTrackDedupeKey(xiang)
+          if (jian && !qu_zhong_ying_she.has(jian)) qu_zhong_ying_she.set(jian, xiang)
+        }
+      }
+      const wy_simi = (musicSdk.wy as { simi?: { getSimilarSongs?: (id: string, limit: number) => Promise<{ list?: unknown[] }> } } | undefined)?.simi
+      const wy_id = wy_simi?.getSimilarSongs ? await jie_xi_wy_shu_zi_id(zhong_zi) : null
+      if (wy_simi?.getSimilarSongs && wy_id) {
+        const wy_jie_guo = await yi_huan_cun_tui_jian_qing_qiu(`provider:simi-songs:wy:${wy_id}:${shang_xian}`, wy_simi, async() => {
+          try {
+            const jie_guo = await wy_simi.getSimilarSongs!(wy_id, shang_xian)
+            const lie_biao = Array.isArray(jie_guo?.list) ? jie_guo.list : []
+            return lie_biao.flatMap((xiang: unknown) => {
+              if (!xiang || typeof xiang !== 'object') return []
+              try {
+                const ge_qu = toNewMusicInfo(xiang)
+                return ge_qu.id && ge_qu.name && ge_qu.singer ? [zhuan_gui_fan_qu_mu(ge_qu)] : []
+              } catch { return [] }
+            })
+          } catch { return [] }
+        })
+        zhui_jia(wy_jie_guo)
+      }
+      const tx_simi = (musicSdk.tx as { simi?: { getSimilarSongs?: (seed: unknown, limit: number) => Promise<{ list?: unknown[] }> } } | undefined)?.simi
+      if (qu_zhong_ying_she.size < 5 && tx_simi?.getSimilarSongs) {
+        const tx_jian = `${zhong_zi.source === 'tx' ? zhong_zi.id : ''}:${zhong_zi.name}:${zhong_zi.singer}`.toLowerCase()
+        const tx_jie_guo = await yi_huan_cun_tui_jian_qing_qiu(`provider:simi-songs:tx:${tx_jian}:${shang_xian}`, tx_simi, async() => {
+          try {
+            const yuan_shi_meta = (zhong_zi.raw as { meta?: { songId?: string | number } } | undefined)?.meta
+            const yuan_shi_tx_id = zhong_zi.source === 'tx' ? (yuan_shi_meta?.songId ?? zhong_zi.id) : undefined
+            const jie_guo = await tx_simi.getSimilarSongs!({ songId: yuan_shi_tx_id, name: zhong_zi.name, singer: zhong_zi.singer }, shang_xian)
+            const lie_biao = Array.isArray(jie_guo?.list) ? jie_guo.list : []
+            return lie_biao.flatMap((xiang: unknown) => {
+              if (!xiang || typeof xiang !== 'object') return []
+              try {
+                const ge_qu = toNewMusicInfo(xiang)
+                return ge_qu.id && ge_qu.name && ge_qu.singer ? [zhuan_gui_fan_qu_mu(ge_qu)] : []
+              } catch { return [] }
+            })
+          } catch { return [] }
+        })
+        zhui_jia(tx_jie_guo)
+      }
+      return [...qu_zhong_ying_she.values()].slice(0, shang_xian)
+    },
+    getSimilarPlaylists: async(zhong_zi, shang_xian = 8) => {
+      const wy_simi = (musicSdk.wy as { simi?: { getSimilarPlaylists?: (id: string, limit: number) => Promise<{ list?: unknown[] }> } } | undefined)?.simi
+      if (!wy_simi?.getSimilarPlaylists) return []
+      const wy_id = await jie_xi_wy_shu_zi_id(zhong_zi)
+      if (!wy_id) return []
+      return yi_huan_cun_tui_jian_qing_qiu(`provider:simi-playlists:wy:${wy_id}:${shang_xian}`, wy_simi, async() => {
+        try {
+          const jie_guo = await wy_simi.getSimilarPlaylists!(wy_id, shang_xian)
+          const lie_biao = Array.isArray(jie_guo?.list) ? jie_guo.list : []
+          return lie_biao.flatMap((xiang: unknown) => {
+            if (!xiang || typeof xiang !== 'object') return []
+            const ge_dan = xiang as ListInfoItem & { tags?: string[], playCount?: number }
+            return ge_dan.id && ge_dan.name ? [zhuan_gui_fan_ge_dan({ ...ge_dan, source: 'wy' })] : []
+          })
+        } catch { return [] }
       })
     },
     getChartTracks: async(shang_xian = 60) => {
@@ -596,8 +690,10 @@ export async function getRecommendedSongs(zui_jin: RecentTrack[], lai_yuan: LX.O
   const { excludedIds: pai_chu_ids, page: ye_ma, options: xuan_xiang } = jie_xi_tui_jian_can_shu(pai_chu_huo_xuan_xiang, ye_ma_huo_xuan_xiang, chuan_ru_xuan_xiang)
   if (Object.keys(xuan_xiang).length) {
     const gong_ying_qi = chuang_jian_tui_jian_gong_ying_qi(lai_yuan)
+    const dang_qian_mo_shi = normalizeRecommendationMode(xuan_xiang.mode ?? xuan_xiang.feedback?.mode)
     const gong_xiang = await recommendSharedTracks(gong_ying_qi, gou_jian_gong_xiang_xin_hao_lie_biao(zui_jin, xuan_xiang), {
       feedback: xuan_xiang.feedback,
+      mode: dang_qian_mo_shi,
       dislikeRules: xuan_xiang.dislikeRules,
       now: xuan_xiang.now,
       page: ye_ma,
@@ -669,8 +765,10 @@ export async function getRecommendedPlaylists(zui_jin: RecentTrack[], pai_chu_hu
   const { excludedIds: pai_chu_ids, page: ye_ma, options: xuan_xiang } = jie_xi_tui_jian_can_shu(pai_chu_huo_xuan_xiang, ye_ma_huo_xuan_xiang, chuan_ru_xuan_xiang)
   if (Object.keys(xuan_xiang).length) {
     const lai_yuan = getRecommendationSource(zui_jin)
+    const dang_qian_mo_shi = normalizeRecommendationMode(xuan_xiang.mode ?? xuan_xiang.feedback?.mode)
     const gong_xiang = await recommendSharedPlaylists(chuang_jian_tui_jian_gong_ying_qi(lai_yuan), gou_jian_gong_xiang_xin_hao_lie_biao(zui_jin, xuan_xiang), {
       feedback: xuan_xiang.feedback,
+      mode: dang_qian_mo_shi,
       dislikeRules: xuan_xiang.dislikeRules,
       now: xuan_xiang.now,
       page: ye_ma,
@@ -732,8 +830,12 @@ export const getTopLanguage = (hua_xiang: ListeningProfile) => hua_xiang.languag
 
 export const getPrivateFMRecommendations = async(zui_jin: RecentTrack[], lai_yuan: LX.OnlineSource, xuan_xiang: RecommendationOptions = {}): Promise<RecommendedTrack[]> => {
   const gong_ying_qi = chuang_jian_tui_jian_gong_ying_qi(lai_yuan)
-  const gong_xiang = await recommendSharedTracks(gong_ying_qi, gou_jian_gong_xiang_xin_hao_lie_biao(zui_jin, xuan_xiang), {
+  const dang_qian_mo_shi = normalizeRecommendationMode(xuan_xiang.mode ?? xuan_xiang.feedback?.mode)
+  const xin_hao_lie_biao = gou_jian_gong_xiang_xin_hao_lie_biao(zui_jin, xuan_xiang)
+  const hua_xiang = buildUserProfile(xin_hao_lie_biao, { feedback: xuan_xiang.feedback, now: xuan_xiang.now, mode: dang_qian_mo_shi })
+  const gong_xiang = await recommendSharedTracks(gong_ying_qi, xin_hao_lie_biao, {
     feedback: xuan_xiang.feedback,
+    mode: dang_qian_mo_shi,
     dislikeRules: xuan_xiang.dislikeRules,
     now: xuan_xiang.now,
     page: 1,
@@ -741,8 +843,18 @@ export const getPrivateFMRecommendations = async(zui_jin: RecentTrack[], lai_yua
     maxResults: 80,
   })
   const dui_lie = gong_xiang.map(xiang => xiang.track)
-  si_ren_man_you_hui_hua = createFMSession(dui_lie, { state: si_ren_man_you_hui_hua?.state, history: si_ren_man_you_hui_hua?.history })
-  const chong_pai_hou = rerankFMQueue(si_ren_man_you_hui_hua, { limit: xuan_xiang.limit ?? 30 })
+  const jiu_zhuang_tai = si_ren_man_you_hui_hua?.state
+  si_ren_man_you_hui_hua = createFMSession(dui_lie, {
+    state: { ...jiu_zhuang_tai, mode: dang_qian_mo_shi, seedArtistKeys: hua_xiang.seedArtistKeys ?? [] },
+    history: si_ren_man_you_hui_hua?.history,
+  })
+  const chong_pai_hou = rerankFMQueue(si_ren_man_you_hui_hua, {
+    limit: xuan_xiang.limit ?? 30,
+    mode: dang_qian_mo_shi,
+    seedArtistKeys: hua_xiang.seedArtistKeys,
+    isSparseHistory: hua_xiang.isSparseHistory,
+  })
+  recordFMRecentArtists(si_ren_man_you_hui_hua.state, chong_pai_hou.slice(0, 15))
   return chong_pai_hou.map(qu_mu => {
     const xiang = gong_xiang.find(hou_xuan => hou_xuan.track.id === qu_mu.id)
     return {

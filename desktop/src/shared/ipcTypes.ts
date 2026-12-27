@@ -1,5 +1,6 @@
-import type { RecommendationFeedbackState } from '../../../shared/sync/types'
+import type { RecommendationFeedbackState, RecommendationMode } from '../../../shared/sync/types'
 import type { SyncConflictStrategy, SyncDomain, SyncSnapshot } from '../../../shared/sync/types'
+export type { RecommendationMode }
 
 export type MusicSource = 'kw' | 'kg' | 'tx' | 'wy' | 'mg' | 'local'
 export type OnlineMusicSource = Exclude<MusicSource, 'local'>
@@ -230,6 +231,7 @@ export interface RecommendResult {
   topLanguage: string
   topStyle: string
   source: OnlineMusicSource
+  mode?: RecommendationMode
   reasonsByTrackId?: Record<string, string[]>
   dailyDate?: string
   timeBucket?: 'morning' | 'daytime' | 'evening' | 'late_night'
@@ -237,9 +239,10 @@ export interface RecommendResult {
 }
 
 export interface RecommendationFeedbackPayload {
-  type: 'dislike_track' | 'dislike_artist' | 'skip_fast' | 'complete' | 'like' | 'impression'
+  type: 'dislike_track' | 'dislike_artist' | 'skip_fast' | 'complete' | 'like' | 'impression' | 'set_mode'
   track?: Track
   artist?: string
+  mode?: RecommendationMode
   elapsedSeconds?: number
   durationSeconds?: number
 }
@@ -249,6 +252,7 @@ export interface FMNextResult {
   reasonsByTrackId: Record<string, string[]>
   timeBucket: string
   consecutiveSkips: number
+  mode?: RecommendationMode
 }
 
 export interface PlaylistCard {
@@ -373,7 +377,7 @@ export interface DesktopState {
   dislikeList: string[]
   searchHistory: string[]
   recommendationFeedback?: RecommendationFeedbackState
-  dailyRecommendationCache?: { date: string; source: OnlineMusicSource; result: RecommendResult; page: number }
+  dailyRecommendationCache?: { date: string; source: OnlineMusicSource; mode?: RecommendationMode; result: RecommendResult; page: number }
   userApis: UserApiRecord[]
   selectedApiId: string | null
   setting: DesktopSetting
@@ -421,8 +425,8 @@ export interface MusicPlusApi {
     comments(track: Track, options?: { source?: 'wy' | 'tx'; type?: 'hot' | 'new'; page?: number } & MusicCacheOptions): Promise<CommentPageResult>
     artist(name: string, source?: OnlineMusicSource, options?: MusicCacheOptions): Promise<ArtistDetailResult>
     officialInfo(track: Track): Promise<OfficialSongInfo>
-    recommendations(source?: OnlineMusicSource, options?: { refresh?: boolean }): Promise<RecommendResult>
-    fmNext(source?: OnlineMusicSource, options?: { reset?: boolean }): Promise<FMNextResult>
+    recommendations(source?: OnlineMusicSource, options?: { refresh?: boolean; mode?: RecommendationMode }): Promise<RecommendResult>
+    fmNext(source?: OnlineMusicSource, options?: { reset?: boolean; mode?: RecommendationMode }): Promise<FMNextResult>
     lyric(track: Track, options?: MusicCacheOptions): Promise<LyricResult>
     pic(track: Track, options?: MusicCacheOptions): Promise<string>
     resolve(track: Track, options?: { quality?: AudioQuality; refresh?: boolean }): Promise<ResolveResult>

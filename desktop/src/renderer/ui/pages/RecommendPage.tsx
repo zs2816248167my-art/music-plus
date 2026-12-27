@@ -2,7 +2,7 @@ import { useState } from 'react'
 import CoverFlow3D from '../components/CoverFlow3D'
 import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
 import { Calendar, Compass, Headphones, Heart, Play, Radio, RefreshCw, Sparkles } from 'lucide-react'
-import type { OnlineMusicSource, RecommendResult, Track } from '../../../shared/ipcTypes'
+import type { OnlineMusicSource, RecommendationMode, RecommendResult, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
 import { CardGridSkeleton, HeroCardsSkeleton, TrackListSkeleton } from '../components/Skeleton'
 import StateView from '../components/StateView'
@@ -15,6 +15,8 @@ export interface RecommendPageProps {
   onHeroModeChange?: (mode: 'coverflow' | 'grid') => void
   enable3DEffects?: boolean
   source: OnlineMusicSource
+  recommendationMode?: RecommendationMode
+  onRecommendationModeChange?: (mode: RecommendationMode) => void
   result?: RecommendResult | null
   loading?: boolean
   error?: string
@@ -60,11 +62,19 @@ const feng_ge_ming_cheng_ying_she: Record<string, string> = {
   pop: '流行',
 }
 
+const tui_jian_mo_shi_xuan_xiang: Array<{ id: RecommendationMode; label: string; tip: string }> = [
+  { id: 'taste', label: '贴近口味', tip: '保留更多常听风格与熟悉歌手，稳定耐听' },
+  { id: 'balanced', label: '均衡发现', tip: '跨歌手相似与熟悉口味均衡配比（默认）' },
+  { id: 'discovery', label: '大胆破圈', tip: '严控已听歌手占比，重点挖掘新歌手与新曲风' },
+]
+
 export default function RecommendPage({
   heroMode: wai_bu_mo_shi,
   onHeroModeChange: qie_huan_mo_shi,
   enable3DEffects: li_ti = true,
   source: dang_qian_ping_tai,
+  recommendationMode: tui_jian_mo_shi = 'balanced',
+  onRecommendationModeChange: qie_huan_tui_jian_mo_shi,
   result: tui_jian_jie_guo,
   loading: jia_zai_zhong = false,
   error: cuo_wu_xin_xi,
@@ -177,6 +187,20 @@ export default function RecommendPage({
           <p>根据真实播放与收藏整理的每日推荐与精选歌单</p>
         </div>
         <div className="toolbar">
+          <div className="segmented" role="group" aria-label="推荐探索模式">
+            {tui_jian_mo_shi_xuan_xiang.map((xuan_xiang) => (
+              <button
+                key={xuan_xiang.id}
+                type="button"
+                title={xuan_xiang.tip}
+                aria-pressed={tui_jian_mo_shi === xuan_xiang.id}
+                className={tui_jian_mo_shi === xuan_xiang.id ? 'active' : ''}
+                onClick={() => qie_huan_tui_jian_mo_shi?.(xuan_xiang.id)}
+              >
+                {xuan_xiang.label}
+              </button>
+            ))}
+          </div>
           <div className="segmented" role="group" aria-label="主推展示方式">
             {(['coverflow', 'grid'] as const).map((xiang) => (
               <button key={xiang} type="button" aria-pressed={mo_shi === xiang} className={mo_shi === xiang ? 'active' : ''}
