@@ -54,7 +54,49 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
   zhu_ce_chu_li_qi('music:officialInfo', (qu_mu: Track) => yin_yue_bian_liang_service.officialInfo(qu_mu))
   zhu_ce_chu_li_qi('music:recommendations', (lai_yuan?: string, xuan_xiang?: { refresh?: boolean; mode?: 'taste' | 'balanced' | 'discovery' }) => yin_yue_bian_liang_service.recommendations(lai_yuan as any, xuan_xiang))
   zhu_ce_chu_li_qi('music:fmNext', (lai_yuan?: string, xuan_xiang?: { reset?: boolean; mode?: 'taste' | 'balanced' | 'discovery' }) => yin_yue_bian_liang_service.fmNext(lai_yuan as any, xuan_xiang))
-  zhu_ce_chu_li_qi('music:lyric', (qu_mu: Track, xuan_xiang?: { refresh?: boolean }) => yin_yue_bian_liang_service.lyric(qu_mu, xuan_xiang))
+  const tui_song_ben_di_qu_mu = (qu_mu_lie_biao: Track[]): void => {
+    const dang_qian_chuang_kou = huo_qu_chuang_kou()
+    if (dang_qian_chuang_kou && !dang_qian_chuang_kou.isDestroyed() && !dang_qian_chuang_kou.webContents.isDestroyed()) {
+      dang_qian_chuang_kou.webContents.send('local:updated', qu_mu_lie_biao)
+    }
+  }
+
+  zhu_ce_chu_li_qi('music:lyric', async (qu_mu: Track, xuan_xiang?: { refresh?: boolean }) => {
+    const jie_guo = await yin_yue_bian_liang_service.lyric(qu_mu, xuan_xiang)
+    if ((qu_mu.source === 'local' || Boolean(qu_mu.filePath)) && jie_guo.lyric?.trim()) {
+      const ben_di_lie_biao = cun_chu.get().localTracks ?? []
+      const mu_biao_lu_jing_jian = qu_mu.filePath ? gui_fan_ben_di_lu_jing_jian(qu_mu.filePath) : ''
+      let yi_geng_xin = false
+      const geng_xin_hou_lie_biao = ben_di_lie_biao.map(xiang => {
+        const ming_zhong =
+          xiang.id === qu_mu.id ||
+          (Boolean(mu_biao_lu_jing_jian) && Boolean(xiang.filePath) && gui_fan_ben_di_lu_jing_jian(xiang.filePath!) === mu_biao_lu_jing_jian)
+        if (!ming_zhong) return xiang
+        const xu_yao_xie_hui =
+          !xiang.lrc?.trim() ||
+          (Boolean(xuan_xiang?.refresh) && (
+            xiang.lrc !== jie_guo.lyric ||
+            xiang.tlyric !== jie_guo.tlyric ||
+            xiang.rlyric !== jie_guo.rlyric ||
+            xiang.lxlyric !== jie_guo.lxlyric
+          ))
+        if (!xu_yao_xie_hui) return xiang
+        yi_geng_xin = true
+        return {
+          ...xiang,
+          lrc: jie_guo.lyric,
+          ...(jie_guo.tlyric ? { tlyric: jie_guo.tlyric } : {}),
+          ...(jie_guo.rlyric ? { rlyric: jie_guo.rlyric } : {}),
+          ...(jie_guo.lxlyric ? { lxlyric: jie_guo.lxlyric } : {}),
+        }
+      })
+      if (yi_geng_xin) {
+        cun_chu.set('localTracks', geng_xin_hou_lie_biao)
+        tui_song_ben_di_qu_mu(geng_xin_hou_lie_biao)
+      }
+    }
+    return jie_guo
+  })
   zhu_ce_chu_li_qi('music:pic', (qu_mu: Track, xuan_xiang?: { refresh?: boolean }) => yin_yue_bian_liang_service.pic(qu_mu, xuan_xiang))
   zhu_ce_chu_li_qi('music:resolve', (qu_mu: Track, xuan_xiang?: { quality?: string; refresh?: boolean }) => yin_yue_bian_liang_service.resolve(qu_mu, xuan_xiang as any))
   zhu_ce_chu_li_qi('music:prefetch', (qu_mu: Track, xuan_xiang?: { quality?: string }) => yin_yue_bian_liang_service.prefetch(qu_mu, xuan_xiang as any))
@@ -64,12 +106,7 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
   })
   zhu_ce_chu_li_qi('music:proxyImage', (di_zhi: string) => dai_li.wrapImage(di_zhi))
 
-  xia_zai_bian_liang_service.onLocalTracksChange(qu_mu_lie_biao => {
-    const dang_qian_chuang_kou = huo_qu_chuang_kou()
-    if (dang_qian_chuang_kou && !dang_qian_chuang_kou.isDestroyed() && !dang_qian_chuang_kou.webContents.isDestroyed()) {
-      dang_qian_chuang_kou.webContents.send('local:updated', qu_mu_lie_biao)
-    }
-  })
+  xia_zai_bian_liang_service.onLocalTracksChange(tui_song_ben_di_qu_mu)
 
   zhu_ce_chu_li_qi('downloads:list', () => xia_zai_bian_liang_service.list())
   zhu_ce_chu_li_qi('downloads:start', (qu_mu: Track, yin_zhi?: string) => xia_zai_bian_liang_service.start(qu_mu, yin_zhi as any))

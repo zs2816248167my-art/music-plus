@@ -9,7 +9,9 @@ import ts from 'typescript'
 import { AudioProxy, isPrivateHost, platformHeaders } from '../dist/desktop/src/main/audioProxy.js'
 import { DownloadService } from '../dist/desktop/src/main/downloadService.js'
 import { AccountSync } from '../dist/desktop/src/main/accountSync.js'
+import { MusicService } from '../dist/desktop/src/main/musicService.js'
 import { JsonStorage } from '../dist/desktop/src/main/storage.js'
+import { UserApiManager } from '../dist/desktop/src/main/userApiSandbox.js'
 
 test('isPrivateHost 全面拦截 IPv4、IPv6 私网/链路本地/未指定与 IPv4-mapped SSRF 地址', () => {
   for (const si_wang_zhu_ji of [
@@ -431,6 +433,318 @@ test('DownloadService 下载完成自动同步本地曲库、支持历史回填�
     assert.equal(cun_chu.get().localTracks.some((xiang) => xiang.name === '历史已下载'), false)
   } finally {
     globalThis.fetch = yuan_shi_fetch
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('DownloadService 下载完成保留 originSource、异步回填离线歌词，历史已同步曲目无损补齐来源且不复活已移除项', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-download-lrc-test-'))
+  const xia_zai_mu_lu = join(lin_shi_mu_lu, 'downloads')
+  const yuan_shi_fetch = globalThis.fetch
+  const cun_chu = new JsonStorage(join(lin_shi_mu_lu, 'store.json'))
+  cun_chu.set('setting', { downloadDir: xia_zai_mu_lu })
+
+  let ge_ci_fan_hui_jie_suo = null
+  const yi_bu_ge_ci_ren_wu = new Promise((wan_cheng) => {
+    ge_ci_fan_hui_jie_suo = wan_cheng
+  })
+
+  globalThis.fetch = async () =>
+    new Response(Buffer.alloc(2048, 9), {
+      status: 200,
+      headers: { 'content-type': 'audio/mpeg', 'content-length': '2048' },
+    })
+
+  try {
+    const yin_yue_fu_wu = {
+      resolve: async () => ({
+        url: 'http://127.0.0.1/proxy',
+        rawUrl: 'https://cdn.example.com/music/22.mp3',
+        quality: '320k',
+        source: 'wy',
+      }),
+      lyric: async (qu_mu) => {
+        if (qu_mu.id === '150565') {
+          return { lyric: '[00:01.00]那年她二十二', tlyric: '[00:01.00]Twenty Two' }
+        }
+        return yi_bu_ge_ci_ren_wu
+      },
+    }
+
+    const xia_zai_qi = new DownloadService(cun_chu, yin_yue_fu_wu)
+    const ben_di_geng_xin_ci_shu = []
+    const jie_bang = xia_zai_qi.onLocalTracksChange((lie_biao) => ben_di_geng_xin_ci_shu.push(lie_biao))
+
+    const deng_dai_xia_zai = (ren_wu_id) =>
+      new Promise((wan_cheng, ju_jue) => {
+        const jian_cha = (lie_biao) => {
+          const zhao_dao = lie_biao.find((xiang) => xiang.id === ren_wu_id)
+          if (zhao_dao && zhao_dao.status !== 'downloading') {
+            clearTimeout(chao_shi)
+            qu_xiao()
+            wan_cheng(zhao_dao)
+          }
+        }
+        const chao_shi = setTimeout(() => {
+          qu_xiao()
+          ju_jue(new Error('等待下载完成超时'))
+        }, 5000)
+        const qu_xiao = xia_zai_qi.onProgress(jian_cha)
+        jian_cha(xia_zai_qi.list())
+      })
+
+    // 1. 下载无自带歌词的在线歌曲：立即同步并保留 originSource/originId，随后异步回填歌词
+    const ren_wu_1 = await xia_zai_qi.start({
+      id: '150565',
+      songmid: 150565,
+      source: 'wy',
+      name: '二十二',
+      singer: '陶喆',
+      albumName: '黑色柳丁',
+    }, '320k')
+    const ji_lu_1 = await deng_dai_xia_zai(ren_wu_1.id)
+    assert.equal(ji_lu_1.status, 'completed')
+
+    await new Promise((wan_cheng, ju_jue) => {
+      const jian_cha = () => {
+        const mu_biao = cun_chu.get().localTracks.find((xiang) => xiang.filePath === ji_lu_1.filePath)
+        if (mu_biao?.lrc === '[00:01.00]那年她二十二') {
+          clearTimeout(chao_shi)
+          qu_xiao()
+          wan_cheng()
+        }
+      }
+      const chao_shi = setTimeout(() => {
+        qu_xiao()
+        ju_jue(new Error('等待异步回填歌词超时'))
+      }, 3000)
+      const qu_xiao = xia_zai_qi.onLocalTracksChange(jian_cha)
+      jian_cha()
+    })
+
+    const ben_di_1 = cun_chu.get().localTracks.find((xiang) => xiang.filePath === ji_lu_1.filePath)
+    assert.equal(ben_di_1?.meta?.originSource, 'wy')
+    assert.equal(ben_di_1?.meta?.originId, '150565')
+    assert.equal(ben_di_1?.meta?.originSongmid, 150565)
+    assert.equal(ben_di_1?.lrc, '[00:01.00]那年她二十二')
+    assert.equal(ben_di_1?.tlyric, '[00:01.00]Twenty Two')
+    assert.ok(ben_di_geng_xin_ci_shu.length >= 2)
+
+    // 2. 若在异步歌词拉取完成前用户手动移除了该本地曲目，则不应复活被删条目
+    const ren_wu_2 = await xia_zai_qi.start({
+      id: '294529',
+      songmid: 294529,
+      source: 'wy',
+      name: '影子',
+      singer: '唐艾萱',
+    }, '320k')
+    const ji_lu_2 = await deng_dai_xia_zai(ren_wu_2.id)
+    cun_chu.set('localTracks', cun_chu.get().localTracks.filter((xiang) => xiang.filePath !== ji_lu_2.filePath))
+    ge_ci_fan_hui_jie_suo({ lyric: '[00:02.00]异步返回的影子歌词' })
+    await new Promise((wan_cheng) => setTimeout(wan_cheng, 40))
+    assert.equal(cun_chu.get().localTracks.some((xiang) => xiang.filePath === ji_lu_2.filePath), false)
+    jie_bang()
+
+    // 3. 历史已同步曲目（syncedToLocal: true）无 originSource 时原地补齐，且不复活已被用户移除的曲目
+    const li_shi_lu_jing_1 = join(xia_zai_mu_lu, 'old-synced.mp3')
+    const li_shi_lu_jing_2 = join(xia_zai_mu_lu, 'old-removed.mp3')
+    writeFileSync(li_shi_lu_jing_1, Buffer.alloc(512, 1))
+    writeFileSync(li_shi_lu_jing_2, Buffer.alloc(512, 2))
+    cun_chu.patch({
+      localTracks: [
+        {
+          id: 'local:old-1',
+          source: 'local',
+          name: '历史歌',
+          singer: '原唱',
+          filePath: li_shi_lu_jing_1,
+          ext: 'mp3',
+          meta: { songId: 8888, filePath: li_shi_lu_jing_1 },
+        },
+      ],
+      downloads: [
+        {
+          id: 'dl-old-1',
+          track: { id: 'wy_8888', songmid: 8888, source: 'wy', name: '历史歌', singer: '原唱' },
+          filePath: li_shi_lu_jing_1,
+          quality: '320k',
+          size: 512,
+          receivedBytes: 512,
+          status: 'completed',
+          progress: 1,
+          createdAt: 1000,
+          syncedToLocal: true,
+        },
+        {
+          id: 'dl-old-2',
+          track: { id: 'wy_9999', songmid: 9999, source: 'wy', name: '已移除歌', singer: '原唱' },
+          filePath: li_shi_lu_jing_2,
+          quality: '320k',
+          size: 512,
+          receivedBytes: 512,
+          status: 'completed',
+          progress: 1,
+          createdAt: 900,
+          syncedToLocal: true,
+        },
+      ],
+    })
+    new DownloadService(cun_chu, yin_yue_fu_wu)
+    const bu_qi_hou = cun_chu.get().localTracks
+    assert.equal(bu_qi_hou.length, 1)
+    assert.equal(bu_qi_hou[0].meta?.originSource, 'wy')
+    assert.equal(bu_qi_hou[0].meta?.originId, 'wy_8888')
+    assert.equal(bu_qi_hou[0].meta?.originSongmid, 8888)
+  } finally {
+    globalThis.fetch = yuan_shi_fetch
+    rmSync(lin_shi_mu_lu, { recursive: true, force: true })
+  }
+})
+
+test('MusicService.lyric 对本地歌曲按多级链路解析歌词，且空歌词不污染缓存', async () => {
+  const lin_shi_mu_lu = mkdtempSync(join(tmpdir(), 'music-plus-local-lyric-test-'))
+  const cun_chu = new JsonStorage(join(lin_shi_mu_lu, 'store.json'))
+  const dai_li = new AudioProxy(join(lin_shi_mu_lu, 'images'))
+  const yin_yue_fu_wu = new MusicService(cun_chu, new UserApiManager(), dai_li, join(lin_shi_mu_lu, 'api-cache.json'))
+
+  try {
+    // 1. 自带离线歌词（含译文）直接返回
+    const zi_dai_jie_guo = await yin_yue_fu_wu.lyric({
+      id: 'local:inline',
+      source: 'local',
+      name: '内置歌词曲',
+      singer: '歌手A',
+      lrc: '[00:00.00]内置主歌词',
+      tlyric: '[00:00.00]Inline Translation',
+      filePath: join(lin_shi_mu_lu, 'inline.mp3'),
+    })
+    assert.equal(zi_dai_jie_guo.lyric, '[00:00.00]内置主歌词')
+    assert.equal(zi_dai_jie_guo.tlyric, '[00:00.00]Inline Translation')
+
+    // 2. 同目录同名 .lrc 文件（含 UTF-8 BOM）离线读取返回
+    const tong_ming_yin_pin = join(lin_shi_mu_lu, 'sidecar-song.flac')
+    const tong_ming_ge_ci = join(lin_shi_mu_lu, 'sidecar-song.lrc')
+    writeFileSync(tong_ming_yin_pin, Buffer.alloc(64, 1))
+    writeFileSync(tong_ming_ge_ci, '\uFEFF[00:03.00]同目录离线歌词', 'utf8')
+    const wen_jian_jie_guo = await yin_yue_fu_wu.lyric({
+      id: 'local:sidecar',
+      source: 'local',
+      name: '同目录曲',
+      singer: '歌手B',
+      filePath: tong_ming_yin_pin,
+    })
+    assert.equal(wen_jian_jie_guo.lyric, '[00:03.00]同目录离线歌词')
+
+    // 3. 无 lrc 且无 .lrc 时，通过 meta.originSource 精准还原原在线曲目拉取；若首次拉取为空不写入长缓存
+    let qing_qiu_ci_shu = 0
+    const yuan_ge_ci_xin_xian = yin_yue_fu_wu.ge_ci_xin_xian.bind(yin_yue_fu_wu)
+    const yuan_kua_ping_tai = yin_yue_fu_wu.kua_ping_tai_ge_ci_xin_xian.bind(yin_yue_fu_wu)
+    const jian_ce_qu_mu_ji_lu = []
+
+    yin_yue_fu_wu.ge_ci_xin_xian = async (qu_mu) => {
+      jian_ce_qu_mu_ji_lu.push(qu_mu)
+      qing_qiu_ci_shu += 1
+      if (qu_mu.id === 'wy_empty_once') {
+        if (qing_qiu_ci_shu === 1) return { lyric: '' }
+        return { lyric: '[00:05.00]重试后拉取成功' }
+      }
+      if (qu_mu.source === 'wy' && qu_mu.id === '150565') {
+        return { lyric: '[00:01.00]精准原平台歌词', tlyric: '[00:01.00]Exact Origin' }
+      }
+      if (qu_mu.source === 'wy' && qu_mu.id === '294529') {
+        return { lyric: '[00:02.00]通过下载记录反查命中' }
+      }
+      return yuan_ge_ci_xin_xian(qu_mu)
+    }
+
+    yin_yue_fu_wu.kua_ping_tai_ge_ci_xin_xian = async (qu_mu, ping_tai_zu) => {
+      if (qu_mu.name === '纯本地导入曲') {
+        assert.deepEqual(ping_tai_zu, ['wy', 'tx', 'kw', 'kg', 'mg'])
+        return { lyric: '[00:04.00]跨平台搜索兜底命中' }
+      }
+      return yuan_kua_ping_tai(qu_mu, ping_tai_zu)
+    }
+
+    // 3a. 空结果不缓存，第二次请求应重新拉取并成功
+    const kong_ci_qu_mu = {
+      id: 'local:retry',
+      source: 'local',
+      name: '断网重试曲',
+      singer: '歌手C',
+      filePath: join(lin_shi_mu_lu, 'retry.mp3'),
+      meta: { originSource: 'wy', originId: 'wy_empty_once', originSongmid: 1001 },
+    }
+    const di_yi_ci = await yin_yue_fu_wu.lyric(kong_ci_qu_mu)
+    assert.equal(di_yi_ci.lyric, '')
+    const di_er_ci = await yin_yue_fu_wu.lyric(kong_ci_qu_mu)
+    assert.equal(di_er_ci.lyric, '[00:05.00]重试后拉取成功')
+    assert.equal(qing_qiu_ci_shu, 2)
+
+    // 3b. 通过 meta.originSource + originId 精准拉取
+    const yuan_lai_yuan_jie_guo = await yin_yue_fu_wu.lyric({
+      id: 'local:origin',
+      source: 'local',
+      name: '二十二',
+      singer: '陶喆',
+      filePath: join(lin_shi_mu_lu, '22.flac'),
+      meta: { originSource: 'wy', originId: '150565', originSongmid: 150565 },
+    })
+    assert.equal(yuan_lai_yuan_jie_guo.lyric, '[00:01.00]精准原平台歌词')
+    assert.equal(yuan_lai_yuan_jie_guo.tlyric, '[00:01.00]Exact Origin')
+    assert.equal(jian_ce_qu_mu_ji_lu.at(-1)?.source, 'wy')
+    assert.equal(jian_ce_qu_mu_ji_lu.at(-1)?.filePath, undefined)
+
+    // 4. 历史本地曲目无 originSource 时，按 filePath（忽略大小写）反查 storage.downloads 精准拉取
+    const li_shi_ying_zi_lu_jing = join(lin_shi_mu_lu, 'ShadowTrack.MP3')
+    cun_chu.set('downloads', [
+      {
+        id: 'dl-shadow',
+        track: { id: '294529', songmid: 294529, source: 'wy', name: '影子', singer: '唐艾萱' },
+        filePath: li_shi_ying_zi_lu_jing,
+        quality: '320k',
+        size: 100,
+        receivedBytes: 100,
+        status: 'completed',
+        progress: 1,
+        createdAt: 1000,
+        syncedToLocal: true,
+      },
+    ])
+    const fan_cha_jie_guo = await yin_yue_fu_wu.lyric({
+      id: 'local:legacy-shadow',
+      source: 'local',
+      name: '影子',
+      singer: '唐艾萱',
+      filePath: process.platform === 'win32' ? li_shi_ying_zi_lu_jing.toLowerCase() : li_shi_ying_zi_lu_jing,
+    })
+    assert.equal(fan_cha_jie_guo.lyric, '[00:02.00]通过下载记录反查命中')
+
+    // 5. 纯本地导入曲目无 originSource 且无下载记录时，走跨平台搜索匹配兜底
+    const kua_ping_tai_jie_guo = await yin_yue_fu_wu.lyric({
+      id: 'local:imported',
+      source: 'local',
+      name: '纯本地导入曲',
+      singer: '未知歌手',
+      filePath: join(lin_shi_mu_lu, 'imported.mp3'),
+    })
+    assert.equal(kua_ping_tai_jie_guo.lyric, '[00:04.00]跨平台搜索兜底命中')
+
+    // 6. 跨平台兜底匹配防误命中：短标题不应误匹配同歌手完全不同的长歌名，但去括号副标题可正常匹配
+    const duan_biao_ti_wu_pi_pei = yin_yue_fu_wu.pi_pei_ge_ci_qu_mu(
+      { id: 'local:short', source: 'local', name: '爱', singer: '陶喆' },
+      [{ id: 'wy_wrong', source: 'wy', name: '爱我还是他', singer: '陶喆' }],
+    )
+    assert.equal(duan_biao_ti_wu_pi_pei, null)
+
+    const fu_biao_ti_pi_pei = yin_yue_fu_wu.pi_pei_ge_ci_qu_mu(
+      { id: 'local:sub', source: 'local', name: '二十二 (重制版)', singer: '陶喆' },
+      [
+        { id: 'wy_inst', source: 'wy', name: '二十二 (伴奏)', singer: '陶喆' },
+        { id: 'wy_ok', source: 'wy', name: '二十二', singer: '陶喆' },
+      ],
+    )
+    assert.equal(fu_biao_ti_pi_pei?.id, 'wy_ok')
+  } finally {
     rmSync(lin_shi_mu_lu, { recursive: true, force: true })
   }
 })

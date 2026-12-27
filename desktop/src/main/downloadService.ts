@@ -40,11 +40,45 @@ const gui_fan_lu_jing_bi_jiao_jian = (wen_jian_lu_jing: string): string => {
   return process.platform === 'win32' ? jue_dui_lu_jing.toLowerCase() : jue_dui_lu_jing
 }
 
-const gou_jian_ben_di_qu_mu = (ji_lu: DownloadRecord, wen_jian_lu_jing: string, yi_you_biao_shi?: string): Track => {
+const shi_zai_xian_lai_yuan = (lai_yuan: unknown): boolean =>
+  typeof lai_yuan === 'string' && lai_yuan.length > 0 && lai_yuan !== 'local'
+
+const ti_qu_yuan_shi_lai_yuan_yuan_shu_ju = (yuan_qu_mu: Track) => {
+  const zai_xian_lai_yuan = shi_zai_xian_lai_yuan(yuan_qu_mu.source)
+    ? yuan_qu_mu.source
+    : (shi_zai_xian_lai_yuan(yuan_qu_mu.meta?.originSource) ? yuan_qu_mu.meta?.originSource : undefined)
+  const yuan_shi_biao_shi = shi_zai_xian_lai_yuan(yuan_qu_mu.source)
+    ? yuan_qu_mu.id
+    : yuan_qu_mu.meta?.originId
+  const yuan_shi_songmid = yuan_qu_mu.songmid ?? yuan_qu_mu.meta?.originSongmid ?? yuan_qu_mu.meta?.songId ?? yuan_qu_mu.songId
+  return {
+    ...(zai_xian_lai_yuan ? { originSource: zai_xian_lai_yuan } : {}),
+    ...(yuan_shi_biao_shi ? { originId: yuan_shi_biao_shi } : {}),
+    ...(yuan_shi_songmid != null ? { originSongmid: yuan_shi_songmid } : {}),
+    ...(yuan_qu_mu.lrcUrl ?? yuan_qu_mu.meta?.lrcUrl ? { lrcUrl: yuan_qu_mu.lrcUrl ?? yuan_qu_mu.meta?.lrcUrl } : {}),
+    ...(yuan_qu_mu.mrcUrl ?? yuan_qu_mu.meta?.mrcUrl ? { mrcUrl: yuan_qu_mu.mrcUrl ?? yuan_qu_mu.meta?.mrcUrl } : {}),
+    ...(yuan_qu_mu.trcUrl ?? yuan_qu_mu.meta?.trcUrl ? { trcUrl: yuan_qu_mu.trcUrl ?? yuan_qu_mu.meta?.trcUrl } : {}),
+    ...(yuan_qu_mu.hash ?? yuan_qu_mu.meta?.hash ? { hash: yuan_qu_mu.hash ?? yuan_qu_mu.meta?.hash } : {}),
+    ...(yuan_qu_mu.strMediaMid ?? yuan_qu_mu.meta?.strMediaMid ? { strMediaMid: yuan_qu_mu.strMediaMid ?? yuan_qu_mu.meta?.strMediaMid } : {}),
+    ...(yuan_qu_mu.copyrightId ?? yuan_qu_mu.meta?.copyrightId ? { copyrightId: yuan_qu_mu.copyrightId ?? yuan_qu_mu.meta?.copyrightId } : {}),
+    ...(yuan_qu_mu.songId ?? yuan_qu_mu.meta?.id ? { id: yuan_qu_mu.songId ?? yuan_qu_mu.meta?.id } : {}),
+  }
+}
+
+const gou_jian_ben_di_qu_mu = (
+  ji_lu: DownloadRecord,
+  wen_jian_lu_jing: string,
+  yi_you_biao_shi?: string,
+  ge_ci?: { lyric?: string; tlyric?: string; rlyric?: string; lxlyric?: string },
+): Track => {
   const kuo_zhan_ming = extname(wen_jian_lu_jing).slice(1).toLowerCase() || undefined
   const yuan_qu_mu = ji_lu.track
   const feng_mian = yuan_qu_mu.img ?? yuan_qu_mu.meta?.picUrl
   const zhuan_ji_ming = yuan_qu_mu.albumName ?? yuan_qu_mu.meta?.albumName
+  const zhu_ge_ci = ge_ci?.lyric?.trim() ? ge_ci.lyric : yuan_qu_mu.lrc
+  const yi_wen_ge_ci = ge_ci?.tlyric?.trim() ? ge_ci.tlyric : yuan_qu_mu.tlyric
+  const luo_ma_ge_ci = ge_ci?.rlyric?.trim() ? ge_ci.rlyric : yuan_qu_mu.rlyric
+  const zhu_zi_ge_ci = ge_ci?.lxlyric?.trim() ? ge_ci.lxlyric : yuan_qu_mu.lxlyric
   return {
     id: yi_you_biao_shi ?? `local:${randomUUID()}`,
     source: 'local',
@@ -53,11 +87,15 @@ const gou_jian_ben_di_qu_mu = (ji_lu: DownloadRecord, wen_jian_lu_jing: string, 
     ...(zhuan_ji_ming ? { albumName: zhuan_ji_ming } : {}),
     ...(feng_mian ? { img: feng_mian } : {}),
     ...(yuan_qu_mu.interval ? { interval: yuan_qu_mu.interval } : {}),
-    ...(yuan_qu_mu.lrc ? { lrc: yuan_qu_mu.lrc } : {}),
+    ...(zhu_ge_ci ? { lrc: zhu_ge_ci } : {}),
+    ...(yi_wen_ge_ci ? { tlyric: yi_wen_ge_ci } : {}),
+    ...(luo_ma_ge_ci ? { rlyric: luo_ma_ge_ci } : {}),
+    ...(zhu_zi_ge_ci ? { lxlyric: zhu_zi_ge_ci } : {}),
     filePath: wen_jian_lu_jing,
     ...(kuo_zhan_ming ? { ext: kuo_zhan_ming } : {}),
     meta: {
       ...(yuan_qu_mu.meta ?? {}),
+      ...ti_qu_yuan_shi_lai_yuan_yuan_shu_ju(yuan_qu_mu),
       ...(zhuan_ji_ming ? { albumName: zhuan_ji_ming } : {}),
       ...(feng_mian ? { picUrl: feng_mian } : {}),
       filePath: wen_jian_lu_jing,
@@ -93,18 +131,44 @@ export class DownloadService {
         : ji_lu,
     )
     const ben_di_qu_mu_lie_biao = [...(chu_shi_zhuang_tai.localTracks ?? [])]
-    const yi_you_lu_jing_ji = new Set(
-      ben_di_qu_mu_lie_biao.filter(qu_mu => Boolean(qu_mu.filePath)).map(qu_mu => gui_fan_lu_jing_bi_jiao_jian(qu_mu.filePath!)),
-    )
+    const yi_you_lu_jing_suo_yin = new Map<string, number>()
+    ben_di_qu_mu_lie_biao.forEach((qu_mu, suo_yin) => {
+      if (qu_mu.filePath) yi_you_lu_jing_suo_yin.set(gui_fan_lu_jing_bi_jiao_jian(qu_mu.filePath), suo_yin)
+    })
     const dai_hui_tian_qu_mu: Track[] = []
     let ben_di_qu_mu_yi_bian_geng = false
     const tong_bu_hou_ji_lu = xiu_fu_hou_ji_lu.map(ji_lu => {
-      if (ji_lu.status !== 'completed' || ji_lu.syncedToLocal || !ji_lu.filePath || !existsSync(ji_lu.filePath)) {
+      if (ji_lu.status !== 'completed' || !ji_lu.filePath) return ji_lu
+      const bi_jiao_jian = gui_fan_lu_jing_bi_jiao_jian(ji_lu.filePath)
+      const yi_you_suo_yin = yi_you_lu_jing_suo_yin.get(bi_jiao_jian)
+      if (ji_lu.syncedToLocal) {
+        if (yi_you_suo_yin != null) {
+          const yi_you_qu_mu = ben_di_qu_mu_lie_biao[yi_you_suo_yin]
+          const lai_yuan_yuan_shu_ju = ti_qu_yuan_shi_lai_yuan_yuan_shu_ju(ji_lu.track)
+          const xu_yao_bu_qi_lai_yuan = Boolean(lai_yuan_yuan_shu_ju.originSource) && !yi_you_qu_mu.meta?.originSource
+          const xu_yao_bu_qi_ge_ci = Boolean(ji_lu.track.lrc?.trim()) && !yi_you_qu_mu.lrc?.trim()
+          if (xu_yao_bu_qi_lai_yuan || xu_yao_bu_qi_ge_ci) {
+            ben_di_qu_mu_lie_biao[yi_you_suo_yin] = {
+              ...yi_you_qu_mu,
+              ...(xu_yao_bu_qi_ge_ci ? {
+                lrc: ji_lu.track.lrc,
+                ...(ji_lu.track.tlyric ? { tlyric: ji_lu.track.tlyric } : {}),
+                ...(ji_lu.track.rlyric ? { rlyric: ji_lu.track.rlyric } : {}),
+                ...(ji_lu.track.lxlyric ? { lxlyric: ji_lu.track.lxlyric } : {}),
+              } : {}),
+              meta: {
+                ...(yi_you_qu_mu.meta ?? {}),
+                ...(xu_yao_bu_qi_lai_yuan ? lai_yuan_yuan_shu_ju : {}),
+              },
+            }
+            ben_di_qu_mu_yi_bian_geng = true
+          }
+        }
         return ji_lu
       }
-      const bi_jiao_jian = gui_fan_lu_jing_bi_jiao_jian(ji_lu.filePath)
-      if (!yi_you_lu_jing_ji.has(bi_jiao_jian)) {
-        yi_you_lu_jing_ji.add(bi_jiao_jian)
+      if (!existsSync(ji_lu.filePath)) return ji_lu
+      if (yi_you_suo_yin == null) {
+        yi_you_lu_jing_suo_yin.set(bi_jiao_jian, -1)
         dai_hui_tian_qu_mu.push(gou_jian_ben_di_qu_mu(ji_lu, ji_lu.filePath))
         ben_di_qu_mu_yi_bian_geng = true
       }
@@ -336,7 +400,7 @@ export class DownloadService {
         return
       }
 
-      this.tong_bu_dao_ben_di_qu_ku(ji_lu, zui_zhong_lu_jing)
+      const ben_di_qu_mu = this.tong_bu_dao_ben_di_qu_ku(ji_lu, zui_zhong_lu_jing)
       this.geng_xin_ji_lu(ji_lu.id, {
         status: 'completed',
         receivedBytes: yi_jie_shou_zi_jie,
@@ -344,6 +408,9 @@ export class DownloadService {
         progress: 1,
         syncedToLocal: true,
       })
+      if (ben_di_qu_mu && !ben_di_qu_mu.lrc?.trim()) {
+        void this.bu_chong_ben_di_ge_ci(ji_lu.track, zui_zhong_lu_jing)
+      }
     } catch (cuo_wu) {
       if (yi_chuang_jian_xie_ru_liu) {
         await this.qing_li_can_sun_wen_jian(xie_ru_liu, zui_zhong_lu_jing)
@@ -424,8 +491,8 @@ export class DownloadService {
     this.fa_song_tong_zhi(zui_xin_ji_lu)
   }
 
-  private tong_bu_dao_ben_di_qu_ku(ji_lu: DownloadRecord, wen_jian_lu_jing: string): void {
-    if (!wen_jian_lu_jing || !existsSync(wen_jian_lu_jing)) return
+  private tong_bu_dao_ben_di_qu_ku(ji_lu: DownloadRecord, wen_jian_lu_jing: string): Track | null {
+    if (!wen_jian_lu_jing || !existsSync(wen_jian_lu_jing)) return null
     const bi_jiao_jian = gui_fan_lu_jing_bi_jiao_jian(wen_jian_lu_jing)
     const dang_qian_lie_biao = this.cun_chu.get().localTracks ?? []
     const yi_you_qu_mu = dang_qian_lie_biao.find(
@@ -440,6 +507,45 @@ export class DownloadService {
     ]
     this.cun_chu.set('localTracks', geng_xin_hou_lie_biao)
     this.fa_song_ben_di_qu_mu_tong_zhi(geng_xin_hou_lie_biao)
+    return xin_ben_di_qu_mu
+  }
+
+  private async bu_chong_ben_di_ge_ci(yuan_qu_mu: Track, wen_jian_lu_jing: string): Promise<void> {
+    if (!wen_jian_lu_jing || typeof this.yin_yue_fu_wu?.lyric !== 'function') return
+    let chao_shi_qi: ReturnType<typeof setTimeout> | null = null
+    try {
+      const ge_ci_jie_guo = await Promise.race([
+        this.yin_yue_fu_wu.lyric(yuan_qu_mu),
+        new Promise<null>(wan_cheng => {
+          chao_shi_qi = setTimeout(() => wan_cheng(null), 8000)
+          chao_shi_qi.unref?.()
+        }),
+      ])
+      if (!ge_ci_jie_guo?.lyric?.trim()) return
+      const bi_jiao_jian = gui_fan_lu_jing_bi_jiao_jian(wen_jian_lu_jing)
+      const dang_qian_lie_biao = this.cun_chu.get().localTracks ?? []
+      let yi_geng_xin = false
+      const geng_xin_hou_lie_biao = dang_qian_lie_biao.map(qu_mu => {
+        if (!qu_mu.filePath || gui_fan_lu_jing_bi_jiao_jian(qu_mu.filePath) !== bi_jiao_jian || qu_mu.lrc?.trim()) {
+          return qu_mu
+        }
+        yi_geng_xin = true
+        return {
+          ...qu_mu,
+          lrc: ge_ci_jie_guo.lyric,
+          ...(ge_ci_jie_guo.tlyric ? { tlyric: ge_ci_jie_guo.tlyric } : {}),
+          ...(ge_ci_jie_guo.rlyric ? { rlyric: ge_ci_jie_guo.rlyric } : {}),
+          ...(ge_ci_jie_guo.lxlyric ? { lxlyric: ge_ci_jie_guo.lxlyric } : {}),
+        }
+      })
+      if (!yi_geng_xin) return
+      this.cun_chu.set('localTracks', geng_xin_hou_lie_biao)
+      this.fa_song_ben_di_qu_mu_tong_zhi(geng_xin_hou_lie_biao)
+    } catch {
+      // 下载完成后补充歌词属于增强持久化，失败不影响本地播放
+    } finally {
+      if (chao_shi_qi) clearTimeout(chao_shi_qi)
+    }
   }
 
   private cong_ben_di_qu_ku_yi_chu(wen_jian_lu_jing: string): void {

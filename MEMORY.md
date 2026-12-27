@@ -497,3 +497,26 @@
   - `desktop/`：`npm run typecheck` 通过、`npm run build`（Vite 1.82s）通过、`npm test` **71/71 全通过**（在 `desktop/test/desktop-main-hardening.test.mjs` 新增事件驱动回归测试，覆盖下载完成自动入库与元数据保留、`onLocalTracksChange` 实时推送、`remove(id, false/true)` 保留与联动清理、历史已完成一次性回填、缺失文件跳过、Windows 大小写去重及手动移除后不再回填）；
   - **本机同步更新**：执行 `cd desktop && npm run pack:win` 同步更新本机桌面快捷方式指向的最新 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `43E94799C6DF7C1E336CF969AD2536D034C1F97258D03A434F7ACCAC57A78C71`（用户数据零损）。
 
+### 28. Windows 桌面端本地音乐播放已下载歌曲不显示歌词专项修复（Antigravity + Codex，2026-12-28）
+- **根因定位（Antigravity + Codex 联合复核）**：
+  1. `desktop/src/main/musicService.ts` 的 `lyric()` 与 `ge_ci_xin_xian()` 对 `source === 'local' || filePath` 直接短路返回 `{ lyric: qu_mu.lrc ?? '' }`，跳过本地 `.lrc` 文件读取、原在线平台拉取与跨平台搜索匹配；
+  2. `desktop/src/main/downloadService.ts` 将下载歌曲同步到 `localTracks` 时将 `source` 改为 `'local'`，丢失原始在线来源 `originSource` / `originId` / `originSongmid`，且未拉取并持久化离线歌词；同时历史已同步曲目（如本机《二十二 - 陶喆》《影子 - 唐艾萱》）既无 `lrc` 也无 `originSource`；
+  3. 从「下载管理」点击播放已下载曲目时（`desktop/src/renderer/ui/App.tsx`）直接覆盖 `source: 'local'`，未复用已同步的本地曲目或保留原始来源元数据。同时核实 Android 端 `src/core/music/local.ts` 已具备完整本地歌词与在线补源链路，无此缺口。
+- **核心修复（Antigravity 编码与实网验收 + Codex CLI `read-only` diff 审查闭环）**：
+  1. **类型扩展（`desktop/src/shared/ipcTypes.ts`）**：`TrackMeta` 新增可选 `originSource` / `originId` / `originSongmid`；`Track` 新增可选 `tlyric` / `rlyric` / `lxlyric`。
+  2. **本地曲目多级歌词解析与防空缓存污染（`desktop/src/main/musicService.ts`）**：
+     - 依次按 `L1 曲目自带离线歌词` → `L2 同目录同名 .lrc 文件（去 UTF-8 BOM）` → `L3 还原 meta.originSource 或按规范路径反查 storage.downloads 精准拉取原在线平台歌词` → `L4 跨平台按歌名+歌手搜索匹配兜底` 解析；
+     - 按 Codex 审查意见收紧跨平台兜底匹配 `pi_pei_ge_ci_qu_mu` 的子串长度比、歌手精确优先与最低置信阈值，防止短标题误命中同歌手其他曲目；
+     - 无论在线或本地曲目，空歌词结果主动 `delete` 缓存键，防止断网或临时失败把空歌词锁入长缓存；`refresh` 失败时回退保留本地已有歌词。
+  3. **下载保留原来源、后台离线歌词回填与历史无损补齐（`desktop/src/main/downloadService.ts`）**：
+     - `gou_jian_ben_di_qu_mu` 保留原在线来源元数据（`originSource` / `originId` / `originSongmid` / `lrcUrl` 等）与完整四类歌词字段；
+     - 下载完成同步入库后，后台 8s 限时静默拉取歌词并原地回填至仍存在于 `localTracks` 中的对应条目（不阻塞下载完成态、不复活已移除项、清理定时器）；
+     - 启动初始化时，对已存在且 `syncedToLocal: true` 的历史本地曲目原地补齐缺失的 `originSource` / `originId` / `originSongmid`（绝不复活用户手动移除的曲目）。
+  4. **点播首次持久化与下载管理复用本地曲目（`desktop/src/main/ipc.ts`、`desktop/src/renderer/ui/App.tsx`）**：
+     - `music:lyric` 为本地曲目首次拉取到非空歌词时自动回填保存至 `localTracks` 并安全推送 `local:updated`（带 `isDestroyed()` 防护），老用户已下载歌曲点播一次即永久离线可用；
+     - `App.tsx` 的 `onOpenDownload` 优先按路径复用 `localTracks` 对应曲目（按 Codex 审查意见仅 Windows 盘符/UNC 路径忽略大小写），未命中时亦保留 `originSource` / `originId` / `originSongmid`。
+- **已实测通过（2026-12-28）**：
+  - `desktop/`：`npm run typecheck` 通过、`npm run build`（Vite 1.51s）通过、`npm test` **73/73 全通过**（在 `desktop/test/desktop-main-hardening.test.mjs` 新增 2 组回归测试，覆盖下载保留来源与异步歌词回填、移除并发保护、历史已同步原地补齐、五级歌词解析、空缓存防污染与短标题/副标题匹配边界）；
+  - **本机真实曲库副本实网 E2E 实测**：拷贝 `%APPDATA%\music-plus-desktop\music-plus.json` 至临时目录实测，《二十二 - 陶喆》自动补齐 `originSource: wy / originId: 150565` 并拉取 `1365` 字真实歌词，《影子 - 唐艾萱》自动补齐 `wy / 294529` 并拉取 `923` 字真实歌词，纯本地无来源曲目《晴天 - 周杰伦》跨平台兜底拉取 `1466` 字真实歌词；
+  - **本机同步更新**：执行 `cd desktop && npm run pack:win` 更新本机桌面快捷方式指向的最新 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `0A299D169F70D1E376A79FF2898D7A6DFEB72BB24A8308EB855DE0D309E4B804`（用户数据零损）。
+

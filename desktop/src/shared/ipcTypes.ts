@@ -17,6 +17,9 @@ export interface TrackQuality {
 }
 
 export interface TrackMeta {
+  originSource?: OnlineMusicSource | string
+  originId?: string
+  originSongmid?: string | number
   songId?: string | number
   albumName?: string
   picUrl?: string
@@ -48,6 +51,9 @@ export interface Track {
   interval?: string
   url?: string
   lrc?: string
+  tlyric?: string
+  rlyric?: string
+  lxlyric?: string
   hash?: string
   strMediaMid?: string
   songId?: string | number

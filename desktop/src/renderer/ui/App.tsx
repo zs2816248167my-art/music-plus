@@ -1872,7 +1872,34 @@ export default function app() {
               })}
               onOpenDownload={(ji_lu) => {
                 if (ji_lu.status === 'completed' && ji_lu.filePath) {
-                  void bo_fang_qu_mu({ ...ji_lu.track, source: 'local', filePath: ji_lu.filePath })
+                  const shi_windows_lu_jing = (lu_jing: string) => /^[a-zA-Z]:[\\/]/.test(lu_jing) || /^\\\\/.test(lu_jing)
+                  const gui_fan_lu_jing = (lu_jing: string) => {
+                    const tong_yi_xie_gang = lu_jing.trim().replace(/\\/g, '/').replace(/\/+/g, '/')
+                    return shi_windows_lu_jing(lu_jing) ? tong_yi_xie_gang.toLowerCase() : tong_yi_xie_gang
+                  }
+                  const mu_biao_lu_jing = gui_fan_lu_jing(ji_lu.filePath)
+                  const yi_tong_bu_ben_di = zhuang_tai.localTracks.find(
+                    (qu_mu) => Boolean(qu_mu.filePath) && gui_fan_lu_jing(qu_mu.filePath!) === mu_biao_lu_jing,
+                  )
+                  if (yi_tong_bu_ben_di) {
+                    void bo_fang_qu_mu(yi_tong_bu_ben_di, zhuang_tai.localTracks.length ? zhuang_tai.localTracks : [yi_tong_bu_ben_di])
+                    return
+                  }
+                  const yuan_lai_yuan = ji_lu.track.source && ji_lu.track.source !== 'local' ? ji_lu.track.source : ji_lu.track.meta?.originSource
+                  const yuan_biao_shi = ji_lu.track.source && ji_lu.track.source !== 'local' ? ji_lu.track.id : ji_lu.track.meta?.originId
+                  const yuan_songmid = ji_lu.track.songmid ?? ji_lu.track.meta?.originSongmid ?? ji_lu.track.meta?.songId ?? ji_lu.track.songId
+                  void bo_fang_qu_mu({
+                    ...ji_lu.track,
+                    source: 'local',
+                    filePath: ji_lu.filePath,
+                    meta: {
+                      ...(ji_lu.track.meta ?? {}),
+                      ...(yuan_lai_yuan ? { originSource: yuan_lai_yuan } : {}),
+                      ...(yuan_biao_shi ? { originId: yuan_biao_shi } : {}),
+                      ...(yuan_songmid != null ? { originSongmid: yuan_songmid } : {}),
+                      filePath: ji_lu.filePath,
+                    },
+                  })
                 } else {
                   void bo_fang_qu_mu(ji_lu.track)
                 }
