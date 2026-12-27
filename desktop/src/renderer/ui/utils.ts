@@ -24,6 +24,32 @@ export const cleanError = (cuo_wu_dui_xiang: unknown) => {
   )
 }
 
+export const isAbortPlaybackError = (cuo_wu_dui_xiang: unknown): boolean => {
+  const ming_cheng = cuo_wu_dui_xiang && typeof cuo_wu_dui_xiang === 'object' ? String((cuo_wu_dui_xiang as { name?: unknown }).name ?? '') : ''
+  const xiao_xi = cleanError(cuo_wu_dui_xiang).toLowerCase()
+  return ming_cheng === 'AbortError' || xiao_xi.includes('play() request was interrupted')
+}
+
+export const isUnsupportedMediaError = (cuo_wu_dui_xiang: unknown): boolean => {
+  const ming_cheng = cuo_wu_dui_xiang && typeof cuo_wu_dui_xiang === 'object' ? String((cuo_wu_dui_xiang as { name?: unknown }).name ?? '') : ''
+  const xiao_xi = cleanError(cuo_wu_dui_xiang).toLowerCase()
+  return (
+    ming_cheng === 'NotSupportedError' ||
+    xiao_xi.includes('no supported sources') ||
+    xiao_xi.includes('media_err_src_not_supported') ||
+    xiao_xi.includes('media_err_decode')
+  )
+}
+
+export const formatPlaybackError = (cuo_wu_dui_xiang: unknown, shi_ben_di = false): string => {
+  if (isUnsupportedMediaError(cuo_wu_dui_xiang)) {
+    return shi_ben_di
+      ? '本地音频文件损坏、缺失或格式不受支持，无法播放'
+      : '音频流已失效或格式不受支持，可尝试重新播放或切换音源'
+  }
+  return cleanError(cuo_wu_dui_xiang)
+}
+
 export const fmt = (zong_miao_shu: number | null | undefined) => {
   const shu_zhi = Number(zong_miao_shu)
   if (!Number.isFinite(shu_zhi) || shu_zhi < 0) return '0:00'

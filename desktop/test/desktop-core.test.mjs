@@ -792,3 +792,190 @@ test('MusicService recommendations isolate cache by mode and record mode changes
   assert.ok(discovery.songs.filter(s => s.singer === '孙燕姿').length <= 1)
   assert.equal(storage.getSnapshot().recommendationFeedback?.mode, 'discovery')
 })
+
+test('AudioProxy validates audio magic bytes, normalizes FLAC MIME, rejects WMA/empty local files, and avoids headerless 206', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'musicplus-proxy-magic-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const emptyMp3 = join(dir, 'empty.mp3')
+  const wmaFile = join(dir, 'sample.wma')
+  await writeFile(emptyMp3, Buffer.alloc(0))
+  await writeFile(wmaFile, Buffer.from('3026b2758e66cf11a6d900aa0062ce6c', 'hex'))
+
+  const originalFetch = globalThis.fetch
+  const flacPayload = Buffer.concat([Buffer.from('fLaC'), Buffer.alloc(60000, 0x11)])
+  const ncmPayload = Buffer.concat([Buffer.from('CTENFDAM'), Buffer.alloc(60000, 0x22)])
+  const htmlDisguised = Buffer.concat([Buffer.from('<!DOCTYPE html><html>blocked</html>'), Buffer.alloc(50000, 0x20)])
+  const unknownBinary = Buffer.alloc(60000, 0x55)
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input)
+    if (!url.startsWith('https://cdn.example.com/')) return originalFetch(input, init)
+    if (url.endsWith('/flac-as-mpeg')) {
+      return new Response(flacPayload, {
+        status: 200,
+        headers: { 'content-type': 'audio/mpeg' }, // 无 content-length，验证未知总长不发非法 206 且纠偏为 audio/flac
+      })
+    }
+    if (url.endsWith('/ncm-encrypted')) {
+      return new Response(ncmPayload, {
+        status: 200,
+        headers: { 'content-type': 'audio/mpeg', 'content-length': String(ncmPayload.length) },
+      })
+    }
+    if (url.endsWith('/html-disguised')) {
+      return new Response(htmlDisguised, {
+        status: 200,
+        headers: { 'content-type': 'audio/mpeg', 'content-length': String(htmlDisguised.length) },
+      })
+    }
+    if (url.endsWith('/unknown-octet')) {
+      return new Response(unknownBinary, {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream', 'content-length': String(unknownBinary.length) },
+      })
+    }
+    return new Response('not found', { status: 404 })
+  }
+
+  const proxy = new AudioProxy()
+  await proxy.start()
+  t.after(() => {
+    globalThis.fetch = originalFetch
+    proxy.close()
+  })
+
+  assert.throws(() => proxy.registerLocalFile(emptyMp3), /为空或已损坏/)
+  assert.throws(() => proxy.registerLocalFile(wmaFile), /不支持的音频格式/)
+
+  await assert.rejects(() => proxy.prefetchAndVerify('https://cdn.example.com/ncm-encrypted'), /加密 NCM/)
+  await assert.rejects(() => proxy.prefetchAndVerify('https://cdn.example.com/html-disguised'), /错误而非音频流/)
+  await assert.rejects(() => proxy.prefetchAndVerify('https://cdn.example.com/unknown-octet'), /无法识别的二进制流/)
+
+  const flacVerified = await proxy.prefetchAndVerify('https://cdn.example.com/flac-as-mpeg', { prerollBytes: 1024 })
+  assert.equal(flacVerified.contentType, 'audio/flac')
+  assert.equal(proxy.hasPreroll('https://cdn.example.com/flac-as-mpeg'), true)
+
+  const ranged = await fetch(proxy.wrapAudio('https://cdn.example.com/flac-as-mpeg'), { headers: { range: 'bytes=0-' } })
+  assert.equal(ranged.status, 200)
+  assert.equal(ranged.headers.get('content-type'), 'audio/flac')
+
+  proxy.evictPreroll('https://cdn.example.com/flac-as-mpeg')
+  assert.equal(proxy.hasPreroll('https://cdn.example.com/flac-as-mpeg'), false)
+})
+
+test('MusicService refresh with excludeUrls evicts cached bad URL and falls back to next quality', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'musicplus-exclude-url-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(dir)
+  storage.patch({ setting: { ...storage.get().setting, playQuality: 'flac24bit', autoSwitchSource: false } })
+
+  const proxy = new AudioProxy()
+  await proxy.start()
+  t.after(() => proxy.close())
+  const evicted = []
+  const origEvict = proxy.evictPreroll.bind(proxy)
+  proxy.evictPreroll = url => {
+    evicted.push(url)
+    origEvict(url)
+  }
+  proxy.prefetchAndVerify = async () => ({ contentType: 'audio/flac', totalSize: 100000, cachedBytes: 1024, cacheHit: false })
+
+  const apiManager = {
+    getRuntimeList: () => [{ id: 'api_1', name: '测试源', enabled: true }],
+    ensureLoaded: async () => ({
+      runtime: { sources: { wy: { type: 'music', actions: ['musicUrl'], qualitys: ['flac24bit', 'flac', '320k'] } } },
+    }),
+    requestMusicUrl: async (_id, _source, _track, quality) => `https://cdn.example.com/${quality}.flac`,
+  }
+
+  const service = new MusicService(storage, apiManager, proxy)
+  const track = { id: 'wy_100', songmid: '100', source: 'wy', name: '测试歌', singer: '测试歌手' }
+
+  const first = await service.resolve(track, { quality: 'flac24bit' })
+  assert.equal(first.rawUrl, 'https://cdn.example.com/flac24bit.flac')
+
+  const recovered = await service.resolve(track, { quality: 'flac24bit', refresh: true, excludeUrls: [first.rawUrl] })
+  assert.equal(recovered.rawUrl, 'https://cdn.example.com/flac.flac')
+  assert.equal(recovered.quality, 'flac')
+  assert.ok(evicted.includes('https://cdn.example.com/flac24bit.flac'))
+})
+
+test('AudioProxy truncates upstream 200 continuation to requested Range end and forwards ranges beyond preroll', async t => {
+  const payload = Buffer.concat([Buffer.from('fLaC'), Buffer.alloc(100000 - 4)])
+  for (let i = 4; i < payload.length; i += 1) payload[i] = i % 251
+  const originalFetch = globalThis.fetch
+  const seenRanges = []
+  globalThis.fetch = async (input, init = {}) => {
+    if (String(input) !== 'https://cdn.example.com/no-range-200.flac') return originalFetch(input, init)
+    seenRanges.push(init.headers?.range || init.headers?.Range || '')
+    // 模拟不遵守 Range 的上游：总是返回 200 全量流与完整 content-length
+    return new Response(payload, {
+      status: 200,
+      headers: { 'content-type': 'audio/flac', 'content-length': String(payload.length) },
+    })
+  }
+  const proxy = new AudioProxy()
+  await proxy.start()
+  t.after(() => {
+    globalThis.fetch = originalFetch
+    proxy.close()
+  })
+
+  await proxy.prefetchAndVerify('https://cdn.example.com/no-range-200.flac', { prerollBytes: 1024 })
+  // 跨预热边界的闭合区间：必须精确返回 2048 字节，不能因为上游返 200 而溢出 Content-Length
+  const partial = await fetch(proxy.wrapAudio('https://cdn.example.com/no-range-200.flac'), { headers: { range: 'bytes=0-2047' } })
+  assert.equal(partial.status, 206)
+  assert.equal(partial.headers.get('content-range'), `bytes 0-2047/${payload.length}`)
+  const partialBuf = Buffer.from(await partial.arrayBuffer())
+  assert.equal(partialBuf.length, 2048)
+  assert.deepEqual(partialBuf, payload.subarray(0, 2048))
+
+  // 起点大于预热长度：直接透传上游
+  const tail = await fetch(proxy.wrapAudio('https://cdn.example.com/no-range-200.flac'), { headers: { range: 'bytes=4096-5119' } })
+  assert.equal(tail.status, 200)
+  assert.equal(seenRanges.at(-1), 'bytes=4096-5119')
+})
+
+test('MusicService stale in-flight resolve cannot overwrite cache after refresh with excludeUrls', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'musicplus-resolve-gen-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(dir)
+  storage.patch({ setting: { ...storage.get().setting, playQuality: '320k', autoSwitchSource: false } })
+
+  const proxy = new AudioProxy()
+  await proxy.start()
+  t.after(() => proxy.close())
+  proxy.prefetchAndVerify = async () => ({ contentType: 'audio/mpeg', totalSize: 100000, cachedBytes: 1024, cacheHit: false })
+
+  let releaseSlowFirst
+  const slowGate = new Promise(resolveGate => { releaseSlowFirst = resolveGate })
+  let callIndex = 0
+  const apiManager = {
+    getRuntimeList: () => [{ id: 'api_1', name: '测试源', enabled: true }],
+    ensureLoaded: async () => ({
+      runtime: { sources: { wy: { type: 'music', actions: ['musicUrl'], qualitys: ['320k', '128k'] } } },
+    }),
+    requestMusicUrl: async (_id, _source, _track, quality) => {
+      callIndex += 1
+      if (callIndex === 1) {
+        await slowGate
+        return 'https://cdn.example.com/stale-bad.mp3'
+      }
+      return quality === '320k' ? 'https://cdn.example.com/stale-bad.mp3' : 'https://cdn.example.com/fresh-good.mp3'
+    },
+  }
+
+  const service = new MusicService(storage, apiManager, proxy)
+  const track = { id: 'wy_200', songmid: '200', source: 'wy', name: '竞态测试', singer: '测试' }
+
+  const slowPromise = service.resolve(track, { quality: '320k' })
+  const fresh = await service.resolve(track, { quality: '320k', refresh: true, excludeUrls: ['https://cdn.example.com/stale-bad.mp3'] })
+  assert.equal(fresh.rawUrl, 'https://cdn.example.com/fresh-good.mp3')
+
+  releaseSlowFirst()
+  await slowPromise
+
+  const cached = await service.resolve(track, { quality: '320k' })
+  assert.equal(cached.rawUrl, 'https://cdn.example.com/fresh-good.mp3')
+  assert.equal(cached.timing?.cacheHit, true)
+})

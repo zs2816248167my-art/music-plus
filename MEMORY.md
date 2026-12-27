@@ -520,3 +520,26 @@
   - **本机真实曲库副本实网 E2E 实测**：拷贝 `%APPDATA%\music-plus-desktop\music-plus.json` 至临时目录实测，《二十二 - 陶喆》自动补齐 `originSource: wy / originId: 150565` 并拉取 `1365` 字真实歌词，《影子 - 唐艾萱》自动补齐 `wy / 294529` 并拉取 `923` 字真实歌词，纯本地无来源曲目《晴天 - 周杰伦》跨平台兜底拉取 `1466` 字真实歌词；
   - **本机同步更新**：执行 `cd desktop && npm run pack:win` 更新本机桌面快捷方式指向的最新 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `0A299D169F70D1E376A79FF2898D7A6DFEB72BB24A8308EB855DE0D309E4B804`（用户数据零损）。
 
+### 29. Windows 桌面端 `The element has no supported sources.` 连续刷屏专项排查与修复（Antigravity + Codex，2026-12-28）
+- **根因定位（Antigravity + Codex CLI 只读联合排查与 Electron 真机验证）**：
+  1. `desktop/src/main/audioProxy.ts` 的 `prefetchAndVerify` 仅过滤 `text/html` 与 `application/json`，未对音频魔数与 Chromium 不支持的格式做校验（Electron 33 实测 `canPlayType('audio/x-ms-wma') === ""`、`canPlayType('audio/x-flac') === ""`，且网易云 CDN 对 FLAC 响应 `audio/mpeg`）；同时当预热缓存命中但上游未提供 `Content-Length`（`totalSize === 0`）且浏览器带 `Range` 请求时，会返回缺失 `Content-Range` 的非法 `206`；本地文件代理也未拦截 0 字节文件；
+  2. `desktop/src/main/musicService.ts` 的 15 分钟 `jie_xi_huan_cun` 无法在播放报 `NotSupportedError` 后失效并排除刚失败的 `rawUrl`，导致后续重播持续命中坏链接；
+  3. `desktop/src/renderer/ui/App.tsx` 存在多处播放死锁与体验缺口：`tong_yi_lai_yuan` 未检查 `audio.error` / `networkState` / `readyState` 导致报错后同 URL 跳过 `load()` 死锁；`onError` 未解绑槽位且 `qie_huan_bo_fang` 未检查 `<audio>` 健康态导致每次点击播放/按空格都对坏节点直接调 `play()`；备槽秒切与主播放遇 `NotSupportedError` 时无自动重解换源恢复；`VinylDisc` 与 `ImmersivePlayer` 封面键盘空格事件未 `stopPropagation()` 易误冒泡触发全局播放；报错原样输出英文且 Toast 未短时去重，导致连弹多条 `The element has no supported sources.`。
+- **核心修复（Antigravity 编码与真机验证 + Codex CLI `read-only` diff 审查闭环）**：
+  1. **音频代理加固（`desktop/src/main/audioProxy.ts`、`desktop/src/main/ipc.ts`）**：
+     - 新增音频魔数检测 `jian_ce_yin_pin_mo_shu`，拦截伪装 HTML/XML/JSON、加密音频（NCM/KGM/VPR）、WMA/ASF、APE、图片/文档及无法识别的 `application/octet-stream` 流，并按真实魔数规范化 `Content-Type`（如 `fLaC` → `audio/flac`）；
+     - 修复 `totalSize === 0` 场景杜绝输出无 `Content-Range` 的 `206`；按 Codex 审查 P1 意见，为跨预热边界续流增加 `zui_da_xie_ru_zi_jie_shu` 字节截断，防止上游忽略 `Range` 返回 `200` 时响应体溢出 `Content-Length`；
+     - 本地音频拦截 0 字节损坏文件并移除 Chromium 不支持的 `.wma`；新增 `evictPreroll(rawUrl)`。
+  2. **坏缓存淘汰、失败地址排除与代次隔离（`desktop/src/main/musicService.ts`、`desktop/src/shared/ipcTypes.ts`、`desktop/src/main/ipc.ts`）**：
+     - `music:resolve` 扩展向后兼容可选参数 `excludeUrls?: string[]`，强刷时淘汰解析缓存与对应预热缓存并在音源/音质遍历中跳过已失败直链；
+     - 按 Codex 审查 P2 意见引入 `jie_xi_dai_ci_biao` 请求代次校验，防止强刷期间旧的在途解析任务晚归回填覆盖新缓存。
+  3. **渲染层防死锁、自动重解恢复与交互防误触（`desktop/src/renderer/ui/{App,playbackSlotGuard,utils,immersive/VinylDisc,immersive/ImmersivePlayer}.ts(x)`）**：
+     - 新增 `canReuseAudioSource` 与 `canResumeAudioElement` 守卫，彻底根治同源跳过 `load()` 死锁、暂停恢复死锁与未就绪 `seek` 异常；`onError` 立即解绑并在起播自动恢复窗口内抑制假报警；
+     - 备槽秒切或主播放遇到 `NotSupportedError` 时，对在线曲目自动带 `excludeUrls` 强刷重解 1 次；单曲循环补齐错误自愈；
+     - 新增 `isUnsupportedMediaError` / `isAbortPlaybackError` / `formatPlaybackError` 中文化转译并对 Toast 同类同文案去重；`VinylDisc` 与 `ImmersivePlayer` 封面 `onKeyDown` 补齐 `stopPropagation()` 防空格冒泡。
+- **已实测通过（2026-12-28）**：
+  - 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（Vite 1.77s）通过、`npm test` **79/79 全通过**（新增 6 项回归测试覆盖魔数校验/MIME 纠偏/防非法 206/上游返 200 续流截断/`excludeUrls` 降级切换/强刷代次隔离/同源与恢复守卫/错误转译）；
+  - 根目录（Android TS）与同步服务（`server/`）：根目录 `npm run typecheck`、`npm run lint`（0 错 0 警）、`npm test` **332/332 全通过**；`server/` `npm run build` 与 `npm test` **6/6 全通过**；
+  - **真实 Electron 33 播放验证**：在 Electron 真实 `<audio>` 实测 chunked 未知总长 `audio/mpeg` 伪标 FLAC 经代理纠偏为 `audio/flac` 正常播放，且本机《二十二.flac》《影子.mp3》全部 `ok: true`；
+  - **本机同步更新**：执行 `cd desktop && npm run pack:win` 同步更新本机桌面快捷方式 `Auralis 星聆.lnk` 指向的 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `EDCC16CEB4190F453CE6C9E2520BD08D38FFE6456838F54136E4D6F8E7CECDB9`（用户数据零损）。
+

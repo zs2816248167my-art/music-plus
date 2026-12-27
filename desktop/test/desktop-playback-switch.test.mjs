@@ -14,7 +14,16 @@ const compiled = ts.transpileModule(source, {
 const moduleValue = { exports: {} }
 new Script(`(function (require, module, exports) { ${compiled}\n })`)
   .runInThisContext()(require, moduleValue, moduleValue.exports)
-const { PlaybackSlotGuard } = moduleValue.exports
+const { PlaybackSlotGuard, canReuseAudioSource, canResumeAudioElement } = moduleValue.exports
+
+const utilsSource = await readFile(new URL('../src/renderer/ui/utils.ts', import.meta.url), 'utf8')
+const utilsCompiled = ts.transpileModule(utilsSource, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+}).outputText
+const utilsModule = { exports: {} }
+new Script(`(function (require, module, exports) { ${utilsCompiled}\n })`)
+  .runInThisContext()(require, utilsModule, utilsModule.exports)
+const { isUnsupportedMediaError, isAbortPlaybackError, formatPlaybackError } = utilsModule.exports
 
 const createAudio = (src = '') => ({
   paused: true,
@@ -175,4 +184,28 @@ test('未切歌且下一曲一致时备槽预热正常生效，且不会覆盖�
   assert.equal(standbyAudio.src, 'next.mp3')
   assert.equal(standbyAudio.loadCalls, 1)
   assert.equal(prepared.slot, 1)
+})
+
+test('媒体元素报错、无源或未加载元数据时不复用同源也不允许直接 resume', () => {
+  assert.equal(canReuseAudioSource({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 1, error: null }, 'http://127.0.0.1/a'), true)
+  assert.equal(canReuseAudioSource({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 1, error: { code: 4 } }, 'http://127.0.0.1/a'), false)
+  assert.equal(canReuseAudioSource({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 3, error: null }, 'http://127.0.0.1/a'), false)
+  assert.equal(canReuseAudioSource({ src: 'http://127.0.0.1/a', readyState: 0, networkState: 1, error: null }, 'http://127.0.0.1/a'), false)
+
+  assert.equal(canResumeAudioElement({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 1, error: null }), true)
+  assert.equal(canResumeAudioElement({ src: '', currentSrc: '', readyState: 2, networkState: 1, error: null }), false)
+  assert.equal(canResumeAudioElement({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 3, error: null }), false)
+  assert.equal(canResumeAudioElement({ src: 'http://127.0.0.1/a', readyState: 2, networkState: 1, error: { code: 4 } }), false)
+})
+
+test('Chromium 媒体不支持与切歌中断错误识别与中文文案转译正确', () => {
+  const notSupported = Object.assign(new Error('The element has no supported sources.'), { name: 'NotSupportedError' })
+  assert.equal(isUnsupportedMediaError(notSupported), true)
+  assert.equal(isAbortPlaybackError(notSupported), false)
+  assert.match(formatPlaybackError(notSupported, false), /音频流已失效或格式不受支持/)
+  assert.match(formatPlaybackError(notSupported, true), /本地音频文件损坏、缺失或格式不受支持/)
+
+  const aborted = Object.assign(new Error('The play() request was interrupted by a new load request.'), { name: 'AbortError' })
+  assert.equal(isAbortPlaybackError(aborted), true)
+  assert.equal(isUnsupportedMediaError(aborted), false)
 })

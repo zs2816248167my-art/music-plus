@@ -3,10 +3,40 @@ export type PlaybackSlot = 0 | 1
 export interface AudioSlotLike {
   paused: boolean
   src: string
+  currentSrc?: string
   currentTime: number
   preload: string
+  readyState?: number
+  networkState?: number
+  error?: unknown
   pause: () => void
   load: () => void
+}
+
+const wang_luo_wu_lai_yuan_zhuang_tai = 3
+
+// 仅当媒体元素无报错、未处于 NETWORK_NO_SOURCE 且已至少加载元数据时，才允许复用同 URL 跳过 load()
+export const canReuseAudioSource = (
+  yin_pin: Pick<AudioSlotLike, 'src' | 'currentSrc' | 'error' | 'networkState' | 'readyState'> | null | undefined,
+  mu_biao_di_zhi: string,
+): boolean => {
+  if (!yin_pin || !mu_biao_di_zhi) return false
+  const tong_yi_di_zhi = yin_pin.src === mu_biao_di_zhi || yin_pin.currentSrc === mu_biao_di_zhi
+  if (!tong_yi_di_zhi) return false
+  if (yin_pin.error) return false
+  if (yin_pin.networkState === wang_luo_wu_lai_yuan_zhuang_tai) return false
+  return (yin_pin.readyState ?? 0) >= 1
+}
+
+// 仅当媒体元素持有有效来源且未处于错误/无源态时，才允许暂停后直接调用 play() 恢复
+export const canResumeAudioElement = (
+  yin_pin: Pick<AudioSlotLike, 'src' | 'currentSrc' | 'error' | 'networkState' | 'readyState'> | null | undefined,
+): boolean => {
+  if (!yin_pin) return false
+  if (!yin_pin.currentSrc && !yin_pin.src) return false
+  if (yin_pin.error) return false
+  if (yin_pin.networkState === wang_luo_wu_lai_yuan_zhuang_tai) return false
+  return (yin_pin.readyState ?? 0) >= 1
 }
 
 export interface PrefetchApplyArgs<TResolved> {

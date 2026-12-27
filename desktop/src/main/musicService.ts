@@ -346,6 +346,7 @@ const wang_yi_yun_ge_dan_hou_bei = async (biao_shi_biao_shi_9: string, ye_ma: nu
 export class MusicService {
   private readonly jie_kou_huan_cun: SWRCache<unknown>
   private readonly jie_xi_huan_cun = new Map<string, { value: ResolveResult; expiresAt: number }>()
+  private readonly jie_xi_dai_ci_biao = new Map<string, number>()
   private readonly jin_xing_zhong_jie_xi_biao = new Map<string, Promise<ResolveResult | null>>()
   private readonly yin_yuan_shi_bai_leng_que_biao = new Map<string, { count: number; cooldownUntil: number }>()
   private yu_re_bing_fa_shu = 0
@@ -1337,7 +1338,7 @@ export class MusicService {
     }, 30 * 60_000, 24 * 60 * 60_000, xuan_xiang?.refresh)
   }
 
-  async resolve(qu_mu: Track, xuan_xiang?: { quality?: AudioQuality; refresh?: boolean }): Promise<ResolveResult> {
+  async resolve(qu_mu: Track, xuan_xiang?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[] }): Promise<ResolveResult> {
     if (qu_mu.source === 'local' || qu_mu.filePath) {
       if (!qu_mu.filePath) throw new Error('本地歌曲缺少文件路径')
       const di_zhi = this.yin_pin_dai_li.registerLocalFile(qu_mu.filePath)
@@ -1346,25 +1347,38 @@ export class MusicService {
     const dang_qian_cun_chu = this.du_qu_cun_chu()
     const yin_zhi = xuan_xiang?.quality ?? (dang_qian_cun_chu.setting.playQuality as AudioQuality) ?? '320k'
     const huan_cun_jian = `${qu_mu.source}:${qu_mu.id}:${yin_zhi}:${dang_qian_cun_chu.selectedApiId ?? ''}`
+    const pai_chu_di_zhi_ji = new Set((xuan_xiang?.excludeUrls ?? []).filter((di_zhi): di_zhi is string => typeof di_zhi === 'string' && di_zhi.length > 0))
+    const xu_yao_qiang_shua = Boolean(xuan_xiang?.refresh) || pai_chu_di_zhi_ji.size > 0
     const kai_shi_shi_jian = performance.now()
-    if (!xuan_xiang?.refresh) {
+    if (xu_yao_qiang_shua) {
+      const jiu_huan_cun = this.jie_xi_huan_cun.get(huan_cun_jian)
+      if (jiu_huan_cun?.value.rawUrl) this.yin_pin_dai_li.evictPreroll?.(jiu_huan_cun.value.rawUrl)
+      this.jie_xi_huan_cun.delete(huan_cun_jian)
+      this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+      this.jie_xi_dai_ci_biao.set(huan_cun_jian, (this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0) + 1)
+      for (const shi_xiao_di_zhi of pai_chu_di_zhi_ji) this.yin_pin_dai_li.evictPreroll?.(shi_xiao_di_zhi)
+    } else {
       const huan_cun_xiang = this.jie_xi_huan_cun.get(huan_cun_jian)
       if (huan_cun_xiang && huan_cun_xiang.expiresAt > Date.now()) {
         return { ...huan_cun_xiang.value, timing: { resolveMs: Math.round(performance.now() - kai_shi_shi_jian), cacheHit: true, prerollHit: this.yin_pin_dai_li.hasPreroll(huan_cun_xiang.value.rawUrl) } }
       }
     }
-    const gong_xiang_ren_wu = this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
+    const qing_qiu_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
+    const gong_xiang_ren_wu = xu_yao_qiang_shua ? undefined : this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
     let ren_wu = gong_xiang_ren_wu
     if (!ren_wu) {
-      ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian)
-      this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, ren_wu)
-      void ren_wu.finally(() => {
-        if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
-      }).catch(() => undefined)
+      ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci, pai_chu_di_zhi_ji)
+      if (!xu_yao_qiang_shua) {
+        this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, ren_wu)
+        void ren_wu.finally(() => {
+          if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+        }).catch(() => undefined)
+      }
     }
     let jie_guo = await ren_wu
     if (!jie_guo && gong_xiang_ren_wu) {
-      const hou_bei_ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian)
+      const zui_xin_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
+      const hou_bei_ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, zui_xin_dai_ci, pai_chu_di_zhi_ji)
       this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, hou_bei_ren_wu)
       void hou_bei_ren_wu.finally(() => {
         if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === hou_bei_ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
@@ -1387,7 +1401,8 @@ export class MusicService {
     try {
       let ren_wu = this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
       if (!ren_wu) {
-        ren_wu = this.jin_zhi_lian_jie_xi(qu_mu, yin_zhi, huan_cun_jian)
+        const qing_qiu_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
+        ren_wu = this.jin_zhi_lian_jie_xi(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci)
         this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, ren_wu)
         void ren_wu.finally(() => {
           if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
@@ -1417,13 +1432,18 @@ export class MusicService {
     return [...yi_xuan_yin_yuan, ...zi_ding_yi_yin_yuan, ...nei_zhi_yin_yuan]
   }
 
-  private async jie_xi_xin_xian(qu_mu: Track, yin_zhi: AudioQuality, huan_cun_jian: string): Promise<ResolveResult | null> {
+  private xie_ru_jie_xi_huan_cun(huan_cun_jian: string, qing_qiu_dai_ci: number, shu_zhi: ResolveResult): void {
+    if ((this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0) !== qing_qiu_dai_ci) return
+    this.jie_xi_huan_cun.set(huan_cun_jian, { value: shu_zhi, expiresAt: Date.now() + 15 * 60 * 1000 })
+  }
+
+  private async jie_xi_xin_xian(qu_mu: Track, yin_zhi: AudioQuality, huan_cun_jian: string, qing_qiu_dai_ci: number, pai_chu_di_zhi_ji?: ReadonlySet<string>): Promise<ResolveResult | null> {
     const dang_qian_cun_chu = this.du_qu_cun_chu()
     const pai_xu_yin_yuan_lie_biao = this.huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu)
-    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao)
+    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
     if (zhi_lian_jie_guo) {
       const shu_zhi = { ...zhi_lian_jie_guo, source: qu_mu.source }
-      this.jie_xi_huan_cun.set(huan_cun_jian, { value: shu_zhi, expiresAt: Date.now() + 15 * 60 * 1000 })
+      this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
       return shu_zhi
     }
     if (dang_qian_cun_chu.setting.autoSwitchSource !== false) {
@@ -1433,21 +1453,21 @@ export class MusicService {
       if (shou_pi_bang_dan.length > 0) {
         try {
           const sheng_chu_jie_guo = await Promise.any(shou_pi_bang_dan.map(async hou_xuan_qu_mu => {
-            const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao)
+            const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
             if (!yi_qie_huan_ping_tai) throw new Error('unresolved')
             return { ...yi_qie_huan_ping_tai, switchedFrom: qu_mu.source, matchedTrack: hou_xuan_qu_mu }
           }))
-          this.jie_xi_huan_cun.set(huan_cun_jian, { value: sheng_chu_jie_guo, expiresAt: Date.now() + 15 * 60 * 1000 })
+          this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, sheng_chu_jie_guo)
           return sheng_chu_jie_guo
         } catch {
           // 继续尝试剩余候选。
         }
       }
       for (const hou_xuan_qu_mu of pai_xu_hou_lie_biao.slice(3)) {
-        const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao)
+        const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
         if (yi_qie_huan_ping_tai) {
           const shu_zhi = { ...yi_qie_huan_ping_tai, switchedFrom: qu_mu.source, matchedTrack: hou_xuan_qu_mu }
-          this.jie_xi_huan_cun.set(huan_cun_jian, { value: shu_zhi, expiresAt: Date.now() + 15 * 60 * 1000 })
+          this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
           return shu_zhi
         }
       }
@@ -1455,15 +1475,15 @@ export class MusicService {
     return null
   }
 
-  private async jin_zhi_lian_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, huan_cun_jian: string): Promise<ResolveResult | null> {
+  private async jin_zhi_lian_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, huan_cun_jian: string, qing_qiu_dai_ci: number): Promise<ResolveResult | null> {
     const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, shou_xuan_yin_yuan, this.huo_qu_pai_xu_yin_yuan(this.du_qu_cun_chu()))
     if (!zhi_lian_jie_guo) return null
     const shu_zhi = { ...zhi_lian_jie_guo, source: qu_mu.source }
-    this.jie_xi_huan_cun.set(huan_cun_jian, { value: shu_zhi, expiresAt: Date.now() + 15 * 60 * 1000 })
+    this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
     return shu_zhi
   }
 
-  private async chang_shi_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, yin_yuan_ji_lu_lie_biao: any[]): Promise<{ url: string; rawUrl: string; quality: string; source: string; apiName?: string } | null> {
+  private async chang_shi_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, yin_yuan_ji_lu_lie_biao: any[], pai_chu_di_zhi_ji?: ReadonlySet<string>): Promise<{ url: string; rawUrl: string; quality: string; source: string; apiName?: string } | null> {
     const dang_qian_shi_jian = Date.now()
     const leng_que_zhong = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => (this.yin_yuan_shi_bai_leng_que_biao.get(`${yin_yuan_ji_lu.id}:${qu_mu.source}`)?.cooldownUntil ?? 0) > dang_qian_shi_jian)
     const pai_xu_jie_guo = leng_que_zhong.length === yin_yuan_ji_lu_lie_biao.length ? yin_yuan_ji_lu_lie_biao : yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => !leng_que_zhong.includes(yin_yuan_ji_lu))
@@ -1474,11 +1494,12 @@ export class MusicService {
         const neng_li_miao_shu = yi_jia_zai.runtime?.sources?.[qu_mu.source]
         if (!neng_li_miao_shu?.actions.includes('musicUrl')) return null
         const yin_zhi_lie_biao = yin_zhi_you_xian_shun_xu[shou_xuan_yin_yuan] ?? yin_zhi_you_xian_shun_xu['320k']
-        const ke_yong_jie_guo = yin_zhi_lie_biao.filter(tiao_mu => neng_li_miao_shu.qualitys.length === 0 || neng_li_miao_shu.qualitys.includes(tiao_mu)).slice(0, 2)
+        const ke_yong_jie_guo = yin_zhi_lie_biao.filter(tiao_mu => neng_li_miao_shu.qualitys.length === 0 || neng_li_miao_shu.qualitys.includes(tiao_mu)).slice(0, pai_chu_di_zhi_ji?.size ? 4 : 2)
         if (ke_yong_jie_guo.length === 0) return null
         for (const hou_xuan_yin_zhi of ke_yong_jie_guo) {
           try {
             const yuan_shi_di_zhi = await this.yin_yuan_guan_li_qi.requestMusicUrl(yin_yuan_ji_lu.id, qu_mu.source, qu_mu, hou_xuan_yin_zhi)
+            if (pai_chu_di_zhi_ji?.has(yuan_shi_di_zhi)) continue
             await this.yin_pin_dai_li.prefetchAndVerify(yuan_shi_di_zhi)
             this.yin_yuan_shi_bai_leng_que_biao.delete(shi_bai_leng_que_jian)
             return { url: this.yin_pin_dai_li.wrapAudio(yuan_shi_di_zhi), rawUrl: yuan_shi_di_zhi, quality: hou_xuan_yin_zhi, source: qu_mu.source, apiName: yin_yuan_ji_lu.name }

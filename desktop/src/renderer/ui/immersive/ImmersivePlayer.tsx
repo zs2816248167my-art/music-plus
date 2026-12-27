@@ -407,6 +407,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
             onKeyDown={(shi_jian) => {
               if (shi_jian.key === 'Enter' || shi_jian.key === ' ') {
                 shi_jian.preventDefault()
+                shi_jian.stopPropagation()
                 she_zhi_dang_qian_shi_tu((yuan_shi_tu) => (yuan_shi_tu === 'disc' ? 'lyrics' : 'disc'))
               }
             }}

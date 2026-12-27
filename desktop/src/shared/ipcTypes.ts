@@ -439,7 +439,7 @@ export interface MusicPlusApi {
     fmNext(source?: OnlineMusicSource, options?: { reset?: boolean; mode?: RecommendationMode }): Promise<FMNextResult>
     lyric(track: Track, options?: MusicCacheOptions): Promise<LyricResult>
     pic(track: Track, options?: MusicCacheOptions): Promise<string>
-    resolve(track: Track, options?: { quality?: AudioQuality; refresh?: boolean }): Promise<ResolveResult>
+    resolve(track: Track, options?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[] }): Promise<ResolveResult>
     prefetch(track: Track, options?: { quality?: AudioQuality }): Promise<ResolveResult | null>
     prefetchDetail(source: OnlineMusicSource, kind: 'playlist' | 'chartTracks', id: string): Promise<void>
     proxyImage(url: string): Promise<string>

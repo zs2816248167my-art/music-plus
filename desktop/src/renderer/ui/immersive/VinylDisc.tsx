@@ -194,6 +194,7 @@ function VinylDisc({
         onKeyDown={(shi_jian) => {
           if (shi_jian.key === 'Enter' || shi_jian.key === ' ') {
             shi_jian.preventDefault()
+            shi_jian.stopPropagation()
             if (!shi_jian.repeat) qie_huan_mo_shi?.()
           }
         }}

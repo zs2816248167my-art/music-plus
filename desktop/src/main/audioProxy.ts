@@ -13,7 +13,113 @@ const yin_pin_bian_liang_mime_biao: Record<string, string> = {
   '.aac': 'audio/aac',
   '.ogg': 'audio/ogg',
   '.opus': 'audio/opus',
-  '.wma': 'audio/x-ms-wma',
+}
+
+const jian_ce_yin_pin_mo_shu = (huan_chong: Buffer): { supportedMime?: string; rejectedReason?: string } => {
+  if (huan_chong.length < 4) return {}
+  // 去除 UTF-8 BOM 与前导空白以识别伪装为音频的文本/HTML/XML/JSON 响应
+  let wen_ben_qi_dian = 0
+  if (huan_chong.length >= 3 && huan_chong[0] === 0xef && huan_chong[1] === 0xbb && huan_chong[2] === 0xbf) {
+    wen_ben_qi_dian = 3
+  }
+  while (wen_ben_qi_dian < Math.min(huan_chong.length, 32) && (huan_chong[wen_ben_qi_dian] === 0x20 || huan_chong[wen_ben_qi_dian] === 0x09 || huan_chong[wen_ben_qi_dian] === 0x0a || huan_chong[wen_ben_qi_dian] === 0x0d)) {
+    wen_ben_qi_dian += 1
+  }
+  const qian_zhui_wen_ben = huan_chong.subarray(wen_ben_qi_dian, Math.min(huan_chong.length, wen_ben_qi_dian + 24)).toString('latin1').toLowerCase()
+  if (
+    qian_zhui_wen_ben.startsWith('<!doctype') ||
+    qian_zhui_wen_ben.startsWith('<html') ||
+    qian_zhui_wen_ben.startsWith('<?xml') ||
+    qian_zhui_wen_ben.startsWith('<error') ||
+    qian_zhui_wen_ben.startsWith('{"') ||
+    qian_zhui_wen_ben.startsWith('[{')
+  ) {
+    return { rejectedReason: '上游返回文本/结构化错误而非音频流' }
+  }
+
+  // 明确拦截已知加密音频、不受支持格式与非音频二进制头
+  if (huan_chong.length >= 8 && huan_chong.subarray(0, 8).toString('latin1') === 'CTENFDAM') {
+    return { rejectedReason: '上游返回加密 NCM 音频，浏览器无法直接解码' }
+  }
+  if (
+    (huan_chong[0] === 0x7c && huan_chong[1] === 0xd5 && huan_chong[2] === 0x32 && huan_chong[3] === 0xeb) ||
+    (huan_chong[0] === 0x05 && huan_chong[1] === 0x28 && huan_chong[2] === 0xbc && huan_chong[3] === 0x96)
+  ) {
+    return { rejectedReason: '上游返回加密 KGM/VPR 音频，浏览器无法直接解码' }
+  }
+  if (
+    huan_chong.length >= 8 &&
+    huan_chong[0] === 0x30 && huan_chong[1] === 0x26 && huan_chong[2] === 0xb2 && huan_chong[3] === 0x75 &&
+    huan_chong[4] === 0x8e && huan_chong[5] === 0x66 && huan_chong[6] === 0xcf && huan_chong[7] === 0x11
+  ) {
+    return { rejectedReason: '上游返回 WMA/ASF 音频，桌面端暂不支持解码' }
+  }
+  if (huan_chong.subarray(0, 4).toString('latin1') === 'MAC ') {
+    return { rejectedReason: '上游返回 APE 音频，桌面端暂不支持解码' }
+  }
+  if (
+    (huan_chong[0] === 0x89 && huan_chong[1] === 0x50 && huan_chong[2] === 0x4e && huan_chong[3] === 0x47) ||
+    (huan_chong[0] === 0xff && huan_chong[1] === 0xd8 && huan_chong[2] === 0xff) ||
+    huan_chong.subarray(0, 4).toString('latin1') === 'GIF8' ||
+    huan_chong.subarray(0, 4).toString('latin1') === '%PDF' ||
+    (huan_chong[0] === 0x50 && huan_chong[1] === 0x4b && huan_chong[2] === 0x03 && huan_chong[3] === 0x04)
+  ) {
+    return { rejectedReason: '上游返回非音频二进制文件' }
+  }
+
+  // 识别 Chromium 原生可解码的音频容器魔数
+  const qian_si = huan_chong.subarray(0, 4).toString('latin1')
+  if (qian_si === 'fLaC') return { supportedMime: 'audio/flac' }
+  if (qian_si === 'OggS') return { supportedMime: 'audio/ogg' }
+  if (huan_chong.length >= 12 && qian_si === 'RIFF' && huan_chong.subarray(8, 12).toString('latin1') === 'WAVE') {
+    return { supportedMime: 'audio/wav' }
+  }
+  if (huan_chong.length >= 8 && huan_chong.subarray(4, 8).toString('latin1') === 'ftyp') {
+    return { supportedMime: 'audio/mp4' }
+  }
+  if (huan_chong[0] === 0x1a && huan_chong[1] === 0x45 && huan_chong[2] === 0xdf && huan_chong[3] === 0xa3) {
+    return { supportedMime: 'audio/webm' }
+  }
+  if (huan_chong.subarray(0, 3).toString('latin1') === 'ID3') return { supportedMime: 'audio/mpeg' }
+
+  // 跳过前导 0 字节检查 MP3 / ADTS AAC 帧同步头
+  let fei_ling_suo_yin = 0
+  while (fei_ling_suo_yin < Math.min(huan_chong.length - 2, 64) && huan_chong[fei_ling_suo_yin] === 0x00) {
+    fei_ling_suo_yin += 1
+  }
+  if (huan_chong[fei_ling_suo_yin] === 0xff && (huan_chong[fei_ling_suo_yin + 1] & 0xe0) === 0xe0) {
+    const shi_adts = (huan_chong[fei_ling_suo_yin + 1] & 0xf6) === 0xf0
+    return { supportedMime: shi_adts ? 'audio/aac' : 'audio/mpeg' }
+  }
+  return {}
+}
+
+const shi_fou_ju_jue_nei_rong_lei_xing = (nei_rong_lei_xing: string): boolean => {
+  const jing_jian = nei_rong_lei_xing.split(';')[0].trim().toLowerCase()
+  if (!jing_jian) return false
+  return (
+    jing_jian.startsWith('text/') ||
+    jing_jian.startsWith('image/') ||
+    jing_jian === 'application/json' ||
+    jing_jian === 'application/xml' ||
+    jing_jian === 'application/xhtml+xml' ||
+    jing_jian === 'application/javascript' ||
+    jing_jian === 'audio/x-ms-wma' ||
+    jing_jian === 'audio/x-ape' ||
+    jing_jian === 'audio/ape'
+  )
+}
+
+const shi_fou_fan_hua_lei_xing = (nei_rong_lei_xing: string): boolean => {
+  const jing_jian = nei_rong_lei_xing.split(';')[0].trim().toLowerCase()
+  return !jing_jian || jing_jian === 'application/octet-stream' || jing_jian === 'binary/octet-stream'
+}
+
+const gui_fan_yin_pin_nei_rong_lei_xing = (shang_you_lei_xing: string, mo_shu_lei_xing?: string): string => {
+  if (mo_shu_lei_xing) return mo_shu_lei_xing
+  const jing_jian = shang_you_lei_xing.split(';')[0].trim().toLowerCase()
+  if (jing_jian === 'audio/x-flac') return 'audio/flac'
+  return jing_jian || 'audio/mpeg'
 }
 
 const liu_lan_qi_bian_liang_ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
@@ -242,7 +348,9 @@ export class AudioProxy {
     if (!this.yuan_di_zhi) throw new Error('音频代理尚未启动')
     const jue_dui_lu_jing = resolve(wen_jian_lu_jing)
     const kuo_zhan_ming = extname(jue_dui_lu_jing).toLowerCase()
-    if (!existsSync(jue_dui_lu_jing) || !statSync(jue_dui_lu_jing).isFile()) throw new Error('本地音频文件不存在')
+    const wen_jian_zhuang_tai = existsSync(jue_dui_lu_jing) ? statSync(jue_dui_lu_jing) : null
+    if (!wen_jian_zhuang_tai || !wen_jian_zhuang_tai.isFile()) throw new Error('本地音频文件不存在')
+    if (wen_jian_zhuang_tai.size <= 0) throw new Error('本地音频文件为空或已损坏')
     if (!yin_pin_bian_liang_mime_biao[kuo_zhan_ming]) throw new Error(`不支持的音频格式：${kuo_zhan_ming || '未知'}`)
 
     const yi_you_ling_pai = this.ben_di_lu_jing_ling_pai_biao.get(jue_dui_lu_jing)
@@ -299,6 +407,11 @@ export class AudioProxy {
   hasPreroll(yuan_shi_di_zhi: string): boolean {
     const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(yuan_shi_di_zhi)
     return Boolean(huan_cun_xiang)
+  }
+
+  evictPreroll(yuan_shi_di_zhi: string): void {
+    this.yu_re_huan_cun_biao.delete(yuan_shi_di_zhi)
+    this.jin_xing_zhong_yu_re_biao.delete(yuan_shi_di_zhi)
   }
 
   clearPrerollCache(): void {
@@ -362,6 +475,7 @@ export class AudioProxy {
     }
 
     const wen_jian_xin_xi = statSync(wen_jian_lu_jing)
+    if (wen_jian_xin_xi.size <= 0) return shu_chu_json_cuo_wu(xiang_ying, 422, '本地音频文件为空或已损坏')
     const mei_ti_lei_xing = yin_pin_bian_liang_mime_biao[extname(wen_jian_lu_jing).toLowerCase()]
     const zi_jie_fan_wei = jie_xi_zi_jie_fan_wei(qing_qiu.headers.range, wen_jian_xin_xi.size)
     if (qing_qiu.headers.range && !zi_jie_fan_wei) {
@@ -421,33 +535,38 @@ export class AudioProxy {
     }
     const qi_shi_wei_zhi = zi_jie_fan_wei?.start ?? (yuan_shi_fan_wei?.[1] ? Number(yuan_shi_fan_wei[1]) : 0)
     const jie_shu_wei_zhi = zi_jie_fan_wei?.end ?? (yuan_shi_fan_wei?.[2] ? Number(yuan_shi_fan_wei[2]) : (zong_zi_jie_shu > 0 ? zong_zi_jie_shu - 1 : -1))
-    if (huan_cun_xiang && qi_shi_wei_zhi < huan_cun_xiang.buffer.length) {
+    // 未知总字节数且请求非 0 字节偏移时直接转发上游，避免输出缺失 Content-Range 的无效 206 响应
+    if (huan_cun_xiang && qi_shi_wei_zhi < huan_cun_xiang.buffer.length && (zong_zi_jie_shu > 0 || qi_shi_wei_zhi === 0)) {
       const wan_quan_ming_zhong = jie_shu_wei_zhi >= 0 && jie_shu_wei_zhi < huan_cun_xiang.buffer.length
       if (wan_quan_ming_zhong || (zong_zi_jie_shu > 0 && huan_cun_xiang.buffer.length >= zong_zi_jie_shu)) {
         const xiang_ying_shu_ju = huan_cun_xiang.buffer.subarray(qi_shi_wei_zhi, jie_shu_wei_zhi >= 0 ? jie_shu_wei_zhi + 1 : huan_cun_xiang.buffer.length)
+        const ke_fan_hui_206 = Boolean(fan_wei_qing_qiu_tou) && zong_zi_jie_shu > 0
         const xiang_ying_tou: Record<string, string | number> = {
           'content-type': huan_cun_xiang.contentType,
           'accept-ranges': 'bytes',
           'content-length': xiang_ying_shu_ju.length,
         }
-        if (fan_wei_qing_qiu_tou) {
+        if (ke_fan_hui_206) {
           xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${qi_shi_wei_zhi + xiang_ying_shu_ju.length - 1}/${zong_zi_jie_shu}`
         }
-        xiang_ying.writeHead(fan_wei_qing_qiu_tou ? 206 : 200, xiang_ying_tou)
+        xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
         xiang_ying.end(xiang_ying_shu_ju)
         return
       }
       const xu_chuan_jie_shu = jie_shu_wei_zhi >= 0 ? jie_shu_wei_zhi : undefined
+      const ke_fan_hui_206 = Boolean(fan_wei_qing_qiu_tou) && xu_chuan_jie_shu !== undefined && zong_zi_jie_shu > 0
       const xiang_ying_tou: Record<string, string | number> = { 'content-type': huan_cun_xiang.contentType, 'accept-ranges': 'bytes' }
-      if (fan_wei_qing_qiu_tou && xu_chuan_jie_shu !== undefined && zong_zi_jie_shu > 0) {
+      if (ke_fan_hui_206) {
         xiang_ying_tou['content-length'] = xu_chuan_jie_shu - qi_shi_wei_zhi + 1
         xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${xu_chuan_jie_shu}/${zong_zi_jie_shu}`
-      } else if (!fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0) {
+      } else if (zong_zi_jie_shu > 0) {
         xiang_ying_tou['content-length'] = zong_zi_jie_shu
       }
-      xiang_ying.writeHead(fan_wei_qing_qiu_tou ? 206 : 200, xiang_ying_tou)
+      xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
       xiang_ying.write(huan_cun_xiang.buffer.subarray(qi_shi_wei_zhi))
       try {
+        const zui_da_xu_chuan_zi_jie =
+          xu_chuan_jie_shu !== undefined ? Math.max(0, xu_chuan_jie_shu - huan_cun_xiang.buffer.length + 1) : undefined
         await this.zhuan_fa_yuan_cheng_yin_pin(
           qing_qiu,
           xiang_ying,
@@ -455,6 +574,7 @@ export class AudioProxy {
           `bytes=${huan_cun_xiang.buffer.length}-${xu_chuan_jie_shu ?? ''}`,
           huan_cun_xiang.buffer.length,
           huan_cun_xiang.contentType,
+          zui_da_xu_chuan_zi_jie,
         )
       } catch {
         if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
@@ -505,14 +625,13 @@ export class AudioProxy {
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('上游重定向到内网地址，已拒绝')
     }
-    const nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() || 'audio/mpeg'
+    const yuan_shi_nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() ?? ''
     if (
       (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
-      nei_rong_lei_xing.includes('text/html') ||
-      nei_rong_lei_xing.includes('application/json')
+      shi_fou_ju_jue_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing)
     ) {
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
-      throw new Error(`上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${nei_rong_lei_xing}）`)
+      throw new Error(`上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${yuan_shi_nei_rong_lei_xing || 'unknown'}）`)
     }
     const nei_rong_fan_wei = shang_you_xiang_ying.headers.get('content-range') ?? ''
     const zong_zi_jie_shu = Number(/\/(\d+)$/.exec(nei_rong_fan_wei)?.[1] ?? shang_you_xiang_ying.headers.get('content-length') ?? 0)
@@ -545,6 +664,12 @@ export class AudioProxy {
     }
     if (yi_du_zi_jie < 1) throw new Error('上游未返回音频数据')
     const he_bing_huan_chong = Buffer.concat(shu_ju_kuai_lie_biao, yi_du_zi_jie)
+    const mo_shu_jian_ce = jian_ce_yin_pin_mo_shu(he_bing_huan_chong)
+    if (mo_shu_jian_ce.rejectedReason) throw new Error(mo_shu_jian_ce.rejectedReason)
+    if (shi_fou_fan_hua_lei_xing(yuan_shi_nei_rong_lei_xing) && !mo_shu_jian_ce.supportedMime) {
+      throw new Error(`上游返回无法识别的二进制流（${yuan_shi_nei_rong_lei_xing || 'unknown'}）`)
+    }
+    const nei_rong_lei_xing = gui_fan_yin_pin_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing, mo_shu_jian_ce.supportedMime)
     this.yu_re_huan_cun_biao.set(yuan_shi_di_zhi, {
       buffer: he_bing_huan_chong,
       contentType: nei_rong_lei_xing,
@@ -573,6 +698,7 @@ export class AudioProxy {
     fan_wei_tou: string | undefined,
     tiao_guo_zi_jie_shu = 0,
     hui_tui_lei_xing = 'audio/mpeg',
+    zui_da_xie_ru_zi_jie_shu?: number,
   ): Promise<void> {
     const qing_qiu_tou = platformHeaders(jie_xi_di_zhi.hostname)
     if (fan_wei_tou) qing_qiu_tou.range = fan_wei_tou
@@ -595,14 +721,14 @@ export class AudioProxy {
       if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, '上游重定向到内网地址，已拒绝')
       return
     }
-    const nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() || hui_tui_lei_xing
+    const yuan_shi_nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() ?? ''
+    const nei_rong_lei_xing = gui_fan_yin_pin_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing || hui_tui_lei_xing)
     if (
       (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
-      nei_rong_lei_xing.includes('text/html') ||
-      nei_rong_lei_xing.includes('application/json')
+      shi_fou_ju_jue_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing)
     ) {
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
-      if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, `上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${nei_rong_lei_xing}）`)
+      if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, `上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${yuan_shi_nei_rong_lei_xing || nei_rong_lei_xing}）`)
       else if (!xiang_ying.writableEnded) xiang_ying.end()
       return
     }
@@ -623,6 +749,7 @@ export class AudioProxy {
     }
     const ke_du_liu = Readable.fromWeb(shang_you_xiang_ying.body as any)
     let sheng_yu_tiao_guo = shang_you_xiang_ying.status === 200 && tiao_guo_zi_jie_shu > 0 ? tiao_guo_zi_jie_shu : 0
+    let sheng_yu_xie_ru = typeof zui_da_xie_ru_zi_jie_shu === 'number' ? Math.max(0, zui_da_xie_ru_zi_jie_shu) : Number.POSITIVE_INFINITY
     let yi_qing_li = false
     const guan_bi_liu = (): void => {
       if (yi_qing_li) return
@@ -634,11 +761,22 @@ export class AudioProxy {
     }
     const xie_ru_shu_ju_kuai = (shu_ju_kuai: Buffer): void => {
       if (xiang_ying.destroyed || xiang_ying.writableEnded) return
-      if (!xiang_ying.write(shu_ju_kuai)) {
+      if (sheng_yu_xie_ru <= 0) {
+        guan_bi_liu()
+        if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
+        return
+      }
+      const dai_xie_ru = shu_ju_kuai.length > sheng_yu_xie_ru ? shu_ju_kuai.subarray(0, sheng_yu_xie_ru) : shu_ju_kuai
+      if (Number.isFinite(sheng_yu_xie_ru)) sheng_yu_xie_ru -= dai_xie_ru.length
+      if (!xiang_ying.write(dai_xie_ru)) {
         ke_du_liu.pause()
         xiang_ying.once('drain', () => {
           if (!yi_qing_li && !ke_du_liu.destroyed) ke_du_liu.resume()
         })
+      }
+      if (sheng_yu_xie_ru <= 0) {
+        guan_bi_liu()
+        if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
       }
     }
     ke_du_liu.on('data', (shu_ju_kuai: Buffer) => {

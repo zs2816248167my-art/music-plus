@@ -14,7 +14,7 @@ import { JsonStorage } from './storage'
 import { DownloadService } from './downloadService'
 import { computeListeningReport, computeTrackSummary } from './listeningStats'
 
-const yin_pin_kuo_zhan_ming = new Set(['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.wma'])
+const yin_pin_kuo_zhan_ming = new Set(['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus'])
 
 const gui_fan_ben_di_lu_jing_jian = (wen_jian_lu_jing: string): string => {
   const jue_dui_lu_jing = resolve(wen_jian_lu_jing)
@@ -98,7 +98,7 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
     return jie_guo
   })
   zhu_ce_chu_li_qi('music:pic', (qu_mu: Track, xuan_xiang?: { refresh?: boolean }) => yin_yue_bian_liang_service.pic(qu_mu, xuan_xiang))
-  zhu_ce_chu_li_qi('music:resolve', (qu_mu: Track, xuan_xiang?: { quality?: string; refresh?: boolean }) => yin_yue_bian_liang_service.resolve(qu_mu, xuan_xiang as any))
+  zhu_ce_chu_li_qi('music:resolve', (qu_mu: Track, xuan_xiang?: { quality?: string; refresh?: boolean; excludeUrls?: string[] }) => yin_yue_bian_liang_service.resolve(qu_mu, xuan_xiang as any))
   zhu_ce_chu_li_qi('music:prefetch', (qu_mu: Track, xuan_xiang?: { quality?: string }) => yin_yue_bian_liang_service.prefetch(qu_mu, xuan_xiang as any))
   zhu_ce_chu_li_qi('music:prefetchDetail', (lai_yuan: string, lei_xing: 'playlist' | 'chartTracks', mu_biao_shi: string) => {
     void yin_yue_bian_liang_service.prefetchDetail(lai_yuan as any, lei_xing, mu_biao_shi).catch(() => undefined)
