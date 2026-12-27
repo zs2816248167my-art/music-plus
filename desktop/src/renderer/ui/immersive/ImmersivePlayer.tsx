@@ -1,5 +1,5 @@
 import { ChevronDown, Expand, Heart, ListMusic, Lock, MessageCircle, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Unlock, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { AudioQuality, ImmersiveConfig, LyricResult, PlayMode, Track, TrackListeningSummary } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
 import type { DesktopAudioAnalyzer } from './audioAnalyzer'
@@ -102,14 +102,23 @@ export default function ImmersivePlayer(shu_xing: ImmersivePlayerProps) {
 }
 
 function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
-  const { currentTime: dang_qian_shi_jian, duration: zong_shi_chang } = usePlaybackClock()
+  const { currentTime: dang_qian_shi_jian, duration: zong_shi_chang, buffered: yi_huan_chong_shi_jian } = usePlaybackClock()
   const [dang_qian_shi_tu, she_zhi_dang_qian_shi_tu] = useState<'disc' | 'lyrics'>('disc')
   const [chou_ti_yi_da_kai, she_zhi_chou_ti_yi_da_kai] = useState(false)
+  const [chou_ti_chu_shi_mian_ban, she_zhi_chou_ti_chu_shi_mian_ban] = useState<'main' | 'lyricEditor'>('main')
   const [kong_jian_yi_suo_ding, she_zhi_kong_jian_yi_suo_ding] = useState(false)
   const [kong_jian_ke_jian, she_zhi_kong_jian_ke_jian] = useState(true)
   const [tuo_zhuai_shi_jian, she_zhi_tuo_zhuai_shi_jian] = useState<number | null>(null)
+  const [xuan_ting_jin_du, she_zhi_xuan_ting_jin_du] = useState<{ bai_fen_bi: number; miao_shu: number } | null>(null)
   const [zhu_se_diao, she_zhi_zhu_se_diao] = useState(shu_xing.immersive.lyricColor)
+
   const qie_huan_zhi_ge_ci = useCallback(() => she_zhi_dang_qian_shi_tu('lyrics'), [])
+  const qie_huan_zhi_chang_pian = useCallback(() => she_zhi_dang_qian_shi_tu('disc'), [])
+  const da_kai_she_zhi_chou_ti = useCallback((mian_ban: 'main' | 'lyricEditor' = 'main') => {
+    she_zhi_chou_ti_chu_shi_mian_ban(mian_ban)
+    she_zhi_chou_ti_yi_da_kai(true)
+  }, [])
+
   const qi_yong_li_ti = shu_xing.enable3DEffects ?? true
   const yun_xu_te_xiao = qi_yong_li_ti && shu_xing.immersive.visualEffectsEnabled
 
@@ -187,7 +196,16 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
 
   const xian_shi_shi_jian = tuo_zhuai_shi_jian ?? dang_qian_shi_jian
   const jin_du_bai_fen_bi = zong_shi_chang > 0 ? Math.min(100, Math.max(0, (xian_shi_shi_jian / zong_shi_chang) * 100)) : 0
+  const huan_chong_bai_fen_bi = zong_shi_chang > 0 ? Math.min(100, Math.max(0, (yi_huan_chong_shi_jian / zong_shi_chang) * 100)) : 0
   const Mo_shi_tu_biao = mo_shi_tu_biao_ying_she[shu_xing.playMode] ?? Repeat
+
+  const chu_li_jin_du_xuan_ting = (shi_jian: MouseEvent<HTMLDivElement>) => {
+    if (zong_shi_chang <= 0) return
+    const bian_jie = shi_jian.currentTarget.getBoundingClientRect()
+    if (bian_jie.width <= 0) return
+    const bi_li = Math.min(1, Math.max(0, (shi_jian.clientX - bian_jie.left) / bian_jie.width))
+    she_zhi_xuan_ting_jin_du({ bai_fen_bi: bi_li * 100, miao_shu: bi_li * zong_shi_chang })
+  }
 
   const qie_huan_quan_ping = () => {
     if (window.musicPlus?.window?.toggleFullscreen) {
@@ -241,7 +259,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
               type="button"
               className={dang_qian_shi_tu === 'disc' ? 'active' : ''}
               aria-pressed={dang_qian_shi_tu === 'disc'}
-              onClick={() => she_zhi_dang_qian_shi_tu('disc')}
+              onClick={qie_huan_zhi_chang_pian}
             >
               唱片
             </button>
@@ -249,7 +267,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
               type="button"
               className={dang_qian_shi_tu === 'lyrics' ? 'active' : ''}
               aria-pressed={dang_qian_shi_tu === 'lyrics'}
-              onClick={() => she_zhi_dang_qian_shi_tu('lyrics')}
+              onClick={qie_huan_zhi_ge_ci}
             >
               歌词
             </button>
@@ -271,7 +289,7 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
             className="icon-btn"
             aria-label="更多设置"
             title="歌词与星空粒子设置"
-            onClick={() => she_zhi_chou_ti_yi_da_kai(true)}
+            onClick={() => da_kai_she_zhi_chou_ti('main')}
           >
             <MoreHorizontal size={18} />
           </button>
@@ -304,10 +322,12 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
                 duration={zong_shi_chang}
                 playing={shu_xing.playing}
                 immersive={shu_xing.immersive}
+                layoutMode="split"
                 onSeek={shu_xing.onSeek}
                 onTogglePlay={shu_xing.onTogglePlay}
                 onInteraction={() => she_zhi_kong_jian_ke_jian(true)}
                 onRotationChange={geng_xin_ge_ci}
+                onOpenLyricEditor={() => da_kai_she_zhi_chou_ti('lyricEditor')}
               />
             </section>
           </div>
@@ -320,10 +340,13 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
             duration={zong_shi_chang}
             playing={shu_xing.playing}
             immersive={shu_xing.immersive}
+            layoutMode="fullscreen"
             onSeek={shu_xing.onSeek}
             onTogglePlay={shu_xing.onTogglePlay}
             onInteraction={() => she_zhi_kong_jian_ke_jian(true)}
             onRotationChange={geng_xin_ge_ci}
+            onOpenLyricEditor={() => da_kai_she_zhi_chou_ti('lyricEditor')}
+            onSwitchView={qie_huan_zhi_chang_pian}
           />
         )}
       </main>
@@ -333,7 +356,25 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
         onMouseEnter={bao_chi_kong_jian_ke_jian}
         onMouseLeave={shi_fang_kong_jian_xuan_ting}
       >
-        <div className="immersive-progress">
+        <div
+          className={`immersive-progress ${tuo_zhuai_shi_jian !== null || xuan_ting_jin_du ? 'is-active' : ''}`}
+          onMouseMove={chu_li_jin_du_xuan_ting}
+          onMouseLeave={() => she_zhi_xuan_ting_jin_du(null)}
+        >
+          <div className="immersive-progress-track" aria-hidden="true">
+            <div className="immersive-progress-buffered" style={{ width: `${huan_chong_bai_fen_bi}%` }} />
+            <div className="immersive-progress-fill" style={{ width: `${jin_du_bai_fen_bi}%` }}>
+              <span className="immersive-progress-thumb" />
+            </div>
+          </div>
+          {xuan_ting_jin_du && (
+            <span
+              className="immersive-progress-tooltip"
+              style={{ left: `${Math.min(95, Math.max(5, xuan_ting_jin_du.bai_fen_bi))}%` }}
+            >
+              {ge_shi_hua_shi_chang(xuan_ting_jin_du.miao_shu)}
+            </span>
+          )}
           <input
             aria-label="播放进度"
             type="range"
@@ -352,7 +393,6 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
               she_zhi_tuo_zhuai_shi_jian(null)
               shu_xing.onSeek(mu_biao_shi_jian)
             }}
-            style={{ '--progress': `${jin_du_bai_fen_bi}%` } as CSSProperties}
           />
         </div>
 
@@ -362,6 +402,13 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
             onClick={() => she_zhi_dang_qian_shi_tu((yuan_shi_tu) => (yuan_shi_tu === 'disc' ? 'lyrics' : 'disc'))}
             role="button"
             tabIndex={0}
+            title={dang_qian_shi_tu === 'disc' ? '切换纯歌词视图' : '切换唱片视图'}
+            onKeyDown={(shi_jian) => {
+              if (shi_jian.key === 'Enter' || shi_jian.key === ' ') {
+                shi_jian.preventDefault()
+                she_zhi_dang_qian_shi_tu((yuan_shi_tu) => (yuan_shi_tu === 'disc' ? 'lyrics' : 'disc'))
+              }
+            }}
           >
             <CoverImage
               src={shu_xing.track?.img}
@@ -441,14 +488,19 @@ function ImmersivePlayerContent(shu_xing: ImmersivePlayerProps) {
             className="icon-btn"
             aria-label="更多设置"
             title="歌词与星空粒子设置"
-            onClick={() => she_zhi_chou_ti_yi_da_kai(true)}
+            onClick={() => da_kai_she_zhi_chou_ti('main')}
           >
             <MoreHorizontal size={18} />
           </button>
         </div>
       </footer>
 
-      <PlayerSettingsDrawer {...shu_xing} open={chou_ti_yi_da_kai} onClose={() => she_zhi_chou_ti_yi_da_kai(false)} />
+      <PlayerSettingsDrawer
+        {...shu_xing}
+        open={chou_ti_yi_da_kai}
+        initialPanel={chou_ti_chu_shi_mian_ban}
+        onClose={() => she_zhi_chou_ti_yi_da_kai(false)}
+      />
     </div>
   )
 }

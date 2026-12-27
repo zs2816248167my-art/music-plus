@@ -7,6 +7,7 @@ type Mian_ban_lei_xing = 'main' | 'appearance' | 'typography' | 'sleep' | 'audio
 
 export interface PlayerSettingsDrawerProps {
   open: boolean
+  initialPanel?: Mian_ban_lei_xing
   track: Track | null
   favorite: boolean
   playMode: PlayMode
@@ -68,12 +69,12 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
   })
   useEffect(() => {
     if (shu_xing.open) {
-      she_zhi_dang_qian_mian_ban('main')
+      she_zhi_dang_qian_mian_ban(shu_xing.initialPanel ?? 'main')
       she_zhi_shi_fou_ke_jian(true)
     } else {
       she_zhi_shi_fou_ke_jian(false)
     }
-  }, [shu_xing.open])
+  }, [shu_xing.open, shu_xing.initialPanel])
   useEffect(() => she_zhi_ge_ci_bian_ji_nei_rong(shu_xing.customLyric || ''), [shu_xing.customLyric])
   if (!shi_fou_ke_jian) return null
   const shi_jue_can_shu = shu_xing.immersive.reactiveVisuals
@@ -470,6 +471,7 @@ export default function PlayerSettingsDrawer(shu_xing: PlayerSettingsDrawerProps
                 </button>
               ))}
             </div>
+            <p className="settings-hint">全屏纯歌词生效；唱片分栏默认左对齐</p>
             <Kai_guan_hang
               biao_qian="显示译文"
               dang_qian_zhi={shu_xing.immersive.showTranslation}

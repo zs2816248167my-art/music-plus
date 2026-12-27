@@ -1,5 +1,5 @@
 import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
-import { ChevronLeft, ChevronRight, Search, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Headphones, Play, Search, RefreshCw } from 'lucide-react'
 import type { OnlineMusicSource, PlaylistCard, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
 import StateView from '../components/StateView'
@@ -167,9 +167,18 @@ export default function SearchPage({
             >
               <div className="cover-wrap">
                 <CoverImage src={ge_dan_xiang.cover} alt={ge_dan_xiang.name} proxyImage={dai_li_tu_pian} />
+                {ge_dan_xiang.playCount && (
+                  <span className="cover-playcount">
+                    <Headphones size={11} />
+                    {ge_dan_xiang.playCount}
+                  </span>
+                )}
+                <span className="icon-btn">
+                  <Play size={15} fill="currentColor" />
+                </span>
               </div>
               <h3>{ge_dan_xiang.name}</h3>
-              <p>{ge_dan_xiang.author ?? ge_dan_xiang.playCount ?? ''}</p>
+              <p>{ge_dan_xiang.author ?? (ge_dan_xiang.playCount ? `播放 ${ge_dan_xiang.playCount}` : '平台歌单')}</p>
             </button>
           ))}
         </div>

@@ -380,3 +380,21 @@
   - **Android 端测试与构建**：根目录 `npm run typecheck`、`npm run lint`（0 错误 0 警告）、`npm test` **328/328 全通过**；`android/` `.\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**（73 项全通过，含新增 `CosmicStarfieldModelTest.kt` 4 项）；`npm run pack:android:debug` 构建通用 Debug APK 成功（`build/apk/music-plus-v2.0.3-debug-universal.apk`，SHA-256：`00071457A53B7E8CC1CD7120C36AADD8EBFCEAC9565EA119A616ED33850C56A2`）；
   - **Android Studio 模拟器真机实拍验收**：在 `MusicPlus_API37`（1080×2400 420dpi）安装并运行 `VinylPreviewActivity`，logcat 零 `CosmicGL` / `AndroidRuntime:E` 错误，实测 `dumpsys gfxinfo` GPU 中位耗时 `6~8ms`，唱片页与纯歌词页全屏无缝渲染深空银河、暗尘裂隙与衍射主星。
 - **尚未验证 / 留待后续**：尚未在真机 Android 手机连续播放真实音频下实测长时间续航/发热与真实 FFT 频谱律动效果，尚未推送至 GitHub 远端或发布新版 Release。
+
+### 22. Windows 桌面端「氛围流光沉浸感」UI 布局与歌词界面美学全面升级（Antigravity + Codex，2026-12-27）
+- **协同方式**：Antigravity 与 Codex CLI（只读美学诊断 + 只读 `git diff` 严格审查）协同完成。先由双方联合输出主界面与歌词界面 Top 5 痛点报告并与用户确认范围（Windows 桌面端优先、氛围流光沉浸感、4 项增强全量落地）；期间因本机 Windows Codex CLI `workspace-write` 沙箱受 `CodexSandboxOffline` 令牌 `EPERM` 拦截，由 Antigravity 亲自高质量落地全部 13 个文件修改，再交由 Codex CLI 在 `read-only` 沙箱执行全量 diff 深度审查，精准捕获并修复了歌曲行操作按钮 CSS 优先级 P0、`ResizeObserver` 生命周期、切歌 `source:id` 重置、6px 手势锁定防串扰、低画质模糊保护与浅色主题对比度（WCAG AA）问题，并经 Electron 真机多轮实拍揪出并根治了分栏 Grid 撑高、被动滚轮警告与浏览时间胶囊压字 3 处实拍细节。零改动 `src/`、`shared/`、`server/`、`main/`，零新增依赖。
+- **核心美学与交互升级（13 个文件）**：
+  1. **沉浸式歌词页美学重构（`desktop/src/renderer/ui/immersive/{SpatialLyrics.tsx,ImmersivePlayer.tsx,PlayerSettingsDrawer.tsx,immersive.css}`）**：
+     - **物理丝滑滚动轴 + 上下羽化 + 4 级景深**：彻底告别旧版 9 行切片瞬跳，改为完整歌词轨道绝对定位（杜绝撑高父级 Grid）+ `useLayoutEffect` 与稳定 `ResizeObserver` 测量中心点 + `translate3d` 540ms 阻尼缓动滚轴（切歌首帧瞬移、拖动跟手）；视口加入上下柔光渐隐 `mask-image`；建立当前句（锐利双层克制柔光 + `scale(1.035)`）、已唱过（内敛透明度 + 轻景深虚化）、紧邻下一句（`0.62` 清晰预告）与远行（渐进虚化淡入星海）4 级层次，浏览态/悬停态与 `low/off/minimal/reduced-motion` 自动取消模糊；提升译文/罗马音可读下限。
+     - **Apple Music 经典左对齐分栏与构图均衡**：唱片+歌词分栏（`layoutMode="split"`）默认优雅左对齐（尊重显式右对齐），全屏纯歌词（`layoutMode="fullscreen"`）宽幅大气居中并遵循用户对齐设置；弹性分栏 `minmax(290px, 42%) minmax(360px, 58%)` 避免窄窗拥挤或唱片标题撞底栏。
+     - **中央浏览定位基准线 & 精致空歌词态**：滚轮/拖拽浏览时在视口 48% 呈现纤细星光水平线 + 左侧时间胶囊 + 右侧圆形流光播放/复位按钮，并自动给歌词行让出左右安全走廊（零压字）；空歌词态升级为微光星轨玻璃卡片，支持一键直达「编辑歌词」或「返回黑胶唱片」；改用 `{ passive: false }` 原生滚轮监听实现 0 警告。
+     - **全自绘流光进度条 + 无界悬浮顶/底栏**：替换原生 `<input type="range">` 为全自绘主题流光渐变细轨 + 缓冲轨 + hover 发光拖点与实时时间预览气泡（保留隐藏 `range` 维持键盘与无障碍语义）；顶栏升级无界顶部柔光暗幕，底栏升级居中悬浮磨砂玻璃控制岛（最大 980px、`border-radius: 22px`），完整保留 `no-drag`、隐藏态返回热区与 `z-index: 50` 红线。
+  2. **主界面布局、氛围流光与五套主题精修（`desktop/src/renderer/ui/styles/{tokens,app,dong_xiao}.css`、`components/{TopBar,TrackRow}.tsx`、`pages/{Recommend,Discover,Search,Playlist}Page.tsx`）**：
+     - **五套主题材质阶梯与对比度达标**：校准浅灰绯红 / 深邃暗黑 / 极光蓝 / 暖金黑胶 / 霓虹深空五套表面层级与玻璃边框，浅色 `--text-muted` 加深至 `#666e7a`（对 `--bg-subtle` 对比度 ≥ 4.75:1 达标 WCAG AA），收敛 `cyber` 非焦点区刺眼泛光；主内容区新增 `max-width: 1460px` 居中阅读上限。
+     - **浮空底栏圆角对齐 & 顶栏分组**：修复底栏进度条与 `MiniSpectrumCanvas` 左右内缩 `18px/16px` 贴合圆角彻底杜绝穿帮，优化底栏三栏窄窗弹性收缩；顶栏右侧按「音源状态 | 主题/账号/设置 | 窗口三键」清晰分组。
+     - **卡片播放量毛玻璃角标 & 列表行净化**：推荐/发现/搜索页歌单卡片封面右上角新增播放量毛玻璃角标（带耳机图标）与悬停微缩放，推荐海报网格升级 `5→4→3→2` 自适应断点，`CoverFlow3D` 浅/暗主题舞台光影更通透；歌曲列表行通过 `:where()` 精确实现默认隐藏冗余操作按钮、已收藏红心常显、hover/激活/聚焦及下载行全量浮现（严守 `VirtualTrackList` 64px 行高契约）；歌单页工具栏整理为清爽主/次分层。
+- **已实测通过（2026-12-27）**：
+  - Windows 桌面端（`desktop/`）：`npm run typecheck` 通过、`npm run build`（Vite 1.46s）通过、`npm test` **64/64 全通过**；
+  - **Electron 真机四轮逐帧实拍与自动化断言验收（1280×800）**：0 控制台错误/警告；浅灰绯红首页、净化列表行（`beforeOpacity="0"` → `activeOpacity="1"`、`activePointerEvents="auto"`）、霓虹深空 `cyber` 主题、黑胶+Apple Music 左对齐双语歌词分栏、滚轮浏览中央星光基准线（零压字）、全屏纯歌词、空歌词星轨卡片、返回键关闭（`closedOk: true`、`appRegion: "no-drag"`）及底栏进度条内缩（`leftInset: 19, rightInset: 19, topOffset: 2`）全部实拍通过；
+  - **本机桌面版同步更新**：执行 `npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/MUSIC++.exe` 至最新版并校验 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损。
+- **尚未验证 / 留待后续**：尚未推进 Android 端歌词排版与底栏同步精修，尚未推送至 GitHub 远端或发布新版 Release（可按需继续推进）。

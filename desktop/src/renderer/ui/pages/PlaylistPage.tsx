@@ -138,36 +138,40 @@ export default function PlaylistPage({
           </div>
         </div>
       </div>
-      <div className="toolbar" style={{ margin: '18px 0 10px' }}>
-        <label className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px', minWidth: 0 }}>
-          <Search size={14} />
-          <input
-            value={shai_xuan_guan_jian_ci}
-            aria-label="搜索歌单内歌曲"
-            placeholder="搜索歌单内歌曲"
-            style={{ width: '100%', minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit' }}
-            onChange={(shi_jian) => bian_geng_shai_xuan?.(shi_jian.target.value)}
-          />
-        </label>
-        <select
-          className="input"
-          aria-label="歌单排序"
-          value={pai_xu_fang_shi}
-          onChange={(shi_jian) => bian_geng_pai_xu?.(shi_jian.target.value as 'default' | 'name' | 'artist')}
-        >
-          <option value="default">默认排序</option>
-          <option value="name">歌名</option>
-          <option value="artist">歌手</option>
-        </select>
-        <button type="button" className="btn" onClick={dao_ru_wai_bu_ge_dan} disabled={!dao_ru_wai_bu_ge_dan}>
-          <Upload size={14} /> 导入外部歌单
-        </button>
-        <button type="button" className="btn" onClick={zhi_xing_dao_chu_bei_fen} disabled={!zhi_xing_dao_chu_bei_fen}>
-          <Download size={14} /> 导出备份
-        </button>
-        <button type="button" className="btn" onClick={dao_ru_bei_fen} disabled={!dao_ru_bei_fen}>
-          导入备份
-        </button>
+      <div className="playlist-toolbar">
+        <div className="playlist-toolbar-main">
+          <label className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px', minWidth: 0 }}>
+            <Search size={14} />
+            <input
+              value={shai_xuan_guan_jian_ci}
+              aria-label="搜索歌单内歌曲"
+              placeholder="搜索歌单内歌曲"
+              style={{ width: '100%', minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit' }}
+              onChange={(shi_jian) => bian_geng_shai_xuan?.(shi_jian.target.value)}
+            />
+          </label>
+          <select
+            className="input"
+            aria-label="歌单排序"
+            value={pai_xu_fang_shi}
+            onChange={(shi_jian) => bian_geng_pai_xu?.(shi_jian.target.value as 'default' | 'name' | 'artist')}
+          >
+            <option value="default">默认排序</option>
+            <option value="name">歌名</option>
+            <option value="artist">歌手</option>
+          </select>
+        </div>
+        <div className="playlist-secondary-actions">
+          <button type="button" className="btn" onClick={dao_ru_wai_bu_ge_dan} disabled={!dao_ru_wai_bu_ge_dan}>
+            <Upload size={13} /> 导入外部歌单
+          </button>
+          <button type="button" className="btn" onClick={zhi_xing_dao_chu_bei_fen} disabled={!zhi_xing_dao_chu_bei_fen}>
+            <Download size={13} /> 导出备份
+          </button>
+          <button type="button" className="btn" onClick={dao_ru_bei_fen} disabled={!dao_ru_bei_fen}>
+            导入备份
+          </button>
+        </div>
       </div>
       {yi_xuan_shu_liang > 0 && (
         <div className="toolbar" style={{ marginBottom: 10 }}>

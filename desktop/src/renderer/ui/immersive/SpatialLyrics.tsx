@@ -1,6 +1,7 @@
-import { RotateCcw, SkipForward } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from 'react'
+import { Disc3, Music2, Pencil, Play, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { ImmersiveConfig, LyricResult, Track } from '../../../shared/ipcTypes'
+import { jian_shao_dong_xiao } from '../motion/li_ti_qing_xie'
 import { activeLyricIndex } from '../utils'
 import type { LyricRotation, LyricSpin, StageCamera } from './starfieldEngine'
 import { advanceLyricSpin, lyricReleaseSpin, rotateLyric } from './starfieldEngine'
@@ -21,10 +22,13 @@ export interface SpatialLyricsProps {
   playing: boolean
   immersive: ImmersiveConfig
   camera?: StageCamera
+  layoutMode?: 'split' | 'fullscreen'
   onSeek: (seconds: number) => void
   onTogglePlay?: () => void
   onInteraction?: () => void
   onRotationChange?: (rotation: LyricRotation) => void
+  onOpenLyricEditor?: () => void
+  onSwitchView?: () => void
 }
 
 const jian_fan_dui_zhao_biao: ReadonlyArray<[string, string]> = [
@@ -92,6 +96,11 @@ const he_bing_kong_jian_ge_ci = (
   }))
 }
 
+const ge_shi_hua_shi_jian_biao = (miao_shu: number | undefined) => {
+  if (miao_shu === undefined || !Number.isFinite(miao_shu) || miao_shu < 0) return '--:--'
+  return `${Math.floor(miao_shu / 60)}:${String(Math.floor(miao_shu % 60)).padStart(2, '0')}`
+}
+
 export default function SpatialLyrics({
   track: dang_qian_qu_mu,
   lyric: ge_ci_jie_guo,
@@ -101,35 +110,85 @@ export default function SpatialLyrics({
   playing: zheng_zai_bo_fang,
   immersive: chen_jin_pei_zhi,
   camera: wu_tai_xiang_ji = { scale: 1, pitch: 0, yaw: 0 },
+  layoutMode: bu_ju_mo_shi = 'fullscreen',
   onSeek: tiao_zhuan_shi_jian,
   onInteraction: chu_fa_jiao_hu,
   onRotationChange: xuan_zhuan_bian_hua_hui_diao,
+  onOpenLyricEditor: da_kai_ge_ci_bian_ji,
+  onSwitchView: qie_huan_shi_tu,
 }: SpatialLyricsProps) {
   const ge_ci_hang_lie_biao = useMemo(
     () => he_bing_kong_jian_ge_ci(zi_ding_yi_ge_ci || ge_ci_jie_guo?.lyric, ge_ci_jie_guo?.tlyric, ge_ci_jie_guo?.rlyric, chen_jin_pei_zhi.s2t),
     [zi_ding_yi_ge_ci, chen_jin_pei_zhi.s2t, ge_ci_jie_guo?.lyric, ge_ci_jie_guo?.rlyric, ge_ci_jie_guo?.tlyric],
   )
   const dang_qian_hang_suo_yin = activeLyricIndex(ge_ci_hang_lie_biao, bo_fang_shi_jian)
+  const qu_mu_wei_yi_jian = dang_qian_qu_mu ? `${dang_qian_qu_mu.source}:${dang_qian_qu_mu.id}` : ''
+
   const [xuan_zhuan_zi_tai, she_zhi_xuan_zhuan_zi_tai] = useState<LyricRotation>({ pitch: 0, yaw: 0 })
   useEffect(() => {
     xuan_zhuan_bian_hua_hui_diao?.(xuan_zhuan_zi_tai)
   }, [xuan_zhuan_bian_hua_hui_diao, xuan_zhuan_zi_tai])
+
   const [zheng_zai_liu_lan, she_zhi_zheng_zai_liu_lan] = useState(false)
   const [liu_lan_hang_suo_yin, she_zhi_liu_lan_hang_suo_yin] = useState(dang_qian_hang_suo_yin)
+  const [tuo_dong_liu_lan_zhong, she_zhi_tuo_dong_liu_lan_zhong] = useState(false)
+  const [gui_dao_pian_yi, she_zhi_gui_dao_pian_yi] = useState(0)
+  const [shi_fou_shun_yi, she_zhi_shi_fou_shun_yi] = useState(true)
+
+  const gen_rong_qi_yin_yong = useRef<HTMLDivElement>(null)
+  const shi_kou_yin_yong = useRef<HTMLDivElement>(null)
+  const hang_jie_dian_yin_yong = useRef<Array<HTMLButtonElement | null>>([])
+  const shang_ci_qu_mu_jian = useRef<string>(qu_mu_wei_yi_jian)
+  const shang_ci_ge_ci_lie_biao = useRef<Ge_ci_hang_xiang[]>(ge_ci_hang_lie_biao)
+  const dang_qian_suo_yin_yin_yong = useRef(dang_qian_hang_suo_yin)
+  dang_qian_suo_yin_yin_yong.current = dang_qian_hang_suo_yin
+
   const tuo_zhuai_yin_yong = useRef<{
     x: number
     y: number
     qi_shi_x: number
     qi_shi_y: number
+    qi_shi_hang_suo_yin: number
     su_du_x: number
     su_du_y: number
     yi_yi_dong: boolean
     ming_zhong_ge_ci: boolean
+    suo_ding_mo_shi: 'browse' | 'rotate' | null
   } | null>(null)
   const guan_xing_yin_yong = useRef<LyricSpin | null>(null)
   const guan_xing_zhen_yin_yong = useRef<number | undefined>()
   const liu_lan_ding_shi_qi_yin_yong = useRef<number | undefined>()
-  const ji_huo_hang_suo_yin = zheng_zai_liu_lan ? Math.max(0, liu_lan_hang_suo_yin) : Math.max(0, dang_qian_hang_suo_yin)
+
+  const ji_huo_hang_suo_yin = zheng_zai_liu_lan
+    ? Math.max(0, Math.min(ge_ci_hang_lie_biao.length - 1, liu_lan_hang_suo_yin))
+    : Math.max(0, Math.min(ge_ci_hang_lie_biao.length - 1, dang_qian_hang_suo_yin))
+  const ji_huo_suo_yin_yin_yong = useRef(ji_huo_hang_suo_yin)
+  ji_huo_suo_yin_yin_yong.current = ji_huo_hang_suo_yin
+
+  // 分栏模式采用 Apple Music 经典左对齐（用户显式选右对齐时尊重右对齐），全屏纯歌词遵循用户对齐设置。
+  const sheng_xiao_dui_qi: 'left' | 'center' | 'right' =
+    bu_ju_mo_shi === 'split'
+      ? chen_jin_pei_zhi.lyricAlign === 'right'
+        ? 'right'
+        : 'left'
+      : chen_jin_pei_zhi.lyricAlign
+
+  const yun_xu_kong_jian_xuan_zhuan = useCallback(() => {
+    if (!chen_jin_pei_zhi.lyricMotionEnabled || !chen_jin_pei_zhi.visualEffectsEnabled) return false
+    if (chen_jin_pei_zhi.respectReducedMotion && jian_shao_dong_xiao()) return false
+    if (document.documentElement.dataset.motion === 'minimal' || document.documentElement.getAttribute('data-3d') === 'off') {
+      return false
+    }
+    return true
+  }, [chen_jin_pei_zhi.lyricMotionEnabled, chen_jin_pei_zhi.respectReducedMotion, chen_jin_pei_zhi.visualEffectsEnabled])
+
+  const qu_xiao_guan_xing = useCallback(() => {
+    if (guan_xing_zhen_yin_yong.current) {
+      window.cancelAnimationFrame(guan_xing_zhen_yin_yong.current)
+      guan_xing_zhen_yin_yong.current = undefined
+    }
+    guan_xing_yin_yong.current = null
+  }, [])
 
   useEffect(() => {
     if (!zheng_zai_liu_lan) she_zhi_liu_lan_hang_suo_yin(dang_qian_hang_suo_yin)
@@ -138,21 +197,103 @@ export default function SpatialLyrics({
   useEffect(
     () => () => {
       if (liu_lan_ding_shi_qi_yin_yong.current) window.clearTimeout(liu_lan_ding_shi_qi_yin_yong.current)
-      if (guan_xing_zhen_yin_yong.current) window.cancelAnimationFrame(guan_xing_zhen_yin_yong.current)
+      qu_xiao_guan_xing()
     },
-    [],
+    [qu_xiao_guan_xing],
   )
 
+  // 仅在用户浏览操作变化时重置 5 秒自动归位定时器，避免歌词正常播放切句不断延后归位。
   useEffect(() => {
-    if (!zheng_zai_liu_lan) return
-    if (liu_lan_ding_shi_qi_yin_yong.current) window.clearTimeout(liu_lan_ding_shi_qi_yin_yong.current)
+    if (liu_lan_ding_shi_qi_yin_yong.current) {
+      window.clearTimeout(liu_lan_ding_shi_qi_yin_yong.current)
+      liu_lan_ding_shi_qi_yin_yong.current = undefined
+    }
+    if (!zheng_zai_liu_lan || tuo_dong_liu_lan_zhong) return
     liu_lan_ding_shi_qi_yin_yong.current = window.setTimeout(() => {
       she_zhi_zheng_zai_liu_lan(false)
-      she_zhi_liu_lan_hang_suo_yin(dang_qian_hang_suo_yin)
+      she_zhi_liu_lan_hang_suo_yin(dang_qian_suo_yin_yin_yong.current)
     }, 5000)
-  }, [zheng_zai_liu_lan, liu_lan_hang_suo_yin, dang_qian_hang_suo_yin])
+  }, [zheng_zai_liu_lan, tuo_dong_liu_lan_zhong, liu_lan_hang_suo_yin])
+
+  const ce_liang_gui_dao_pian_yi = useCallback((shun_yi = false) => {
+    const shi_kou_yuan_su = shi_kou_yin_yong.current
+    const mu_biao_hang = hang_jie_dian_yin_yong.current[ji_huo_suo_yin_yin_yong.current]
+    if (!shi_kou_yuan_su || !mu_biao_hang) return
+    if (shi_kou_yuan_su.scrollTop !== 0) shi_kou_yuan_su.scrollTop = 0
+    const shi_kou_gao_du = shi_kou_yuan_su.clientHeight
+    const hang_zhong_xin = mu_biao_hang.offsetTop + mu_biao_hang.offsetHeight / 2
+    const mu_biao_pian_yi = Math.round(shi_kou_gao_du * 0.48 - hang_zhong_xin)
+    if (shun_yi) she_zhi_shi_fou_shun_yi(true)
+    she_zhi_gui_dao_pian_yi(mu_biao_pian_yi)
+    if (shun_yi) {
+      window.requestAnimationFrame(() => she_zhi_shi_fou_shun_yi(false))
+    }
+  }, [])
+
+  // 布局阶段同步处理切歌/歌词替换重置及最新行位测量，杜绝绘制前跳动与陈旧偏移。
+  useLayoutEffect(() => {
+    const yi_qie_ge = shang_ci_qu_mu_jian.current !== qu_mu_wei_yi_jian
+    const ge_ci_yi_bian = shang_ci_ge_ci_lie_biao.current !== ge_ci_hang_lie_biao
+    if (yi_qie_ge) {
+      shang_ci_qu_mu_jian.current = qu_mu_wei_yi_jian
+      tuo_zhuai_yin_yong.current = null
+      qu_xiao_guan_xing()
+      if (liu_lan_ding_shi_qi_yin_yong.current) {
+        window.clearTimeout(liu_lan_ding_shi_qi_yin_yong.current)
+        liu_lan_ding_shi_qi_yin_yong.current = undefined
+      }
+      she_zhi_zheng_zai_liu_lan(false)
+      she_zhi_tuo_dong_liu_lan_zhong(false)
+      she_zhi_xuan_zhuan_zi_tai({ pitch: 0, yaw: 0 })
+    }
+    if (ge_ci_yi_bian) {
+      shang_ci_ge_ci_lie_biao.current = ge_ci_hang_lie_biao
+      hang_jie_dian_yin_yong.current.length = ge_ci_hang_lie_biao.length
+    }
+    if (chen_jin_pei_zhi.lyricDisplayMode === 'single' || ge_ci_hang_lie_biao.length === 0) return
+    ce_liang_gui_dao_pian_yi(yi_qie_ge || ge_ci_yi_bian || shi_fou_shun_yi)
+  }, [
+    ce_liang_gui_dao_pian_yi,
+    qu_xiao_guan_xing,
+    qu_mu_wei_yi_jian,
+    ge_ci_hang_lie_biao,
+    ji_huo_hang_suo_yin,
+    chen_jin_pei_zhi.lyricDisplayMode,
+    chen_jin_pei_zhi.lyricFontSize,
+    chen_jin_pei_zhi.lyricFontFamily,
+    chen_jin_pei_zhi.showTranslation,
+    chen_jin_pei_zhi.showRoma,
+    sheng_xiao_dui_qi,
+    bu_ju_mo_shi,
+    shi_fou_shun_yi,
+  ])
+
+  const you_duo_hang_shi_kou = chen_jin_pei_zhi.lyricDisplayMode !== 'single' && ge_ci_hang_lie_biao.length > 0
+  useEffect(() => {
+    if (!you_duo_hang_shi_kou) return undefined
+    const shi_kou_yuan_su = shi_kou_yin_yong.current
+    if (!shi_kou_yuan_su || typeof ResizeObserver === 'undefined') return undefined
+    let shang_ci_kuan = shi_kou_yuan_su.clientWidth
+    let shang_ci_gao = shi_kou_yuan_su.clientHeight
+    const guan_cha_qi = new ResizeObserver(() => {
+      if (!shi_kou_yuan_su) return
+      const xin_kuan = shi_kou_yuan_su.clientWidth
+      const xin_gao = shi_kou_yuan_su.clientHeight
+      if (xin_kuan === shang_ci_kuan && xin_gao === shang_ci_gao) return
+      shang_ci_kuan = xin_kuan
+      shang_ci_gao = xin_gao
+      ce_liang_gui_dao_pian_yi(true)
+    })
+    guan_cha_qi.observe(shi_kou_yuan_su)
+    return () => guan_cha_qi.disconnect()
+  }, [you_duo_hang_shi_kou, ce_liang_gui_dao_pian_yi])
 
   const qi_dong_guan_xing_xuan_zhuan = (su_du_x: number, su_du_y: number) => {
+    if (!yun_xu_kong_jian_xuan_zhuan()) {
+      she_zhi_xuan_zhuan_zi_tai({ pitch: 0, yaw: 0 })
+      return
+    }
+    qu_xiao_guan_xing()
     guan_xing_yin_yong.current = lyricReleaseSpin(xuan_zhuan_zi_tai, su_du_x, su_du_y)
     let shang_ci_shi_ke = performance.now()
     const zhen_tui_jin = (dang_qian_shi_ke: number) => {
@@ -171,24 +312,28 @@ export default function SpatialLyrics({
         guan_xing_zhen_yin_yong.current = window.requestAnimationFrame(zhen_tui_jin)
       } else {
         guan_xing_yin_yong.current = null
+        guan_xing_zhen_yin_yong.current = undefined
         she_zhi_xuan_zhuan_zi_tai({ pitch: 0, yaw: 0 })
       }
     }
-    if (guan_xing_zhen_yin_yong.current) window.cancelAnimationFrame(guan_xing_zhen_yin_yong.current)
     guan_xing_zhen_yin_yong.current = window.requestAnimationFrame(zhen_tui_jin)
   }
 
   const chu_li_zhi_zhen_an_xia = (shi_jian: PointerEvent<HTMLDivElement>) => {
     const mu_biao_yuan_su = shi_jian.target as HTMLElement
+    if (mu_biao_yuan_su.closest('.lyric-browse-guide, .empty-lyric-actions')) return
+    qu_xiao_guan_xing()
     tuo_zhuai_yin_yong.current = {
       x: shi_jian.clientX,
       y: shi_jian.clientY,
       qi_shi_x: shi_jian.clientX,
       qi_shi_y: shi_jian.clientY,
+      qi_shi_hang_suo_yin: ji_huo_hang_suo_yin,
       su_du_x: 0,
       su_du_y: 0,
       yi_yi_dong: false,
-      ming_zhong_ge_ci: Boolean(mu_biao_yuan_su.closest('.spatial-lyric-row')),
+      ming_zhong_ge_ci: Boolean(mu_biao_yuan_su.closest('.spatial-lyric-row, .spatial-lyrics-viewport')),
+      suo_ding_mo_shi: null,
     }
     chu_fa_jiao_hu?.()
   }
@@ -198,25 +343,29 @@ export default function SpatialLyrics({
     if (!tuo_zhuai_zhuang_tai) return
     const wei_yi_x = shi_jian.clientX - tuo_zhuai_zhuang_tai.x
     const wei_yi_y = shi_jian.clientY - tuo_zhuai_zhuang_tai.y
-    if (
-      !tuo_zhuai_zhuang_tai.yi_yi_dong &&
-      Math.hypot(shi_jian.clientX - tuo_zhuai_zhuang_tai.qi_shi_x, shi_jian.clientY - tuo_zhuai_zhuang_tai.qi_shi_y) > 6
-    ) {
+    const zong_heng_cha = Math.abs(shi_jian.clientX - tuo_zhuai_zhuang_tai.qi_shi_x)
+    const zong_zong_cha = Math.abs(shi_jian.clientY - tuo_zhuai_zhuang_tai.qi_shi_y)
+    if (!tuo_zhuai_zhuang_tai.yi_yi_dong && Math.hypot(zong_heng_cha, zong_zong_cha) > 6) {
       tuo_zhuai_zhuang_tai.yi_yi_dong = true
+      const ke_zong_xiang_liu_lan =
+        tuo_zhuai_zhuang_tai.ming_zhong_ge_ci && ge_ci_hang_lie_biao.length > 0 && zong_zong_cha >= zong_heng_cha * 0.85
+      tuo_zhuai_zhuang_tai.suo_ding_mo_shi = ke_zong_xiang_liu_lan ? 'browse' : 'rotate'
       shi_jian.currentTarget.setPointerCapture(shi_jian.pointerId)
     }
     if (!tuo_zhuai_zhuang_tai.yi_yi_dong) return
-    if (tuo_zhuai_zhuang_tai.ming_zhong_ge_ci) {
+
+    if (tuo_zhuai_zhuang_tai.suo_ding_mo_shi === 'browse') {
       const mu_biao_hang_suo_yin = Math.max(
         0,
         Math.min(
           ge_ci_hang_lie_biao.length - 1,
-          Math.round((tuo_zhuai_zhuang_tai.qi_shi_y - shi_jian.clientY) / 58 + dang_qian_hang_suo_yin),
+          Math.round((tuo_zhuai_zhuang_tai.qi_shi_y - shi_jian.clientY) / 56 + tuo_zhuai_zhuang_tai.qi_shi_hang_suo_yin),
         ),
       )
+      she_zhi_tuo_dong_liu_lan_zhong(true)
       she_zhi_zheng_zai_liu_lan(true)
       she_zhi_liu_lan_hang_suo_yin(mu_biao_hang_suo_yin)
-    } else if (chen_jin_pei_zhi.lyricMotionEnabled) {
+    } else if (tuo_zhuai_zhuang_tai.suo_ding_mo_shi === 'rotate' && yun_xu_kong_jian_xuan_zhuan()) {
       she_zhi_xuan_zhuan_zi_tai((jiu_zi_tai) => rotateLyric(jiu_zi_tai, wei_yi_x, wei_yi_y))
     }
     tuo_zhuai_zhuang_tai.su_du_x = wei_yi_x
@@ -228,137 +377,206 @@ export default function SpatialLyrics({
   const chu_li_zhi_zhen_tai_qi = (shi_jian: PointerEvent<HTMLDivElement>) => {
     const tuo_zhuai_zhuang_tai = tuo_zhuai_yin_yong.current
     tuo_zhuai_yin_yong.current = null
+    she_zhi_tuo_dong_liu_lan_zhong(false)
     if (shi_jian.currentTarget.hasPointerCapture(shi_jian.pointerId)) {
       shi_jian.currentTarget.releasePointerCapture(shi_jian.pointerId)
     }
-    if (tuo_zhuai_zhuang_tai?.yi_yi_dong && !tuo_zhuai_zhuang_tai.ming_zhong_ge_ci && chen_jin_pei_zhi.lyricMotionEnabled) {
-      qi_dong_guan_xing_xuan_zhuan(tuo_zhuai_zhuang_tai.su_du_x, tuo_zhuai_zhuang_tai.su_du_y)
+    if (tuo_zhuai_zhuang_tai?.suo_ding_mo_shi === 'rotate') {
+      if (shi_jian.type === 'pointerup') {
+        qi_dong_guan_xing_xuan_zhuan(tuo_zhuai_zhuang_tai.su_du_x, tuo_zhuai_zhuang_tai.su_du_y)
+      } else {
+        qu_xiao_guan_xing()
+        she_zhi_xuan_zhuan_zi_tai({ pitch: 0, yaw: 0 })
+      }
     }
   }
 
-  const chu_li_gun_lun = (shi_jian: WheelEvent<HTMLDivElement>) => {
-    if (!ge_ci_hang_lie_biao.length) return
-    shi_jian.preventDefault()
-    she_zhi_zheng_zai_liu_lan(true)
-    she_zhi_liu_lan_hang_suo_yin((yuan_suo_yin) =>
-      Math.max(0, Math.min(ge_ci_hang_lie_biao.length - 1, yuan_suo_yin + (shi_jian.deltaY > 0 ? 1 : -1))),
-    )
-    chu_fa_jiao_hu?.()
-  }
+  useEffect(() => {
+    const gen_yuan_su = gen_rong_qi_yin_yong.current
+    if (!gen_yuan_su || !ge_ci_hang_lie_biao.length) return undefined
+    const chu_li_gun_lun = (shi_jian: globalThis.WheelEvent) => {
+      shi_jian.preventDefault()
+      const bu_chang = shi_jian.deltaY > 0 ? 1 : -1
+      she_zhi_zheng_zai_liu_lan(true)
+      she_zhi_liu_lan_hang_suo_yin((yuan_suo_yin) =>
+        Math.max(0, Math.min(ge_ci_hang_lie_biao.length - 1, yuan_suo_yin + bu_chang)),
+      )
+      chu_fa_jiao_hu?.()
+    }
+    gen_yuan_su.addEventListener('wheel', chu_li_gun_lun, { passive: false })
+    return () => gen_yuan_su.removeEventListener('wheel', chu_li_gun_lun)
+  }, [ge_ci_hang_lie_biao.length, chu_fa_jiao_hu])
 
   const xuan_zhong_ge_ci_hang = ge_ci_hang_lie_biao[ji_huo_hang_suo_yin]
-  const ke_jian_ge_ci_hang =
-    chen_jin_pei_zhi.lyricDisplayMode === 'single'
-      ? []
-      : ge_ci_hang_lie_biao.slice(Math.max(0, ji_huo_hang_suo_yin - 4), Math.min(ge_ci_hang_lie_biao.length, ji_huo_hang_suo_yin + 5))
   const zi_ti_zu =
     chen_jin_pei_zhi.lyricFontFamily === 'serif'
-      ? 'Georgia, serif'
+      ? 'Georgia, "Noto Serif SC", serif'
       : chen_jin_pei_zhi.lyricFontFamily === 'mono'
-        ? 'ui-monospace, monospace'
+        ? 'ui-monospace, Consolas, monospace'
         : chen_jin_pei_zhi.lyricFontFamily === 'rounded'
-          ? 'Trebuchet MS, sans-serif'
+          ? '"Trebuchet MS", "Microsoft YaHei UI", sans-serif'
           : 'inherit'
+
   const wu_tai_yang_shi = {
     transform: `perspective(1100px) rotateX(${xuan_zhuan_zi_tai.pitch + wu_tai_xiang_ji.pitch}deg) rotateY(${xuan_zhuan_zi_tai.yaw + wu_tai_xiang_ji.yaw}deg) scale(${wu_tai_xiang_ji.scale})`,
   }
 
+  const ji_zhun_zi_hao =
+    bu_ju_mo_shi === 'fullscreen'
+      ? Math.min(48, Math.max(22, chen_jin_pei_zhi.lyricFontSize * 1.12))
+      : Math.min(40, Math.max(18, chen_jin_pei_zhi.lyricFontSize))
+
   return (
     <div
-      className={`spatial-lyrics ${chen_jin_pei_zhi.lyricDisplayMode === 'single' ? 'spatial-lyrics-single' : 'spatial-lyrics-multiple'} ${zheng_zai_liu_lan ? 'is-browsing' : ''}`}
+      ref={gen_rong_qi_yin_yong}
+      className={`spatial-lyrics ${chen_jin_pei_zhi.lyricDisplayMode === 'single' ? 'spatial-lyrics-single' : 'spatial-lyrics-multiple'} ${zheng_zai_liu_lan ? 'is-browsing' : ''} ${tuo_dong_liu_lan_zhong ? 'is-dragging-browse' : ''}`}
+      data-layout={bu_ju_mo_shi}
+      data-align={sheng_xiao_dui_qi}
       onPointerDown={chu_li_zhi_zhen_an_xia}
       onPointerMove={chu_li_zhi_zhen_yi_dong}
       onPointerUp={chu_li_zhi_zhen_tai_qi}
       onPointerCancel={chu_li_zhi_zhen_tai_qi}
-      onWheel={chu_li_gun_lun}
     >
       <div className="spatial-lyrics-stage" style={wu_tai_yang_shi}>
-        {chen_jin_pei_zhi.lyricDisplayMode === 'single' ? (
-          <div className="single-lyric-focus">
-            <div className="single-lyric-previous">{ge_ci_hang_lie_biao[Math.max(0, ji_huo_hang_suo_yin - 1)]?.text || ' '}</div>
+        {ge_ci_hang_lie_biao.length === 0 ? (
+          <div className="spatial-lyrics-empty">
+            <span className="empty-lyric-orbit" aria-hidden="true">
+              <Music2 size={24} />
+            </span>
+            <strong>{dang_qian_qu_mu?.name || '未选择歌曲'}</strong>
+            <span className="empty-lyric-artist">{dang_qian_qu_mu?.singer || '星空静候下一段旋律'}</span>
+            <p>暂无滚动歌词 · 沉浸聆听纯音星空</p>
+            <div className="empty-lyric-actions">
+              {dang_qian_qu_mu && da_kai_ge_ci_bian_ji && (
+                <button type="button" className="empty-lyric-btn primary" onClick={da_kai_ge_ci_bian_ji}>
+                  <Pencil size={13} /> 编辑 / 导入歌词
+                </button>
+              )}
+              {bu_ju_mo_shi === 'fullscreen' && qie_huan_shi_tu && (
+                <button type="button" className="empty-lyric-btn" onClick={qie_huan_shi_tu}>
+                  <Disc3 size={14} /> 返回黑胶唱片
+                </button>
+              )}
+            </div>
+          </div>
+        ) : chen_jin_pei_zhi.lyricDisplayMode === 'single' ? (
+          <div className="single-lyric-focus" data-align={sheng_xiao_dui_qi}>
+            <div className="single-lyric-previous" style={{ fontFamily: zi_ti_zu, textAlign: sheng_xiao_dui_qi }}>
+              {ge_ci_hang_lie_biao[ji_huo_hang_suo_yin - 1]?.text || '\u00a0'}
+            </div>
             <div
               className={`single-lyric-current ${chen_jin_pei_zhi.reactiveVisuals.outlineHighlight ? 'lyric-outline-highlight' : ''}`}
               style={{
                 color: chen_jin_pei_zhi.lyricColor,
-                fontSize: `${chen_jin_pei_zhi.lyricFontSize}px`,
+                fontSize: `${Math.round(ji_zhun_zi_hao * 1.18)}px`,
                 fontFamily: zi_ti_zu,
-                textAlign: chen_jin_pei_zhi.lyricAlign,
+                textAlign: sheng_xiao_dui_qi,
               }}
             >
               {xuan_zhong_ge_ci_hang?.text || dang_qian_qu_mu?.name || '暂无歌词'}
             </div>
             {chen_jin_pei_zhi.showTranslation && xuan_zhong_ge_ci_hang?.translation && (
-              <div className="single-lyric-translation">{xuan_zhong_ge_ci_hang.translation}</div>
+              <div className="single-lyric-translation" style={{ fontFamily: zi_ti_zu, textAlign: sheng_xiao_dui_qi }}>
+                {xuan_zhong_ge_ci_hang.translation}
+              </div>
             )}
             {chen_jin_pei_zhi.showRoma && xuan_zhong_ge_ci_hang?.roma && (
-              <div className="single-lyric-roma">{xuan_zhong_ge_ci_hang.roma}</div>
+              <div className="single-lyric-roma" style={{ fontFamily: zi_ti_zu, textAlign: sheng_xiao_dui_qi }}>
+                {xuan_zhong_ge_ci_hang.roma}
+              </div>
             )}
-          </div>
-        ) : ge_ci_hang_lie_biao.length > 0 ? (
-          <div className="spatial-lyric-list">
-            {ke_jian_ge_ci_hang.map((ge_ci_hang, pian_yi_suo_yin) => {
-              const hang_suo_yin = Math.max(0, ji_huo_hang_suo_yin - 4) + pian_yi_suo_yin
-              const hang_ju_li = hang_suo_yin - ji_huo_hang_suo_yin
-              const shi_fou_jiao_dian = hang_ju_li === 0
-              return (
-                <button
-                  type="button"
-                  key={`${ge_ci_hang.time}-${hang_suo_yin}`}
-                  className={`spatial-lyric-row ${shi_fou_jiao_dian ? 'is-current' : ''}`}
-                  style={
-                    {
-                      '--distance': Math.abs(hang_ju_li),
-                      color: shi_fou_jiao_dian ? chen_jin_pei_zhi.lyricColor : undefined,
-                      fontSize: `${chen_jin_pei_zhi.lyricFontSize * (shi_fou_jiao_dian ? 1.08 : 0.82)}px`,
-                      fontFamily: zi_ti_zu,
-                      textAlign: chen_jin_pei_zhi.lyricAlign,
-                    } as CSSProperties
-                  }
-                  onClick={() => {
-                    she_zhi_zheng_zai_liu_lan(false)
-                    tiao_zhuan_shi_jian(ge_ci_hang.time)
-                    chu_fa_jiao_hu?.()
-                  }}
-                >
-                  <span>{ge_ci_hang.text}</span>
-                  {chen_jin_pei_zhi.showTranslation && ge_ci_hang.translation && <small>{ge_ci_hang.translation}</small>}
-                  {chen_jin_pei_zhi.showRoma && ge_ci_hang.roma && <small className="lyric-roma">{ge_ci_hang.roma}</small>}
-                </button>
-              )
-            })}
+            <div className="single-lyric-next" style={{ fontFamily: zi_ti_zu, textAlign: sheng_xiao_dui_qi }}>
+              {ge_ci_hang_lie_biao[ji_huo_hang_suo_yin + 1]?.text || '\u00a0'}
+            </div>
           </div>
         ) : (
-          <div className="spatial-lyrics-empty" style={{ textAlign: 'center', fontSize: 16 }}>
-            暂无歌词
+          <div
+            className="spatial-lyrics-viewport"
+            ref={shi_kou_yin_yong}
+            onScroll={(shi_jian) => {
+              if (shi_jian.currentTarget.scrollTop !== 0) shi_jian.currentTarget.scrollTop = 0
+            }}
+          >
+            <div
+              className={`spatial-lyric-track ${shi_fou_shun_yi || tuo_dong_liu_lan_zhong ? 'is-instant' : ''}`}
+              style={{ transform: `translate3d(0, ${gui_dao_pian_yi}px, 0)` }}
+            >
+              {ge_ci_hang_lie_biao.map((ge_ci_hang, hang_suo_yin) => {
+                const hang_pian_yi = hang_suo_yin - ji_huo_hang_suo_yin
+                const hang_ju_li = Math.min(6, Math.abs(hang_pian_yi))
+                const shi_fou_jiao_dian = hang_pian_yi === 0
+                const jie_duan =
+                  hang_pian_yi === 0 ? 'current' : hang_pian_yi < 0 ? 'past' : hang_pian_yi === 1 ? 'next' : 'future'
+                const ke_jian_pan_ju_jiao = Math.abs(hang_pian_yi) <= (zheng_zai_liu_lan ? 5 : 4)
+                return (
+                  <button
+                    type="button"
+                    tabIndex={ke_jian_pan_ju_jiao ? 0 : -1}
+                    ref={(jie_dian) => {
+                      hang_jie_dian_yin_yong.current[hang_suo_yin] = jie_dian
+                    }}
+                    key={`${ge_ci_hang.time}-${hang_suo_yin}`}
+                    className={`spatial-lyric-row ${shi_fou_jiao_dian ? 'is-current' : ''} ${shi_fou_jiao_dian && chen_jin_pei_zhi.reactiveVisuals.outlineHighlight ? 'lyric-outline-highlight' : ''}`}
+                    data-phase={jie_duan}
+                    data-distance={hang_ju_li}
+                    style={
+                      {
+                        '--distance': hang_ju_li,
+                        color: shi_fou_jiao_dian ? chen_jin_pei_zhi.lyricColor : undefined,
+                        fontSize: `${ji_zhun_zi_hao}px`,
+                        fontFamily: zi_ti_zu,
+                        textAlign: sheng_xiao_dui_qi,
+                      } as CSSProperties
+                    }
+                    onClick={() => {
+                      she_zhi_zheng_zai_liu_lan(false)
+                      tiao_zhuan_shi_jian(ge_ci_hang.time)
+                      chu_fa_jiao_hu?.()
+                    }}
+                  >
+                    <span className="lyric-main-text">{ge_ci_hang.text}</span>
+                    {chen_jin_pei_zhi.showTranslation && ge_ci_hang.translation && (
+                      <small className="lyric-translation">{ge_ci_hang.translation}</small>
+                    )}
+                    {chen_jin_pei_zhi.showRoma && ge_ci_hang.roma && <small className="lyric-roma">{ge_ci_hang.roma}</small>}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         )}
       </div>
-      {zheng_zai_liu_lan && (
-        <div className="lyric-browse-tools">
-          <span className="lyric-time-marker">
-            {xuan_zhong_ge_ci_hang
-              ? `${Math.floor(xuan_zhong_ge_ci_hang.time / 60)}:${String(Math.floor(xuan_zhong_ge_ci_hang.time % 60)).padStart(2, '0')}`
-              : '--:--'}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              if (xuan_zhong_ge_ci_hang) tiao_zhuan_shi_jian(xuan_zhong_ge_ci_hang.time)
-              she_zhi_zheng_zai_liu_lan(false)
-            }}
-          >
-            <SkipForward size={14} /> 播放此句
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              she_zhi_zheng_zai_liu_lan(false)
-              she_zhi_liu_lan_hang_suo_yin(dang_qian_hang_suo_yin)
-              tiao_zhuan_shi_jian(bo_fang_shi_jian)
-            }}
-          >
-            <RotateCcw size={14} /> 回到当前
-          </button>
+
+      {zheng_zai_liu_lan && ge_ci_hang_lie_biao.length > 0 && (
+        <div className="lyric-browse-guide" role="toolbar" aria-label="歌词浏览定位">
+          <span className="lyric-time-marker">{ge_shi_hua_shi_jian_biao(xuan_zhong_ge_ci_hang?.time)}</span>
+          <span className="lyric-guide-line" aria-hidden="true" />
+          <div className="lyric-guide-actions">
+            <button
+              type="button"
+              className="lyric-guide-play"
+              title="从此句开始播放"
+              aria-label="从此句开始播放"
+              onClick={() => {
+                if (xuan_zhong_ge_ci_hang) tiao_zhuan_shi_jian(xuan_zhong_ge_ci_hang.time)
+                she_zhi_zheng_zai_liu_lan(false)
+              }}
+            >
+              <Play size={13} fill="currentColor" />
+            </button>
+            <button
+              type="button"
+              className="lyric-guide-reset"
+              title="回到当前播放句"
+              aria-label="回到当前播放句"
+              onClick={() => {
+                she_zhi_zheng_zai_liu_lan(false)
+                she_zhi_liu_lan_hang_suo_yin(dang_qian_hang_suo_yin)
+              }}
+            >
+              <RotateCcw size={13} />
+            </button>
+          </div>
         </div>
       )}
       {zong_shi_chang > 0 && zheng_zai_bo_fang && <span className="spatial-lyrics-progress" aria-hidden="true" />}

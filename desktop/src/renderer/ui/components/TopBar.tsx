@@ -194,27 +194,31 @@ export default function TopBar({
 
       <div className="topbar-spacer" />
 
-      <button type="button" className="pill-btn no-drag" onClick={dian_ji_yin_yuan_zhuang_tai} title="音源与多线状态">
-        <span className={`state-light ${yun_xing_zhuang_tai}`} />
-        <span>{yin_yuan_zhuang_tai?.name ?? '内置聚合源'}</span>
-      </button>
+      <div className="topbar-group no-drag">
+        <button type="button" className="pill-btn no-drag" onClick={dian_ji_yin_yuan_zhuang_tai} title="音源与多线状态">
+          <span className={`state-light ${yun_xing_zhuang_tai}`} />
+          <span>{yin_yuan_zhuang_tai?.name ?? '内置聚合源'}</span>
+        </button>
+      </div>
 
-      <button type="button"
-        className="icon-btn no-drag"
-        onClick={() => qie_huan_zhu_ti?.(xia_yi_ge.bian_shi)}
-        aria-label={ti_shi}
-        title={ti_shi}
-      >
-        <Zhu_ti_tu_biao className="theme-spin" key={zhu_ti} size={16} />
-      </button>
+      <div className="topbar-group no-drag">
+        <button type="button"
+          className="icon-btn no-drag"
+          onClick={() => qie_huan_zhu_ti?.(xia_yi_ge.bian_shi)}
+          aria-label={ti_shi}
+          title={ti_shi}
+        >
+          <Zhu_ti_tu_biao className="theme-spin" key={zhu_ti} size={16} />
+        </button>
 
-      <button type="button" className="pill-btn no-drag" onClick={dian_ji_zhang_hao} title="账号与云同步">
-        {zhang_hao_wen_an}
-      </button>
+        <button type="button" className="pill-btn no-drag" onClick={dian_ji_zhang_hao} title="账号与云同步">
+          {zhang_hao_wen_an}
+        </button>
 
-      <button type="button" className="icon-btn no-drag" aria-label="设置" title="设置" onClick={dian_ji_she_zhi}>
-        <Settings size={16} />
-      </button>
+        <button type="button" className="icon-btn no-drag" aria-label="设置" title="设置" onClick={dian_ji_she_zhi}>
+          <Settings size={16} />
+        </button>
+      </div>
 
       <div className="window-actions no-drag">
         <button type="button" className="icon-btn no-drag" aria-label="最小化" title="最小化" onClick={zui_xiao_hua}>

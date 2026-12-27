@@ -102,7 +102,7 @@ function TrackRow({
       <span className="duration track-duration">{qu_mu.interval || fmt(0)}</span>
       <div className="track-actions">
       {bu_gan_xing_qu && <button className="icon-btn" title="不感兴趣，减少类似推荐" aria-label="不感兴趣，减少类似推荐" onClick={bu_gan_xing_qu}><ThumbsDown size={15} /></button>}
-      {chu_fa_shou_cang && <button className={`icon-btn ${yi_xi_huan ? 'active' : ''}`} data-selected={yi_xi_huan} title={yi_xi_huan ? '取消喜欢' : '喜欢'} aria-label={yi_xi_huan ? '取消喜欢' : '喜欢'} onClick={(shi_jian) => {
+      {chu_fa_shou_cang && <button className={`icon-btn track-action-fav ${yi_xi_huan ? 'active' : ''}`} data-selected={yi_xi_huan} title={yi_xi_huan ? '取消喜欢' : '喜欢'} aria-label={yi_xi_huan ? '取消喜欢' : '喜欢'} onClick={(shi_jian) => {
         if (!yi_xi_huan) chu_fa_xin_xing_li_zi(shi_jian.currentTarget)
         chu_fa_shou_cang()
       }}><Heart size={16} fill={yi_xi_huan ? 'currentColor' : 'none'} /></button>}

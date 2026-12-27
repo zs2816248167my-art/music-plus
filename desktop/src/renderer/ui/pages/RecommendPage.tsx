@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import CoverFlow3D from '../components/CoverFlow3D'
 import { chuang_jian_qing_xie_shi_jian } from '../motion/li_ti_qing_xie'
-import { Calendar, Compass, Heart, Play, Radio, RefreshCw, Sparkles } from 'lucide-react'
+import { Calendar, Compass, Headphones, Heart, Play, Radio, RefreshCw, Sparkles } from 'lucide-react'
 import type { OnlineMusicSource, RecommendResult, Track } from '../../../shared/ipcTypes'
 import CoverImage from '../components/CoverImage'
 import { CardGridSkeleton, HeroCardsSkeleton, TrackListSkeleton } from '../components/Skeleton'
@@ -281,17 +281,20 @@ export default function RecommendPage({
               >
                 <div className="cover-wrap">
                   <CoverImage src={ge_dan_xiang.cover} alt={ge_dan_xiang.name} proxyImage={dai_li_tu_pian} />
+                  {ge_dan_xiang.playCount && (
+                    <span className="cover-playcount">
+                      <Headphones size={11} />
+                      {ge_dan_xiang.playCount}
+                    </span>
+                  )}
                   <span className="icon-btn">
                     <Play size={15} fill="currentColor" />
                   </span>
                 </div>
                 <h3>{ge_dan_xiang.name}</h3>
                 <p>
-                  {ge_dan_xiang.playCount
-                    ? `播放 ${ge_dan_xiang.playCount}`
-                    : ge_dan_xiang.total
-                      ? `${ge_dan_xiang.total} 首`
-                      : ge_dan_xiang.author || '精选歌单'}
+                  {ge_dan_xiang.author ||
+                    (ge_dan_xiang.total ? `${ge_dan_xiang.total} 首歌曲` : ge_dan_xiang.playCount ? `播放 ${ge_dan_xiang.playCount}` : '精选歌单')}
                 </p>
               </button>
             ))}
