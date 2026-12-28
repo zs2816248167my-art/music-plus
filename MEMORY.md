@@ -565,3 +565,8 @@
   - 根目录（Android TS）：`npm run typecheck` 通过、`npm run lint`（0 错 0 警）通过、`npm test` **334/334 全通过**（新增 2 项回归覆盖分域真实时间戳、删歌单墓碑与回写期用户删歌单防丢）；
   - **本机同步更新**：执行 `cd desktop && npm run pack:win` 成功更新本机 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `EDCC16CEB4190F453CE6C9E2520BD08D38FFE6456838F54136E4D6F8E7CECDB9`（用户数据零损）。
 - **未验证项**：Android 端本次修改尚未重新打包 Debug/Release APK 在真机/模拟器中实机点测；桌面端新增「重试下载」「清理缓存」「导出 .lrc」按钮尚未在图形界面人工点测。
+
+### 31. `v2.0.4` 同步 GitHub 与双端发布（Antigravity，2026-12-28）
+- **版本升级**：根目录 `package.json` 升级至 `2.0.4`（`versionCode: 18`），`desktop/package.json` 同步升级至 `2.0.4`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/release-notes.md` 与 `publish/version.json`。
+- **本地校验与桌面端构建**：根目录 `npm run typecheck`、`npm run lint`、`npm test` 全通过；桌面端 `npm run typecheck`、`npm test`（84/84）全通过，`npm run dist:win` 成功构建 `desktop/release/Auralis-2.0.4-x64.exe` 与 `desktop/release/Auralis-2.0.4-portable.exe`，`npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/Auralis.exe`。
+- **发布流程**：推送 `main` 与 `v2.0.4` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.4` Release。
