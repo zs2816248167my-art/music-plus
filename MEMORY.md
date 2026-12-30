@@ -597,3 +597,7 @@
   - 本轮 Android 模拟器短时实测每首播放约 3~10 秒（已实证 `disk_partial` 195~337ms 秒播），尚未连续播完整首 3~5 分钟歌曲后再跨重启实机点测 `disk_full`（`cacheOnly: true`）分支（该分支已通过 `tools/test-playback-speed.cjs` 单元测试验证）；
   - Windows 桌面端 GUI 窗口内人工点击验证（设置页音频缓存展示与清理按钮、双槽无缝切换体感）留待用户直接启动桌面快捷方式体验；
   - 本次改动未推送远程亦未发布新 GitHub Release，仅在本地完成规范提交留痕。
+
+### 33. `v2.0.5` 推送与双端发版（Antigravity，2026-12-30）
+- **版本升级**：根目录 `package.json` 升级至 `2.0.5`（`versionCode: 19`），`desktop/package.json` 同步升级至 `2.0.5`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。
+- **发布流程**：构建 Windows 安装包 `Auralis-2.0.5-x64.exe`、`Auralis-2.0.5-portable.exe` 并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，校验用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损后，推送 `main` 与 `v2.0.5` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.5` Release。
