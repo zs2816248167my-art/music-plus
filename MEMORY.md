@@ -633,3 +633,8 @@
 - **未验证项**：
   - 实体手机不同厂商 ROM（如 MIUI/HarmonyOS/ColorOS 系统手势边缘、物理多指换指压力场景、横屏旋转播放页拖动进度条 3 秒自动隐藏）与桌面歌词悬浮窗权限解锁拖拽未在实体真机上人工实测；
   - 本次改动仅在本地提交留痕并安装测试于 `emulator-5554`，尚未推送远程或发布新 GitHub Release。
+
+### 35. `v2.0.6` 推送与双端发版（Antigravity，2026-12-30）
+- **版本升级**：根目录 `package.json` 升级至 `2.0.6`（`versionCode: 20`），`desktop/package.json` 同步升级至 `2.0.6`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。本轮功能变更仅涉及 Android 触控与防卡死修复（`f5fb584b`），Windows 桌面端零代码变更、仅同步版本号。
+- **构建与校验**：根目录 `npm run typecheck`、`npm run lint`、`npm test`（347/347）全通过；构建 `desktop/release/Auralis-2.0.6-x64.exe`、`Auralis-2.0.6-portable.exe` 并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，`%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 保持 `1CD899C6647DA9727C5308F95615B340DE32DA9B24BAB5ED77F892F49F0C5071` 零损。
+- **发布流程**：推送 `main` 与 `v2.0.6` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.6` Release。
