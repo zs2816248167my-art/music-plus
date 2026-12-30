@@ -148,6 +148,9 @@ function jie_xi_tui_jian_ru_can(
   return { shu_ju_ti_gong_fang: di_yi_can_shu, ting_ge_xin_hao_lie_biao: di_er_can_shu as ListeningSignal[] }
 }
 
+// 在异步推荐流水线阶段间让出一次宏任务，确保手机端触摸点击事件不被连续同步计算抢占
+const rang_chu_shi_jian_xun_huan = async(): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0) })
+
 // 端到端执行歌曲推荐流水线（画像 -> 真相似与跨歌手召回 + 官方标签反哺 -> 分赛道精排 -> 三档配额重排 -> 理由生成）
 export async function recommendTracks(
   di_yi_can_shu: RecommendationProvider | ListeningSignal[],
@@ -172,12 +175,14 @@ export async function recommendTracks(
     budgetMs: qing_qiu_xuan_xiang.budgetMs,
   })
   const jia_qiang_hua_xiang = zhao_hui_jie_guo.enrichedProfile ?? yong_hu_hua_xiang
+  await rang_chu_shi_jian_xun_huan()
   const jing_pai_jie_guo = rankCandidates(zhao_hui_jie_guo.tracks, jia_qiang_hua_xiang, {
     now: qing_qiu_xuan_xiang.now,
     timeBucket: qing_qiu_xuan_xiang.timeBucket,
     dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
     contexts: zhao_hui_jie_guo.contexts,
   })
+  await rang_chu_shi_jian_xun_huan()
   const chong_pai_jie_guo = rerankCandidates(jing_pai_jie_guo, {
     limit: qing_qiu_xuan_xiang.limit ?? DEFAULT_DAILY_LIMIT,
     mode: dang_qian_mo_shi,
@@ -212,11 +217,30 @@ export async function recommendPlaylists(
   })
   const hou_xuan_ge_dan_ying_she = new Map<string, CanonicalPlaylist>()
 
+  const dai_chao_shi_ge_dan = async <T>(ren_wu: () => Promise<T>, chao_shi_ms: number, dou_di: T): Promise<T> => {
+    let ding_shi_qi: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([
+        ren_wu().catch(() => dou_di),
+        new Promise<T>(resolve => {
+          ding_shi_qi = setTimeout(() => { resolve(dou_di) }, chao_shi_ms)
+        }),
+      ])
+    } finally {
+      if (ding_shi_qi !== undefined) clearTimeout(ding_shi_qi)
+    }
+  }
+  const ge_dan_yu_suan = Math.max(800, qing_qiu_xuan_xiang.budgetMs ?? 2400)
+
   // 优先调用真实 simiPlaylist 获取高质量合辑歌单
   if (shu_ju_ti_gong_fang.getSimilarPlaylists && yong_hu_hua_xiang.seedTracks?.length) {
     const zhong_zi_lie_biao = yong_hu_hua_xiang.seedTracks.slice(0, 3)
     const xiang_si_jie_guo = await Promise.allSettled(
-      zhong_zi_lie_biao.map(async zhong_zi => shu_ju_ti_gong_fang.getSimilarPlaylists!(zhong_zi.track, 6)),
+      zhong_zi_lie_biao.map(async zhong_zi => dai_chao_shi_ge_dan(
+        async() => shu_ju_ti_gong_fang.getSimilarPlaylists!(zhong_zi.track, 6),
+        Math.min(1500, ge_dan_yu_suan),
+        [],
+      )),
     )
     xiang_si_jie_guo.forEach(dan_xiang => {
       if (dan_xiang.status !== 'fulfilled') return
@@ -235,9 +259,13 @@ export async function recommendPlaylists(
     })
     const shai_xuan_ji_hua = zhao_hui_ji_hua_lie_biao
       .filter(ji_hua => ji_hua.channel === 'playlist_cooccurrence' || ji_hua.channel === 'scene_style')
-      .slice(0, 5)
+      .slice(0, 4)
     const sou_suo_jie_guo_lie_biao = await Promise.allSettled(
-      shai_xuan_ji_hua.map(async ji_hua => shu_ju_ti_gong_fang.searchPlaylists!(ji_hua.query, ji_hua.page ?? 1, ji_hua.limit ?? 15)),
+      shai_xuan_ji_hua.map(async ji_hua => dai_chao_shi_ge_dan(
+        async() => shu_ju_ti_gong_fang.searchPlaylists!(ji_hua.query, ji_hua.page ?? 1, ji_hua.limit ?? 15),
+        Math.min(1600, ge_dan_yu_suan),
+        [],
+      )),
     )
     sou_suo_jie_guo_lie_biao.forEach(dan_xiang_jie_guo => {
       if (dan_xiang_jie_guo.status !== 'fulfilled') return
@@ -247,9 +275,14 @@ export async function recommendPlaylists(
     })
   }
   if (!hou_xuan_ge_dan_ying_she.size && shu_ju_ti_gong_fang.getHotPlaylists) {
-    const re_men_ge_dan = await shu_ju_ti_gong_fang.getHotPlaylists(qing_qiu_xuan_xiang.maxResults ?? 30)
+    const re_men_ge_dan = await dai_chao_shi_ge_dan(
+      async() => shu_ju_ti_gong_fang.getHotPlaylists!(qing_qiu_xuan_xiang.maxResults ?? 30),
+      Math.min(1600, ge_dan_yu_suan),
+      [],
+    )
     re_men_ge_dan.forEach(ge_dan => hou_xuan_ge_dan_ying_she.set(`${ge_dan.source}:${ge_dan.id}`, ge_dan))
   }
+  await rang_chu_shi_jian_xun_huan()
   return rankPlaylists([...hou_xuan_ge_dan_ying_she.values()], yong_hu_hua_xiang, {
     dislikeRules: qing_qiu_xuan_xiang.dislikeRules,
     limit: qing_qiu_xuan_xiang.limit ?? DEFAULT_DAILY_LIMIT,

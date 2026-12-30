@@ -228,3 +228,77 @@ test('FM 跨批次歌手冷却与滚动窗口限制', () => {
     assert.notEqual(ordered[i].singer, ordered[i - 1].singer, 'FM 队列相邻两首不得同歌手')
   }
 })
+
+test('规范化保持全角兼容字符 NFKC 语义，同时对常规中英文跳过热路径 ICU 调用', () => {
+  assert.equal(recommendation.normalizeText('ＡＢＣ　１２３（Live）'), 'abc123live')
+  assert.equal(recommendation.normalizeText('Café 晴天'), 'café晴天')
+  assert.deepEqual(recommendation.extractTokens('ＡＢＣ 晴天').sort(), ['abc', '天', '晴', '晴天'].sort())
+})
+
+test('350 首候选精排与重排避免热路径重复 NFKC/toLocaleLowerCase 并保持低延迟', () => {
+  const signals = Array.from({ length: 120 }, (_, i) => signal(
+    track(`s-${i}`, `经典华语流行夜曲故事第${i}首 (Live)`, `歌手甲${i % 15}、歌手乙${i % 7}`, `回忆深夜治愈精选专辑${i % 20}`, { interval: '04:12' }),
+    now - i * 3600_000 * 6,
+    { isFavorite: i < 40 },
+  ))
+  const candidates = Array.from({ length: 350 }, (_, i) => track(
+    `c-${i}`,
+    `候选跨歌手华语伤感治愈歌曲标题${i}号`,
+    `新歌手${i % 90}、搭档${i % 30}`,
+    `温柔夜晚电台精选集${i % 50}`,
+    { interval: '03:58' },
+  ))
+  const contexts = new Map(candidates.map((t, i) => [recommendation.getTrackDedupeKey(t), {
+    hits: (i % 3) + 1,
+    bestRank: i % 15,
+    channels: new Set(['similar_song', 'playlist_cooccurrence']),
+    cooccurrenceCount: (i % 4) + 1,
+    cooccurrenceScore: 2.5,
+    cooccurrenceSeedNames: ['种子1'],
+    cooccurrencePlaylistCount: 2,
+    sourcePlaylistNames: ['深夜华语'],
+    similarSeedNames: ['种子1'],
+    similarScore: 1.2,
+    sourceTags: ['华语', '治愈', '夜晚'],
+    isSeedArtist: i % 7 === 0,
+    isNostalgia: false,
+    isExploration: i % 5 === 0,
+  }]))
+
+  let normCount = 0
+  let localeCount = 0
+  const origNorm = String.prototype.normalize
+  const origLocale = String.prototype.toLocaleLowerCase
+  // eslint-disable-next-line no-extend-native
+  String.prototype.normalize = function(...args) { normCount++; return origNorm.apply(this, args) }
+  // eslint-disable-next-line no-extend-native
+  String.prototype.toLocaleLowerCase = function(...args) { localeCount++; return origLocale.apply(this, args) }
+  let elapsedMs = 0
+  let reranked = []
+  try {
+    const start = performance.now()
+    const profile = recommendation.buildUserProfile(signals, { now })
+    const ranked = recommendation.rankCandidates(candidates, profile, { now, contexts })
+    reranked = recommendation.rerankCandidates(ranked, {
+      limit: 20,
+      mode: 'balanced',
+      seedArtistKeys: profile.seedArtistKeys,
+      explorationRate: profile.explorationRate,
+    })
+    elapsedMs = performance.now() - start
+  } finally {
+    // eslint-disable-next-line no-extend-native
+    String.prototype.normalize = origNorm
+    // eslint-disable-next-line no-extend-native
+    String.prototype.toLocaleLowerCase = origLocale
+  }
+
+  assert.equal(reranked.length, 20)
+  assert.equal(localeCount, 0, `热路径不得调用 toLocaleLowerCase，实际调用 ${localeCount} 次`)
+  assert.ok(normCount < 100, `常规中英文热路径 normalize 调用应极低，实际 ${normCount} 次`)
+  assert.ok(elapsedMs < 120, `350 候选端到端精排重排应远低于 120ms，实际 ${elapsedMs.toFixed(1)}ms`)
+
+  // 验证非整数 minArtistGap 不触发数组小数下标崩溃（Codex 红队 P1 回归保护）
+  const fractionalGapResult = recommendation.rerankCandidates(reranked, { limit: 10, minArtistGap: 2.5 })
+  assert.equal(fractionalGapResult.length, 10)
+})

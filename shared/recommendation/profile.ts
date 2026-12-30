@@ -1,5 +1,5 @@
 import type { RecommendationFeedbackState, RecommendationMode } from '../sync/types'
-import { extractTrackFeatures, getModePolicy, getTimeBucket, getTrackDedupeKey, mapOfficialTagsToFeatures, normalizeText, parseDurationSec, splitArtists } from './features'
+import { getCachedTrackFeatures, getModePolicy, getTimeBucket, mapOfficialTagsToFeatures, normalizeText, parseDurationSec, splitArtists } from './features'
 import type { CanonicalTrack, ListeningSignal, RecommendationProfile, TimeBucket, VersionFlag } from './types'
 
 const yi_tian_hao_miao = 86_400_000
@@ -69,13 +69,13 @@ function jie_xi_ping_bi_gui_ze(ping_bi_gui_ze: unknown): string[] {
       : [ping_bi_gui_ze]
   return yuan_shi_lie_biao
     .filter((gui_ze_xiang): gui_ze_xiang is string => typeof gui_ze_xiang === 'string')
-    .map(gui_ze_xiang => gui_ze_xiang.toLocaleLowerCase())
+    .map(gui_ze_xiang => gui_ze_xiang.toLowerCase())
 }
 
 // 判断歌曲是否命中预解析的屏蔽规则
 function ming_zhong_ping_bi_gui_ze(ge_qu: CanonicalTrack, gui_ze_lie_biao: string[]): boolean {
   if (!gui_ze_lie_biao.length) return false
-  const pi_pei_wen_ben = `${ge_qu.name}@${ge_qu.singer} ${ge_qu.name} ${ge_qu.singer}`.toLocaleLowerCase()
+  const pi_pei_wen_ben = `${ge_qu.name}@${ge_qu.singer} ${ge_qu.name} ${ge_qu.singer}`.toLowerCase()
   return gui_ze_lie_biao.some(gui_ze_ci => pi_pei_wen_ben.includes(gui_ze_ci))
 }
 
@@ -194,8 +194,8 @@ export function buildUserProfile(
     const chang_qi_quan_zhong = ji_chu_fen * chang_qi_shuai_jian
     const duan_qi_quan_zhong = ji_chu_fen * duan_qi_shuai_jian
     const zhong_zi_zong_he_quan = chang_qi_quan_zhong * 0.45 + duan_qi_quan_zhong * 0.55
-    const ge_qu_te_zheng = extractTrackFeatures(ting_ge_xin_hao.track)
-    const qu_zhong_jian = getTrackDedupeKey(ting_ge_xin_hao.track)
+    const ge_qu_te_zheng = getCachedTrackFeatures(ting_ge_xin_hao.track)
+    const qu_zhong_jian = ge_qu_te_zheng.dedupeKey
 
     const yi_you_zhong_zi = zhong_zi_ge_qu_ying_she.get(qu_zhong_jian)
     if (!yi_you_zhong_zi || zhong_zi_zong_he_quan > yi_you_zhong_zi.weight) {

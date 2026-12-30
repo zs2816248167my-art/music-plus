@@ -109,9 +109,37 @@ export function getModePolicy(mo_shi: RecommendationMode = 'balanced', shi_fou_s
   }
 }
 
-// 归一化文本用于去重与匹配
+// 仅当包含需要 NFKC 变换的字符（如全角字母数字/标点、组合变音符、半角片假名等）时才调用 normalize('NFKC')；
+// 白名单内全部字符在 Unicode NFKC 下严格恒等，避免普通中英日韩文本反复触发昂贵的 ICU 规范化
+function xu_yao_nfkc(wen_ben: string): boolean {
+  for (let i = 0; i < wen_ben.length; i++) {
+    const bian_ma = wen_ben.charCodeAt(i)
+    if (bian_ma <= 0x7f) continue
+    if (bian_ma >= 0x4e00 && bian_ma <= 0x9fff) continue
+    if (bian_ma >= 0x3400 && bian_ma <= 0x4dbf) continue
+    if (bian_ma >= 0x3041 && bian_ma <= 0x3096) continue
+    if (bian_ma >= 0x30a1 && bian_ma <= 0x30fa) continue
+    if (bian_ma >= 0xac00 && bian_ma <= 0xd7af) continue
+    if (
+      bian_ma === 0x3001 || bian_ma === 0x3002 || bian_ma === 0x300a || bian_ma === 0x300b ||
+      bian_ma === 0x3010 || bian_ma === 0x3011 || bian_ma === 0x2018 || bian_ma === 0x2019 ||
+      bian_ma === 0x201c || bian_ma === 0x201d
+    ) continue
+    return true
+  }
+  return false
+}
+
+function kuai_su_nfkc(wen_ben: string): string {
+  if (!wen_ben) return ''
+  return xu_yao_nfkc(wen_ben) ? wen_ben.normalize('NFKC') : wen_ben
+}
+
+// 归一化文本用于去重与匹配（使用标准 toLowerCase + 条件 NFKC，避免 Android Hermes ICU 热路径阻塞）
 export function normalizeText(shu_ru_zhi: unknown): string {
-  return String(shu_ru_zhi ?? '').toLocaleLowerCase().normalize('NFKC').replace(/[\s.'’`()（）[\]【】《》“”"'_-]+/g, '')
+  const yuan_shi = String(shu_ru_zhi ?? '')
+  if (!yuan_shi) return ''
+  return kuai_su_nfkc(yuan_shi).toLowerCase().replace(/[\s.'’`()（）[\]【】《》“”"'_-]+/g, '')
 }
 
 // 拆分多歌手字符串
@@ -148,19 +176,23 @@ export function parseDurationSec(shi_chang_yuan_zhi: string | number | undefined
 
 // 提取中英文词元与中文双字切分
 export function extractTokens(yuan_shi_wen_ben: string | undefined): string[] {
-  const ci_duan_lie_biao = String(yuan_shi_wen_ben ?? '').toLocaleLowerCase().normalize('NFKC').match(/[a-z0-9]+|[\u3400-\u9fff]+/gi) ?? []
-  const ci_yuan_lie_biao: string[] = []
+  const yuan_shi = String(yuan_shi_wen_ben ?? '')
+  if (!yuan_shi) return []
+  const ci_duan_lie_biao = kuai_su_nfkc(yuan_shi).toLowerCase().match(/[a-z0-9]+|[\u3400-\u9fff]+/gi) ?? []
+  const ci_yuan_ji_he = new Set<string>()
   for (const ci_duan of ci_duan_lie_biao) {
     if (/^[\u3400-\u9fff]+$/.test(ci_duan)) {
-      for (const dan_zi of ci_duan) ci_yuan_lie_biao.push(dan_zi)
-      for (let xia_biao = 0; xia_biao < ci_duan.length - 1; xia_biao++) {
-        ci_yuan_lie_biao.push(ci_duan.slice(xia_biao, xia_biao + 2))
+      for (let xia_biao = 0; xia_biao < ci_duan.length; xia_biao++) {
+        ci_yuan_ji_he.add(ci_duan[xia_biao])
+        if (xia_biao < ci_duan.length - 1) {
+          ci_yuan_ji_he.add(ci_duan.slice(xia_biao, xia_biao + 2))
+        }
       }
     } else if (ci_duan.length > 1) {
-      ci_yuan_lie_biao.push(ci_duan)
+      ci_yuan_ji_he.add(ci_duan)
     }
   }
-  return [...new Set(ci_yuan_lie_biao)]
+  return [...ci_yuan_ji_he]
 }
 
 // 推断歌曲或文本所属语种
@@ -279,40 +311,91 @@ export function getTimeBucket(shi_jian_chuo: number): TimeBucket {
   return 'late_night'
 }
 
-// 提取单首歌曲的完整推荐特征集
-export function extractTrackFeatures(ge_qu: CanonicalTrack): TrackFeatureSet {
-  const ge_shou_lie_biao = splitArtists(ge_qu.singer).map(normalizeText).filter(Boolean)
+export interface CachedTrackFeatures extends TrackFeatureSet {
+  artistSet: Set<string>
+  styleSet: Set<string>
+  moodSet: Set<string>
+  tokenSet: Set<string>
+  dedupeKey: string
+}
+
+const qu_mu_te_zheng_huan_cun = new WeakMap<CanonicalTrack, { qian_ming: string, te_zheng: CachedTrackFeatures }>()
+
+function sheng_cheng_te_zheng_qian_ming(ge_qu: CanonicalTrack): string {
+  return `${ge_qu.name ?? ''}\u0000${ge_qu.singer ?? ''}\u0000${ge_qu.albumName ?? ''}\u0000${ge_qu.interval ?? ''}`
+}
+
+// 获取并缓存单首歌曲的完整推荐特征集及 Set 索引（同一曲目对象零重复正则与分词）
+export function getCachedTrackFeatures(ge_qu: CanonicalTrack): CachedTrackFeatures {
+  const qian_ming = sheng_cheng_te_zheng_qian_ming(ge_qu)
+  const yi_huan_cun = qu_mu_te_zheng_huan_cun.get(ge_qu)
+  if (yi_huan_cun && yi_huan_cun.qian_ming === qian_ming) return yi_huan_cun.te_zheng
+
+  const yuan_shi_ge_shou = splitArtists(ge_qu.singer)
+  const ge_shou_lie_biao = yuan_shi_ge_shou.map(normalizeText).filter(Boolean)
   const zhuan_ji_ming = normalizeText(ge_qu.albumName)
   const ping_jie_wen_ben = `${ge_qu.name} ${ge_qu.singer} ${ge_qu.albumName ?? ''}`
-  return {
+  const feng_ge_lie_biao = inferStyles(ping_jie_wen_ben)
+  const qing_xu_lie_biao = inferMoods(ping_jie_wen_ben)
+  const ci_yuan_lie_biao = extractTokens(ping_jie_wen_ben)
+  const zhu_ge_shou = ge_shou_lie_biao[0] ?? ''
+  const te_zheng: CachedTrackFeatures = {
     artists: ge_shou_lie_biao,
-    primaryArtist: ge_shou_lie_biao[0] ?? '',
+    primaryArtist: zhu_ge_shou,
     album: zhuan_ji_ming,
-    language: inferLanguage(ge_qu),
-    styles: inferStyles(ge_qu),
-    moods: inferMoods(ge_qu),
-    tokens: extractTokens(ping_jie_wen_ben),
+    language: inferLanguage(ping_jie_wen_ben),
+    styles: feng_ge_lie_biao,
+    moods: qing_xu_lie_biao,
+    tokens: ci_yuan_lie_biao,
     versionFlags: detectVersionFlags(ge_qu),
     durationSec: parseDurationSec(ge_qu.interval),
+    artistSet: new Set(ge_shou_lie_biao),
+    styleSet: new Set(feng_ge_lie_biao),
+    moodSet: new Set(qing_xu_lie_biao),
+    tokenSet: new Set(ci_yuan_lie_biao),
+    dedupeKey: `${normalizeText(ge_qu.name)}::${zhu_ge_shou}`,
+  }
+  qu_mu_te_zheng_huan_cun.set(ge_qu, { qian_ming, te_zheng })
+  return te_zheng
+}
+
+// 提取单首歌曲的完整推荐特征集
+export function extractTrackFeatures(ge_qu: CanonicalTrack): TrackFeatureSet {
+  const huan_cun = getCachedTrackFeatures(ge_qu)
+  return {
+    artists: huan_cun.artists,
+    primaryArtist: huan_cun.primaryArtist,
+    album: huan_cun.album,
+    language: huan_cun.language,
+    styles: huan_cun.styles,
+    moods: huan_cun.moods,
+    tokens: huan_cun.tokens,
+    versionFlags: huan_cun.versionFlags,
+    durationSec: huan_cun.durationSec,
   }
 }
 
-// 计算两个字符串列表的 Jaccard 重叠度
-function ji_suan_ji_he_chong_die_du(zuo_lie_biao: string[], you_lie_biao: string[]): number {
-  if (!zuo_lie_biao.length || !you_lie_biao.length) return 0
-  const you_ji_he = new Set(you_lie_biao)
-  const jiao_ji_shu_liang = zuo_lie_biao.filter(yuan_su => you_ji_he.has(yuan_su)).length
-  return jiao_ji_shu_liang / Math.max(1, new Set([...zuo_lie_biao, ...you_lie_biao]).size)
+// 零堆分配计算两个 Set 的 Jaccard 重叠度
+function ji_suan_ji_he_set_chong_die_du(zuo_ji_he: Set<string>, you_ji_he: Set<string>): number {
+  const zuo_da_xiao = zuo_ji_he.size
+  const you_da_xiao = you_ji_he.size
+  if (!zuo_da_xiao || !you_da_xiao) return 0
+  const xiao_ji_he = zuo_da_xiao <= you_da_xiao ? zuo_ji_he : you_ji_he
+  const da_ji_he = zuo_da_xiao <= you_da_xiao ? you_ji_he : zuo_ji_he
+  let jiao_ji = 0
+  for (const yuan_su of xiao_ji_he) {
+    if (da_ji_he.has(yuan_su)) jiao_ji += 1
+  }
+  if (!jiao_ji) return 0
+  return jiao_ji / Math.max(1, zuo_da_xiao + you_da_xiao - jiao_ji)
 }
 
-// 计算两首歌曲的综合特征相似度
-export function computeTrackSimilarity(ge_qu_jia: CanonicalTrack, ge_qu_yi: CanonicalTrack): number {
-  const te_zheng_jia = extractTrackFeatures(ge_qu_jia)
-  const te_zheng_yi = extractTrackFeatures(ge_qu_yi)
-  const ge_shou_xiang_si_du = ji_suan_ji_he_chong_die_du(te_zheng_jia.artists, te_zheng_yi.artists)
-  const feng_ge_xiang_si_du = ji_suan_ji_he_chong_die_du(te_zheng_jia.styles, te_zheng_yi.styles)
-  const qing_xu_xiang_si_du = ji_suan_ji_he_chong_die_du(te_zheng_jia.moods, te_zheng_yi.moods)
-  const ci_yuan_xiang_si_du = ji_suan_ji_he_chong_die_du(te_zheng_jia.tokens, te_zheng_yi.tokens)
+// 基于已缓存特征对象零重复计算两首歌曲的综合特征相似度
+export function computeCachedTrackSimilarity(te_zheng_jia: CachedTrackFeatures, te_zheng_yi: CachedTrackFeatures): number {
+  const ge_shou_xiang_si_du = ji_suan_ji_he_set_chong_die_du(te_zheng_jia.artistSet, te_zheng_yi.artistSet)
+  const feng_ge_xiang_si_du = ji_suan_ji_he_set_chong_die_du(te_zheng_jia.styleSet, te_zheng_yi.styleSet)
+  const qing_xu_xiang_si_du = ji_suan_ji_he_set_chong_die_du(te_zheng_jia.moodSet, te_zheng_yi.moodSet)
+  const ci_yuan_xiang_si_du = ji_suan_ji_he_set_chong_die_du(te_zheng_jia.tokenSet, te_zheng_yi.tokenSet)
   const zhuan_ji_xiang_si_du = te_zheng_jia.album && te_zheng_jia.album === te_zheng_yi.album ? 1 : 0
   const yu_zhong_xiang_si_du = te_zheng_jia.language && te_zheng_jia.language === te_zheng_yi.language ? 1 : 0
   const shi_chang_xiang_si_du = te_zheng_jia.durationSec && te_zheng_yi.durationSec
@@ -329,8 +412,12 @@ export function computeTrackSimilarity(ge_qu_jia: CanonicalTrack, ge_qu_yi: Cano
   )
 }
 
+// 计算两首歌曲的综合特征相似度
+export function computeTrackSimilarity(ge_qu_jia: CanonicalTrack, ge_qu_yi: CanonicalTrack): number {
+  return computeCachedTrackSimilarity(getCachedTrackFeatures(ge_qu_jia), getCachedTrackFeatures(ge_qu_yi))
+}
+
 // 生成歌曲跨音源标准去重键（曲名 + 主歌手）
 export function getTrackDedupeKey(ge_qu: CanonicalTrack): string {
-  const zhu_ge_shou = splitArtists(ge_qu.singer)[0] ?? ''
-  return `${normalizeText(ge_qu.name)}::${normalizeText(zhu_ge_shou)}`
+  return getCachedTrackFeatures(ge_qu).dedupeKey
 }

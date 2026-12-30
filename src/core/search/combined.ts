@@ -120,12 +120,10 @@ export const enrichSearchDates = async(lie_biao: SearchSong[]): Promise<SearchSo
   return jie_guo
 }
 
-const gui_fan_hua = (wen_ben: string) => wen_ben.toLocaleLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
-const xiang_guan_du = (wen_ben: string, guan_jian_ci: string) => {
-  const cha_xun = gui_fan_hua(guan_jian_ci)
-  const zhi = gui_fan_hua(wen_ben)
-  if (zhi == cha_xun) return 3
-  return zhi.startsWith(cha_xun) ? 2 : zhi.includes(cha_xun) ? 1 : 0
+const gui_fan_hua = (wen_ben: string) => wen_ben.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
+const xiang_guan_du = (gui_fan_zhi: string, gui_fan_cha_xun: string) => {
+  if (gui_fan_zhi == gui_fan_cha_xun) return 3
+  return gui_fan_zhi.startsWith(gui_fan_cha_xun) ? 2 : gui_fan_zhi.includes(gui_fan_cha_xun) ? 1 : 0
 }
 const bo_fang_ci_shu = (zhi?: string) => {
   if (!zhi) return undefined
@@ -135,22 +133,53 @@ const bo_fang_ci_shu = (zhi?: string) => {
 // Cross-platform counters have different scales: compare their within-platform
 // percentile. Unknown metrics sort last, with relevance as a stable tie-breaker.
 export const sortSearchItems = <T>(lie_biao: T[], pai_xu: SearchSort, guan_jian_ci: string, zi_duan: (item: T) => { source: string, text: string, heat?: number, publishedAt?: number }): T[] => {
-  const tiao_mu_lie_biao = lie_biao.map((xiang, suo_yin) => ({ item: xiang, index: suo_yin, ...zi_duan(xiang) }))
-  const zhi_biao = (tiao_mu: typeof tiao_mu_lie_biao[number]) => {
-    if (pai_xu == 'newest') return tiao_mu.publishedAt
-    if (pai_xu != 'hot' || tiao_mu.heat == null) return undefined
-    const tong_ji_lie_biao = tiao_mu_lie_biao.filter(tong_ji => tong_ji.source == tiao_mu.source && tong_ji.heat != null)
-    return tong_ji_lie_biao.filter(tong_ji => tong_ji.heat! < tiao_mu.heat!).length / Math.max(1, tong_ji_lie_biao.length - 1)
+  const gui_fan_cha_xun = gui_fan_hua(guan_jian_ci)
+  const tiao_mu_lie_biao = lie_biao.map((xiang, suo_yin) => {
+    const tiao_mu = zi_duan(xiang)
+    return {
+      item: xiang,
+      index: suo_yin,
+      ...tiao_mu,
+      relevanceScore: xiang_guan_du(gui_fan_hua(tiao_mu.text), gui_fan_cha_xun),
+      metricScore: undefined as number | undefined,
+    }
+  })
+  if (pai_xu == 'newest') {
+    for (const tiao_mu of tiao_mu_lie_biao) tiao_mu.metricScore = tiao_mu.publishedAt
+  } else if (pai_xu == 'hot') {
+    const an_ping_tai_re_du = new Map<string, number[]>()
+    for (const tiao_mu of tiao_mu_lie_biao) {
+      if (tiao_mu.heat == null) continue
+      let fen_zu = an_ping_tai_re_du.get(tiao_mu.source)
+      if (!fen_zu) {
+        fen_zu = []
+        an_ping_tai_re_du.set(tiao_mu.source, fen_zu)
+      }
+      fen_zu.push(tiao_mu.heat)
+    }
+    for (const fen_zu of an_ping_tai_re_du.values()) fen_zu.sort((a, b) => a - b)
+    for (const tiao_mu of tiao_mu_lie_biao) {
+      if (tiao_mu.heat == null) continue
+      const fen_zu = an_ping_tai_re_du.get(tiao_mu.source)!
+      let zuo = 0
+      let you = fen_zu.length
+      while (zuo < you) {
+        const zhong = (zuo + you) >> 1
+        if (fen_zu[zhong] < tiao_mu.heat) zuo = zhong + 1
+        else you = zhong
+      }
+      tiao_mu.metricScore = zuo / Math.max(1, fen_zu.length - 1)
+    }
   }
   return tiao_mu_lie_biao.sort((qian_xiang, hou_xiang) => {
     if (pai_xu != 'relevance') {
-      const zuo_ce = zhi_biao(qian_xiang)
-      const you_ce = zhi_biao(hou_xiang)
+      const zuo_ce = qian_xiang.metricScore
+      const you_ce = hou_xiang.metricScore
       if (zuo_ce == null && you_ce != null) return 1
       if (zuo_ce != null && you_ce == null) return -1
       if (zuo_ce != null && you_ce != null && zuo_ce != you_ce) return you_ce - zuo_ce
     }
-    return xiang_guan_du(hou_xiang.text, guan_jian_ci) - xiang_guan_du(qian_xiang.text, guan_jian_ci) || qian_xiang.index - hou_xiang.index
+    return hou_xiang.relevanceScore - qian_xiang.relevanceScore || qian_xiang.index - hou_xiang.index
   }).map(tiao_mu => tiao_mu.item)
 }
 export const sortedSongs = (lie_biao: SearchSong[], pai_xu: SearchSort, wen_ben: string, ge_shou_lie_biao: ArtistSearchResult[] = []) => {

@@ -1,4 +1,4 @@
-import { weapi } from './utils/crypto'
+import { weapiFetch } from './utils/index'
 import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
 
@@ -68,14 +68,14 @@ export default {
       headers: { Referer: 'https://music.163.com/' },
     }).promise
   },
-  getData(biao_shi_2) {
-    const qing_qiu_bang_dan_lie_biao_xiang_qing_dui_xiang = httpFetch('https://music.163.com/weapi/v3/playlist/detail', {
-      method: 'post',
-      form: weapi({
-        id: biao_shi_2,
-        n: 100000,
-        p: 1,
-      }),
+  getData(biao_shi_2, xian_zhi_tiao_shu) {
+    const qing_qiu_tiao_shu = typeof xian_zhi_tiao_shu === 'number' && Number.isFinite(xian_zhi_tiao_shu) && xian_zhi_tiao_shu > 0
+      ? Math.min(100000, Math.max(20, Math.trunc(xian_zhi_tiao_shu)))
+      : 100000
+    const qing_qiu_bang_dan_lie_biao_xiang_qing_dui_xiang = weapiFetch('https://music.163.com/weapi/v3/playlist/detail', {}, {
+      id: biao_shi_2,
+      n: qing_qiu_tiao_shu,
+      p: 1,
     })
     return qing_qiu_bang_dan_lie_biao_xiang_qing_dui_xiang.promise
   },
@@ -102,30 +102,34 @@ export default {
     this.list = lie_biao
     return { list: lie_biao, source: 'wy' }
   },
-  async getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi = 0) {
+  async getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi = 0, xian_zhi_tiao_shu) {
     if (++chong_shi_shu_zi > 6) return Promise.reject(new Error('try max num'))
     // console.log(bangid)
     let xiang_ying
     try {
-      xiang_ying = await this.getData(bian_liang_bangid)
+      xiang_ying = await this.getData(bian_liang_bangid, xian_zhi_tiao_shu)
     } catch (cuo_wu_2) {
       if (cuo_wu_2.message == 'try max num') {
         throw cuo_wu_2
       } else {
-        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
+        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi, xian_zhi_tiao_shu)
       }
     }
-    if (xiang_ying.statusCode !== 200 || xiang_ying.body.code !== 200) return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
+    if (xiang_ying.statusCode !== 200 || xiang_ying.body.code !== 200) return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi, xian_zhi_tiao_shu)
     // console.log(resp.body)
     let yin_yue_xiang_qing
     try {
-      yin_yue_xiang_qing = await musicDetailApi.getList(xiang_ying.body.playlist.trackIds.map(qu_mu_biao_shi => qu_mu_biao_shi.id))
+      const yuan_shi_ids = xiang_ying.body.playlist.trackIds.map(qu_mu_biao_shi => qu_mu_biao_shi.id)
+      const qing_qiu_ids = typeof xian_zhi_tiao_shu === 'number' && Number.isFinite(xian_zhi_tiao_shu) && xian_zhi_tiao_shu > 0
+        ? yuan_shi_ids.slice(0, Math.trunc(xian_zhi_tiao_shu))
+        : yuan_shi_ids
+      yin_yue_xiang_qing = await musicDetailApi.getList(qing_qiu_ids)
     } catch (cuo_wu) {
       console.log(cuo_wu)
       if (cuo_wu.message == 'try max num') {
         throw cuo_wu
       } else {
-        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi)
+        return this.getList(bian_liang_bangid, ye_ma, chong_shi_shu_zi, xian_zhi_tiao_shu)
       }
     }
     // console.log(musicDetail)

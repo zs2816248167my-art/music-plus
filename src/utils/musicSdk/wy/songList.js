@@ -3,11 +3,10 @@
 // https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/module/top_playlist.js
 // https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/module/playlist_detail.js
 
-import { weapi, linuxapi } from './utils/crypto'
 import { httpFetch } from '../../request'
 import { formatPlayTime, sizeFormate, dateFormat, formatPlayCount } from '../../index'
 import musicDetailApi from './musicDetail'
-import { eapiRequest } from './utils/index'
+import { eapiRequest, linuxapiFetch, weapiFetch } from './utils/index'
 import { formatSingerName } from '../utils'
 
 export default {
@@ -66,47 +65,54 @@ export default {
     }
     return { id: biao_shi_3, cookie: bian_liang_cookie_2 }
   },
-  async getListDetail(yuan_shi_biao_shi_2, ye_ma_3, chang_shi_shu_zi_4 = 0) { // 获取歌曲列表内的音乐
+  async getListDetail(yuan_shi_biao_shi_2, ye_ma_3, chang_shi_shu_zi_4 = 0, xian_zhi_tiao_shu) { // 获取歌曲列表内的音乐
     if (chang_shi_shu_zi_4 > 2) return Promise.reject(new Error('try max num'))
 
     const { id: biao_shi_2, cookie: bian_liang_cookie } = await this.getListId(yuan_shi_biao_shi_2)
     if (bian_liang_cookie) this.cookie = bian_liang_cookie
+    const you_xian_zhi = typeof xian_zhi_tiao_shu === 'number' && Number.isFinite(xian_zhi_tiao_shu) && xian_zhi_tiao_shu > 0
+    const fan_hui_shang_xian = you_xian_zhi ? Math.min(this.limit_song, Math.max(1, Math.trunc(xian_zhi_tiao_shu))) : this.limit_song
+    const qing_qiu_qu_mu_shu = you_xian_zhi ? Math.max(20, fan_hui_shang_xian) : this.limit_song
 
-    const qing_qiu_dui_xiang_lie_biao_xiang_qing = httpFetch('https://music.163.com/api/linux/forward', {
-      method: 'post',
+    const qing_qiu_dui_xiang_lie_biao_xiang_qing = linuxapiFetch('https://music.163.com/api/linux/forward', {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         Cookie: this.cookie,
       },
       credentials: 'omit',
       cache: 'default',
-      form: linuxapi({
-        method: 'POST',
-        url: 'https://music.163.com/api/v3/playlist/detail',
-        params: {
-          id: biao_shi_2,
-          n: this.limit_song,
-          s: 8,
-        },
-      }),
+    }, {
+      method: 'POST',
+      url: 'https://music.163.com/api/v3/playlist/detail',
+      params: {
+        id: biao_shi_2,
+        n: qing_qiu_qu_mu_shu,
+        s: 8,
+      },
     })
     const { statusCode: zhuang_tai_dai_ma, body: zheng_wen_5 } = await qing_qiu_dui_xiang_lie_biao_xiang_qing.promise
-    if (zhuang_tai_dai_ma !== 200 || zheng_wen_5.code !== this.successCode) return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4)
-    let xian_zhi_2 = 1000
+    if (zhuang_tai_dai_ma !== 200 || zheng_wen_5.code !== this.successCode) return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4, xian_zhi_tiao_shu)
+    let xian_zhi_2 = you_xian_zhi ? Math.min(1000, fan_hui_shang_xian) : 1000
     let fan_wei_qi_shi = (ye_ma_3 - 1) * xian_zhi_2
     // console.log(body)
     let lie_biao_3
-    if (zheng_wen_5.playlist.trackIds.length == zheng_wen_5.privileges.length) {
+    const yi_you_qu_mu_zu = Array.isArray(zheng_wen_5.playlist?.tracks) ? zheng_wen_5.playlist.tracks : []
+    const yi_you_quan_xian_zu = Array.isArray(zheng_wen_5.privileges) ? zheng_wen_5.privileges : []
+    if (
+      zheng_wen_5.playlist.trackIds.length == yi_you_quan_xian_zu.length ||
+      (you_xian_zhi && yi_you_qu_mu_zu.length >= Math.min(fan_hui_shang_xian, zheng_wen_5.playlist.trackIds.length) && yi_you_quan_xian_zu.length >= yi_you_qu_mu_zu.length)
+    ) {
       lie_biao_3 = this.filterListDetail(zheng_wen_5)
+      if (you_xian_zhi) lie_biao_3 = lie_biao_3.slice(0, fan_hui_shang_xian)
     } else {
       try {
-        lie_biao_3 = (await musicDetailApi.getList(zheng_wen_5.playlist.trackIds.slice(fan_wei_qi_shi, xian_zhi_2 * ye_ma_3).map(qu_mu_biao_shi => qu_mu_biao_shi.id))).list
+        lie_biao_3 = (await musicDetailApi.getList(zheng_wen_5.playlist.trackIds.slice(fan_wei_qi_shi, fan_wei_qi_shi + xian_zhi_2).map(qu_mu_biao_shi => qu_mu_biao_shi.id))).list
       } catch (cuo_wu) {
         console.log(cuo_wu)
         if (cuo_wu.message == 'try max num') {
           throw cuo_wu
         } else {
-          return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4)
+          return this.getListDetail(biao_shi_2, ye_ma_3, ++chang_shi_shu_zi_4, xian_zhi_tiao_shu)
         }
       }
     }
@@ -209,15 +215,12 @@ export default {
   getList(pai_xu_biao_shi, biao_qian_biao_shi, ye_ma_2, chang_shi_shu_zi_3 = 0) {
     if (chang_shi_shu_zi_3 > 2) return Promise.reject(new Error('try max num'))
     // Catalog and homepage can request different pages concurrently.
-    this._requestObj_list = httpFetch('https://music.163.com/weapi/playlist/list', {
-      method: 'post',
-      form: weapi({
-        cat: biao_qian_biao_shi || '全部', // 全部,华语,欧美,日语,韩语,粤语,小语种,流行,摇滚,民谣,电子,舞曲,说唱,轻音乐,爵士,乡村,R&B/Soul,古典,民族,英伦,金属,朋克,蓝调,雷鬼,世界音乐,拉丁,另类/独立,New Age,古风,后摇,Bossa Nova,清晨,夜晚,学习,工作,午休,下午茶,地铁,驾车,运动,旅行,散步,酒吧,怀旧,清新,浪漫,性感,伤感,治愈,放松,孤独,感动,兴奋,快乐,安静,思念,影视原声,ACG,儿童,校园,游戏,70后,80后,90后,网络歌曲,KTV,经典,翻唱,吉他,钢琴,器乐,榜单,00后
-        order: pai_xu_biao_shi, // hot,new
-        limit: this.limit_list,
-        offset: this.limit_list * (ye_ma_2 - 1),
-        total: true,
-      }),
+    this._requestObj_list = weapiFetch('https://music.163.com/weapi/playlist/list', {}, {
+      cat: biao_qian_biao_shi || '全部', // 全部,华语,欧美,日语,韩语,粤语,小语种,流行,摇滚,民谣,电子,舞曲,说唱,轻音乐,爵士,乡村,R&B/Soul,古典,民族,英伦,金属,朋克,蓝调,雷鬼,世界音乐,拉丁,另类/独立,New Age,古风,后摇,Bossa Nova,清晨,夜晚,学习,工作,午休,下午茶,地铁,驾车,运动,旅行,散步,酒吧,怀旧,清新,浪漫,性感,伤感,治愈,放松,孤独,感动,兴奋,快乐,安静,思念,影视原声,ACG,儿童,校园,游戏,70后,80后,90后,网络歌曲,KTV,经典,翻唱,吉他,钢琴,器乐,榜单,00后
+      order: pai_xu_biao_shi, // hot,new
+      limit: this.limit_list,
+      offset: this.limit_list * (ye_ma_2 - 1),
+      total: true,
     })
     return this._requestObj_list.promise.then(({ body: zheng_wen_4 }) => {
       // console.log(body)
@@ -251,10 +254,7 @@ export default {
   getTag(chang_shi_shu_zi_2 = 0) {
     if (this._requestObj_tags) this._requestObj_tags.cancelHttp()
     if (chang_shi_shu_zi_2 > 2) return Promise.reject(new Error('try max num'))
-    this._requestObj_tags = httpFetch('https://music.163.com/weapi/playlist/catalogue', {
-      method: 'post',
-      form: weapi({}),
-    })
+    this._requestObj_tags = weapiFetch('https://music.163.com/weapi/playlist/catalogue', {}, {})
     return this._requestObj_tags.promise.then(({ body: zheng_wen_3 }) => {
       // console.log(JSON.stringify(body))
       if (zheng_wen_3.code !== this.successCode) return this.getTag(++chang_shi_shu_zi_2)
@@ -289,10 +289,7 @@ export default {
   getHotTag(chang_shi_shu_zi = 0) {
     if (this._requestObj_hotTags) this._requestObj_hotTags.cancelHttp()
     if (chang_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
-    this._requestObj_hotTags = httpFetch('https://music.163.com/weapi/playlist/hottags', {
-      method: 'post',
-      form: weapi({}),
-    })
+    this._requestObj_hotTags = weapiFetch('https://music.163.com/weapi/playlist/hottags', {}, {})
     return this._requestObj_hotTags.promise.then(({ body: zheng_wen_2 }) => {
       // console.log(JSON.stringify(body))
       if (zheng_wen_2.code !== this.successCode) return this.getTag(++chang_shi_shu_zi)

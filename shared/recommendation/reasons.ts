@@ -1,4 +1,4 @@
-import { extractTrackFeatures, getTimeBucket, mapOfficialTagsToFeatures, normalizeText } from './features'
+import { getCachedTrackFeatures, getTimeBucket, mapOfficialTagsToFeatures, normalizeText } from './features'
 import type { CanonicalTrack, RecommendationProfile, RecommendationReason, ScoredCandidate, TimeBucket } from './types'
 
 export interface ReasonOptions { now?: number, timeBucket?: TimeBucket }
@@ -43,7 +43,7 @@ export function getRecommendationReasons(
 ): RecommendationReason[] {
   const da_fen_hou_xuan = zhuan_wei_da_fen_hou_xuan(shu_ru_xiang)
   const mu_biao_ge_qu = da_fen_hou_xuan?.track ?? (shu_ru_xiang as CanonicalTrack)
-  const ge_qu_te_zheng = extractTrackFeatures(mu_biao_ge_qu)
+  const ge_qu_te_zheng = getCachedTrackFeatures(mu_biao_ge_qu)
   const lai_yuan_biao_qian = da_fen_hou_xuan?.context.sourceTags?.length
     ? mapOfficialTagsToFeatures(da_fen_hou_xuan.context.sourceTags)
     : undefined

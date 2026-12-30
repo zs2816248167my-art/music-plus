@@ -17,13 +17,44 @@ import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.KeySpec;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class CryptoModule extends ReactContextBaseJavaModule {
+  private static final AtomicInteger THREAD_COUNTER = new AtomicInteger(1);
+  // 有界后台加密线程池，避免异步 AES/RSA 阻塞 RN 单线程 mqt_native_modules（UIManager/Networking 共用）
+  private static final ExecutorService CRYPTO_EXECUTOR = createCryptoExecutor();
+
+  private static ExecutorService createCryptoExecutor() {
+    ThreadPoolExecutor executor = new ThreadPoolExecutor(
+      2,
+      4,
+      30L,
+      TimeUnit.SECONDS,
+      new LinkedBlockingQueue<>(256),
+      runnable -> {
+        Thread thread = new Thread(runnable, "musicplus-crypto-" + THREAD_COUNTER.getAndIncrement());
+        thread.setDaemon(true);
+        return thread;
+      },
+      new ThreadPoolExecutor.CallerRunsPolicy()
+    );
+    executor.allowCoreThreadTimeOut(true);
+    return executor;
+  }
+
   private final ReactApplicationContext reactContext;
 
   CryptoModule(ReactApplicationContext reactContext) {
     super(reactContext);
     this.reactContext = reactContext;
+  }
+
+  private boolean canDeliverPromise(Promise promise) {
+    return promise != null && reactContext != null && reactContext.hasActiveReactInstance();
   }
 
   @Override
@@ -33,59 +64,72 @@ public class CryptoModule extends ReactContextBaseJavaModule {
 
   @ReactMethod
   public void generateRsaKey(Promise promise) {
-    KeyPair kp = RSA.getKeyPair();
-    String publicKeyBytesBase64 = new String(Base64.encode(kp.getPublic().getEncoded(), Base64.DEFAULT));
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (!canDeliverPromise(promise)) return;
+      WritableMap params;
+      try {
+        KeyPair kp = RSA.getKeyPair();
+        if (kp == null) {
+          promise.reject("-1", "KeyPair generation failed");
+          return;
+        }
+        String publicKeyBytesBase64 = new String(Base64.encode(kp.getPublic().getEncoded(), Base64.DEFAULT));
 
-    KeyFactory keyFac;
-    try {
-      keyFac = KeyFactory.getInstance("RSA");
-    } catch (NoSuchAlgorithmException e) {
-      promise.reject("-1", e.toString());
-      return;
-    }
-    KeySpec keySpec = new PKCS8EncodedKeySpec(kp.getPrivate().getEncoded());
-    Key key;
-    try {
-      key = keyFac.generatePrivate(keySpec);
-    } catch (InvalidKeySpecException e) {
-      promise.reject("-1", e.toString());
-      return;
-    }
-    String privateKeyBytesBase64 = new String(Base64.encode(key.getEncoded(), Base64.DEFAULT));
-    WritableMap params = Arguments.createMap();
-    params.putString("publicKey", publicKeyBytesBase64);
-    params.putString("privateKey", privateKeyBytesBase64);
-    promise.resolve(params);
+        KeyFactory keyFac;
+        try {
+          keyFac = KeyFactory.getInstance("RSA");
+        } catch (NoSuchAlgorithmException e) {
+          promise.reject("-1", e.toString());
+          return;
+        }
+        KeySpec keySpec = new PKCS8EncodedKeySpec(kp.getPrivate().getEncoded());
+        Key key;
+        try {
+          key = keyFac.generatePrivate(keySpec);
+        } catch (InvalidKeySpecException e) {
+          promise.reject("-1", e.toString());
+          return;
+        }
+        String privateKeyBytesBase64 = new String(Base64.encode(key.getEncoded(), Base64.DEFAULT));
+        params = Arguments.createMap();
+        params.putString("publicKey", publicKeyBytesBase64);
+        params.putString("privateKey", privateKeyBytesBase64);
+      } catch (Throwable err) {
+        if (canDeliverPromise(promise)) promise.reject("-1", err.getMessage(), err);
+        return;
+      }
+      if (canDeliverPromise(promise)) promise.resolve(params);
+    });
   }
 
   @ReactMethod
   public void rsaEncrypt(String text, String key, String padding, Promise promise) {
-    promise.resolve(RSA.encryptRSAToString(text, key, padding));
-    //    TaskRunner taskRunner = new TaskRunner();
-    //    try {
-    //      taskRunner.executeAsync(new GzipModule.UnGzip(source, target, force), (String errMessage) -> {
-    //        if ("".equals(errMessage)) {
-    //          promise.resolve(null);
-    //        } else promise.reject("-2", errMessage);
-    //      });
-    //    } catch (RuntimeException err) {
-    //      promise.reject("-2", err.getMessage());
-    //    }
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (!canDeliverPromise(promise)) return;
+      String result;
+      try {
+        result = RSA.encryptRSAToString(text, key, padding);
+      } catch (Throwable err) {
+        if (canDeliverPromise(promise)) promise.reject("CRYPTO_ERROR", err.getMessage(), err);
+        return;
+      }
+      if (canDeliverPromise(promise)) promise.resolve(result);
+    });
   }
 
   @ReactMethod
   public void rsaDecrypt(String text, String key, String padding, Promise promise) {
-    promise.resolve(RSA.decryptRSAToString(text, key, padding));
-    //    TaskRunner taskRunner = new TaskRunner();
-    //    try {
-    //      taskRunner.executeAsync(new GzipModule.UnGzip(source, target, force), (String errMessage) -> {
-    //        if ("".equals(errMessage)) {
-    //          promise.resolve(null);
-    //        } else promise.reject("-2", errMessage);
-    //      });
-    //    } catch (RuntimeException err) {
-    //      promise.reject("-2", err.getMessage());
-    //    }
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (!canDeliverPromise(promise)) return;
+      String result;
+      try {
+        result = RSA.decryptRSAToString(text, key, padding);
+      } catch (Throwable err) {
+        if (canDeliverPromise(promise)) promise.reject("CRYPTO_ERROR", err.getMessage(), err);
+        return;
+      }
+      if (canDeliverPromise(promise)) promise.resolve(result);
+    });
   }
 
   @ReactMethod(isBlockingSynchronousMethod = true)
@@ -100,32 +144,32 @@ public class CryptoModule extends ReactContextBaseJavaModule {
 
   @ReactMethod
   public void aesEncrypt(String text, String key, String iv, String mode, Promise promise) {
-    promise.resolve(AES.encrypt(text, key, iv, mode));
-    //    TaskRunner taskRunner = new TaskRunner();
-    //    try {
-    //      taskRunner.executeAsync(new GzipModule.UnGzip(source, target, force), (String errMessage) -> {
-    //        if ("".equals(errMessage)) {
-    //          promise.resolve(null);
-    //        } else promise.reject("-2", errMessage);
-    //      });
-    //    } catch (RuntimeException err) {
-    //      promise.reject("-2", err.getMessage());
-    //    }
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (!canDeliverPromise(promise)) return;
+      String result;
+      try {
+        result = AES.encrypt(text, key, iv, mode);
+      } catch (Throwable err) {
+        if (canDeliverPromise(promise)) promise.reject("CRYPTO_ERROR", err.getMessage(), err);
+        return;
+      }
+      if (canDeliverPromise(promise)) promise.resolve(result);
+    });
   }
 
   @ReactMethod
   public void aesDecrypt(String text, String key, String iv, String mode, Promise promise) {
-    promise.resolve(AES.decrypt(text, key, iv, mode));
-    //    TaskRunner taskRunner = new TaskRunner();
-    //    try {
-    //      taskRunner.executeAsync(new GzipModule.UnGzip(source, target, force), (String errMessage) -> {
-    //        if ("".equals(errMessage)) {
-    //          promise.resolve(null);
-    //        } else promise.reject("-2", errMessage);
-    //      });
-    //    } catch (RuntimeException err) {
-    //      promise.reject("-2", err.getMessage());
-    //    }
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (!canDeliverPromise(promise)) return;
+      String result;
+      try {
+        result = AES.decrypt(text, key, iv, mode);
+      } catch (Throwable err) {
+        if (canDeliverPromise(promise)) promise.reject("CRYPTO_ERROR", err.getMessage(), err);
+        return;
+      }
+      if (canDeliverPromise(promise)) promise.resolve(result);
+    });
   }
 
   @ReactMethod(isBlockingSynchronousMethod = true)
@@ -140,12 +184,16 @@ public class CryptoModule extends ReactContextBaseJavaModule {
 
   @ReactMethod
   public void sha1(String input, Promise promise) {
-    digest(input, "SHA-1", promise);
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (canDeliverPromise(promise)) digest(input, "SHA-1", promise);
+    });
   }
 
   @ReactMethod
   public void sha256(String input, Promise promise) {
-    digest(input, "SHA-256", promise);
+    CRYPTO_EXECUTOR.execute(() -> {
+      if (canDeliverPromise(promise)) digest(input, "SHA-256", promise);
+    });
   }
 
   private void digest(String input, String algorithm, Promise promise) {

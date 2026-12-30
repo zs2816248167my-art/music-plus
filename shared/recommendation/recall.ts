@@ -93,6 +93,25 @@ async function dai_chao_shi_zhi_xing<T>(yi_bu_ren_wu: () => Promise<T>, chao_shi
   }
 }
 
+// 有限并发调度器：平滑瞬时请求洪峰与端侧解析压力，同时保持顺序与结果一致
+async function bing_fa_zhi_xing<T, R>(
+  lie_biao: T[],
+  zui_da_bing_fa: number,
+  zhi_xing_qi: (xiang: T, suo_yin: number) => Promise<R>,
+): Promise<R[]> {
+  if (!lie_biao.length) return []
+  const jie_guo = new Array<R>(lie_biao.length)
+  let xia_yi_suo_yin = 0
+  const gong_zuo_shu = Math.max(1, Math.min(zui_da_bing_fa, lie_biao.length))
+  await Promise.all(Array.from({ length: gong_zuo_shu }, async() => {
+    while (xia_yi_suo_yin < lie_biao.length) {
+      const dang_qian = xia_yi_suo_yin++
+      jie_guo[dang_qian] = await zhi_xing_qi(lie_biao[dang_qian], dang_qian)
+    }
+  }))
+  return jie_guo
+}
+
 // 去重添加单条召回查询计划
 function tian_jia_zhao_hui_ji_hua(ji_hua_lie_biao: RecallPlan[], zhao_hui_tong_dao: RecallChannel, cha_xun_ci: string, ye_ma = 1, mei_ye_shu_liang = 15): void {
   const qu_kong_cha_xun_ci = cha_xun_ci.trim()
@@ -405,11 +424,13 @@ export async function runMultiChannelRecall(
       .slice(0, 4)
     if (!jing_xuan_ge_dan.length) return
 
-    const ge_dan_qu_mu_er_wei = await Promise.all(
-      jing_xuan_ge_dan.map(async xiang => ({
+    const ge_dan_qu_mu_er_wei = await bing_fa_zhi_xing(
+      jing_xuan_ge_dan,
+      2,
+      async xiang => ({
         ...xiang,
         tracks: await dai_chao_shi_zhi_xing(async() => shu_ju_ti_gong_fang.getPlaylistTracks!(xiang.playlist, 60), sheng_yu_yu_suan(1400), []),
-      })),
+      }),
     )
 
     const gong_xian_tong_ji_ying_she = new Map<string, {
@@ -482,23 +503,21 @@ export async function runMultiChannelRecall(
     const sou_suo_ji_hua = zhao_hui_ji_hua_lie_biao.filter(
       ji_hua => ji_hua.channel === 'scene_style' || ji_hua.channel === 'artist_deep' || ji_hua.channel === 'exploration',
     )
-    await Promise.all(
-      sou_suo_ji_hua.map(async ji_hua => {
-        const jie_guo = await dai_chao_shi_zhi_xing(
-          async() => shu_ju_ti_gong_fang.searchSongs(ji_hua.query, ji_hua.page ?? 1, ji_hua.limit ?? zhao_hui_xuan_xiang.limitPerQuery ?? 15),
-          sheng_yu_yu_suan(1400),
-          [],
+    await bing_fa_zhi_xing(sou_suo_ji_hua, 4, async ji_hua => {
+      const jie_guo = await dai_chao_shi_zhi_xing(
+        async() => shu_ju_ti_gong_fang.searchSongs(ji_hua.query, ji_hua.page ?? 1, ji_hua.limit ?? zhao_hui_xuan_xiang.limitPerQuery ?? 15),
+        sheng_yu_yu_suan(1400),
+        [],
+      )
+      jie_guo.forEach((ge_qu, pai_ming) => {
+        tian_jia_hou_xuan_ge_qu(
+          ge_qu,
+          ji_hua.channel,
+          pai_ming,
+          ji_hua.channel === 'exploration' ? { isExploration: true } : undefined,
         )
-        jie_guo.forEach((ge_qu, pai_ming) => {
-          tian_jia_hou_xuan_ge_qu(
-            ge_qu,
-            ji_hua.channel,
-            pai_ming,
-            ji_hua.channel === 'exploration' ? { isExploration: true } : undefined,
-          )
-        })
-      }),
-    )
+      })
+    })
   })()
 
   await Promise.allSettled([xiang_si_ge_qu_ren_wu, bang_dan_ren_wu, ge_dan_gong_xian_ren_wu, sou_suo_tong_dao_ren_wu])

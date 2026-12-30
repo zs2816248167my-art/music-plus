@@ -638,3 +638,40 @@
 - **版本升级**：根目录 `package.json` 升级至 `2.0.6`（`versionCode: 20`），`desktop/package.json` 同步升级至 `2.0.6`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。本轮功能变更仅涉及 Android 触控与防卡死修复（`f5fb584b`），Windows 桌面端零代码变更、仅同步版本号。
 - **构建与校验**：根目录 `npm run typecheck`、`npm run lint`、`npm test`（347/347）全通过；构建 `desktop/release/Auralis-2.0.6-x64.exe`、`Auralis-2.0.6-portable.exe` 并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，`%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 保持 `1CD899C6647DA9727C5308F95615B340DE32DA9B24BAB5ED77F892F49F0C5071` 零损。
 - **发布流程**：推送 `main` 与 `v2.0.6` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.6` Release。
+
+### 36. Android 加载推荐歌曲卡死与点击严重延迟根治（Antigravity + Codex，2026-12-30）
+- **问题复现与双边根因定位**：
+  - 协同方式：Antigravity 与独立 Codex CLI（`codex-b exec`，激活配置 `WawAPI - CLI`，未触碰桌面端 `~/.codex`）全程协作——Codex 执行只读热点审计、Antigravity 在 `emulator-5554` 复现旧包加载推荐时 JS 线程卡死 **12.0s**（首屏瞬间并发 56+ 请求且抛出 `AES.java:32` 异常）、下拉刷新期间点击 `Charts` 延迟 **3.26s** / `Settings` 延迟 **4.95s**；并在第一轮修复后的实机视频帧复测中，通过 `screenrecord` + `dumpsys gfxinfo` + `top -H` 进一步抓出 3 个深层原生/渲染阻塞源，完成二次加固与两轮 Codex 只读红队终审闭环。
+  - **六大核心根因**：
+    1. **共享推荐引擎在 Android Hermes 上同步 CPU 卡死**：`shared/recommendation/{features,rank,rerank,playlists,fm,reasons,profile}.ts` 在 350 候选选 20 首时触发 **690,268 次 ICU 热调用**（340,654 次 `normalize('NFKC')` + 340,654 次 `toLocaleLowerCase()`），V8 耗时 `866.8ms`（`rerank` 占 `808ms`），Hermes 上放大至数秒~十余秒同步冻结 JS 线程；
+    2. **网易云 SDK 同步跨桥加密 + 随机密钥长度异常 + 巨型 JSON**：`wy/utils/crypto.js` 同步调用 `aesEncryptSync` / `rsaEncryptSync` 阻塞 JS 线程，`Math.random()` 生成随机密钥偶发不足 16 字节触发 `AES.java` 异常，`songList.getListDetail` 推荐召回未限条数默认拉 1000 首，`recommendation.ts` 对网易云榜单误传无效 ID `'1'` 触发 6 次无效重试；
+    3. **Android 原生 `CryptoModule.java` 单线程堵塞**：异步 `@ReactMethod`（`aesEncrypt`/`rsaEncrypt` 等）仍在 RN 唯一串行线程 `mqt_native_modules` 上同步执行（实测占 39% CPU），连带堵死同线程上的 `UIManager` 切页与 `NetworkingModule`；
+    4. **首页超大原图封面撑爆 GPU 纹理与主线程**：`Image.tsx` 加载网易云 `2000~3000px` 原图且未开启 Fresco 下采样，19 张小图吃掉 **`137.34 MB`** GPU 纹理、触发 359 次慢贴图上传、`RenderThread 81%`、连续 `Davey! 1.3s~2.1s` 与 `1.47s` ART GC 停顿；
+    5. **`ListeningHome.tsx` 多轮冷启动风暴、暴力重建与整页重渲染**：`recent`/`feedback`/`favorites` 分散返回引发多轮全网推荐重跑；每次刷新通过 `key={`song-recommendations-${refreshKey}`}` 暴力销毁重建整条 20 首推荐栏且未虚拟化；顶层订阅播放态导致切歌/播放更新重渲染整页；点「不感兴趣」因依赖 `feedback.updatedAt` 触发整页重新拉推荐；
+    6. **搜索综合排序冗余计算**：`src/core/search/combined.ts` `sortSearchItems` 在比较器内反复计算分位与归一化相关性。
+- **核心修复（21 个修改文件 + 1 个新增测试文件）**：
+  1. **共享推荐引擎极致优化（`shared/recommendation/{features,rank,rerank,playlists,fm,reasons,profile,recall,index}.ts`）**：
+     - `features.ts` 引入 38,914 个码点 0 偏差验证的 `xu_yao_nfkc` 白名单与标准 `.toLowerCase()`、带签名校验的 `WeakMap<CanonicalTrack, CachedTrackFeatures>` 缓存与零堆分配 Set Jaccard 相似度；
+     - `rank.ts` 预构建 `ProfileRankIndex`（使用 `Object.keys` 防原型枚举）与预解析 `dislikeRules`；`rerank.ts` 引入 `PreparedRerankItem`、`picked` 标记、`Float64Array(8)` 滑窗 MMR 缓存与 `Math.trunc` 整数化 `minArtistGap`；
+     - `recall.ts` 增加并发限流调度器 `bing_fa_zhi_xing`（歌单详情并发 2、搜索并发 4）；`index.ts` 在 `rank` 与 `rerank` 间插入 `setTimeout(0)` 宏任务让出，释放触摸事件；
+  2. **网易云异步加密与体积控制、搜索排序优化（`src/utils/musicSdk/wy/{utils/crypto,utils/index,simi,musicDetail,songList,leaderboard}.js`、`src/core/music/recommendation.ts`、`src/core/search/combined.ts`）**：
+     - 新增严格 16 字节 `generateAesKey16()` 与异步 `weapiAsync`/`linuxapiAsync`/`eapiAsync`、`weapiFetch`/`linuxapiFetch`（支持 `cancelHttp` 前置拦截）；`songList.getListDetail` 与 `leaderboard.getList` 支持可选第 4 参数限流（严格尊重调用方 `1..80` 上限）；`recommendation.ts` 新增 `getDefaultRecommendationChartId` 消除无效榜单 ID `'1'` 重试；`combined.ts` 预计算热度分位与归一化相关性；
+  3. **Android 原生加密线程池、封面缩略下采样与首页虚拟化（`android/app/src/main/java/cn/toside/music/mobile/crypto/CryptoModule.java`、`src/components/common/Image.tsx`、`src/screens/Home/Views/Search/BlankView/ListeningHome.tsx`）**：
+     - `CryptoModule.java` 引入有界后台线程池（2~4 守护线程、256 队列 + `CallerRunsPolicy`）并校验 `reactContext.hasActiveReactInstance()`，将 `promise.resolve` 移出计算 `try` 块，彻底解放 `mqt_native_modules`；
+     - `Image.tsx` 新增 `optimizeImageUrl` 对明确小/中尺寸（`<= 240dp`）且无 query 的网易云图床自动拼接 `?param=${px}y${px}`，开启 `resizeMethod="resize"` 与 `fadeDuration={0}`，并随最终 URL 自动重置错误态；
+     - `ListeningHome.tsx` 合并首屏 4 路本地读取为单次 `Promise.allSettled`（带版本代次防覆盖较新实时事件）、`InteractionManager.runAfterInteractions` 错峰启动推荐歌曲与推荐歌单（+220~260ms）、移除 `key` 暴力重建改为精准刷新回顶、横向推荐歌曲与歌单改用虚拟化 `FlatList`（带 `getItemLayout`）、抽出 `memo` 化 `PlayIndicatorIcon`/`RecommendedSongRow`/`FavoriteSongRow`/`RecommendedPlaylistCard` 隔离播放态订阅，并维护本地屏蔽集合过滤在途旧请求防止“不喜欢”曲目复活；
+  4. **新增回归测试**：扩充 `tools/test-recommendation-engine.cjs`（NFKC 语义、350 候选性能与热调用上限、`minArtistGap` 小数回归），新增 `tools/test-mobile-loading-responsiveness.cjs`（8 项专项回归）。
+- **已实测通过（2026-12-30）**：
+  - **推荐引擎本地 V8 压测（350 候选选 20 首）**：总耗时 `866.8ms → 37.45ms`（`rerankMs: 808ms → 12.65ms`，**64x 提速**），`normalize('NFKC')` + `toLocaleLowerCase()` 热调用 `690,268 → 0`；
+  - **根目录（Android TS）**：`npm run typecheck` 通过、`npm run lint`（0 错 0 警）通过、`npm test` **357/357 全通过**；
+  - **桌面端（`desktop/`）与同步服务（`server/`）**：`desktop/` `npm run typecheck`、`npm run build`、`npm test` **89/89 全通过**，已执行 `npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 保持 `1CD899C6647DA9727C5308F95615B340DE32DA9B24BAB5ED77F892F49F0C5071` 零损；`server/` `npm run build`、`npm test` **9/9 全通过**；
+  - **Android 原生与模拟器（`emulator-5554`）录屏逐帧对照验收**：
+    - `cd android && .\gradlew.bat :app:testDebugUnitTest` **BUILD SUCCESSFUL**；构建终版 Standalone Debug APK（`build/apk/music-plus-v2.0.6-debug-universal.apk`）并覆盖安装至 `emulator-5554`；
+    - 录屏 5 FPS 逐帧 + `dumpsys gfxinfo` + `top -H` + `logcat` 实测对比：
+      1. 刷新推荐正忙期间点击 `Charts`：`3,260ms → ~100~300ms` 秒切；点击 `Settings`：`4,950ms → ~166~200ms` 秒切；
+      2. GPU 封面纹理显存：`137.34 MB`（19 张）→ **`3.95 MB`**（22 张，下降 **97.1%**），常驻内存 `531 MB → 352 MB`；
+      3. 刷新期 `99th percentile` 帧耗时：`1,350ms → 85ms`（**15.8x 改善**），`Davey! = 0`、`Choreographer Skipped = 0`、`AES.java` / Crash / JS 错误 = **`0`**；`top -H` 实证 `musicplus-crypto` 独立后台线程工作；
+      4. 横向推荐 `FlatList` 翻页流畅，点击单曲「不感兴趣」**0 网络请求**瞬间移除。
+- **未验证项**：
+  - 实体安卓手机（弱网/低端 SoC 真机长时使用体感）尚未人工点测；
+  - 本次仅在本地完成规范提交留痕与本机桌面版同步更新，未推送远程亦未发布新版本 Release。

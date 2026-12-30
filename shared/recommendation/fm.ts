@@ -1,4 +1,4 @@
-import { extractTrackFeatures, getModePolicy, getTrackDedupeKey, normalizeRecommendationMode, normalizeText } from './features'
+import { getCachedTrackFeatures, getModePolicy, normalizeRecommendationMode, normalizeText } from './features'
 import type { CanonicalTrack, FMFeedbackEvent, FMState, RecommendationMode } from './types'
 
 export interface FMSession {
@@ -43,15 +43,9 @@ function lei_jia_zeng_yi(zeng_yi_zi_dian: Record<string, number>, te_zheng_jian:
   zeng_yi_zi_dian[te_zheng_jian] = Math.max(xia_jie, Math.min(shang_jie, xia_yi_zhi))
 }
 
-// 提取用于 FM 实时反馈调节的特征键集合
+// 提取用于 FM 实时反馈调节的特征键集合（复用 WeakMap 缓存）
 function ti_qu_fm_te_zheng_jian(ge_qu: CanonicalTrack) {
-  const ge_qu_te_zheng = extractTrackFeatures(ge_qu)
-  return {
-    artists: ge_qu_te_zheng.artists,
-    styles: ge_qu_te_zheng.styles,
-    moods: ge_qu_te_zheng.moods,
-    language: ge_qu_te_zheng.language,
-  }
+  return getCachedTrackFeatures(ge_qu)
 }
 
 // 将已播放或已下发曲目的歌手追加到跨批次冷却滑窗
@@ -143,14 +137,14 @@ export function applyFMFeedback(
 }
 
 // 计算单首歌曲在当前 FM 会话状态下的动态排序得分
-function ji_suan_fm_ge_qu_de_fen(ge_qu: CanonicalTrack, fm_zhuang_tai: FMState, dui_lie_xuan_xiang: FMQueueOptions, yuan_shi_suo_yin: number): number {
+function ji_suan_fm_ge_qu_de_fen(ge_qu: CanonicalTrack, fm_zhuang_tai: FMState, dui_lie_xuan_xiang: FMQueueOptions, yuan_shi_suo_yin: number, yi_ting_ji_he: ReadonlySet<string>): number {
   const te_zheng_jian = ti_qu_fm_te_zheng_jian(ge_qu)
   const ji_chu_zeng_yi =
     te_zheng_jian.artists.reduce((lei_ji, ge_shou_jian) => lei_ji + (fm_zhuang_tai.artistBoosts[ge_shou_jian] ?? 0), 0) +
     te_zheng_jian.styles.reduce((lei_ji, feng_ge_jian) => lei_ji + (fm_zhuang_tai.styleBoosts[feng_ge_jian] ?? 0), 0) +
     te_zheng_jian.moods.reduce((lei_ji, qing_xu_jian) => lei_ji + (fm_zhuang_tai.moodBoosts[qing_xu_jian] ?? 0), 0) +
     (te_zheng_jian.language ? fm_zhuang_tai.languageBoosts[te_zheng_jian.language] ?? 0 : 0)
-  const yi_ting_cheng_fa = fm_zhuang_tai.seenTrackIds.includes(ge_qu.id) ? 2.5 : 0
+  const yi_ting_cheng_fa = yi_ting_ji_he.has(ge_qu.id) ? 2.5 : 0
   const tan_suo_tiao_yue = fm_zhuang_tai.consecutiveSkips >= 2 ? (dui_lie_xuan_xiang.explorationJump ?? 2.4) : 0
   const tong_cu_cheng_fa = fm_zhuang_tai.consecutiveSkips >= 2
     ? te_zheng_jian.styles.reduce((lei_ji, feng_ge_jian) => lei_ji + Math.max(0, fm_zhuang_tai.styleBoosts[feng_ge_jian] ?? 0), 0) * 0.9
@@ -180,17 +174,18 @@ export function rerankFMQueue(
     (dui_lie_xuan_xiang.seedArtistKeys ?? fm_zhuang_tai.seedArtistKeys ?? []).map(normalizeText).filter(Boolean),
   )
 
+  const yi_ting_ji_he = new Set(fm_zhuang_tai.seenTrackIds)
   const qu_zhong_ying_she = new Map<string, { track: CanonicalTrack, index: number, artists: string[], score: number, isSeedArtist: boolean }>()
   yuan_shi_dui_lie.forEach((ge_qu, suo_yin) => {
     if (!ge_qu?.id || !ge_qu.name || !ge_qu.singer) return
-    const qu_zhong_jian = getTrackDedupeKey(ge_qu)
-    if (qu_zhong_ying_she.has(qu_zhong_jian)) return
     const te_zheng = ti_qu_fm_te_zheng_jian(ge_qu)
+    const qu_zhong_jian = te_zheng.dedupeKey
+    if (qu_zhong_ying_she.has(qu_zhong_jian)) return
     qu_zhong_ying_she.set(qu_zhong_jian, {
       track: ge_qu,
       index: suo_yin,
       artists: te_zheng.artists,
-      score: ji_suan_fm_ge_qu_de_fen(ge_qu, fm_zhuang_tai, dui_lie_xuan_xiang, suo_yin),
+      score: ji_suan_fm_ge_qu_de_fen(ge_qu, fm_zhuang_tai, dui_lie_xuan_xiang, suo_yin, yi_ting_ji_he),
       isSeedArtist: zhong_zi_ge_shou_ji_he.size > 0 && te_zheng.artists.some(jian => zhong_zi_ge_shou_ji_he.has(jian)),
     })
   })

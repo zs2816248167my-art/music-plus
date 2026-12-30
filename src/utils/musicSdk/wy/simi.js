@@ -1,5 +1,4 @@
-import { httpFetch } from '../../request'
-import { weapi } from './utils/crypto'
+import { weapiFetch } from './utils/index'
 import { formatPlayTime, sizeFormate, formatPlayCount } from '../../index'
 
 const zheng_li_ge_shou = (ge_shou_lie_biao) => {
@@ -71,16 +70,14 @@ const zhuan_huan_ge_dan_lie_biao = (yuan_shi_lie_biao) => {
 }
 
 const fa_qi_weapi_qing_qiu = async(lu_jing, zai_he) => {
-  const qing_qiu = httpFetch(`https://music.163.com${lu_jing}`, {
-    method: 'post',
+  const qing_qiu = weapiFetch(`https://music.163.com${lu_jing}`, {
     timeout: 6000,
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       Origin: 'https://music.163.com',
       Referer: 'https://music.163.com/',
     },
-    form: weapi(zai_he),
-  })
+  }, zai_he)
   const { statusCode: zhuang_tai_dai_ma, body: zheng_wen } = await qing_qiu.promise
   if (zhuang_tai_dai_ma !== 200 || !zheng_wen || zheng_wen.code !== 200) return null
   return zheng_wen

@@ -1,5 +1,4 @@
-import { httpFetch } from '../../request'
-import { weapi } from './utils/crypto'
+import { weapiFetch } from './utils/index'
 import { formatPlayTime, sizeFormate } from '../../index'
 // https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/module/song_detail.js
 
@@ -95,16 +94,14 @@ export default {
   async getList(biao_shi_zu = [], chong_shi_shu_zi = 0) {
     if (chong_shi_shu_zi > 2) return Promise.reject(new Error('try max num'))
 
-    const qing_qiu_dui_xiang = httpFetch('https://music.163.com/weapi/v3/song/detail', {
-      method: 'post',
+    const qing_qiu_dui_xiang = weapiFetch('https://music.163.com/weapi/v3/song/detail', {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         origin: 'https://music.163.com',
       },
-      form: weapi({
-        c: '[' + biao_shi_zu.map(biao_shi => ('{"id":' + biao_shi + '}')).join(',') + ']',
-        ids: '[' + biao_shi_zu.join(',') + ']',
-      }),
+    }, {
+      c: '[' + biao_shi_zu.map(biao_shi => ('{"id":' + biao_shi + '}')).join(',') + ']',
+      ids: '[' + biao_shi_zu.join(',') + ']',
     })
     const { body: zheng_wen, statusCode: zhuang_tai_dai_ma } = await qing_qiu_dui_xiang.promise
     if (zhuang_tai_dai_ma != 200 || zheng_wen.code !== 200) throw new Error('获取歌曲详情失败')
