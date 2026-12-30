@@ -675,3 +675,8 @@
 - **未验证项**：
   - 实体安卓手机（弱网/低端 SoC 真机长时使用体感）尚未人工点测；
   - 本次仅在本地完成规范提交留痕与本机桌面版同步更新，未推送远程亦未发布新版本 Release。
+
+### 37. `v2.0.7` 推送与双端发版（Antigravity，2026-12-31）
+- **版本升级**：根目录 `package.json` 升级至 `2.0.7`（`versionCode: 21`），`desktop/package.json` 同步升级至 `2.0.7`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。
+- **发布内容**：包含 `43193efa`（Android 加载推荐歌曲卡死与点击延迟根治，含共享推荐引擎 64x 重排提速、网易云异步加密与 16 字节密钥、`CryptoModule` 有界后台线程池、小封面缩略下采样、`ListeningHome` 虚拟化与错峰加载），Windows 桌面端同步内置共享推荐引擎与网易云 SDK 优化并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`。
+- **发布流程**：构建 `Auralis-2.0.7-x64.exe` 与 `Auralis-2.0.7-portable.exe`，推送 `main` 与 `v2.0.7` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.7` Release。

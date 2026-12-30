@@ -1,16 +1,15 @@
-Auralis · 星聆（MUSIC++）v2.0.6：重点根治 Android 手机端经常出现「无法点击、无法滑动」的卡死现象，完成全链路手势、转场、弹窗与后台阻塞修复。Windows 桌面端本轮无功能改动，仅同步版本号至 2.0.6。
+Auralis · 星聆（MUSIC++）v2.0.7：重点根治 Android 手机端加载推荐歌曲时界面卡死、点击延迟数秒才生效的问题，并同步更新共享推荐引擎与网易云 SDK 异步加密优化至 Windows 桌面端。
 
-- **Android 导航与弹窗死锁根治**：
-  - 移除 `PlayDetail` 与 `SonglistDetail` 高危 `sharedElementTransitions` / `elementTransitions`，杜绝 `react-native-navigation` 无限等待未就绪元素导致全屏透明页拦截触摸；新增双击防重入冷却、在途超时自动解锁、防叠栈与 `pop` 并发去重，并在重建根栈与页面卸载时清理残留组件 ID。
-  - 修复 `PlayerMoreSheet` 与 `ArtistPicker` 关闭动画被打断后全屏透明 `<Modal>` 永久死锁问题（先 `stopAnimation` + 超时兜底 + 回调无条件复位 + 关闭期屏蔽拖拽）；修复 `Modal`、`LoadingMask`、`SearchTipList`、`ListMusicSearch` 闭包竞态、`{ finished }` 误判与隐藏期拦触摸，视频壁纸补齐 `pointerEvents="none"`。
-  - 修复 `SyncModeModal` 挂载前取消/打开失败/宿主重建时的遮罩残留与握手挂死；`VersionModal` 接入硬件返回键关闭。
-- **首页 PagerView 与嵌套滑动修复**：
-  - 为 `react-native-pager-view` 6.7.1 新增幂等原生补丁：修复 `NestedScrollableHost` 误发/重复发原生手势通知取消列表点击及起止不配对问题，加入基于 `activePointerId` 单指跟踪与换指重置的横向子滚动协调（首页推荐栏滑完自动交棒外层切页）；修复 `removeAllViews()` 永久清空 `isUserInputEnabled`。
-  - 为 `homePagerIdle` 增加挂载/卸载/选页复位与 `settling`/`dragging` 超时兜底，横屏列表跳过检查；列表 `onPressIn` 预取延后 90ms 避免滑动误触发。
-- **Compose 播放页、桌面歌词与卡顿消除**：
-  - 歌词舞台空白/行间上下滑动可直接流畅浏览，无浏览且动效关闭时不死吞拖动事件；进度条无曲目时不消费触摸，横屏拖拽期间暂停 3 秒自动隐藏。
-  - 移除 `CosmicStarfieldRenderer` UI 线程 `join(350)` 同步阻塞，改由 GL 线程在销毁 EGL 后安全释放移交的 `SurfaceTexture`。
-  - 桌面歌词默认锁定（`isLock = true`）防默认大面积拦截触摸，修复重复显示 Promise 悬挂与异常残留窗口。
-  - `PlaybackCache` 拆分独立 `queryExecutor` 异步化缓存状态查询并将 `shutdown()` 等待限制在 400ms；收敛隐藏页广播与 3 秒轮询，修复 `useBufferProgress` 定时器泄漏与播放列表数组错展对象问题。
+- **共享推荐引擎性能飞跃（双端受益）**：
+  - 针对 Android Hermes 上 `normalize('NFKC')` 与 `toLocaleLowerCase()` 导致的高开销，新增经 38,914 个码点 0 偏差校验的 NFKC 白名单与标准 `.toLowerCase()`，并引入 `WeakMap` 特征缓存、`ProfileRankIndex` 预索引与 `Float64Array(8)` 惰性滑窗 MMR（本地 V8 350 候选选 20 首总耗时 `866.8ms → 37.45ms`，重排提速 **64x**，ICU 热调用 `690,268 → 0`）。
+  - 召回层新增并发限流（歌单详情并发 2、搜索并发 4），在 `rank` 与 `rerank` 之间插入 `setTimeout(0)` 宏任务让出，确保触摸点击事件不被连续计算抢占；优化搜索综合排序比较器预计算。
+- **网易云 SDK 异步加密与体积控制（双端受益）**：
+  - 新增严格 16 字节 `generateAesKey16()`，根治偶发密钥长度不足导致的 `AES.java` 异常。
+  - 全面切换 `weapiAsync` / `linuxapiAsync` / `eapiAsync` 异步加密并支持 `cancelHttp` 前置拦截；歌单与榜单召回显式限制拉取条数（`1..80`），避免拉取 1000 首巨型 JSON；修复默认推荐榜单误传无效 ID `'1'` 触发的 6 次重试。
+- **Android 原生加密线程与首页渲染减负**：
+  - `CryptoModule` 异步 AES/RSA/Hash 迁移至独立有界守护线程池（2~4 线程、256 队列 + `CallerRunsPolicy`）并校验 `hasActiveReactInstance()`，彻底解放 RN 单线程 `mqt_native_modules` 给 `UIManager` 切页与网络调度。
+  - `Image` 组件对小/中尺寸（`<= 240dp`）无参网易云图床封面自动追加 `?param=` 缩略参数并开启 `resizeMethod="resize"`、`fadeDuration={0}`，刷新期 GPU 封面纹理显存由 `137.34 MB` 降至 **`3.95 MB`**（下降 **97.1%**），常驻内存减少 **179 MB**。
+  - 首页 `ListeningHome` 合并 4 路首屏快照为单次 `Promise.allSettled`（带版本代次防覆盖实时事件）、错峰启动推荐歌曲与歌单、改用虚拟化 `FlatList`（带 `getItemLayout`）取代暴力 `key` 重建、隔离播放态订阅；点击单曲「不感兴趣」**0 网络请求**瞬间移除且过滤在途旧请求防止复活。
+- **Android 模拟器实测对比**：下拉刷新推荐正忙期间点击 `Charts` 由 `3.26s → ~100~300ms`，点击 `Settings` 由 `4.95s → ~166~200ms`，99th 帧耗时由 `1,350ms → 85ms`，重度掉帧与 `AES.java`/Crash 错误全部归零。
 - **Android 升级兼容**：保留应用标识（`io.github.musicplus.player`）、发布签名与本地数据。请安装与当前版本相同架构的 APK；使用通用包的用户继续选择 `universal.apk`。SHA-256 校验见 `SHA256SUMS.txt`。
-- **Windows 桌面端说明**：`Auralis-2.0.6-x64.exe` / `Auralis-2.0.6-portable.exe` 本轮无代码变更，仅随项目同步版本号至 `2.0.6`。
+- **Windows 桌面端**：`Auralis-2.0.7-x64.exe` / `Auralis-2.0.7-portable.exe` 同步内置最新共享推荐引擎与网易云 SDK 优化并升级版本号至 `2.0.7`。
