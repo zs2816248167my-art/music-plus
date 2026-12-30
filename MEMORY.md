@@ -705,4 +705,9 @@
     - `kw` 晴天：`1,623ms` → **`0.6ms`**；`mg` 晴天：`5,005ms` 超时 → **`1,201.8ms`**。
   - **桌面端验证与本机同步**：`npm run typecheck` 通过、`npm run build` 通过、`npm test` **93/93 全通过**（新增 4 组回归）；`npm run pack:win` 更新本机 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `836E784AC5D53F3A2F5DE37680D316EB8AB3D7F5A148B33118A0C6C5C4FDCC0B`（用户数据零损）。
   - **根目录（Android TS）验证**：`npm run typecheck` 通过、`npm run lint`（0 错 0 警）通过、`npm test` **365/365 全通过**（含新增 `tools/test-playback-standby.cjs`）、`npm run build-test`（Metro Android bundle）通过。
-- **未验证项**：Android 端本次改动尚未重新打包 Debug/Release APK 在真机或模拟器上抓实机 `[TTFS]` logcat；桌面端尚未在图形界面人工点测，且未推送远程或发布新 GitHub Release。
+- **未验证项**：Android 端本次改动尚未重新打包 Debug/Release APK 在真机或模拟器上抓实机 `[TTFS]` logcat；桌面端尚未在图形界面人工点测。
+
+### 39. `v2.0.8` 推送与双端发版（Antigravity，2026-12-31）
+- **版本升级**：根目录 `package.json` 升级至 `2.0.8`（`versionCode: 22`），`desktop/package.json` 同步升级至 `2.0.8`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。
+- **发布内容**：包含 `5317279a`（双端搜索点播取链三路并发竞速、双热备修复、17 种加密直链拦截、分平台先验排序与桌面端阶梯双轨跨源抢跑）。
+- **发布流程**：构建 `Auralis-2.0.8-x64.exe` 与 `Auralis-2.0.8-portable.exe` 并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，推送 `main` 与 `v2.0.8` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.8` Release。
