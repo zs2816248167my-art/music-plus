@@ -26,9 +26,9 @@ export const showModal = () => {
 }
 
 export const hideModal = (zu_jian_biao_shi: string) => {
-  if (!versionState.showModal) return
   versionActions.setVisibleModal(false)
-  void Navigation.dismissOverlay(zu_jian_biao_shi)
+  if (!zu_jian_biao_shi) return
+  void Navigation.dismissOverlay(zu_jian_biao_shi).catch(() => {})
 }
 
 const bian_liang_prompt_geng_xin = async() => {

@@ -13,13 +13,14 @@ import androidx.compose.ui.unit.dp
 
 /** The same lyric-stage dock in both orientations, with reachable native controls. */
 @Composable
-internal fun ImmersivePlaybackDock(state: VinylPlayerState, landscape: Boolean, onAction: PlayerAction, onBlankTap: () -> Unit = {}) {
+internal fun ImmersivePlaybackDock(state: VinylPlayerState, landscape: Boolean, onAction: PlayerAction,
+    onBlankTap: () -> Unit = {}, onScrubbingChange: (Boolean) -> Unit = {}) {
     Column(Modifier.clickable(interactionSource = MutableInteractionSource(), indication = null, onClick = onBlankTap)
         .padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 980.dp).fillMaxWidth()
         .semantics { contentDescription = "播放控制栏" }
         .padding(horizontal = 8.dp, vertical = 4.dp)) {
         if (landscape) {
-            PlaybackProgress(state, onAction, compact = true)
+            PlaybackProgress(state, onAction, compact = true, onDraggingChange = onScrubbingChange)
             LandscapePlaybackControls(state, onAction)
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -27,7 +28,7 @@ internal fun ImmersivePlaybackDock(state: VinylPlayerState, landscape: Boolean, 
                 DockActions(state, onAction)
             }
             // Retain the original portrait seek labels and five-button proportions.
-            PlaybackProgress(state, onAction)
+            PlaybackProgress(state, onAction, onDraggingChange = onScrubbingChange)
             PlaybackControls(state, onAction)
         }
     }

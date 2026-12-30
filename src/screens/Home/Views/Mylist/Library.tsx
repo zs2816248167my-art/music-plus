@@ -48,22 +48,31 @@ export default () => {
   useEffect(() => {
     let ji_huo = true
     const jia_zai_zhong = { current: false }
+    let dai_shua_xin = false
+    let you_huo_yue_xia_zai = false
     const jia_zai = async() => {
       if (jia_zai_zhong.current) return
       jia_zai_zhong.current = true
+      dai_shua_xin = false
       try {
         const [li_shi, zuo_ye_zu] = await Promise.all([getRecentTracks(), getDownloadJobs()])
         const shu_ju = await Promise.all(zuo_ye_zu.map(async zuo_ye => {
           try { return { job: zuo_ye, state: await downloader.query(zuo_ye.id) } } catch (cuo_wu: unknown) { return { job: zuo_ye, error: cuo_wu instanceof Error ? cuo_wu.message : '文件不可访问' } }
         }))
+        you_huo_yue_xia_zai = shu_ju.some(tiao_mu => !tiao_mu.error && tiao_mu.state?.status != 8 && tiao_mu.state?.status != 16)
         if (ji_huo) { ji_he_zui_jin(li_shi); ji_he_xia_zai_zu(shu_ju); ji_he_cuo_wu('') }
       } catch { if (ji_huo) ji_he_cuo_wu('音乐库读取失败，请稍后重试') } finally { jia_zai_zhong.current = false }
     }
     void jia_zai()
-    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, () => { void jia_zai() })
-    const dao_hang = (biao_shi_2: string) => { if (biao_shi_2 == 'nav_love') void jia_zai() }
+    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, () => {
+      if (commonState.navActiveId == 'nav_love') void jia_zai()
+      else dai_shua_xin = true
+    })
+    const dao_hang = (biao_shi_2: string) => { if (biao_shi_2 == 'nav_love' && (dai_shua_xin || you_huo_yue_xia_zai)) void jia_zai() }
     global.state_event.on('navActiveIdUpdated', dao_hang)
-    const ding_shi_qi = setInterval(() => { if (commonState.navActiveId == 'nav_love') void jia_zai() }, 3000)
+    const ding_shi_qi = setInterval(() => {
+      if (commonState.navActiveId == 'nav_love' && you_huo_yue_xia_zai) void jia_zai()
+    }, 3000)
     return () => { ji_huo = false; clearInterval(ding_shi_qi); jian_ting_qi.remove(); global.state_event.off('navActiveIdUpdated', dao_hang) }
   }, [])
   const da_kai = (biao_shi: string) => { setActiveList(biao_shi); ji_he_ye_ma('playlist') }

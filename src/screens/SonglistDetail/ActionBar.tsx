@@ -13,13 +13,14 @@ import { useI18n } from '@/lang'
 import { useListInfo } from './state'
 // import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 
-export default memo(() => {
+export default memo(({ componentId: zu_jian_biao_shi }: { componentId?: string }) => {
   const zhu_ti = useTheme()
   const fan_yi = useI18n()
   const xin_xi = useListInfo()
 
   const fan_hui = () => {
-    void pop(commonState.componentIds.songlistDetail!)
+    const mu_biao_biao_shi = zu_jian_biao_shi ?? commonState.componentIds.songlistDetail
+    if (mu_biao_biao_shi) void pop(mu_biao_biao_shi)
   }
 
   const chu_li_bo_fang_quan_bu = () => {

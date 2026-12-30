@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect, memo } from 'react'
-import { View, ScrollView } from 'react-native'
+import { useMemo, useState, useEffect, memo, useCallback } from 'react'
+import { BackHandler, View, ScrollView } from 'react-native'
 
 import { compareVer, sizeFormate } from '@/utils'
 
@@ -154,9 +154,17 @@ const VersionModal = ({ componentId: zu_jian_biao_shi }: { componentId: string }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fan_yi, ban_ben_xin_xi, jin_du])
 
-  const chu_li_qu_xiao = () => {
+  const chu_li_qu_xiao = useCallback(() => {
     hideModal(zu_jian_biao_shi)
-  }
+  }, [zu_jian_biao_shi])
+
+  useEffect(() => {
+    const fan_hui = BackHandler.addEventListener('hardwareBackPress', () => {
+      chu_li_qu_xiao()
+      return true
+    })
+    return () => { fan_hui.remove() }
+  }, [chu_li_qu_xiao])
   const chu_li_bian_liang_ignore = () => {
     setIgnoreVersion(ban_ben_xin_xi.newVersion!.version)
     chu_li_qu_xiao()

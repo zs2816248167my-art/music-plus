@@ -95,7 +95,7 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId: zu_jian_biao_
           </View>
         </View>
       </View>
-      <ButtonBar />
+      <ButtonBar componentId={zu_jian_biao_shi} />
       {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flexGrow: 0, flexShrink: 1, paddingTop: 5, paddingRight: 5 }}>
               <Text style={{ fontSize: 12, color: AppColors.normal20 }} numberOfLines={ 1 }>{playCount || '-'}</Text>

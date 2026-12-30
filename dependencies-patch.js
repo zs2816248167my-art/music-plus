@@ -20,28 +20,147 @@ const patches = [
 
 for (const [file, replacements] of patches) {
   const target = path.join(pluginRoot, file)
-  let source = fs.readFileSync(target, 'utf8').replaceAll('\r\n', '\n')
+  const original = fs.readFileSync(target, 'utf8')
+  let source = original.replaceAll('\r\n', '\n')
   for (const [before, after] of replacements) {
     if (source.includes(after)) continue
     if (!source.includes(before)) throw new Error(`Patch target changed: ${file}`)
     source = source.replace(before, after)
   }
-  fs.writeFileSync(target, source)
+  if (source !== original) fs.writeFileSync(target, source)
   console.log(`Verified Gradle compatibility patch: ${file}`)
 }
 
 const navigationPackage = require(path.join(__dirname, 'node_modules/react-native-navigation/package.json'))
 if (navigationPackage.version != '7.39.2') throw new Error(`Review Android build tools patch for react-native-navigation ${navigationPackage.version}`)
 const navigationBuildFile = path.join(__dirname, 'node_modules/react-native-navigation/lib/android/app/build.gradle')
-let navigationBuild = fs.readFileSync(navigationBuildFile, 'utf8').replaceAll('\r\n', '\n')
+const originalNavigationBuild = fs.readFileSync(navigationBuildFile, 'utf8')
+let navigationBuild = originalNavigationBuild.replaceAll('\r\n', '\n')
 const oldBuildTools = 'buildToolsVersion = "34.0.0"'
 const projectBuildTools = 'buildToolsVersion = safeExtGet("buildToolsVersion", "35.0.0")'
 if (!navigationBuild.includes(projectBuildTools)) {
   if (!navigationBuild.includes(oldBuildTools)) throw new Error('react-native-navigation Android build tools setting changed; review compatibility patch')
   navigationBuild = navigationBuild.replace(oldBuildTools, projectBuildTools)
 }
-fs.writeFileSync(navigationBuildFile, navigationBuild)
+if (navigationBuild !== originalNavigationBuild) fs.writeFileSync(navigationBuildFile, navigationBuild)
 console.log('Verified Android build tools compatibility patch: react-native-navigation')
+
+const pagerRoot = path.join(__dirname, 'node_modules/react-native-pager-view')
+const pagerPackage = require(path.join(pagerRoot, 'package.json'))
+if (pagerPackage.version !== '6.7.1') throw new Error(`Review Android touch patches for react-native-pager-view ${pagerPackage.version}`)
+applyPatches(path.join(pagerRoot, 'android/src'), [
+  ['main/java/com/reactnativepagerview/NestedScrollableHost.kt', [
+    ['import android.view.ViewConfiguration', 'import android.view.ViewConfiguration\nimport android.view.ViewGroup'],
+    ['  public var didSetInitialIndex = false', `  public var didSetInitialIndex = false
+  var userInputEnabled = true
+  private var horizontalChildDragging = false
+  private var activePointerId = MotionEvent.INVALID_POINTER_ID`],
+    ['    val direction = -delta.sign.toInt()', `    if (!userInputEnabled) return false
+    val direction = -delta.sign.toInt()`],
+    [`        NativeGestureUtil.notifyNativeGestureStarted(this, e)
+        nativeGestureStarted = true
+
+        if (orientation == null) return`, '        if (orientation == null || horizontalChildDragging) return'],
+    [`  override fun onTouchEvent(e: MotionEvent): Boolean {
+    if (e.actionMasked == MotionEvent.ACTION_UP) {
+      if (nativeGestureStarted) {
+        NativeGestureUtil.notifyNativeGestureEnded(this, e)
+        nativeGestureStarted = false
+      }
+    }
+    return super.onTouchEvent(e)
+  }`, `  private fun canScrollAt(group: ViewGroup, touchX: Float, touchY: Float, direction: Int): Boolean {
+    for (index in group.childCount - 1 downTo 0) {
+      val view = group.getChildAt(index)
+      if (view.visibility != View.VISIBLE) continue
+      val localX = touchX + group.scrollX - view.x
+      val localY = touchY + group.scrollY - view.y
+      if (localX < 0 || localY < 0 || localX >= view.width || localY >= view.height) continue
+      if (view is ViewGroup && canScrollAt(view, localX, localY, direction)) return true
+      if (group !is ViewPager2 && (view !is ViewPager2 || view.isUserInputEnabled) &&
+          view.canScrollHorizontally(direction)) return true
+    }
+    return false
+  }
+
+  override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+    val pager = child as? ViewPager2
+    val action = e.actionMasked
+    if (action == MotionEvent.ACTION_DOWN) {
+      finishGesture(e)
+      activePointerId = e.getPointerId(0)
+      initialX = e.x
+      initialY = e.y
+    } else if (action == MotionEvent.ACTION_POINTER_UP && e.pointerCount > 1) {
+      if (e.getPointerId(e.actionIndex) == activePointerId) {
+        val nextIndex = if (e.actionIndex == 0) 1 else 0
+        activePointerId = e.getPointerId(nextIndex)
+        initialX = e.getX(nextIndex)
+        initialY = e.getY(nextIndex)
+      }
+    } else if (action == MotionEvent.ACTION_MOVE && e.pointerCount == 1 && !nativeGestureStarted && !horizontalChildDragging &&
+        pager?.orientation == ORIENTATION_HORIZONTAL && pager.scrollState != ViewPager2.SCROLL_STATE_DRAGGING) {
+      val pointerIndex = e.findPointerIndex(activePointerId)
+      if (pointerIndex >= 0) {
+        val dx = e.getX(pointerIndex) - initialX
+        val dy = e.getY(pointerIndex) - initialY
+        if (dx.absoluteValue > touchSlop && dx.absoluteValue > dy.absoluteValue) {
+          val recycler = pager.getChildAt(0) as? ViewGroup
+          if (recycler != null && canScrollAt(recycler, initialX - pager.x - recycler.x,
+                  initialY - pager.y - recycler.y, -dx.sign.toInt())) {
+            horizontalChildDragging = true
+            recycler.requestDisallowInterceptTouchEvent(true)
+          }
+        }
+      }
+    }
+
+    val handled = super.dispatchTouchEvent(e)
+    if (action == MotionEvent.ACTION_MOVE && !nativeGestureStarted && !horizontalChildDragging &&
+        pager?.isUserInputEnabled == true && !pager.isFakeDragging &&
+        pager.scrollState == ViewPager2.SCROLL_STATE_DRAGGING) {
+      nativeGestureStarted = true
+      NativeGestureUtil.notifyNativeGestureStarted(this, e)
+    } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+      finishGesture(e)
+    }
+    return handled
+  }
+
+  private fun finishGesture(event: MotionEvent) {
+    horizontalChildDragging = false
+    activePointerId = MotionEvent.INVALID_POINTER_ID
+    if (nativeGestureStarted) {
+      nativeGestureStarted = false
+      NativeGestureUtil.notifyNativeGestureEnded(this, event)
+    }
+  }
+
+  override fun onTouchEvent(e: MotionEvent): Boolean {
+    if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+      finishGesture(e)
+    }
+    return super.onTouchEvent(e)
+  }
+
+  override fun onDetachedFromWindow() {
+    nativeGestureStarted = false
+    horizontalChildDragging = false
+    activePointerId = MotionEvent.INVALID_POINTER_ID
+    super.onDetachedFromWindow()
+  }`],
+  ]],
+  ['main/java/com/reactnativepagerview/PagerViewViewManagerImpl.kt', [
+    ['        (parent.adapter as ViewPagerAdapter?)?.addChild(child, index);', `        (parent.adapter as ViewPagerAdapter?)?.addChild(child, index);
+        parent.isUserInputEnabled = host.userInputEnabled`],
+    ['        getViewPager(host).isUserInputEnabled = value', `        host.userInputEnabled = value
+        getViewPager(host).isUserInputEnabled = value`],
+  ]],
+  ['paper/java/com/reactnativepagerview/PagerViewViewManager.kt', [
+    ['view.isUserInputEnabled = args!!.getBoolean(0)', 'PagerViewViewManagerImpl.setScrollEnabled(root, args!!.getBoolean(0))'],
+  ]],
+])
+console.log('Verified Android touch and input patches: react-native-pager-view')
 
 // Keep playback changes reproducible after npm install, rather than editing node_modules only.
 const playerRoot = path.join(__dirname, 'node_modules/react-native-track-player/android/src/main/java/com/guichaguri/trackplayer')
@@ -173,6 +292,9 @@ const playerPatches = [
         promise.resolve(cache != null && url != null && !url.isEmpty()
                 && cache.getCachedLength(url, 0, Long.MAX_VALUE) > 0);
     }`, 'public void removeCache(String cacheKey, Promise promise)'],
+    [`        promise.resolve(cache != null && url != null && !url.isEmpty()
+                && cache.getCachedLength(url, 0, Long.MAX_VALUE) > 0);`, `        if (playbackCache == null) promise.resolve(false);
+        else playbackCache.isCachedAsync(url, promise);`],
     [`    public void clearCache(Promise promise) {
         if (cache != null) {
             for (String key: cache.getKeys()) {
@@ -371,7 +493,7 @@ const playerPatches = [
     public void cancelPrefetch(String cacheKey, Promise promise) {`],
   ]],
 ]
-function applyPlayerPatches(root, patches) {
+function applyPatches(root, patches) {
   for (const [file, replacements] of patches) {
     const target = path.join(root, file)
     const original = fs.readFileSync(target, 'utf8')
@@ -380,7 +502,7 @@ function applyPlayerPatches(root, patches) {
       if (source.includes(after) || (doneMarker && source.includes(doneMarker))) continue
       const first = source.indexOf(before)
       if (first === -1 || source.indexOf(before, first + before.length) !== -1) {
-        throw new Error(`Playback patch target changed: ${file} (${before.split('\n')[0].trim()})`)
+        throw new Error(`Patch target changed: ${file} (${before.split('\n')[0].trim()})`)
       }
       source = source.replace(before, () => after)
     }
@@ -463,10 +585,12 @@ declare function isCached(url: string): Promise<boolean>;`, 'declare function re
   ]],
 ]
 
-applyPlayerPatches(playerRoot, playerPatches)
-applyPlayerPatches(path.join(__dirname, 'node_modules/react-native-track-player/lib'), playerLibPatches)
+applyPatches(playerRoot, playerPatches)
+applyPatches(path.join(__dirname, 'node_modules/react-native-track-player/lib'), playerLibPatches)
 
 for (const name of ['ReactiveAudio.java', 'AudioBands.java', 'PlaybackCache.java']) {
-  fs.copyFileSync(path.join(__dirname, 'android/player-patches', name), path.join(playerRoot, 'service/player', name))
+  const source = path.join(__dirname, 'android/player-patches', name)
+  const target = path.join(playerRoot, 'service/player', name)
+  if (!fs.existsSync(target) || !fs.readFileSync(target).equals(fs.readFileSync(source))) fs.copyFileSync(source, target)
 }
 console.log('Verified Android playback, cache and JS exports: react-native-track-player')

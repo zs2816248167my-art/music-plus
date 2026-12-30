@@ -57,9 +57,9 @@ const PreassBar = memo(({ onDragState: xiang_ying_tuo_zhuai_zhuang_tai, setDragP
       onPanResponderRelease: () => {
         xiang_ying_tuo_zhuai_jie_shu()
       },
-      // onPanResponderTerminate: (evt, gestureState) => {
-      //   onDragEnd()
-      // },
+      onPanResponderTerminate: () => {
+        xiang_ying_tuo_zhuai_jie_shu()
+      },
     }),
   ).current
 

@@ -120,6 +120,8 @@ private class CosmicGlThread(
 ) : Thread("MusicPlus-CosmicGL") {
 
     private val suo = Object()
+    private var yi_qing_li = false
+    private var xu_shi_fang_texture = false
     @Volatile private var yun_xing = true
     @Volatile private var sheng_yu_qiang_zhi_zhen = 4
     @Volatile private var biao_mian_kuan = max(2, initialWidth)
@@ -184,19 +186,28 @@ private class CosmicGlThread(
         }
     }
 
-    fun requestStop() {
-        synchronized(suo) {
-            yun_xing = false
-            suo.notifyAll()
-        }
+    fun requestStop(surface: SurfaceTexture): Boolean = synchronized(suo) {
+        if (surface !== surfaceTexture || !isAlive || yi_qing_li) return@synchronized false
+        xu_shi_fang_texture = true
+        yun_xing = false
+        suo.notifyAll()
+        true
     }
 
     override fun run() {
-        if (!chu_shi_hua_egl() || !chu_shi_hua_gl()) {
+        val hui_tui = try {
+            yun_xing && xuan_ran()
+        } catch (exception: RuntimeException) {
+            Log.e("CosmicStarfield", "GL rendering failed", exception)
+            true
+        } finally {
             shi_fang_zi_yuan()
-            onFallback()
-            return
         }
+        if (hui_tui && yun_xing) onFallback()
+    }
+
+    private fun xuan_ran(): Boolean {
+        if (!chu_shi_hua_egl() || !chu_shi_hua_gl()) return true
         var shang_ci_na_miao = System.nanoTime()
         var shang_ci_track = ""
         var shang_ci_accent = 0
@@ -245,11 +256,7 @@ private class CosmicGlThread(
             hui_zhi_yi_zhen(cfg, dragYaw, dragPitch)
             if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
                 val err = EGL14.eglGetError()
-                if (err == EGL14.EGL_CONTEXT_LOST) {
-                    shi_fang_zi_yuan()
-                    onFallback()
-                    return
-                }
+                if (err == EGL14.EGL_CONTEXT_LOST) return true
             }
 
             val ke_xiu_mian = (!cfg.playing || !cfg.backgroundMotion || !cfg.visualEffectsEnabled) &&
@@ -274,7 +281,7 @@ private class CosmicGlThread(
             }
             if (bei_zhong_duan) break
         }
-        shi_fang_zi_yuan()
+        return false
     }
 
     private fun chu_shi_hua_egl(): Boolean {
@@ -734,6 +741,11 @@ private class CosmicGlThread(
         eglSurface = EGL14.EGL_NO_SURFACE
         eglContext = EGL14.EGL_NO_CONTEXT
         eglDisplay = EGL14.EGL_NO_DISPLAY
+        val shi_fang_texture = synchronized(suo) {
+            yi_qing_li = true
+            xu_shi_fang_texture
+        }
+        if (shi_fang_texture) surfaceTexture.release()
     }
 }
 
@@ -756,17 +768,15 @@ private class CosmicTextureHostView(
         xuan_ran_xian_cheng?.wakeUp()
     }
 
-    private fun ting_zhi_xian_cheng() {
-        val t = xuan_ran_xian_cheng ?: return
+    private fun ting_zhi_xian_cheng(surface: SurfaceTexture): Boolean {
+        val xian_cheng = xuan_ran_xian_cheng ?: return false
         xuan_ran_xian_cheng = null
-        t.requestStop()
-        try { t.join(350) } catch (_: InterruptedException) { /* ignore */ }
+        return xian_cheng.requestStop(surface)
     }
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-        ting_zhi_xian_cheng()
         val t = CosmicGlThread(surface, width, height, resources.displayMetrics.density, configRef, audioStateRef, dragRef) {
-            post { onFallback() }
+            post { if (surfaceTexture === surface) onFallback() }
         }
         xuan_ran_xian_cheng = t
         t.start()
@@ -776,17 +786,9 @@ private class CosmicTextureHostView(
         xuan_ran_xian_cheng?.resize(width, height)
     }
 
-    override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
-        ting_zhi_xian_cheng()
-        return true
-    }
+    override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = !ting_zhi_xian_cheng(surface)
 
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
-
-    override fun onDetachedFromWindow() {
-        ting_zhi_xian_cheng()
-        super.onDetachedFromWindow()
-    }
 }
 
 /**

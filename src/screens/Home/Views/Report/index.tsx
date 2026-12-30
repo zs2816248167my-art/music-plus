@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DeviceEventEmitter, ScrollView, TouchableOpacity, View } from 'react-native'
+import commonState from '@/store/common/state'
 import Text from '@/components/common/Text'
 import { Icon } from '@/components/common/Icon'
 import CheckBox from '@/components/common/CheckBox'
@@ -73,22 +74,47 @@ export default () => {
   const [bian_liang_period, ji_he_bian_liang_period] = useState<ListeningReportPeriod>('week')
   const [bao_gao, ji_he_bao_gao] = useState<ListeningReport | null>(null)
   const [jia_zai_zhong, ji_he_jia_zai_zhong] = useState(true)
+  const yi_gua_zai_yin_yong = useRef(true)
+  const qing_qiu_xu_hao_yin_yong = useRef(0)
+  const dai_shua_xin_yin_yong = useRef(false)
+  const bao_gao_yin_yong = useRef<ListeningReport | null>(null)
+  bao_gao_yin_yong.current = bao_gao
 
-  const jia_zai = useCallback(() => {
-    let yi_gua_zai = true
-    ji_he_jia_zai_zhong(true)
+  useEffect(() => {
+    yi_gua_zai_yin_yong.current = true
+    return () => { yi_gua_zai_yin_yong.current = false }
+  }, [])
+
+  const jia_zai = useCallback((jing_mo = false) => {
+    const qing_qiu_xu_hao = ++qing_qiu_xu_hao_yin_yong.current
+    dai_shua_xin_yin_yong.current = false
+    if (!jing_mo || !bao_gao_yin_yong.current) ji_he_jia_zai_zhong(true)
     void getListeningReport(bian_liang_period).then(shu_zhi_2 => {
-      if (yi_gua_zai) ji_he_bao_gao(shu_zhi_2)
+      if (yi_gua_zai_yin_yong.current && qing_qiu_xu_hao_yin_yong.current == qing_qiu_xu_hao) {
+        ji_he_bao_gao(shu_zhi_2)
+      }
     }).finally(() => {
-      if (yi_gua_zai) ji_he_jia_zai_zhong(false)
+      if (yi_gua_zai_yin_yong.current && qing_qiu_xu_hao_yin_yong.current == qing_qiu_xu_hao) {
+        ji_he_jia_zai_zhong(false)
+      }
     })
-    return () => { yi_gua_zai = false }
   }, [bian_liang_period])
 
-  useEffect(jia_zai, [jia_zai])
+  useEffect(() => { jia_zai(false) }, [jia_zai])
   useEffect(() => {
-    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, jia_zai)
-    return () => { jian_ting_qi.remove() }
+    const chu_li_shu_ju_bian_geng = () => {
+      if (commonState.navActiveId == 'nav_report') jia_zai(true)
+      else dai_shua_xin_yin_yong.current = true
+    }
+    const chu_li_dao_hang = (biao_shi: string) => {
+      if (biao_shi == 'nav_report' && dai_shua_xin_yin_yong.current) jia_zai(true)
+    }
+    const jian_ting_qi = DeviceEventEmitter.addListener(LIBRARY_EVENT, chu_li_shu_ju_bian_geng)
+    global.state_event.on('navActiveIdUpdated', chu_li_dao_hang)
+    return () => {
+      jian_ting_qi.remove()
+      global.state_event.off('navActiveIdUpdated', chu_li_dao_hang)
+    }
   }, [jia_zai])
 
   const zui_da_xiao_shi = useMemo(() => Math.max(1, ...(bao_gao?.hourDistribution ?? [])), [bao_gao])
@@ -97,7 +123,7 @@ export default () => {
     if (!await confirmDialog({ title: fan_yi('report_clear_title'), message: fan_yi('report_clear_message'), confirmButtonText: fan_yi('report_clear_confirm') })) return
     await clearListeningHistory()
     toast(fan_yi('report_clear_success'))
-    void jia_zai()
+    jia_zai()
   }
 
   return (
@@ -124,7 +150,7 @@ export default () => {
         <Button onPress={() => { void chu_li_qing_kong() }}>{fan_yi('report_clear_history')}</Button>
       </View>
 
-      {jia_zai_zhong || !bao_gao ? <Text size={13} color={yan_se_zu.muted} style={yang_shi.loading}>{fan_yi('loading')}</Text> : (
+      {(!bao_gao && jia_zai_zhong) || !bao_gao ? <Text size={13} color={yan_se_zu.muted} style={yang_shi.loading}>{fan_yi('loading')}</Text> : (
         <>
           <Text size={14} color={yan_se_zu.muted} style={yang_shi.range}>{bian_liang_period_biao_qian} · {ge_shi_hua_shi_jian_chuo_ri_qi(bao_gao.startAt)} - {ge_shi_hua_shi_jian_chuo_ri_qi(bao_gao.endAt - 1)}</Text>
           {!bao_gao.hasEvents ? <EmptyState /> : (

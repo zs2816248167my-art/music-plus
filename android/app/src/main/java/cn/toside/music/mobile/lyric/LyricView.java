@@ -50,7 +50,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
   private float preY = 0;
   // private static boolean isVibrated = false;
 
-  private boolean isLock = false;
+  private boolean isLock = true;
   private boolean isSingleLine = false;
   private boolean isShowToggleAnima = false;
   private String unplayColor = "rgba(255, 255, 255, 1)";
@@ -161,6 +161,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
   }
 
   private void updateViewPosition() {
+    if (textView == null || windowManager == null) return;
     if (!updateWH()) return;
 
     int width = (int)(maxWidth * widthPercentage);
@@ -205,6 +206,17 @@ public class LyricView extends Activity implements View.OnTouchListener {
 //  }
 // boolean isLock, String themeColor, float alpha, int lyricViewX, int lyricViewY, String textX, String textY
   public void showLyricView(Bundle options) {
+    try {
+      updateOptions(options);
+      handleShowLyric();
+      listenOrientationEvent();
+    } catch (RuntimeException exception) {
+      cleanupAfterFailure(exception);
+      throw exception;
+    }
+  }
+
+  private void updateOptions(Bundle options) {
     isLock = options.getBoolean("isLock", isLock);
     isSingleLine = options.getBoolean("isSingleLine", isSingleLine);
     isShowToggleAnima = options.getBoolean("isShowToggleAnima", isShowToggleAnima);
@@ -219,17 +231,15 @@ public class LyricView extends Activity implements View.OnTouchListener {
     textSize = (float) options.getDouble("textSize", textSize);
     widthPercentage = (float) options.getDouble("width", 100) / 100f;
     maxLineNum = (int) options.getDouble("maxLineNum", maxLineNum);
-    handleShowLyric();
-    listenOrientationEvent();
   }
   public void showLyricView() {
     try {
       handleShowLyric();
-    } catch (Exception e) {
-      Log.e("Lyric", e.getMessage());
-      return;
+      listenOrientationEvent();
+    } catch (RuntimeException exception) {
+      cleanupAfterFailure(exception);
+      Log.e("Lyric", "Unable to show desktop lyrics", exception);
     }
-    listenOrientationEvent();
   }
   public static int parseColor(String input) {
     if (input.startsWith("#")) return Color.parseColor(input);
@@ -369,6 +379,15 @@ public class LyricView extends Activity implements View.OnTouchListener {
   }
 
   public void setLyric(String text, ArrayList<String> extendedLyrics) {
+    try {
+      updateLyric(text, extendedLyrics);
+    } catch (RuntimeException exception) {
+      cleanupAfterFailure(exception);
+      throw exception;
+    }
+  }
+
+  private void updateLyric(String text, ArrayList<String> extendedLyrics) {
     if (text.equals("") && text.equals(currentLyric) && extendedLyrics.size() == 0) return;
     currentLyric = text;
     currentExtendedLyrics = extendedLyrics;
@@ -592,15 +611,29 @@ public class LyricView extends Activity implements View.OnTouchListener {
   }
 
   public void destroyView() {
-    if (textView == null || windowManager == null) return;
-    windowManager.removeView(textView);
-    textView = null;
     removeOrientationEvent();
+    fixViewPositionHandler.removeCallbacks(fixViewPositionRunnable);
+    LyricSwitchView view = textView;
+    textView = null;
+    if (view != null && windowManager != null && view.getParent() != null) {
+      windowManager.removeView(view);
+    }
+  }
+
+  private void cleanupAfterFailure(RuntimeException exception) {
+    try {
+      destroyView();
+    } catch (RuntimeException cleanupException) {
+      exception.addSuppressed(cleanupException);
+    }
   }
 
   public void destroy() {
-    destroyView();
-    windowManager = null;
-    layoutParams = null;
+    try {
+      destroyView();
+    } finally {
+      windowManager = null;
+      layoutParams = null;
+    }
   }
 }

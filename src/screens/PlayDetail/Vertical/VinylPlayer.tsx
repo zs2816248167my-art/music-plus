@@ -281,7 +281,7 @@ export default ({ componentId: zu_jian_biao_shi }: { componentId: string }) => {
         return false
       }
     }} />
-    <PlayerMoreSheet ref={ge_ci_she_zhi} music={yin_yue} hasTrack={you_qu_mu} favorite={shou_cang}
+    <PlayerMoreSheet ref={ge_ci_she_zhi} componentId={zu_jian_biao_shi} music={yin_yue} hasTrack={you_qu_mu} favorite={shou_cang}
       onAction={dong_zuo => { chu_li_bo_fang_qi_dong_zuo(dong_zuo, 0) }} />
   </>
 }

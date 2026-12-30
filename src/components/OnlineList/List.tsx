@@ -13,6 +13,7 @@ import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { handlePlay as playOnlineMusic } from './listAction'
 import { useSettingValue } from '@/store/setting/hook'
+import { useHorizontalMode } from '@/utils/hooks'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfoOnline>
 
@@ -72,6 +73,7 @@ const List = forwardRef<ListType, ListProps>(({
   const hang_xin_xi = useRef(getRowInfo(hang_lei_xing))
   const shi_fou_xian_shi_zhuan_ji_ming_cheng = useSettingValue('list.isShowAlbumName')
   const shi_fou_xian_shi_chang = useSettingValue('list.isShowInterval')
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
   // const currentListIdRef = useRef('')
   // console.log('render music list')
 
@@ -163,14 +165,14 @@ const List = forwardRef<ListType, ListProps>(({
 
   const chu_li_an_xia_2 = useCallback((tiao_mu_4: LX.Music.MusicInfoOnline, suo_yin_4: number) => {
     requestAnimationFrame(() => {
-      if (jian_cha_bian_liang_home_bian && !global.lx.homePagerIdle) return
+      if (jian_cha_bian_liang_home_bian && !shi_fou_heng_xiang_mo_shi && !global.lx.homePagerIdle) return
       if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) {
         chu_li_xuan_ze(tiao_mu_4, suo_yin_4)
       } else {
         chu_li_bo_fang(suo_yin_4)
       }
     })
-  }, [jian_cha_bian_liang_home_bian, chu_li_bo_fang, chu_li_xuan_ze])
+  }, [jian_cha_bian_liang_home_bian, shi_fou_heng_xiang_mo_shi, chu_li_bo_fang, chu_li_xuan_ze])
 
   const chu_li_chang_an_xia = useCallback((tiao_mu_3: LX.Music.MusicInfoOnline, suo_yin_3: number) => {
     if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) return

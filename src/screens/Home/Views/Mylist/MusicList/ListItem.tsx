@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
 // import { BorderWidths } from '@/theme'
@@ -33,6 +33,26 @@ export default memo(({ item: tiao_mu, index: suo_yin, activeIndex: ji_huo_suo_yi
 
   const shi_fou_bian_liang_supported = useAssertApiSupport(tiao_mu.source)
   const geng_duo_an_niu_yin_yong = useRef<TouchableOpacity>(null)
+  const yu_re_ding_shi_qi_yin_yong = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) {
+      clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+      yu_re_ding_shi_qi_yin_yong.current = null
+    }
+  }, [])
+  const chu_li_an_xia_kai_shi = () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+    yu_re_ding_shi_qi_yin_yong.current = setTimeout(() => {
+      yu_re_ding_shi_qi_yin_yong.current = null
+      prefetchMusicUrl(tiao_mu)
+    }, 90)
+  }
+  const chu_li_an_xia_jie_shu = () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) {
+      clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+      yu_re_ding_shi_qi_yin_yong.current = null
+    }
+  }
   const chu_li_xian_shi_cai_dan = () => {
     if (geng_duo_an_niu_yin_yong.current?.measure) {
       geng_duo_an_niu_yin_yong.current.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
@@ -47,7 +67,7 @@ export default memo(({ item: tiao_mu, index: suo_yin, activeIndex: ji_huo_suo_yi
 
   return (
     <View style={{ ...yang_shi.listItem, width: hang_xin_xi.rowWidth, height: ITEM_HEIGHT, backgroundColor: shi_fou_xuan_zhong ? zhu_ti['c-primary-background-hover'] : 'rgba(0,0,0,0)', opacity: shi_fou_bian_liang_supported ? 1 : 0.5 }}>
-      <TouchableOpacity style={yang_shi.listItemLeft} onPressIn={() => { prefetchMusicUrl(tiao_mu) }} onPress={() => { xiang_ying_an_xia(tiao_mu, suo_yin) }} onLongPress={() => { xiang_ying_chang_an_xia(tiao_mu, suo_yin) }}>
+      <TouchableOpacity style={yang_shi.listItemLeft} onPressIn={chu_li_an_xia_kai_shi} onPressOut={chu_li_an_xia_jie_shu} onPress={() => { xiang_ying_an_xia(tiao_mu, suo_yin) }} onLongPress={() => { xiang_ying_chang_an_xia(tiao_mu, suo_yin) }}>
         {
           <View style={yang_shi.artwork}>
             <Image url={tiao_mu.meta.picUrl} style={yang_shi.artwork} />

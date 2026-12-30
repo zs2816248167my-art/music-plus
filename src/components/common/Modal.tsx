@@ -1,5 +1,5 @@
 // import { createStyle } from '@/utils/tools'
-import { useImperativeHandle, forwardRef, useState, useMemo } from 'react'
+import { useImperativeHandle, forwardRef, useState, useMemo, useRef } from 'react'
 import { Modal, TouchableWithoutFeedback, View, type ModalProps as _ModalProps } from 'react-native'
 import { useStatusbarHeight } from '@/store/common/hook'
 // import { useWindowSize } from '@/utils/hooks'
@@ -54,16 +54,21 @@ export default forwardRef<ModalType, ModalProps>(({
   ...shu_xing
 }: ModalProps, yin_yong) => {
   const [ke_jian, ji_he_ke_jian] = useState(false)
+  const ke_jian_yin_yong = useRef(false)
   // const { window: windowSize } = useWindowSize()
   const zhuang_tai_lan_gao_du = useStatusbarHeight()
   const chu_li_qing_qiu_guan_bi = () => {
     if (jian_ming_yin_cang) {
+      if (!ke_jian_yin_yong.current) return
+      ke_jian_yin_yong.current = false
       ji_he_ke_jian(false)
       xiang_ying_yin_cang()
     }
   }
   const chu_li_bei_jing_guan_bi = () => {
     if (bei_jing_yin_cang) {
+      if (!ke_jian_yin_yong.current) return
+      ke_jian_yin_yong.current = false
       ji_he_ke_jian(false)
       xiang_ying_yin_cang()
     }
@@ -71,7 +76,8 @@ export default forwardRef<ModalType, ModalProps>(({
 
   useImperativeHandle(yin_yong, () => ({
     setVisible(nei_bu_ke_jian) {
-      if (ke_jian == nei_bu_ke_jian) return
+      if (ke_jian_yin_yong.current == nei_bu_ke_jian) return
+      ke_jian_yin_yong.current = nei_bu_ke_jian
       ji_he_ke_jian(nei_bu_ke_jian)
       if (!nei_bu_ke_jian) xiang_ying_yin_cang()
     },

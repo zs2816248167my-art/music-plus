@@ -14,6 +14,7 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { useHorizontalMode } from '@/utils/hooks'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
 
@@ -60,6 +61,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu: xiang_ying_xian_shi_
   const hang_xin_xi = useRef(getRowInfo())
   const shi_fou_xian_shi_zhuan_ji_ming_cheng = useSettingValue('list.isShowAlbumName')
   const shi_fou_xian_shi_chang = useSettingValue('list.isShowInterval')
+  const shi_fou_heng_xiang_mo_shi = useHorizontalMode()
   // console.log('render music list')
 
   useImperativeHandle(yin_yong, () => ({
@@ -225,14 +227,14 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu: xiang_ying_xian_shi_
     // console.log(global.lx.homePagerIdle)
     requestAnimationFrame(() => {
       // console.log(global.lx.homePagerIdle)
-      if (!global.lx.homePagerIdle) return
+      if (!shi_fou_heng_xiang_mo_shi && !global.lx.homePagerIdle) return
       if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) {
         chu_li_xuan_ze(tiao_mu_4, suo_yin_4)
       } else {
         chu_li_bo_fang(suo_yin_4)
       }
     })
-  }, [chu_li_bo_fang, chu_li_xuan_ze])
+  }, [shi_fou_heng_xiang_mo_shi, chu_li_bo_fang, chu_li_xuan_ze])
 
   const chu_li_chang_an_xia = useCallback((tiao_mu_3: LX.Music.MusicInfo, suo_yin_3: number) => {
     if (shi_fou_duo_xiang_xuan_ze_mo_shi_yin_yong.current) return

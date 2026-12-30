@@ -62,6 +62,26 @@ export default memo(({ item: tiao_mu, index: suo_yin, showSource: xian_shi_lai_y
   }, [tiao_mu])
 
   const geng_duo_an_niu_yin_yong = useRef<TouchableOpacity>(null)
+  const yu_re_ding_shi_qi_yin_yong = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) {
+      clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+      yu_re_ding_shi_qi_yin_yong.current = null
+    }
+  }, [])
+  const chu_li_an_xia_kai_shi = () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+    yu_re_ding_shi_qi_yin_yong.current = setTimeout(() => {
+      yu_re_ding_shi_qi_yin_yong.current = null
+      prefetchMusicUrl(tiao_mu)
+    }, 90)
+  }
+  const chu_li_an_xia_jie_shu = () => {
+    if (yu_re_ding_shi_qi_yin_yong.current != null) {
+      clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
+      yu_re_ding_shi_qi_yin_yong.current = null
+    }
+  }
   const chu_li_xian_shi_cai_dan = () => {
     if (geng_duo_an_niu_yin_yong.current?.measure) {
       geng_duo_an_niu_yin_yong.current.measure((bian_liang_fx, bian_liang_fy, kuan_du, gao_du, xiang_su, bian_liang_py) => {
@@ -76,7 +96,7 @@ export default memo(({ item: tiao_mu, index: suo_yin, showSource: xian_shi_lai_y
 
   return (
     <View style={{ ...yang_shi.listItem, width: hang_xin_xi.rowWidth, height: ITEM_HEIGHT, backgroundColor: shi_fou_xuan_zhong ? zhu_ti['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
-      <TouchableOpacity style={yang_shi.listItemLeft} onPressIn={() => { prefetchMusicUrl(tiao_mu) }} onPress={() => { xiang_ying_an_xia(tiao_mu, suo_yin) }} onLongPress={() => { xiang_ying_chang_an_xia(tiao_mu, suo_yin) }}>
+      <TouchableOpacity style={yang_shi.listItemLeft} onPressIn={chu_li_an_xia_kai_shi} onPressOut={chu_li_an_xia_jie_shu} onPress={() => { xiang_ying_an_xia(tiao_mu, suo_yin) }} onLongPress={() => { xiang_ying_chang_an_xia(tiao_mu, suo_yin) }}>
         <Image url={feng_mian_di_zhi} style={yang_shi.artwork} />
         <View style={yang_shi.itemInfo}>
           <Text numberOfLines={1} size={16} color={yan_se_zu.text}>{tiao_mu.name}</Text>

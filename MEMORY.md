@@ -601,3 +601,35 @@
 ### 33. `v2.0.5` 推送与双端发版（Antigravity，2026-12-30）
 - **版本升级**：根目录 `package.json` 升级至 `2.0.5`（`versionCode: 19`），`desktop/package.json` 同步升级至 `2.0.5`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。
 - **发布流程**：构建 Windows 安装包 `Auralis-2.0.5-x64.exe`、`Auralis-2.0.5-portable.exe` 并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`，校验用户配置 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 零损后，推送 `main` 与 `v2.0.5` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.5` Release。
+
+
+### 34. Android 手机端经常无法点击、无法滑动现象专项根治（Antigravity + Codex，2026-12-30）
+- **协同方式**：Antigravity + Codex CLI（`codex-b exec`，激活配置 `WawAPI - CLI`，未触碰桌面端 `~/.codex`）全流程协作——前期由 Codex 双路只读审计 RN 层与 Android 原生层、Antigravity 在 `emulator-5554` 实机复现「双击底栏封面视觉停留在主页但顶层叠透明 `PlayDetail` 拦死全屏触摸」并定位 7 类根因；编码阶段三路零冲突并行（Antigravity 实施模块 A RN 层 29 文件，Codex Worker B 实施模块 B Android 原生 7 文件，Codex Worker C 实施模块 C `dependencies-patch.js` 与 `PlaybackCache.java`）；随后 Antigravity 逐行审查全部 diff、编写回归测试并经 Codex 只读终审再捕 3 项 P1 全部闭环修复，最终在 `emulator-5554` 完成全链路实机验收。仅修改 Android 端（零改动 `desktop/`、`server/`、`shared/`，零新增依赖）。
+- **核心修复（38 个修改文件 + 2 个新增测试文件）**：
+  1. **RNN 透明页卡死、叠栈与弹窗/浮层死锁（`src/navigation/{navigation,utils,event,components/VersionModal}.ts(x)`、`src/core/{sync,version}.ts`、`src/screens/PlayDetail/{index,Vertical/VinylPlayer,components/PlayerMoreSheet,components/ArtistPicker}.tsx`、`src/screens/SonglistDetail/{Header,ActionBar}.tsx`、`src/components/common/{Modal,LoadingMask,WallpaperBackground}.tsx`、`src/components/SearchTipList/index.tsx`、`src/screens/Home/Views/Mylist/MusicList/ListMusicSearch.tsx`）**：
+     - 移除 `pushPlayDetailScreen` 与 `pushSonglistDetailScreen` 高危 `sharedElementTransitions` / `elementTransitions`（规避 RNN 7.39.2 `ExistingViewFinder.kt` 无超时 `doOnPreDraw` 死循环导致 `alpha=0f` 隐形顶层拦截全屏触摸）；新增带 450ms 双击冷却与 2500ms 在途超时的防重入锁、防 `playDetail` 叠栈、`pop` 并发去重（1500ms 超时兜底），并在 `pushHomeScreen` 重建根栈及 `PlayDetail` 卸载时清空残留 `componentIds`；
+     - `PlayerMoreSheet` 与 `ArtistPicker` 修复关闭动画被中断时 `if (!finished) return` 导致全屏透明 `<Modal>` 永久锁死（先 `stopAnimation` + 超时兜底 + 回调无条件复位 + 关闭期屏蔽拖拽 + 页面消失复位）；
+     - `Modal`、`LoadingMask`、`SearchTipList`、`ListMusicSearch` 修复快速开合闭包竞态、动画回调 `{ finished }` 解构误判、隐藏期继续拦截触摸（改为 `pointerEvents="none"`）与旧异步搜索复活遮罩；`WallpaperBackground` 视频层补齐 `pointerEvents="none"`；
+     - `SyncModeModal` 预分配固定 Overlay ID 并处理 `showOverlay` 失败/挂载前取消/Activity 重建（联动 `onModalDismissed` 监听 `registerAppLaunchedListener`）绝不残留遮罩或挂死握手；`VersionModal` 接入 `BackHandler` 拦截硬件返回键关闭弹窗。
+  2. **PagerView 嵌套手势与 `homePagerIdle` 拦截修复（`dependencies-patch.js`、`src/screens/Home/{Vertical,Horizontal}/Main.tsx`、`src/components/OnlineList/{List,ListItem}.tsx`、`src/screens/Home/Views/Mylist/MusicList/{List,ListItem}.tsx`）**：
+     - 在 `dependencies-patch.js` 为 `react-native-pager-view` 6.7.1 增加幂等原生补丁：修复 `NestedScrollableHost.kt` 误发/重复发 `notifyNativeGestureStarted` 取消列表点击且缺少 `ACTION_CANCEL`/卸载收尾配对问题，增加基于 `activePointerId` 单指跟踪与 `ACTION_POINTER_UP` 换指重置的多层横向子滚动协调（首页横向推荐栏与外层 `PagerView` 互不抢死，到头无缝交棒）；修复 `PagerViewViewManagerImpl.kt` / `PagerViewViewManager.kt` `removeAllViews()` 永久清空 `isUserInputEnabled`；
+     - `Home/Vertical/Main.tsx` 与 `Horizontal/Main.tsx` 增加挂载/卸载复位、`onPageSelected` 复位与 `settling` 850ms / `dragging` 2500ms 超时兜底，横屏列表跳过 `homePagerIdle` 检查；列表 `onPressIn` 预取改为 90ms 延时并在 `onPressOut`/卸载取消避免滑动误触发。
+  3. **Compose 播放页手势、桌面歌词与主线程卡顿消除（`android/app/src/main/java/cn/toside/music/mobile/vinyl/{ImmersiveLyricStage,PlaybackProgress,ImmersivePlaybackDock,PlayerScreen,CosmicStarfieldRenderer}.kt`、`android/app/src/main/java/cn/toside/music/mobile/lyric/{Lyric,LyricView}.java`、`android/player-patches/PlaybackCache.java`、`src/config/defaultSetting.ts`、`src/screens/Home/Views/{Report/index,Mylist/Library}.tsx`、`src/plugins/player/hook.ts`、`src/components/player/Progress.tsx`、`src/store/player/action.ts`）**：
+     - `ImmersiveLyricStage.kt` 抽出 `shouldStartLyricBrowse` / `shouldConsumeLyricDrag`：歌词视口空白/行间上下滑动（`|dy| >= |dx| * 1.15`）可直接流畅进入浏览模式，不能浏览且动效关闭时不消费 MOVE；
+     - `PlaybackProgress.kt` 无曲目时不注册触摸监听，并通过 `ImmersivePlaybackDock` / `PlayerScreen` 在横屏拖动进度条期间暂停 3s 自动隐藏倒计时；
+     - `CosmicStarfieldRenderer.kt` 移除 UI 线程 `join(350)` 同步阻塞，改由 `CosmicGlThread` 在 EGL 销毁后安全释放移交的 `SurfaceTexture`；
+     - `LyricView.java` 与 `defaultSetting.ts` 桌面歌词默认锁定（`isLock = true`）防默认大面积拦截触摸，`Lyric.java` 解决重复显示 Promise 悬挂与异常残留窗口；
+     - `PlaybackCache.java` 拆分独立 `queryExecutor` 异步化 `isCachedAsync` / `getCacheStatusAsync`，`shutdown()` 改为 `shutdownNow()` + 400ms 限时退出并取消未执行 `CacheMutation` Promise；
+     - 消除后台广播与定时器卡顿：`PlayerMoreSheet` 仅可见时订阅听歌统计、`Report` 仅前台静默刷新不清空滚动、`Library` 3s 轮询仅在 `nav_love` 且存在活跃下载时运行、`useBufferProgress` 修复异步卸载定时器泄漏、`Progress.tsx` 补齐 `onPanResponderTerminate`、`player/action.ts` 修复 `playPlayedListChanged` / `playTempPlayListChanged` 错将数组展开成对象。
+- **已实测通过（2026-12-30）**：
+  - `node dependencies-patch.js` 连续运行两次幂等退出 0（含从 `react-native-pager-view` 6.7.1 原版 `NestedScrollableHost.kt` 干净打补丁验证）；
+  - `npm run typecheck` 通过、`npm run lint`（全仓 0 错 0 警）通过、`npm test` **347/347 全通过**（含新增 `tools/test-mobile-touch-stability.cjs` 8 项回归测试）；
+  - Android 编译与单测：`cd android && .\gradlew.bat :react-native-pager-view:compileDebugKotlin :app:compileDebugJavaWithJavac :app:testDebugUnitTest` **BUILD SUCCESSFUL**，**18 suites / 77 tests 全部通过**（含新增 `LyricGesturePolicyTest.kt`）；
+  - Standalone Debug APK 构建与 `emulator-5554`（`io.github.musicplus.player` v2.0.5）实机验收：
+    1. 快速双击底栏封面（80ms 间隔）直达可见 `PlayDetail`（彻底消除透明假死），按 1 次返回即回主页（零叠栈），返页后竖向滚动正常；
+    2. 首页横向推荐歌曲栏横滑丝滑翻列且不被外层 `PagerView` 抢页；`Library` 横向栏到头后自动交棒切至 `Reports`；`Settings <-> Library`、`Playlists -> Charts` 外层横滑切页流畅；
+    3. `PlayDetail` 全屏歌词左侧留白（`x=120`）上下滑动顺滑进入歌词浏览模式并浮现时间定位播放条；`PlayerMoreSheet` 快速双击遮罩关闭后可再次打开，拖动手柄（`y=737 -> 1750`）顺利关闭并释放底层交互；
+    4. 快速双击歌单卡片秒开 `SonglistDetail`（不再受共享元素卡死），按 1 次返回直达 `Playlists`；全流程 `logcat` 零 FATAL、零 Crash、零 ANR、零未捕获 JS 异常。
+- **未验证项**：
+  - 实体手机不同厂商 ROM（如 MIUI/HarmonyOS/ColorOS 系统手势边缘、物理多指换指压力场景、横屏旋转播放页拖动进度条 3 秒自动隐藏）与桌面歌词悬浮窗权限解锁拖拽未在实体真机上人工实测；
+  - 本次改动仅在本地提交留痕并安装测试于 `emulator-5554`，尚未推送远程或发布新 GitHub Release。

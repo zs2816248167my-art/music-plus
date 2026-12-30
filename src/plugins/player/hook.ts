@@ -175,8 +175,12 @@ export function useBufferProgress() {
 
     void geng_xin_huan_chong()
     void TrackPlayer.getState().then((zhuang_tai) => {
-      if (zhuang_tai == State.Buffering) shi_chang = setInterval(geng_xin_huan_chong, 1000)
-    })
+      if (shi_fou_yi_xie_zai) return
+      if (zhuang_tai == State.Buffering) {
+        qing_kong_bian_liang_itv()
+        shi_chang = setInterval(geng_xin_huan_chong, 1000)
+      }
+    }).catch(() => {})
     return () => {
       shi_fou_yi_xie_zai = true
       zi.remove()

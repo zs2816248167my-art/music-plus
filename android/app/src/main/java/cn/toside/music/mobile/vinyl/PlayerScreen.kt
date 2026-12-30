@@ -53,6 +53,8 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
     var chromeVisible by remember { mutableStateOf(true) }
     var chromeLocked by remember { mutableStateOf(false) }
     var interactionVersion by remember { mutableIntStateOf(0) }
+    var progressDraggingPage by remember { mutableStateOf<Boolean?>(null) }
+    val progressDragging = progressDraggingPage != null
     val showChrome: () -> Unit = {
         chromeVisible = true
         interactionVersion++
@@ -103,9 +105,10 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
                 val innerLandscape = maxWidth > maxHeight
                 val mi_du = LocalDensity.current
                 var dockHeight by remember(innerLandscape) { mutableStateOf(if (innerLandscape) 112.dp else 232.dp) }
-                LaunchedEffect(innerLandscape, chromeVisible, chromeLocked, interactionVersion, tuo_zhuai.browsing, tuo_zhuai.dragging) {
-                    if (innerLandscape && chromeVisible && !chromeLocked && !tuo_zhuai.browsing && !tuo_zhuai.dragging) {
+                LaunchedEffect(innerLandscape, chromeVisible, chromeLocked, interactionVersion, tuo_zhuai.browsing, tuo_zhuai.dragging, progressDragging) {
+                    if (innerLandscape && chromeVisible && !chromeLocked && !tuo_zhuai.browsing && !tuo_zhuai.dragging && !progressDragging) {
                         delay(3_000)
+                        if (progressDraggingPage != null) return@LaunchedEffect
                         chromeVisible = false
                         if (BuildConfig.DEBUG) Log.d("PlayerChrome", "hidden=timeout")
                     }
@@ -125,6 +128,14 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
                 }) {
                     PlayerModeTransition(state.lyricsVisible, policy.colorMotion, Modifier.fillMaxSize()) { lyrics, current ->
                         val bodyAction: PlayerAction = { action, value -> if (current) { showChrome(); onAction(action, value) } }
+                        val onScrubbingChange: (Boolean) -> Unit = { dragging ->
+                            if (dragging) {
+                                if (current) progressDraggingPage = lyrics
+                            } else if (progressDraggingPage == lyrics) {
+                                progressDraggingPage = null
+                                showChrome()
+                            }
+                        }
                         val wu_tai_tap: () -> Unit = if (chromeVisible) {
                             { if (current) bodyAction("lyrics", if (lyrics) 0.0 else 1.0) }
                         } else {
@@ -142,12 +153,14 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
                                 if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
                                     dockHeight = with(mi_du) { it.height.toDp() }
                                 }) {
-                                    ImmersivePlaybackDock(state, innerLandscape, onAction = bodyAction, onBlankTap = hide_chrome)
+                                    ImmersivePlaybackDock(state, innerLandscape, onAction = bodyAction, onBlankTap = hide_chrome,
+                                        onScrubbingChange = onScrubbingChange)
                                 }
                             }
                         } else Box(Modifier.fillMaxSize().padding(top = if (innerLandscape) 0.dp else 56.dp)) {
                             RecordPage(state, clock, feng_mian, innerLandscape, chromeVisible, zheng_wen_tuo_zhuai, policy.lyricMotion && current,
-                                mai_chong && current, yin_pin, ge_ci_xiang_wei, bodyAction, hide_chrome, wu_tai_tap, showChrome)
+                                mai_chong && current, yin_pin, ge_ci_xiang_wei, bodyAction, hide_chrome, wu_tai_tap, showChrome,
+                                onScrubbingChange)
                         }
                     }
                     if (chromeVisible) Box(Modifier.align(Alignment.TopCenter)) {
@@ -165,7 +178,7 @@ internal fun PlayerScreen(state: VinylPlayerState, clock: VinylRotationClock = r
 private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, feng_mian: AsyncImagePainter,
     landscape: Boolean, chromeVisible: Boolean, tuo_zhuai: LyricStageDrag, motion: Boolean, mai_chong: Boolean,
     yin_pin: State<AudioMotion>, xiang_wei: State<Double>, onAction: PlayerAction, onBlankTap: () -> Unit,
-    onStageTap: () -> Unit, onInteraction: () -> Unit) {
+    onStageTap: () -> Unit, onInteraction: () -> Unit, onScrubbingChange: (Boolean) -> Unit) {
     if (landscape) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Layout(modifier = Modifier.weight(.43f).fillMaxHeight(), content = {
@@ -195,7 +208,7 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, feng_
                     Column(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() },
                         indication = null, onClickLabel = "隐藏播放控制", onClick = onBlankTap)
                         .semantics { contentDescription = "播放控制栏" }) {
-                        PlaybackProgress(state, onAction, compact = true)
+                        PlaybackProgress(state, onAction, compact = true, onDraggingChange = onScrubbingChange)
                         BasicText("${formatPlayerTime(state.position)} / ${formatPlayerTime(state.duration.takeIf { it > 0 } ?: Double.NaN)}",
                             modifier = Modifier.align(Alignment.End).padding(end = 20.dp), style = TextStyle(color = VinylPalette.Muted, fontSize = 10.sp))
                         LandscapePlaybackControls(state, onAction)
@@ -209,7 +222,8 @@ private fun RecordPage(state: VinylPlayerState, clock: VinylRotationClock, feng_
             ImmersiveLyricStage(state, tuo_zhuai, motion, Modifier.weight(.70f), yin_pin, xiang_wei,
                 onTap = onStageTap, pulseEnabled = mai_chong, onInteraction = onInteraction,
                 onSeek = { onAction("seekLyric", it) })
-            if (chromeVisible) ImmersivePlaybackDock(state, false, onAction = onAction, onBlankTap = onBlankTap)
+            if (chromeVisible) ImmersivePlaybackDock(state, false, onAction = onAction, onBlankTap = onBlankTap,
+                onScrubbingChange = onScrubbingChange)
         }
     }
 }

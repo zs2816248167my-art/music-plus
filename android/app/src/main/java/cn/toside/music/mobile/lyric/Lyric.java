@@ -129,7 +129,12 @@ public class Lyric extends LyricPlayer {
 
   private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics) {
     if (isShowLyricView && !isScreenOff && lyricView != null) {
-      lyricView.setLyric(lyric, extendedLyrics);
+      try {
+        lyricView.setLyric(lyric, extendedLyrics);
+      } catch (RuntimeException exception) {
+        hideDesktopLyric();
+        Log.e("Lyric", "Unable to update desktop lyrics", exception);
+      }
     }
     if (isSendLyricTextEvent) {
       WritableMap params = Arguments.createMap();
@@ -162,28 +167,40 @@ public class Lyric extends LyricPlayer {
   }
 
   public void showDesktopLyric(Bundle options, Promise promise) {
-    if (isShowLyricView) return;
-    if (lyricEvent == null) lyricEvent = new LyricEvent(reactAppContext);
-    isShowLyricView = true;
-    if (lyricView == null) lyricView = new LyricView(reactAppContext, lyricEvent);
-    try {
-      lyricView.showLyricView(options);
-    } catch (Exception e) {
-      promise.reject(e);
-      Log.e("Lyric", e.getMessage());
+    if (isShowLyricView) {
+      promise.resolve(null);
       return;
     }
+    try {
+      if (lyricEvent == null) lyricEvent = new LyricEvent(reactAppContext);
+      if (lyricView == null) lyricView = new LyricView(reactAppContext, lyricEvent);
+      lyricView.showLyricView(options);
+    } catch (Exception e) {
+      clearLyricView();
+      promise.reject(e);
+      Log.e("Lyric", "Unable to show desktop lyrics", e);
+      return;
+    }
+    isShowLyricView = true;
     isRunPlayer = true;
     promise.resolve(null);
   }
 
   public void hideDesktopLyric() {
     if (!isShowLyricView) return;
-    isShowLyricView = false;
+    clearLyricView();
     pausePlayer();
-    if (lyricView != null) {
-      lyricView.destroy();
-      lyricView = null;
+  }
+
+  private void clearLyricView() {
+    isShowLyricView = false;
+    LyricView view = lyricView;
+    lyricView = null;
+    if (view == null) return;
+    try {
+      view.destroy();
+    } catch (RuntimeException exception) {
+      Log.e("Lyric", "Unable to remove desktop lyrics", exception);
     }
   }
 

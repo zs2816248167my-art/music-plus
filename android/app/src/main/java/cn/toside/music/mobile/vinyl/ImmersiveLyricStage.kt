@@ -21,6 +21,13 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+internal fun shouldStartLyricBrowse(canBrowse: Boolean, touchedLyrics: Boolean, dx: Float, dy: Float): Boolean =
+    canBrowse && (touchedLyrics || abs(dy) >= abs(dx) * 1.15f)
+
+internal fun shouldConsumeLyricDrag(browsing: Boolean, motionEnabled: Boolean): Boolean =
+    browsing || motionEnabled
 
 @Stable
 internal class LyricStageDrag {
@@ -84,9 +91,11 @@ internal fun ImmersiveLyricStage(state: VinylPlayerState, drag: LyricStageDrag, 
                         break
                     }
                     su_du.addPosition(ben_di_change.uptimeMillis, ben_di_change.position)
-                    if (!drag.dragging && (ben_di_change.position - ben_di_down.position).getDistance() > viewConfiguration.touchSlop) {
+                    val wei_yi = ben_di_change.position - ben_di_down.position
+                    if (!drag.dragging && wei_yi.getDistance() > viewConfiguration.touchSlop) {
+                        browsing = shouldStartLyricBrowse(can_liu_lan, ge_ci_lie_biao_touched, wei_yi.x, wei_yi.y)
+                        if (!shouldConsumeLyricDrag(browsing, motionEnabled)) break
                         drag.dragging = true
-                        browsing = ge_ci_lie_biao_touched
                         if (browsing) {
                             drag.rotation = LyricRotation()
                             browse.begin(currentState.lyrics.size)

@@ -13,6 +13,7 @@ const Main = () => {
   const [biao_shi_2, ji_he_biao_shi] = useState(commonState.navActiveId)
 
   useEffect(() => {
+    global.lx.homePagerIdle = true
     const chu_li_geng_xin = (biao_shi: CommonState['navActiveId']) => {
       requestAnimationFrame(() => {
         ji_he_biao_shi(biao_shi)

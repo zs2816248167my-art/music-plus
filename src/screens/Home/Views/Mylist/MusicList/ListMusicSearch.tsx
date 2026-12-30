@@ -33,16 +33,19 @@ export default forwardRef<ListMusicSearchType, ListMusicSearchProps>(({ onScroll
   const [ke_jian, ji_he_ke_jian] = useState(false)
   const dang_qian_lie_biao_shi_yin_yong = useRef('')
   const dang_qian_guan_jian_ci_yin_yong = useRef('')
+  const sou_suo_xu_hao_yin_yong = useRef(0)
   const zhu_ti = useTheme()
 
   const chu_li_xian_shi_lie_biao = (guan_jian_ci_2: string, gao_du_2: number) => {
+    const qing_qiu_xu_hao = ++sou_suo_xu_hao_yin_yong.current
     sou_suo_ti_shi_lie_biao_yin_yong.current?.setHeight(gao_du_2)
     dang_qian_guan_jian_ci_yin_yong.current = guan_jian_ci_2
     const biao_shi_2 = dang_qian_lie_biao_shi_yin_yong.current = listState.activeListId
     if (guan_jian_ci_2) {
       void getListMusics(biao_shi_2).then(lie_biao_4 => {
+        if (sou_suo_xu_hao_yin_yong.current != qing_qiu_xu_hao) return
         debounceSearchList(guan_jian_ci_2, lie_biao_4, (lie_biao_3) => {
-          if (dang_qian_lie_biao_shi_yin_yong.current != biao_shi_2) return
+          if (sou_suo_xu_hao_yin_yong.current != qing_qiu_xu_hao || dang_qian_lie_biao_shi_yin_yong.current != biao_shi_2 || !dang_qian_guan_jian_ci_yin_yong.current) return
           sou_suo_ti_shi_lie_biao_yin_yong.current?.setList(lie_biao_3)
         })
       })
@@ -62,6 +65,7 @@ export default forwardRef<ListMusicSearchType, ListMusicSearchProps>(({ onScroll
       }
     },
     hide() {
+      sou_suo_xu_hao_yin_yong.current++
       dang_qian_guan_jian_ci_yin_yong.current = ''
       dang_qian_lie_biao_shi_yin_yong.current = ''
       sou_suo_ti_shi_lie_biao_yin_yong.current?.setList([])
@@ -72,9 +76,12 @@ export default forwardRef<ListMusicSearchType, ListMusicSearchProps>(({ onScroll
     const geng_xin_lie_biao = (biao_shi: string) => {
       dang_qian_lie_biao_shi_yin_yong.current = biao_shi
       if (!dang_qian_guan_jian_ci_yin_yong.current) return
+      const qing_qiu_xu_hao = ++sou_suo_xu_hao_yin_yong.current
+      const mu_biao_guan_jian_ci = dang_qian_guan_jian_ci_yin_yong.current
       void getListMusics(listState.activeListId).then(lie_biao_2 => {
-        debounceSearchList(dang_qian_guan_jian_ci_yin_yong.current, lie_biao_2, (lie_biao) => {
-          if (dang_qian_lie_biao_shi_yin_yong.current != biao_shi) return
+        if (sou_suo_xu_hao_yin_yong.current != qing_qiu_xu_hao) return
+        debounceSearchList(mu_biao_guan_jian_ci, lie_biao_2, (lie_biao) => {
+          if (sou_suo_xu_hao_yin_yong.current != qing_qiu_xu_hao || dang_qian_lie_biao_shi_yin_yong.current != biao_shi || !dang_qian_guan_jian_ci_yin_yong.current) return
           sou_suo_ti_shi_lie_biao_yin_yong.current?.setList(lie_biao)
         })
       })

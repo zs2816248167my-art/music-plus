@@ -14,29 +14,59 @@ import {
 } from './screenNames'
 
 import themeState from '@/store/theme/state'
-import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
+import commonState from '@/store/common/state'
 import { getStatusBarStyle } from './utils'
 import { windowSizeTools } from '@/utils/windowSizeTools'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { type Artist, type ArtistAlbum } from '@/core/music/artist'
 
+const dao_hang_fang_chong_shi_jian = 450
+const dao_hang_zai_tu_chao_shi = 2500
+const zai_tu_dao_hang = new Map<string, number>()
+const shang_ci_dao_hang_shi_jian = new Map<string, number>()
+
+const yun_xing_fang_chong_tui_ru = async(jian_ming: string, cao_zuo: () => Promise<unknown>) => {
+  const dang_qian_shi_jian = Date.now()
+  const zai_tu_shi_jian = zai_tu_dao_hang.get(jian_ming) ?? 0
+  if (zai_tu_shi_jian && dang_qian_shi_jian - zai_tu_shi_jian < dao_hang_zai_tu_chao_shi) return
+  const shang_ci_shi_jian = shang_ci_dao_hang_shi_jian.get(jian_ming) ?? 0
+  if (dang_qian_shi_jian - shang_ci_shi_jian < dao_hang_fang_chong_shi_jian) return
+  zai_tu_dao_hang.set(jian_ming, dang_qian_shi_jian)
+  shang_ci_dao_hang_shi_jian.set(jian_ming, dang_qian_shi_jian)
+  try {
+    return await cao_zuo()
+  } catch (cuo_wu) {
+    if (shang_ci_dao_hang_shi_jian.get(jian_ming) === dang_qian_shi_jian) {
+      shang_ci_dao_hang_shi_jian.delete(jian_ming)
+    }
+    console.warn('[navigation] push failed:', jian_ming, cuo_wu)
+  } finally {
+    if (zai_tu_dao_hang.get(jian_ming) === dang_qian_shi_jian) {
+      zai_tu_dao_hang.delete(jian_ming)
+    }
+  }
+}
+
 const tui_ru_ge_shou_nei_rong = async(zu_jian_biao_shi_7: string, ming_cheng: string, bian_liang_pass_shu_xing: { artist: Artist } | { album: ArtistAlbum }) => {
-  const zhu_ti_5 = themeState.theme
-  return Navigation.push(zu_jian_biao_shi_7, {
-    component: {
-      name: ming_cheng,
-      passProps: bian_liang_pass_shu_xing,
-      options: {
-        topBar: { visible: false, height: 0, drawBehind: false },
-        statusBar: { drawBehind: true, visible: true, style: getStatusBarStyle(zhu_ti_5.isDark), backgroundColor: 'transparent' },
-        navigationBar: { backgroundColor: zhu_ti_5['c-content-background'] },
-        layout: { componentBackgroundColor: zhu_ti_5['c-content-background'] },
-        animations: {
-          push: { content: { translationX: { from: 32, to: 0, duration: 280, interpolation: { type: 'decelerate' } }, alpha: { from: 0, to: 1, duration: 220 } } },
-          pop: { content: { translationX: { from: 0, to: 32, duration: 220 }, alpha: { from: 1, to: 0, duration: 200 } } },
+  if (!zu_jian_biao_shi_7) return
+  return yun_xing_fang_chong_tui_ru(`${zu_jian_biao_shi_7}:${ming_cheng}`, async() => {
+    const zhu_ti_5 = themeState.theme
+    return Navigation.push(zu_jian_biao_shi_7, {
+      component: {
+        name: ming_cheng,
+        passProps: bian_liang_pass_shu_xing,
+        options: {
+          topBar: { visible: false, height: 0, drawBehind: false },
+          statusBar: { drawBehind: true, visible: true, style: getStatusBarStyle(zhu_ti_5.isDark), backgroundColor: 'transparent' },
+          navigationBar: { backgroundColor: zhu_ti_5['c-content-background'] },
+          layout: { componentBackgroundColor: zhu_ti_5['c-content-background'] },
+          animations: {
+            push: { content: { translationX: { from: 32, to: 0, duration: 280, interpolation: { type: 'decelerate' } }, alpha: { from: 0, to: 1, duration: 220 } } },
+            pop: { content: { translationX: { from: 0, to: 32, duration: 220 }, alpha: { from: 1, to: 0, duration: 200 } } },
+          },
         },
       },
-    },
+    })
   })
 }
 export const pushArtistScreen = async(zu_jian_biao_shi_6: string, ge_shou_2: Artist) => tui_ru_ge_shou_nei_rong(zu_jian_biao_shi_6, ARTIST_SCREEN, { artist: ge_shou_2 })
@@ -80,6 +110,13 @@ export async function pushHomeScreen() {
     })
   */
 
+  // Activity 重建复用 JS 上下文时不会补发旧栈的 screenPopped，重置根栈前先清空旧在途锁与残留组件 ID
+  zai_tu_dao_hang.clear()
+  shang_ci_dao_hang_shi_jian.clear()
+  for (const jian_ming of Object.keys(commonState.componentIds) as Array<keyof typeof commonState.componentIds>) {
+    delete commonState.componentIds[jian_ming]
+  }
+
   const zhu_ti_4 = themeState.theme
   return Navigation.setRoot({
     root: {
@@ -114,42 +151,14 @@ export async function pushHomeScreen() {
   })
 }
 export function pushPlayDetailScreen(zu_jian_biao_shi_3: string, tiao_guo_dong_hua = false) {
-  /*
-    Navigation.setDefaultOptions({
-      topBar: {
-        background: {
-          color: '#039893',
-        },
-        title: {
-          color: 'white',
-        },
-        backButton: {
-          title: '', // Remove previous screen name from back button
-          color: 'white',
-        },
-        buttonColor: 'white',
-      },
-      statusBar: {
-        style: 'light',
-      },
-      layout: {
-        orientation: ['portrait'],
-      },
-      bottomTabs: {
-        titleDisplayMode: 'alwaysShow',
-      },
-      bottomTab: {
-        textColor: 'gray',
-        selectedTextColor: 'black',
-        iconColor: 'gray',
-        selectedIconColor: 'black',
-      },
-    })
-  */
-  requestAnimationFrame(() => {
+  if (!zu_jian_biao_shi_3 || commonState.componentIds.playDetail) return
+  void yun_xing_fang_chong_tui_ru(PLAY_DETAIL_SCREEN, async() => {
+    if (commonState.componentIds.playDetail) return
     const zhu_ti_3 = themeState.theme
 
-    void Navigation.push(zu_jian_biao_shi_3, {
+    // PlayDetail 已切换为原生 Compose LXVinylPlayer，不再配置无目标 nativeID 的 sharedElementTransitions，
+    // 防止 RNN ExistingViewFinder 在图片未就绪时无限等待导致全屏透明页挡住触摸。
+    return Navigation.push(zu_jian_biao_shi_3, {
       component: {
         name: PLAY_DETAIL_SCREEN,
         options: {
@@ -172,25 +181,18 @@ export function pushPlayDetailScreen(zu_jian_biao_shi_3: string, tiao_guo_dong_h
             componentBackgroundColor: zhu_ti_3['c-content-background'],
           },
           animations: {
-            push: tiao_guo_dong_hua ? {} : {
-              sharedElementTransitions: [
-                {
-                  fromId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,
-                  toId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,
-                  interpolation: { type: 'spring', damping: 22, stiffness: 240 },
-                },
-              ],
+            push: tiao_guo_dong_hua ? { enabled: false } : {
               content: {
                 translationY: {
                   from: Dimensions.get('window').height,
                   to: 0,
-                  duration: 380,
+                  duration: 320,
                   interpolation: { type: 'fastOutSlowIn' },
                 },
                 alpha: {
                   from: 0.96,
                   to: 1,
-                  duration: 260,
+                  duration: 220,
                   interpolation: { type: 'decelerate' },
                 },
               },
@@ -200,14 +202,14 @@ export function pushPlayDetailScreen(zu_jian_biao_shi_3: string, tiao_guo_dong_h
                 translationY: {
                   from: 0,
                   to: Dimensions.get('window').height,
-                  duration: 360,
+                  duration: 280,
                   interpolation: { type: 'accelerate' },
                 },
                 alpha: {
                   from: 1,
                   to: 0,
-                  startDelay: 220,
-                  duration: 140,
+                  startDelay: 160,
+                  duration: 120,
                   interpolation: { type: 'accelerate' },
                 },
               },
@@ -219,10 +221,14 @@ export function pushPlayDetailScreen(zu_jian_biao_shi_3: string, tiao_guo_dong_h
   })
 }
 export function pushSonglistDetailScreen(zu_jian_biao_shi_2: string, xin_xi: ListInfoItem) {
-  const zhu_ti_2 = themeState.theme
+  if (!zu_jian_biao_shi_2) return
+  void yun_xing_fang_chong_tui_ru(`${SONGLIST_DETAIL_SCREEN}:${xin_xi.source}_${xin_xi.id}`, async() => {
+    const zhu_ti_2 = themeState.theme
+    const kuan_du = windowSizeTools.getSize().width || Dimensions.get('window').width
 
-  requestAnimationFrame(() => {
-    void Navigation.push(zu_jian_biao_shi_2, {
+    // 推荐页/搜索页入口无成对共享元素，且 RNN ExistingViewFinder 在弱网图片未就绪时可能无限挂起；
+    // 统一使用稳定的页面滑入/淡出转场。
+    return Navigation.push(zu_jian_biao_shi_2, {
       component: {
         name: SONGLIST_DETAIL_SCREEN,
         passProps: {
@@ -249,72 +255,34 @@ export function pushSonglistDetailScreen(zu_jian_biao_shi_2: string, xin_xi: Lis
           },
           animations: {
             push: {
-              sharedElementTransitions: [
-                {
-                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${xin_xi.id}`,
-                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${xin_xi.id}`,
-                  interpolation: { type: 'spring' },
+              content: {
+                translationX: {
+                  from: Math.min(kuan_du, 48),
+                  to: 0,
+                  duration: 260,
+                  interpolation: { type: 'decelerate' },
                 },
-              ],
-              elementTransitions: [
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.songlistDetail_title,
-                  alpha: {
-                    from: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationX: {
-                    from: 16, // Animate translationX from 16dp to 0dp
-                    duration: 300,
-                  },
+                alpha: {
+                  from: 0,
+                  to: 1,
+                  duration: 200,
                 },
-              ],
-              // content: {
-              //   scaleX: {
-              //     from: 1.2,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              //   scaleY: {
-              //     from: 1.2,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              //   alpha: {
-              //     from: 0,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              // },
+              },
             },
             pop: {
-              sharedElementTransitions: [
-                {
-                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${xin_xi.id}`,
-                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${xin_xi.id}`,
-                  interpolation: { type: 'spring' },
+              content: {
+                translationX: {
+                  from: 0,
+                  to: Math.min(kuan_du, 48),
+                  duration: 220,
+                  interpolation: { type: 'accelerate' },
                 },
-              ],
-              elementTransitions: [
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.songlistDetail_title,
-                  alpha: {
-                    to: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationX: {
-                    to: 16, // Animate translationX from 16dp to 0dp
-                    duration: 300,
-                  },
+                alpha: {
+                  from: 1,
+                  to: 0,
+                  duration: 180,
                 },
-              ],
-              // content: {
-              //   alpha: {
-              //     from: 1,
-              //     to: 0,
-              //     duration: 200,
-              //   },
-              // },
+              },
             },
           },
         },
@@ -323,42 +291,11 @@ export function pushSonglistDetailScreen(zu_jian_biao_shi_2: string, xin_xi: Lis
   })
 }
 export function pushCommentScreen(zu_jian_biao_shi: string) {
-  /*
-    Navigation.setDefaultOptions({
-      topBar: {
-        background: {
-          color: '#039893',
-        },
-        title: {
-          color: 'white',
-        },
-        backButton: {
-          title: '', // Remove previous screen name from back button
-          color: 'white',
-        },
-        buttonColor: 'white',
-      },
-      statusBar: {
-        style: 'light',
-      },
-      layout: {
-        orientation: ['portrait'],
-      },
-      bottomTabs: {
-        titleDisplayMode: 'alwaysShow',
-      },
-      bottomTab: {
-        textColor: 'gray',
-        selectedTextColor: 'black',
-        iconColor: 'gray',
-        selectedIconColor: 'black',
-      },
-    })
-  */
-  requestAnimationFrame(() => {
+  if (!zu_jian_biao_shi) return
+  void yun_xing_fang_chong_tui_ru(`${zu_jian_biao_shi}:${COMMENT_SCREEN}`, async() => {
     const zhu_ti = themeState.theme
 
-    void Navigation.push(zu_jian_biao_shi, {
+    return Navigation.push(zu_jian_biao_shi, {
       component: {
         name: COMMENT_SCREEN,
         options: {

@@ -60,57 +60,55 @@ const suo_yin_ying_she = [
   'nav_setting',
 ] as const
 
+const KONG_XIAN_HUI_FU_CHAO_SHI_SETTLING_MS = 850
+const KONG_XIAN_HUI_FU_CHAO_SHI_DRAGGING_MS = 2500
+
 const Main = () => {
   const bian_liang_pager_shi_tu_yin_yong = useRef<ComponentRef<typeof PagerView>>(null)
-  let ji_huo_suo_yin_yong = useRef(shi_tu_ying_she[commonState.navActiveId])
-  // const isScrollingRef = useRef(false)
-  // const scrollPositionRef = useRef(-1)
+  const ji_huo_suo_yin_yong = useRef(shi_tu_ying_she[commonState.navActiveId])
+  const kong_xian_dou_di_ding_shi_qi_yin_yong = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // const handlePageScroll = useCallback(({ nativeEvent }) => {
-  //   console.log(nativeEvent.offset, activeIndexRef.current)
-  //   // if (activeIndexRef.current == -1) return
-  //   // if (nativeEvent.offset == 0) {
-  //   //   isScrollingRef.current = false
+  const qing_chu_kong_xian_dou_di = useCallback(() => {
+    if (kong_xian_dou_di_ding_shi_qi_yin_yong.current) {
+      clearTimeout(kong_xian_dou_di_ding_shi_qi_yin_yong.current)
+      kong_xian_dou_di_ding_shi_qi_yin_yong.current = null
+    }
+  }, [])
 
-  //   //   const index = nativeEvent.position
-  //   //   if (activeIndexRef.current == index) return
-  //   //   activeIndexRef.current = index
-  //   //   setNavActiveIndex(index)
-  //   // } else if (!isScrollingRef.current) {
-  //   //   isScrollingRef.current = true
-  //   // }
-  // }, [setNavActiveIndex])
+  const an_pai_kong_xian_dou_di = useCallback((yan_chi_ms: number) => {
+    qing_chu_kong_xian_dou_di()
+    kong_xian_dou_di_ding_shi_qi_yin_yong.current = setTimeout(() => {
+      kong_xian_dou_di_ding_shi_qi_yin_yong.current = null
+      global.lx.homePagerIdle = true
+    }, yan_chi_ms)
+  }, [qing_chu_kong_xian_dou_di])
 
   const xiang_ying_ye_ma_xuan_zhong = useCallback(({ nativeEvent: bian_liang_native_shi_jian_2 }: PagerViewOnPageSelectedEvent) => {
-    // console.log(nativeEvent)
+    qing_chu_kong_xian_dou_di()
+    global.lx.homePagerIdle = true
     ji_huo_suo_yin_yong.current = bian_liang_native_shi_jian_2.position
     if (ji_huo_suo_yin_yong.current != shi_tu_ying_she[commonState.navActiveId]) {
       setNavActiveId(suo_yin_ying_she[ji_huo_suo_yin_yong.current])
     }
-  }, [])
+  }, [qing_chu_kong_xian_dou_di])
 
   const xiang_ying_ye_ma_gun_dong = useCallback(({ nativeEvent: bian_liang_native_shi_jian }: PageScrollStateChangedNativeEvent) => {
-    // console.log(nativeEvent)
-    const bian_liang_idle = bian_liang_native_shi_jian.pageScrollState == 'idle'
+    const gun_dong_zhuang_tai = bian_liang_native_shi_jian.pageScrollState
+    const bian_liang_idle = gun_dong_zhuang_tai == 'idle'
+    if (bian_liang_idle) {
+      qing_chu_kong_xian_dou_di()
+    } else {
+      an_pai_kong_xian_dou_di(
+        gun_dong_zhuang_tai == 'dragging'
+          ? KONG_XIAN_HUI_FU_CHAO_SHI_DRAGGING_MS
+          : KONG_XIAN_HUI_FU_CHAO_SHI_SETTLING_MS,
+      )
+    }
     if (global.lx.homePagerIdle != bian_liang_idle) global.lx.homePagerIdle = bian_liang_idle
-    // if (nativeEvent.pageScrollState != 'idle') return
-    // if (scrollPositionRef.current != commonState.navActiveIndex) {
-    //   setNavActiveIndex(scrollPositionRef.current)
-    // }
-    // if (activeIndexRef.current == -1) return
-    // if (nativeEvent.offset == 0) {
-    //   isScrollingRef.current = false
-
-    //   const index = nativeEvent.position
-    //   if (activeIndexRef.current == index) return
-    //   activeIndexRef.current = index
-    //   setNavActiveIndex(index)
-    // } else if (!isScrollingRef.current) {
-    //   isScrollingRef.current = true
-    // }
-  }, [])
+  }, [an_pai_kong_xian_dou_di, qing_chu_kong_xian_dou_di])
 
   useEffect(() => {
+    global.lx.homePagerIdle = true
     const chu_li_geng_xin = (biao_shi: CommonState['navActiveId']) => {
       const suo_yin = shi_tu_ying_she[biao_shi]
       if (ji_huo_suo_yin_yong.current == suo_yin) return
@@ -121,14 +119,15 @@ const Main = () => {
       if (!jian_ming_zu.includes('common.homePageScroll')) return
       bian_liang_pager_shi_tu_yin_yong.current?.setScrollEnabled(she_zhi['common.homePageScroll']!)
     }
-    // window.requestAnimationFrame(() => pagerViewRef.current && pagerViewRef.current.setPage(activeIndexRef.current))
     global.state_event.on('navActiveIdUpdated', chu_li_geng_xin)
     global.state_event.on('configUpdated', chu_li_pei_zhi_geng_xin)
     return () => {
+      qing_chu_kong_xian_dou_di()
+      global.lx.homePagerIdle = true
       global.state_event.off('navActiveIdUpdated', chu_li_geng_xin)
       global.state_event.off('configUpdated', chu_li_pei_zhi_geng_xin)
     }
-  }, [])
+  }, [qing_chu_kong_xian_dou_di])
 
 
   const zu_jian = useMemo(() => (
@@ -193,4 +192,3 @@ const yang_shi = createStyle({
 
 
 export default Main
-

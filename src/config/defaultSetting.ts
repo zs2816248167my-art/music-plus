@@ -62,7 +62,7 @@ const defaultSetting: LX.AppSetting = {
   'playDetail.isShowLyricProgressSetting': false,
 
   'desktopLyric.enable': false,
-  'desktopLyric.isLock': false,
+  'desktopLyric.isLock': true,
   'desktopLyric.width': 100,
   'desktopLyric.maxLineNum': 5,
   'desktopLyric.isSingleLine': false,

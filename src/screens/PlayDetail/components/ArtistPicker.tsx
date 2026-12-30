@@ -21,23 +21,59 @@ export default forwardRef<ArtistPickerRef, { componentId: string, music?: LX.Mus
   const ban_ben = useRef(0)
   const yi_da_kai = useRef(false)
   const bian_liang_closing = useRef(false)
+  const guan_bi_chao_shi = useRef<ReturnType<typeof setTimeout> | null>(null)
   const yi_gua_zai = useRef(true)
-  const chong_zhi = useCallback(() => { ban_ben.current++; yi_da_kai.current = false; bian_liang_closing.current = false; dong_hua.stopAnimation(); dong_hua.setValue(0); ji_he_ke_jian(false) }, [dong_hua])
+  const qing_chu_guan_bi_chao_shi = useCallback(() => {
+    if (guan_bi_chao_shi.current != null) {
+      clearTimeout(guan_bi_chao_shi.current)
+      guan_bi_chao_shi.current = null
+    }
+  }, [])
+  const chong_zhi = useCallback(() => {
+    qing_chu_guan_bi_chao_shi()
+    ban_ben.current++
+    yi_da_kai.current = false
+    bian_liang_closing.current = false
+    dong_hua.stopAnimation()
+    dong_hua.setValue(0)
+    if (yi_gua_zai.current) ji_he_ke_jian(false)
+  }, [dong_hua, qing_chu_guan_bi_chao_shi])
   useEffect(() => {
     yi_gua_zai.current = true
-    return () => { yi_gua_zai.current = false; dong_hua.stopAnimation() }
-  }, [dong_hua])
+    return () => {
+      yi_gua_zai.current = false
+      qing_chu_guan_bi_chao_shi()
+      yi_da_kai.current = false
+      bian_liang_closing.current = false
+      dong_hua.stopAnimation()
+    }
+  }, [dong_hua, qing_chu_guan_bi_chao_shi])
   // Cancelling or changing songs invalidates the lookup, including single-artist auto navigation.
   useEffect(() => { chong_zhi() }, [yin_yue?.id, chong_zhi])
   useNavigationComponentDidDisappear(zu_jian_biao_shi, chong_zhi)
   const guan_bi = (bian_liang_after?: () => void) => {
+    if (!yi_da_kai.current && !bian_liang_closing.current) return
     if (bian_liang_closing.current) return
     bian_liang_closing.current = true
     ban_ben.current++
+    qing_chu_guan_bi_chao_shi()
+    dong_hua.stopAnimation()
+    let yi_wan_cheng_hui_diao = false
+    const wan_cheng_guan_bi = (zhi_xing_hou_xu: boolean) => {
+      if (yi_wan_cheng_hui_diao) return
+      yi_wan_cheng_hui_diao = true
+      qing_chu_guan_bi_chao_shi()
+      yi_da_kai.current = false
+      bian_liang_closing.current = false
+      if (!yi_gua_zai.current) return
+      ji_he_ke_jian(false)
+      if (zhi_xing_hou_xu) bian_liang_after?.()
+    }
+    guan_bi_chao_shi.current = setTimeout(() => {
+      wan_cheng_guan_bi(true)
+    }, 320)
     Animated.timing(dong_hua, { toValue: 0, duration: 190, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished: yi_wan_cheng }) => {
-      if (!yi_wan_cheng || !yi_gua_zai.current) return
-      ji_he_ke_jian(false); yi_da_kai.current = false; bian_liang_closing.current = false
-      bian_liang_after?.()
+      wan_cheng_guan_bi(yi_wan_cheng || Boolean(bian_liang_after))
     })
   }
   const bian_liang_navigate = (ge_shou: Artist) => { guan_bi(() => { void navigations.pushArtistScreen(zu_jian_biao_shi, ge_shou).catch(() => { toast('歌手页面打开失败，请重试') }) }) }

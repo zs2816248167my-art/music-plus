@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -42,17 +43,21 @@ public final class PlaybackCache {
     private static final long MAX_PREFETCH_BYTES = 2 * 1024 * 1024L;
 
     private final SimpleCache cache;
-    private final ThreadPoolExecutor executor = new ThreadPoolExecutor(
-            1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), runnable -> {
-                Thread thread = new Thread(runnable, "TrackPlayer-prefetch");
-                thread.setDaemon(true);
-                return thread;
-            });
+    private final ThreadPoolExecutor executor = singleWorker("TrackPlayer-prefetch");
+    private final ThreadPoolExecutor queryExecutor = singleWorker("TrackPlayer-cache-query");
     private PrefetchJob latestJob;
     private int pendingClears;
 
     public PlaybackCache(SimpleCache cache) {
         this.cache = cache;
+    }
+
+    private static ThreadPoolExecutor singleWorker(String name) {
+        return new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), runnable -> {
+            Thread thread = new Thread(runnable, name);
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
     public static DefaultHttpDataSource.Factory createHttpDataSourceFactory(
@@ -113,7 +118,7 @@ public final class PlaybackCache {
         return cache == null || isEmpty(key) ? 0 : Math.max(0, cache.getCachedLength(key, 0, Long.MAX_VALUE));
     }
 
-    private WritableMap buildCacheStatusMap(String cacheKey) {
+    public WritableMap getCacheStatus(String cacheKey) {
         long cachedBytes = getCachedPrefixBytes(cache, cacheKey);
         long contentLength = cache == null || isEmpty(cacheKey) ? C.LENGTH_UNSET
                 : ContentMetadata.getContentLength(cache.getContentMetadata(cacheKey));
@@ -126,25 +131,35 @@ public final class PlaybackCache {
         return status;
     }
 
-    public WritableMap getCacheStatus(String cacheKey) {
-        return buildCacheStatusMap(cacheKey);
+    private interface CacheQuery {
+        Object read(String key);
     }
 
     public void getCacheStatusAsync(String cacheKey, Promise promise) {
-        if (cache == null || isEmpty(cacheKey) || executor.isShutdown()) {
-            promise.resolve(buildCacheStatusMap(null));
+        queryCache(cacheKey, promise, this::getCacheStatus);
+    }
+
+    public void isCachedAsync(String cacheKey, Promise promise) {
+        queryCache(cacheKey, promise, key -> getCachedPrefixBytes(cache, key) > 0);
+    }
+
+    private void queryCache(String cacheKey, Promise promise, CacheQuery query) {
+        if (cache == null || isEmpty(cacheKey) || queryExecutor.isShutdown()) {
+            promise.resolve(query.read(null));
             return;
         }
         try {
-            executor.execute(() -> {
+            queryExecutor.execute(() -> {
+                Object result;
                 try {
-                    promise.resolve(buildCacheStatusMap(cacheKey));
+                    result = query.read(queryExecutor.isShutdown() ? null : cacheKey);
                 } catch (Exception ex) {
-                    promise.resolve(buildCacheStatusMap(null));
+                    result = query.read(null);
                 }
+                promise.resolve(result);
             });
-        } catch (Exception ex) {
-            promise.resolve(buildCacheStatusMap(null));
+        } catch (RejectedExecutionException ex) {
+            promise.resolve(query.read(null));
         }
     }
 
@@ -154,19 +169,7 @@ public final class PlaybackCache {
             promise.resolve(null);
             return;
         }
-        try {
-            executor.execute(() -> {
-                try {
-                    cache.removeResource(cacheKey);
-                } catch (Exception ex) {
-                    Log.d(Utils.LOG, "Playback cache remove failed: " + ex.getClass().getSimpleName());
-                } finally {
-                    promise.resolve(null);
-                }
-            });
-        } catch (Exception ex) {
-            promise.resolve(null);
-        }
+        executor.execute(new CacheMutation(cacheKey, promise));
     }
 
     public synchronized void cancel(String cacheKey) {
@@ -195,9 +198,44 @@ public final class PlaybackCache {
             return;
         }
         pendingClears++;
-        executor.execute(() -> {
+        executor.execute(new CacheMutation(null, promise));
+    }
+
+    private final class CacheMutation implements Runnable {
+        private final String cacheKey;
+        private final Promise promise;
+
+        CacheMutation(String cacheKey, Promise promise) {
+            this.cacheKey = cacheKey;
+            this.promise = promise;
+        }
+
+        void cancel() {
+            if (cacheKey == null) {
+                synchronized (PlaybackCache.this) {
+                    pendingClears--;
+                }
+                promise.reject("cache_clear_failed", "Playback cache closed");
+            } else {
+                promise.resolve(null);
+            }
+        }
+
+        @Override
+        public void run() {
+            if (cacheKey != null) {
+                try {
+                    cache.removeResource(cacheKey);
+                } catch (Exception ex) {
+                    Log.d(Utils.LOG, "Playback cache remove failed: " + ex.getClass().getSimpleName());
+                } finally {
+                    promise.resolve(null);
+                }
+                return;
+            }
             try {
                 for (String key : new ArrayList<>(cache.getKeys())) {
+                    if (executor.isShutdown()) throw new InterruptedIOException("Playback cache closed");
                     try {
                         cache.removeResource(key);
                     } catch (Exception singleEx) {
@@ -212,25 +250,26 @@ public final class PlaybackCache {
                     pendingClears--;
                 }
             }
-        });
+        }
     }
 
     public void shutdown() {
+        List<Runnable> pending;
         synchronized (this) {
             cancelAll();
-            executor.shutdown();
+            pending = executor.shutdownNow();
+            queryExecutor.shutdown();
         }
-        // LocalPlayback may release and reopen the same cache directory immediately.
-        // Wait until the worker has closed its data source and released any hole span.
-        boolean interrupted = false;
-        while (!executor.isTerminated()) {
-            try {
-                executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
-            } catch (InterruptedException ex) {
-                interrupted = true;
-            }
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(400);
+        for (Runnable task : pending) {
+            if (task instanceof CacheMutation) ((CacheMutation) task).cancel();
         }
-        if (interrupted) Thread.currentThread().interrupt();
+        try {
+            executor.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+            queryExecutor.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static final class PrefetchState {

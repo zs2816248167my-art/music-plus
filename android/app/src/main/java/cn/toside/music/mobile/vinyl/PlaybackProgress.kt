@@ -24,18 +24,26 @@ internal fun formatPlayerTime(seconds: Double): String {
 }
 
 @Composable
-internal fun PlaybackProgress(state: VinylPlayerState, onAction: PlayerAction, compact: Boolean = false) {
+internal fun PlaybackProgress(state: VinylPlayerState, onAction: PlayerAction, compact: Boolean = false,
+    onDraggingChange: (Boolean) -> Unit = {}) {
     val duration = state.duration.takeIf { it.isFinite() && it > 0 } ?: 0.0
     val ben_di_actual = if (duration > 0) (state.position / duration).toFloat().coerceIn(0f, 1f) else 0f
-    var dragging by remember { mutableStateOf(false) }
+    val qi_yong = state.hasTrack && duration > 0
+    val inset_xiang_su = with(LocalDensity.current) { 4.dp.toPx() }
+    var dragging by remember(qi_yong, state.trackId, duration, inset_xiang_su) { mutableStateOf(false) }
     var preview by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableFloatStateOf(1f) }
     val jin_du = if (dragging) preview else ben_di_actual
     val currentAction by rememberUpdatedState(onAction)
-    val qi_yong = state.hasTrack && duration > 0
-    // A new track cancels an in-progress scrub; regular position updates do not.
-    LaunchedEffect(state.trackId) { dragging = false }
-    val inset_xiang_su = with(LocalDensity.current) { 4.dp.toPx() }
+    val currentDraggingChange by rememberUpdatedState(onDraggingChange)
+    fun geng_xin_tuo_zhuai(value: Boolean) {
+        if (dragging == value) return
+        dragging = value
+        currentDraggingChange(value)
+    }
+    DisposableEffect(qi_yong, state.trackId, duration, inset_xiang_su) {
+        onDispose { geng_xin_tuo_zhuai(false) }
+    }
     fun ratio(x: Float) = ((x - inset_xiang_su) / (width - inset_xiang_su * 2).coerceAtLeast(1f)).coerceIn(0f, 1f)
     Column(Modifier.fillMaxWidth().padding(horizontal = if (compact) 16.dp else 27.dp)) {
         Canvas(Modifier.fillMaxWidth().height(if (compact) 24.dp else 44.dp).onSizeChanged { width = it.width.toFloat() }
@@ -44,7 +52,7 @@ internal fun PlaybackProgress(state: VinylPlayerState, onAction: PlayerAction, c
                 progressBarRangeInfo = ProgressBarRangeInfo(jin_du, 0f..1f)
                 if (qi_yong) setProgress { zhi -> currentAction("seek", zhi.coerceIn(0f, 1f) * duration); true }
             }
-            .pointerInput(qi_yong, state.trackId, duration, inset_xiang_su) {
+            .then(if (qi_yong) Modifier.pointerInput(state.trackId, duration, inset_xiang_su) {
                 // One recognizer owns both tap and scrub. Consume the down event
                 // before the dock's empty-space click handler can claim the gesture.
                 awaitEachGesture {
@@ -58,19 +66,19 @@ internal fun PlaybackProgress(state: VinylPlayerState, onAction: PlayerAction, c
                             if (shi_jian.changes.count { it.pressed } > 1) break
                             if (!ben_di_change.pressed) {
                                 ben_di_change.consume()
-                                if (qi_yong) currentAction("seek", mu_biao * duration)
+                                currentAction("seek", mu_biao * duration)
                                 break
                             }
-                            if (qi_yong && (dragging || (ben_di_change.position - ben_di_down.position).getDistance() > viewConfiguration.touchSlop)) {
-                                dragging = true
+                            if (dragging || (ben_di_change.position - ben_di_down.position).getDistance() > viewConfiguration.touchSlop) {
                                 mu_biao = ratio(ben_di_change.position.x)
                                 preview = mu_biao
+                                geng_xin_tuo_zhuai(true)
                             }
                             ben_di_change.consume()
                         }
-                    } finally { dragging = false }
+                    } finally { geng_xin_tuo_zhuai(false) }
                 }
-            }) {
+            } else Modifier)) {
             val ben_di_inset = 4.dp.toPx()
             val y = size.height / 2
             val jie_shu = size.width - ben_di_inset

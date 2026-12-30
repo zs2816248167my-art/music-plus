@@ -68,17 +68,17 @@ export default {
     if (state.playedList.some(qu_mu => qu_mu.musicInfo.id == xin_xi.musicInfo.id)) return
     state.playedList.push(xin_xi)
 
-    global.state_event.playPlayedListChanged({ ...state.playedList })
+    global.state_event.playPlayedListChanged([...state.playedList])
   },
   removePlayedList(suo_yin_2: number) {
     state.playedList.splice(suo_yin_2, 1)
 
-    global.state_event.playPlayedListChanged({ ...state.playedList })
+    global.state_event.playPlayedListChanged([...state.playedList])
   },
   clearPlayedList() {
     state.playedList = []
 
-    global.state_event.playPlayedListChanged({ ...state.playedList })
+    global.state_event.playPlayedListChanged([...state.playedList])
   },
   addTempPlayList(lie_biao: LX.Player.TempPlayListItem[]) {
     const ding_bu_lie_biao: Array<{ listId: string | null, musicInfo: LX.Music.MusicInfo | LX.Download.ListItem }> = []
@@ -92,17 +92,17 @@ export default {
     if (ding_bu_lie_biao.length) arrUnshift(state.tempPlayList, ding_bu_lie_biao.map(({ musicInfo: yin_yue_xin_xi_2, listId: lie_biao_shi_2 }) => ({ musicInfo: yin_yue_xin_xi_2, listId: lie_biao_shi_2, isTempPlay: true })))
     if (di_bu_lie_biao.length) arrPush(state.tempPlayList, di_bu_lie_biao.map(({ musicInfo: yin_yue_xin_xi, listId: lie_biao_shi }) => ({ musicInfo: yin_yue_xin_xi, listId: lie_biao_shi, isTempPlay: true })))
 
-    global.state_event.playTempPlayListChanged({ ...state.tempPlayList })
+    global.state_event.playTempPlayListChanged([...state.tempPlayList])
   },
   removeTempPlayList(suo_yin: number) {
     state.tempPlayList.splice(suo_yin, 1)
 
-    global.state_event.playTempPlayListChanged({ ...state.tempPlayList })
+    global.state_event.playTempPlayListChanged([...state.tempPlayList])
   },
   clearTempPlayeList() {
     state.tempPlayList = []
 
-    global.state_event.playTempPlayListChanged({ ...state.tempPlayList })
+    global.state_event.playTempPlayListChanged([...state.tempPlayList])
   },
   setLoadErrorPicUrl(di_zhi: string) {
     state.loadErrorPicUrl = di_zhi
