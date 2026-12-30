@@ -16,6 +16,20 @@ import { prefetchMusicUrl } from '@/core/player/player'
 
 export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
 
+const coverQueue = new Set<() => Promise<void>>()
+let activeCovers = 0
+const drainCovers = () => {
+  for (const load of coverQueue) {
+    if (activeCovers >= 4) break
+    coverQueue.delete(load)
+    activeCovers++
+    void load().catch(() => {}).finally(() => {
+      activeCovers--
+      drainCovers()
+    })
+  }
+}
+
 const useQualityTag = (yin_yue_xin_xi: LX.Music.MusicInfoOnline) => {
   const fan_yi = useI18n()
   let xin_xi: { type: BadgeType | null, text: string } = { type: null, text: '' }
@@ -52,13 +66,18 @@ export default memo(({ item: tiao_mu, index: suo_yin, showSource: xian_shi_lai_y
     ji_he_feng_mian_di_zhi(dang_qian_feng_mian_di_zhi)
     if (dang_qian_feng_mian_di_zhi) return () => { shi_fou_ji_huo = false }
 
-    void getPicPath({ musicInfo: tiao_mu }).then(di_zhi => {
+    const load = async() => {
+      const di_zhi = await getPicPath({ musicInfo: tiao_mu })
       if (!shi_fou_ji_huo || !di_zhi) return
       tiao_mu.meta.picUrl = di_zhi
       ji_he_feng_mian_di_zhi(di_zhi)
-    }).catch(() => {})
-
-    return () => { shi_fou_ji_huo = false }
+    }
+    coverQueue.add(load)
+    drainCovers()
+    return () => {
+      shi_fou_ji_huo = false
+      coverQueue.delete(load)
+    }
   }, [tiao_mu])
 
   const geng_duo_an_niu_yin_yong = useRef<TouchableOpacity>(null)
@@ -68,13 +87,13 @@ export default memo(({ item: tiao_mu, index: suo_yin, showSource: xian_shi_lai_y
       clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
       yu_re_ding_shi_qi_yin_yong.current = null
     }
-  }, [])
+  }, [tiao_mu])
   const chu_li_an_xia_kai_shi = () => {
     if (yu_re_ding_shi_qi_yin_yong.current != null) clearTimeout(yu_re_ding_shi_qi_yin_yong.current)
     yu_re_ding_shi_qi_yin_yong.current = setTimeout(() => {
       yu_re_ding_shi_qi_yin_yong.current = null
       prefetchMusicUrl(tiao_mu)
-    }, 90)
+    }, 20)
   }
   const chu_li_an_xia_jie_shu = () => {
     if (yu_re_ding_shi_qi_yin_yong.current != null) {

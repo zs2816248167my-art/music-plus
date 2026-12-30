@@ -175,3 +175,23 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
 }
 
 export const playbackSources = createSourceReliability({ load: async() => getData(jian_2), save: async li_shi => saveData(jian_2, li_shi) })
+
+const builtinOrders: Record<string, string[]> = {
+  wy: ['stellarwave', 'molan', 'fish', 'sixinone', 'helloworld', 'dialen'],
+  tx: ['sixinone', 'fish', 'molan', 'stellarwave', 'dialen', 'helloworld'],
+  kw: ['helloworld', 'molan', 'dialen', 'sixinone', 'fish', 'stellarwave'],
+  kg: ['fish', 'molan', 'sixinone', 'dialen', 'helloworld', 'stellarwave'],
+  mg: ['molan', 'fish', 'sixinone', 'dialen', 'helloworld', 'stellarwave'],
+}
+
+export const getPreferredBuiltinApiOrder = (source: string) =>
+  (builtinOrders[source] ?? []).map(name => `user_api_builtin_${name}`)
+
+export const rankBuiltinApiIds = (source: string, ids: readonly string[]) => {
+  const order = getPreferredBuiltinApiOrder(source)
+  const score = (id: string) => {
+    const rank = order.indexOf(id)
+    return playbackSources.latencyMs(id, source) ?? (1500 + (rank < 0 ? order.length : rank))
+  }
+  return [...ids].sort((a, b) => score(a) - score(b))
+}

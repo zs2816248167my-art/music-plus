@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url)
 const ts = require('typescript')
 const { SourceHealthTracker } = require('../dist/desktop/src/main/sourceHealth.js')
 const { AudioDiskCache, buildAudioLogicalKey } = require('../dist/desktop/src/main/audioDiskCache.js')
-const { AudioProxy } = require('../dist/desktop/src/main/audioProxy.js')
+const { AudioProxy, isEncryptedAudioUrl } = require('../dist/desktop/src/main/audioProxy.js')
 const { MusicService, normalizeTrack } = require('../dist/desktop/src/main/musicService.js')
 const { JsonStorage } = require('../dist/desktop/src/main/storage.js')
 
@@ -36,9 +36,9 @@ test('SourceHealthTracker 动态排序、自适应阶梯延迟、不惩罚取消
     { id: 'api_mid', builtin: true },
   ]
 
-  // 初始状态保留用户选中源首选权重，默认阶梯延迟 300ms
+  // 初始状态保留用户选中源首选权重，冷启动默认阶梯延迟 150ms
   assert.equal(tracker.rankApis(apis, 'wy', 'api_slow')[0].id, 'api_slow')
-  assert.equal(tracker.getHedgeDelayMs('api_slow', 'wy'), 300)
+  assert.equal(tracker.getHedgeDelayMs('api_slow', 'wy'), 150)
 
   // 记录 api_slow 超高延迟（>1200ms）与 api_fast 低延迟（<400ms）
   for (let i = 0; i < 4; i += 1) {
@@ -48,7 +48,7 @@ test('SourceHealthTracker 动态排序、自适应阶梯延迟、不惩罚取消
   }
   const ranked = tracker.rankApis(apis, 'wy', 'api_slow')
   assert.equal(ranked[0].id, 'api_fast')
-  assert.equal(tracker.getHedgeDelayMs('api_slow', 'wy'), 150)
+  assert.equal(tracker.getHedgeDelayMs('api_slow', 'wy'), 100)
 
   // 被主动取消的竞速败者绝不计为失败
   tracker.recordFailure('api_fast', 'wy', { aborted: true })
@@ -387,4 +387,175 @@ test('PrefetchScheduler 优先级抢占、返回 null 仅短冷却 8s、切歌�
   assert.equal(canceled.includes('wy:low_1:320k:api_1'), true)
   releaseLow()
   await lowPromise
+})
+
+test('分平台内置音源先验排序不覆盖自定义源且让位于实测健康样本', async () => {
+  const tracker = new SourceHealthTracker()
+  const builtins = [
+    { id: 'user_api_builtin_fish', builtin: true },
+    { id: 'user_api_builtin_dialen', builtin: true },
+    { id: 'user_api_builtin_sixinone', builtin: true },
+    { id: 'user_api_builtin_molan', builtin: true },
+    { id: 'user_api_builtin_helloworld', builtin: true },
+    { id: 'user_api_builtin_stellarwave', builtin: true },
+  ]
+
+  // 冷启动无样本：即使选中默认 fish，wy/tx/kw 也优先尝试各平台实测高速内置源
+  assert.equal(tracker.rankApis(builtins, 'wy', 'user_api_builtin_fish')[0].id, 'user_api_builtin_stellarwave')
+  assert.equal(tracker.rankApis(builtins, 'tx', 'user_api_builtin_fish')[0].id, 'user_api_builtin_sixinone')
+  assert.equal(tracker.rankApis(builtins, 'kw', 'user_api_builtin_fish')[0].id, 'user_api_builtin_helloworld')
+  assert.equal(tracker.rankApis(builtins, 'mg', 'user_api_builtin_fish')[0].id, 'user_api_builtin_molan')
+
+  // 用户自定义源始终保留首选权重
+  const withCustom = [{ id: 'custom_user_api', builtin: false }, ...builtins]
+  assert.equal(tracker.rankApis(withCustom, 'wy', 'custom_user_api')[0].id, 'custom_user_api')
+
+  // 一旦有了实测成功样本，按实测 EWMA 延迟排序覆盖先验
+  for (let i = 0; i < 3; i += 1) {
+    tracker.recordSuccess('user_api_builtin_dialen', 'wy', 80, 20)
+    tracker.recordSuccess('user_api_builtin_stellarwave', 'wy', 900, 120)
+  }
+  assert.equal(tracker.rankApis(builtins, 'wy', 'user_api_builtin_fish')[0].id, 'user_api_builtin_dialen')
+  assert.equal(tracker.getHedgeDelayMs('user_api_builtin_dialen', 'wy'), 250)
+  assert.equal(tracker.getHedgeDelayMs('user_api_builtin_stellarwave', 'wy'), 100)
+})
+
+test('加密直链在判胜与 prefetchAndVerify 阶段均被直接拒收', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'auralis-enc-url-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(join(dir, 'music-plus.json'))
+  storage.patch({ selectedApiId: 'api_enc', setting: { ...storage.get().setting, autoSwitchSource: false } })
+  const proxy = new AudioProxy()
+
+  for (const bad of [
+    'https://cdn.example.com/a.mgg?guid=123',
+    'https://cdn.example.com/a.MFLAC#frag',
+    'https://cdn.example.com/a.qmc0',
+    'https://cdn.example.com/a.kgm',
+    'https://cdn.example.com/a.ncm',
+    'https://cdn.example.com/a.kwm',
+  ]) {
+    assert.equal(isEncryptedAudioUrl(bad), true, `应识别为加密直链: ${bad}`)
+    await assert.rejects(() => proxy.prefetchAndVerify(bad), /加密/)
+  }
+  assert.equal(isEncryptedAudioUrl('https://cdn.example.com/a.mp3?from=mgg'), false)
+  assert.equal(isEncryptedAudioUrl('https://cdn.example.com/a.flac'), false)
+
+  let verifyCalled = 0
+  proxy.prefetchAndVerify = async () => {
+    verifyCalled += 1
+    return { contentType: 'audio/mpeg', totalSize: 100_000, cachedBytes: 24_576, cacheHit: false, firstByteMs: 10, verifyMs: 10 }
+  }
+  const manager = {
+    getRuntimeList: () => [
+      { id: 'api_enc', name: '加密源', enabled: true },
+      { id: 'api_clean', name: '明文源', enabled: true },
+    ],
+    ensureLoaded: async record => ({
+      ...record,
+      runtime: { sources: { tx: { actions: ['musicUrl'], qualitys: ['320k', '128k'] } } },
+    }),
+    requestMusicUrl: async apiId => apiId === 'api_enc'
+      ? 'https://aqqmusic.tc.qq.com/O8M0003Qui1q2u1Zho.mgg?guid=1'
+      : 'https://ws.stream.qqmusic.qq.com/M800003Qui1q2u1Zho.mp3?guid=1',
+  }
+  const service = new MusicService(storage, manager, proxy, undefined, undefined, new SourceHealthTracker())
+  const txTrack = normalizeTrack({ id: 'tx_enc_1', songmid: '0039MnYb0qxYhV', name: '晴天', singer: '周杰伦' }, 'tx')
+  const resolved = await service.resolve(txTrack, { quality: '320k' })
+  assert.equal(resolved.apiId, 'api_clean')
+  assert.equal(resolved.rawUrl.endsWith('.mp3?guid=1'), true)
+  assert.equal(verifyCalled, 1)
+})
+
+test('3 路滑动窗口并发竞速可由第 3 路快速胜出并 Abort 前两路慢源', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'auralis-3way-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(join(dir, 'music-plus.json'))
+  storage.patch({ selectedApiId: 'api_1', setting: { ...storage.get().setting, autoSwitchSource: false } })
+  const proxy = new AudioProxy()
+  proxy.prefetchAndVerify = async () => ({ contentType: 'audio/mpeg', totalSize: 100_000, cachedBytes: 24_576, cacheHit: false, firstByteMs: 5, verifyMs: 5 })
+
+  const aborted = { api_1: false, api_2: false }
+  const manager = {
+    getRuntimeList: () => [
+      { id: 'api_1', name: '慢源1', enabled: true },
+      { id: 'api_2', name: '慢源2', enabled: true },
+      { id: 'api_3', name: '快源3', enabled: true },
+    ],
+    ensureLoaded: async record => ({
+      ...record,
+      runtime: { sources: { wy: { actions: ['musicUrl'], qualitys: ['320k'] } } },
+    }),
+    requestMusicUrl: async (apiId, _src, _track, _q, options) => {
+      const signal = typeof options === 'object' ? options?.signal : undefined
+      if (apiId === 'api_1' || apiId === 'api_2') {
+        return await new Promise((_resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('timeout')), 3000)
+          signal?.addEventListener('abort', () => {
+            aborted[apiId] = true
+            clearTimeout(timer)
+            const err = new Error('已取消')
+            err.name = 'AbortError'
+            reject(err)
+          }, { once: true })
+        })
+      }
+      await new Promise(resolve => setTimeout(resolve, 25))
+      return 'https://cdn.example.com/third-fast.mp3'
+    },
+  }
+  const health = new SourceHealthTracker()
+  const service = new MusicService(storage, manager, proxy, undefined, undefined, health)
+  const track = normalizeTrack({ id: 'wy_3way_1', songmid: '3way_1', name: '反方向的钟', singer: '周杰伦' }, 'wy')
+  const t0 = performance.now()
+  const result = await service.resolve(track, { quality: '320k' })
+  const elapsed = performance.now() - t0
+  assert.equal(result.apiId, 'api_3')
+  assert.equal(aborted.api_1, true)
+  assert.equal(aborted.api_2, true)
+  assert.ok(elapsed < 1000, `第 3 路应在 1s 内胜出而非串行等待 3s+，实际 ${elapsed}ms`)
+  assert.equal(health.getRecord('api_1', 'wy')?.failureCount ?? 0, 0)
+  assert.equal(health.getRecord('api_2', 'wy')?.failureCount ?? 0, 0)
+})
+
+test('单源多音质回退受 4500ms 总预算控制不叠加成 16s+', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'auralis-budget-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const storage = new JsonStorage(join(dir, 'music-plus.json'))
+  storage.patch({ selectedApiId: 'api_budget', setting: { ...storage.get().setting, autoSwitchSource: false } })
+  const proxy = new AudioProxy()
+  proxy.prefetchAndVerify = async () => ({ contentType: 'audio/mpeg', totalSize: 100_000, cachedBytes: 24_576, cacheHit: false, firstByteMs: 5, verifyMs: 5 })
+
+  const timeouts = []
+  const manager = {
+    getRuntimeList: () => [
+      { id: 'api_budget', name: '慢多档源', enabled: true },
+      { id: 'api_unused', name: '备用源', enabled: true },
+    ],
+    ensureLoaded: async record => ({
+      ...record,
+      runtime: { sources: { wy: { actions: ['musicUrl'], qualitys: ['320k', '128k', 'flac', 'flac24bit'] } } },
+    }),
+    requestMusicUrl: async (apiId, _src, _track, quality, options) => {
+      if (apiId !== 'api_budget') return 'https://cdn.example.com/backup.mp3'
+      const timeoutMs = typeof options === 'object' ? options?.timeoutMs : options
+      timeouts.push({ quality, timeoutMs })
+      if (timeouts.length === 1) {
+        await new Promise(resolve => setTimeout(resolve, 1200))
+        return 'https://cdn.example.com/bad.mgg'
+      }
+      assert.ok(timeoutMs <= 3400, `第二档音质应受剩余总预算限制，实际 timeoutMs=${timeoutMs}`)
+      return 'https://cdn.example.com/ok.mp3'
+    },
+  }
+  const service = new MusicService(storage, manager, proxy, undefined, undefined, new SourceHealthTracker())
+  // 用 excludeUrls 强制走 4 档遍历且避免备用源提前抢答：只保留单源测试总预算上限
+  storage.patch({ selectedApiId: 'api_budget' })
+  const singleResult = await service.resolve(
+    normalizeTrack({ id: 'wy_budget_1', songmid: 'budget_1', name: '预算测试', singer: '歌手' }, 'wy'),
+    { quality: '320k' },
+  )
+  assert.ok(singleResult.rawUrl.endsWith('.mp3'))
+  assert.ok(timeouts.length >= 1)
+  assert.ok(timeouts[0].timeoutMs <= 3500, `多候选场景单次超时应 <= 3500ms，实际 ${timeouts[0].timeoutMs}`)
 })

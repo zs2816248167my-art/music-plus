@@ -44,6 +44,22 @@ export interface PrefetchVerifyResult {
   verifyMs?: number
 }
 
+const jia_mi_yin_pin_kuo_zhan_zheng_ze = /\.(mgg|mflac|mflac0|mflac1|qmc|qmc0|qmc3|qmcflac|kgm|kgma|vpr|ncm|tm0|tm2|tm3|tm6|kwm)$/i
+
+/**
+ * 判断直链 URL 是否指向不可直接解码播放的加密音频容器（忽略大小写与 query/hash）。
+ */
+export const isEncryptedAudioUrl = (di_zhi: string): boolean => {
+  if (!di_zhi || typeof di_zhi !== 'string') return false
+  let lu_jing = di_zhi.trim()
+  try {
+    lu_jing = new URL(lu_jing).pathname
+  } catch {
+    lu_jing = lu_jing.split(/[?#]/, 1)[0]
+  }
+  return jia_mi_yin_pin_kuo_zhan_zheng_ze.test(lu_jing)
+}
+
 const jian_ce_yin_pin_mo_shu = (huan_chong: Buffer): { supportedMime?: string; rejectedReason?: string } => {
   if (huan_chong.length < 4) return {}
   // 去除 UTF-8 BOM 与前导空白以识别伪装为音频的文本/HTML/XML/JSON 响应
@@ -629,6 +645,9 @@ export class AudioProxy {
     yuan_shi_di_zhi: string,
     xuan_xiang?: PrefetchVerifyOptions,
   ): Promise<PrefetchVerifyResult> {
+    if (isEncryptedAudioUrl(yuan_shi_di_zhi)) {
+      throw new Error('上游返回加密音频直链，桌面端暂不支持解码')
+    }
     const huo_yue_liu = this.huo_yue_liu_biao.get(yuan_shi_di_zhi)
     if (huo_yue_liu && !huo_yue_liu.error) {
       if (xuan_xiang?.cacheContext && !huo_yue_liu.cacheContext) {

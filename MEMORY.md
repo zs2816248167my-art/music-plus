@@ -680,3 +680,29 @@
 - **版本升级**：根目录 `package.json` 升级至 `2.0.7`（`versionCode: 21`），`desktop/package.json` 同步升级至 `2.0.7`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/version.json` 与 `publish/release-notes.md`。
 - **发布内容**：包含 `43193efa`（Android 加载推荐歌曲卡死与点击延迟根治，含共享推荐引擎 64x 重排提速、网易云异步加密与 16 字节密钥、`CryptoModule` 有界后台线程池、小封面缩略下采样、`ListeningHome` 虚拟化与错峰加载），Windows 桌面端同步内置共享推荐引擎与网易云 SDK 优化并同步更新本机 `desktop/release/win-unpacked/Auralis.exe`。
 - **发布流程**：构建 `Auralis-2.0.7-x64.exe` 与 `Auralis-2.0.7-portable.exe`，推送 `main` 与 `v2.0.7` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.7` Release。
+
+### 38. 双端搜索栏搜索歌曲后点击播放长时间卡在“歌曲链接获取中...”专项根治（Antigravity + Codex，2026-12-31）
+- **协同方式**：Antigravity 负责双端实网测速诊断、桌面端编码与压测、Android 端 diff 审查与边界对齐、双端全量验收与本机更新；Codex CLI（`codex-b exec`，`medium` 强度，激活配置 `WawAPI - CLI`，未触碰桌面端 `~/.codex`）负责前期交叉只读核查与 Android 端（Worker B，`src/` + `tools/`）完整实现。
+- **实网测速定位根因**（搜索「晴天 周杰伦」取 `320k`）：
+  1. **内置音源排序与当前实网严重倒挂**：搜索栏默认搜 `wy` + `tx`，但默认第 1 主源 `fish` 在这两平台 5s 超时，唯独排第 6 的 `stellarwave` 在 `wy` 仅 `53~153ms` 成功出链；`tx` 仅 `sixinone` 偶发可用，`molan` 返回无法播放的 `.mgg` 加密文件；`kw` 上 `helloworld` `108~170ms`；`mg` 上 `molan` `393ms`。
+  2. **Android 热备 `standby` 100% 静默失效**：`src/core/init/userApi/index.ts` 中 `requestStandbyMusicUrl` 直接传入新格式 `musicInfo`，未调用 `toOldMusicInfo()`，导致 4 个热备音源缺少 `songmid`/`hash`/`copyrightId`/`songId`；且原生 `UserApiModule.java` 已支持 `MAX_RUNTIMES = 3`，JS 层此前只用了 1 个写死首选 `molan` 的热备。
+  3. **双端竞速与拦截缺陷**：桌面端 `chang_shi_jie_xi` 仅对前 2 路做竞速、`slice(2)` 串行等待且单源多音质 8s 叠加成 16~32s；双端均未在判胜与写缓存前拦截 `.mgg/.mflac/.qmc*` 等加密直链；Android 端 `hasMusicUrlMemoryCache` 漏传 `apiId`，搜索页缺少首屏预热，列表项挂载无上限并发 `getPicPath`，`onPressIn` 90ms 延迟导致轻点无法命中预热。
+- **核心修复（14 个文件）**：
+  1. **Windows 桌面端（`desktop/src/main/{sourceHealth,audioProxy,musicService}.ts`、`desktop/test/desktop-speed-engine.test.mjs`）**：
+     - 新增分平台内置音源先验顺序（`wy → stellarwave`、`tx → sixinone`、`kw → helloworld`、`kg → fish`、`mg → molan`，不覆盖用户自定义源，有实测样本后按 EWMA 实测排序），冷启动阶梯延迟缩短至 `150ms`；
+     - 统一导出并接入 `isEncryptedAudioUrl` 拦截 17 种不可播加密音频后缀（判胜、`prefetchAndVerify` 与写缓存之前直接拒收）；
+     - `chang_shi_jie_xi` 升级为 **3 路滑动窗口并发竞速**（败者真实 `Abort` 且不计失败冷却），单次超时收紧至 `3500ms`、单源多音质总预算 `4500ms`，`light` 预热升级为 2 路并发；
+     - 新增**阶梯双轨跨源抢跑**（`tx` 600ms / 其余平台 1200ms 未出链即并发增量跨源换源，胜出立即 `Abort` 另一路）。
+  2. **Android 端（`src/core/init/userApi/index.ts`、`src/types/app.d.ts`、`src/core/player/{sourceReliability,urlResolver,player}.ts`、`src/screens/Home/Views/Search/CombinedResults.tsx`、`src/components/OnlineList/ListItem.tsx`、`tools/{test-builtin-source,test-playback-recovery,test-playback-standby}.cjs`）**：
+     - 修复 `requestStandbyMusicUrl` 改传 `toOldMusicInfo()`，启用原生 `MAX_RUNTIMES = 3` 双热备池（`standby` + `standby2`），按高互补组合（`stellarwave` + `sixinone` 等）预热并做请求代次隔离精准取消；
+     - `sourceReliability.ts` 新增分平台先验顺序与 `getPreferredBuiltinApiOrder` / `rankBuiltinApiIds`（`mg` 对齐桌面端为 `molan` 优先）；
+     - `urlResolver.ts` 接入 `isEncryptedAudioUrl`、最多 **3 路阶梯并发竞速**（非先验首选主源时 0ms 并发高速热备）、2 路并发增量跨平台换源与分平台切源兜底；
+     - 修复 `player.ts` 中 `hasMusicUrlMemoryCache` 漏传 `apiId`；`CombinedResults.tsx` 搜索首页稳定 250ms 后静默预热前 3 首；`ListItem.tsx` 按下预热缩至 `20ms`，挂载 `getPicPath` 限制上限 4 并发。
+- **已实测通过（2026-12-31）**：
+  - **桌面端实网搜索点播基准（默认 `fish` 选中）**：
+    - `wy` 晴天 / 七里香 / 反方向的钟：`24,000ms+` → **`252.7ms / 294.1ms / 438.0ms`**（首包 `67~292ms`，提速 **55x~95x+**），预热/缓存命中 **`0.02~0.08ms`**；
+    - `tx` 晴天：`9,518.6ms`（全源超时后跨源） → **`994.2ms`**（双轨抢跑自动切 `kw`/`helloworld`）；
+    - `kw` 晴天：`1,623ms` → **`0.6ms`**；`mg` 晴天：`5,005ms` 超时 → **`1,201.8ms`**。
+  - **桌面端验证与本机同步**：`npm run typecheck` 通过、`npm run build` 通过、`npm test` **93/93 全通过**（新增 4 组回归）；`npm run pack:win` 更新本机 `desktop/release/win-unpacked/Auralis.exe`，更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `836E784AC5D53F3A2F5DE37680D316EB8AB3D7F5A148B33118A0C6C5C4FDCC0B`（用户数据零损）。
+  - **根目录（Android TS）验证**：`npm run typecheck` 通过、`npm run lint`（0 错 0 警）通过、`npm test` **365/365 全通过**（含新增 `tools/test-playback-standby.cjs`）、`npm run build-test`（Metro Android bundle）通过。
+- **未验证项**：Android 端本次改动尚未重新打包 Debug/Release APK 在真机或模拟器上抓实机 `[TTFS]` logcat；桌面端尚未在图形界面人工点测，且未推送远程或发布新 GitHub Release。

@@ -42,7 +42,7 @@ function fixture({ api = 'test-api' } = {}) {
   }
   const stubs = {
     '@/core/music': { getMusicUrl: async options => { calls.push(options); return f.url(options.musicInfo, options) } },
-    '@/utils/data': { hasMusicUrlMemoryCache: () => false },
+    '@/utils/data': { hasMusicUrlMemoryCache: (...args) => { f.cacheArgs = args; return false } },
     '@/core/music/utils': {
       getPlayQuality: () => '128k',
       getOtherSource: async() => { searches++; return f.alternatives },
@@ -111,6 +111,7 @@ function fixture({ api = 'test-api' } = {}) {
     new Function('exports', 'require', 'global', 'console', 'Date', code)(exports, requireStub, global, { log() {}, warn() {} }, { now: () => f.now })
     return exports
   }
+  f.musicUtils = stubs['@/core/music/utils']
   f.player = load('src/core/player/player.ts')
   f.health = load('src/core/player/sourceReliability.ts').playbackSources
   f.setting = stubs['@/store/setting/state'].default.setting
@@ -149,13 +150,13 @@ test('a built-in API failure automatically hands off to the next built-in API', 
   const f = fixture({ api: 'user_api_builtin_fish' })
   f.url = async info => {
     if (f.setting['common.apiSource'] === 'user_api_builtin_fish') throw Error('fish unavailable')
-    if (f.setting['common.apiSource'] === 'user_api_builtin_dialen') return `https://audio.test/dialen-${info.source}.mp3`
+    if (f.setting['common.apiSource'] === 'user_api_builtin_sixinone') return `https://audio.test/sixinone-${info.source}.mp3`
     throw Error('unexpected built-in API')
   }
   await f.start()
-  assert.deepEqual(f.switches, ['user_api_builtin_dialen'])
-  assert.equal(f.resources.at(-1).url, 'https://audio.test/dialen-tx.mp3')
-  assert.equal(f.setting['common.apiSource'], 'user_api_builtin_dialen')
+  assert.deepEqual(f.switches, ['user_api_builtin_sixinone'])
+  assert.equal(f.resources.at(-1).url, 'https://audio.test/sixinone-tx.mp3')
+  assert.equal(f.setting['common.apiSource'], 'user_api_builtin_sixinone')
 })
 
 test('a new URL is tried once, then an actual playback failure moves to another platform', async() => {
@@ -455,4 +456,100 @@ test('a cancelled provider request cannot penalize its platform', async() => {
   const key = historyKey(f.state.playMusicInfo.musicInfo)
   assert.equal(f.health.blockedTrack('test-api', key, 'tx'), false)
   assert.equal(f.calls.length, 1)
+})
+
+test('wy starts stellarwave immediately beside hung fish, cancels the third lane and ignores late fish', async() => {
+  const f = fixture({ api: 'user_api_builtin_fish' })
+  const track = song('wy')
+  f.state.playMusicInfo.musicInfo = track
+  f.state.musicInfo.id = track.id
+  const fish = deferred()
+  f.url = () => fish.promise
+  const stellar = deferred()
+  const started = []
+  const canceled = []
+  f.global.lx.standbyUserApis = ['sixinone', 'stellarwave'].map(name => ({
+    getApiId: () => 'user_api_builtin_' + name,
+    supportsMusicUrl: () => true,
+    getQualityList: () => ['128k'],
+    requestMusicUrl: (source, info, type, timeout) => {
+      started.push([name, source, timeout])
+      return { promise: name === 'stellarwave' ? stellar.promise : deferred().promise, cancel: () => canceled.push(name) }
+    },
+  }))
+  await f.start()
+  assert.deepEqual(f.cacheArgs, [track, '128k', 'user_api_builtin_fish'])
+  assert.deepEqual(started, [['stellarwave', 'wy', 4000]])
+  assert.equal(f.calls.length, 1)
+  await f.advance(250)
+  assert.deepEqual(started[1], ['sixinone', 'wy', 4000])
+  stellar.resolve({ type: '128k', url: 'https://audio.test/fast.mp3' })
+  await f.flush()
+  assert.deepEqual(canceled, ['sixinone'])
+  fish.resolve('https://audio.test/late.mp3')
+  await f.flush()
+  assert.deepEqual(f.resources.map(r => r.url), ['https://audio.test/fast.mp3'])
+})
+
+test('encrypted primary and standby URLs cannot win a playback race', async() => {
+  const f = fixture({ api: 'user_api_builtin_fish' })
+  f.url = async() => 'https://audio.test/a.MGG?token=x#part'
+  f.global.lx.standbyUserApis = ['sixinone', 'stellarwave'].map(name => ({
+    getApiId: () => 'user_api_builtin_' + name,
+    supportsMusicUrl: () => true,
+    getQualityList: () => ['128k'],
+    requestMusicUrl: () => ({
+      promise: Promise.resolve({ url: 'https://audio.test/' + (name === 'sixinone' ? 'b.mgg' : 'c.mp3'), type: '128k' }),
+      cancel() {},
+    }),
+  }))
+  await f.start()
+  assert.deepEqual(f.resources.map(r => r.url), ['https://audio.test/c.mp3'])
+})
+
+test('incremental recovery races two candidates and ignores a late losing result', async() => {
+  const f = fixture()
+  const pending = deferred()
+  f.musicUtils.getOtherSourceIncremental = async(_, emit) => { emit(f.alternatives); return f.alternatives }
+  f.url = async info => {
+    if (info.source === 'tx') throw Error('unavailable')
+    return info.source === 'kw' ? pending.promise : 'https://audio.test/kg.mp3'
+  }
+  await f.start()
+  assert.deepEqual(f.calls.map(call => call.musicInfo.source), ['tx', 'kw', 'kg'])
+  assert.equal(f.resources[0].url, 'https://audio.test/kg.mp3')
+  pending.resolve('https://audio.test/late.mp3')
+  await f.flush()
+  assert.equal(f.resources.length, 1)
+})
+
+test('single standby compatibility keeps the 4500 ms primary deadline after the stagger fires', async() => {
+  const f = fixture({ api: 'user_api_builtin_sixinone' })
+  f.url = info => info.source === 'tx' ? deferred().promise : Promise.resolve('https://audio.test/kw.mp3')
+  let starts = 0
+  f.global.lx.standbyUserApi = {
+    getApiId: () => 'user_api_builtin_fish',
+    supportsMusicUrl: source => source === 'tx',
+    getQualityList: () => ['128k'],
+    requestMusicUrl: () => {
+      starts++
+      return { promise: Promise.reject(Error('standby unavailable')), cancel() {} }
+    },
+  }
+  await f.start()
+  assert.equal(starts, 0)
+  await f.advance(120)
+  assert.equal(starts, 1)
+  await f.advance(4500)
+  assert.equal(f.resources[0].url, 'https://audio.test/kw.mp3')
+})
+
+test('an unresolved history lookup gives the original song a chance after 250 ms', async() => {
+  const f = fixture()
+  f.health.preferred = () => ({ source: 'kw', id: 'kw' })
+  f.musicUtils.getOtherSource = () => deferred().promise
+  await f.start()
+  assert.equal(f.calls.length, 0)
+  await f.advance(250)
+  assert.equal(f.resources[0].url, 'https://audio.test/tx.mp3')
 })

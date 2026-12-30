@@ -25,6 +25,63 @@ const mo_ren_wei_zhi_yan_chi = 650
 const yang_ben_guo_qi_hao_miao = 24 * 60 * 60 * 1000
 const ban_shuai_qi_hao_miao = 6 * 60 * 60 * 1000
 
+/**
+ * 分平台内置音源冷启动先验顺序（仅作无实测样本时的初始排序参考；
+ * 一旦存在实测 EWMA 样本，严格按实测健康与延迟排序，不覆盖用户自定义源）。
+ */
+export const PLATFORM_BUILTIN_PRIORITY: Readonly<Record<string, readonly string[]>> = {
+  wy: [
+    'user_api_builtin_stellarwave',
+    'user_api_builtin_molan',
+    'user_api_builtin_fish',
+    'user_api_builtin_sixinone',
+    'user_api_builtin_helloworld',
+    'user_api_builtin_dialen',
+  ],
+  tx: [
+    'user_api_builtin_sixinone',
+    'user_api_builtin_fish',
+    'user_api_builtin_molan',
+    'user_api_builtin_stellarwave',
+    'user_api_builtin_dialen',
+    'user_api_builtin_helloworld',
+  ],
+  kw: [
+    'user_api_builtin_helloworld',
+    'user_api_builtin_molan',
+    'user_api_builtin_dialen',
+    'user_api_builtin_sixinone',
+    'user_api_builtin_fish',
+    'user_api_builtin_stellarwave',
+  ],
+  kg: [
+    'user_api_builtin_fish',
+    'user_api_builtin_molan',
+    'user_api_builtin_sixinone',
+    'user_api_builtin_dialen',
+    'user_api_builtin_helloworld',
+    'user_api_builtin_stellarwave',
+  ],
+  mg: [
+    'user_api_builtin_molan',
+    'user_api_builtin_fish',
+    'user_api_builtin_sixinone',
+    'user_api_builtin_dialen',
+    'user_api_builtin_helloworld',
+    'user_api_builtin_stellarwave',
+  ],
+}
+
+export const getBuiltinPriorityIndex = (ping_tai: string, yin_yuan_id: string): number => {
+  const shun_xu = PLATFORM_BUILTIN_PRIORITY[ping_tai]
+  if (!shun_xu) return Number.POSITIVE_INFINITY
+  const suo_yin = shun_xu.indexOf(yin_yuan_id)
+  return suo_yin >= 0 ? suo_yin : Number.POSITIVE_INFINITY
+}
+
+const shi_nei_zhi_yin_yuan = (xiang: { id: string; builtin?: boolean }): boolean =>
+  xiang.builtin === true || xiang.id.startsWith('user_api_builtin_')
+
 const qian_zhi_yan_chi = (hao_miao: number): number => {
   if (!Number.isFinite(hao_miao) || hao_miao <= 0) return 1
   return Math.max(1, Math.min(30_000, Math.round(hao_miao)))
@@ -147,12 +204,13 @@ export class SourceHealthTracker {
 
   getHedgeDelayMs(zhu_yin_yuan_id: string, ping_tai: string, xian_zai = Date.now()): number {
     const ji_lu = this.ji_lu_biao.get(this.gou_jian_jian(zhu_yin_yuan_id, ping_tai))
-    if (!ji_lu) return 300
+    // 冷启动无样本时缩短阶梯延迟至 150ms，避免主源超时拖慢首次点播
+    if (!ji_lu || ji_lu.apiLatencyEwmaMs == null) return 150
     if (ji_lu.cooldownUntil > xian_zai || ji_lu.consecutiveFailures >= 1) return 0
-    const zong_yan_chi = ji_lu.apiLatencyEwmaMs ?? 0
-    if (zong_yan_chi > 800) return 150
-    if (zong_yan_chi > 450) return 250
-    return 300
+    const zong_yan_chi = ji_lu.apiLatencyEwmaMs
+    if (zong_yan_chi > 600) return 100
+    if (zong_yan_chi >= 350) return 150
+    return 250
   }
 
   rankApis<T extends { id: string; builtin?: boolean }>(
@@ -163,7 +221,7 @@ export class SourceHealthTracker {
   ): T[] {
     if (yin_yuan_lie_biao.length <= 1) return [...yin_yuan_lie_biao]
 
-    const ke_yong_zu: Array<{ xiang: T; yuan_suo_yin: number; ji_lu: SourceHealthRecord | undefined; gu_suan_yan_chi: number }> = []
+    const ke_yong_zu: Array<{ xiang: T; yuan_suo_yin: number; priorIdx: number; ji_lu: SourceHealthRecord | undefined; gu_suan_yan_chi: number }> = []
     const leng_que_zu: Array<{ xiang: T; yuan_suo_yin: number; leng_que_dao: number }> = []
 
     for (let suo_yin = 0; suo_yin < yin_yuan_lie_biao.length; suo_yin += 1) {
@@ -176,7 +234,13 @@ export class SourceHealthTracker {
       const gu_suan_yan_chi = ji_lu?.apiLatencyEwmaMs != null
         ? ji_lu.apiLatencyEwmaMs + (ji_lu.cdnFirstByteEwmaMs ?? 0) * 0.5
         : mo_ren_wei_zhi_yan_chi
-      ke_yong_zu.push({ xiang, yuan_suo_yin: suo_yin, ji_lu, gu_suan_yan_chi })
+      ke_yong_zu.push({
+        xiang,
+        yuan_suo_yin: suo_yin,
+        priorIdx: getBuiltinPriorityIndex(ping_tai, xiang.id),
+        ji_lu,
+        gu_suan_yan_chi,
+      })
     }
 
     // 检查是否存在已验证的超快健康源（< 400ms 且当前零连续失败）
@@ -191,8 +255,21 @@ export class SourceHealthTracker {
 
     const zhu_xuan_ke_bao_liu = (tiao: (typeof ke_yong_zu)[number]): boolean => {
       if (!xuan_zhong_yin_yuan_id || tiao.xiang.id !== xuan_zhong_yin_yuan_id) return false
-      if (!tiao.ji_lu) return true
-      if (tiao.ji_lu.consecutiveFailures >= 1) return false
+      // 自定义音源始终保留用户首选权重（除非连续失败）
+      if (!shi_nei_zhi_yin_yuan(tiao.xiang)) {
+        return !tiao.ji_lu || tiao.ji_lu.consecutiveFailures < 1
+      }
+      if (tiao.ji_lu && tiao.ji_lu.consecutiveFailures >= 1) return false
+      // 冷启动尚无实测成功样本的内置源：若同平台存在更高先验的高速内置源，让先验高速源优先尝试
+      if (!tiao.ji_lu || tiao.ji_lu.successCount === 0) {
+        const you_geng_gao_xian_yan = ke_yong_zu.some(
+          qi_ta =>
+            qi_ta.xiang.id !== tiao.xiang.id &&
+            shi_nei_zhi_yin_yuan(qi_ta.xiang) &&
+            qi_ta.priorIdx < tiao.priorIdx,
+        )
+        if (you_geng_gao_xian_yan) return false
+      }
       if (tiao.gu_suan_yan_chi > 1200 && you_kuai_su_jian_kang_yuan) return false
       return true
     }
@@ -206,13 +283,14 @@ export class SourceHealthTracker {
       const yi_lian_bai = yi.ji_lu?.consecutiveFailures ?? 0
       if ((jia_lian_bai > 0) !== (yi_lian_bai > 0)) return jia_lian_bai - yi_lian_bai
 
-      const jia_you_yang_ben = jia.ji_lu?.apiLatencyEwmaMs != null
-      const yi_you_yang_ben = yi.ji_lu?.apiLatencyEwmaMs != null
+      const jia_you_yang_ben = jia.ji_lu != null && jia.ji_lu.successCount > 0 && jia.ji_lu.apiLatencyEwmaMs != null
+      const yi_you_yang_ben = yi.ji_lu != null && yi.ji_lu.successCount > 0 && yi.ji_lu.apiLatencyEwmaMs != null
       if (jia_you_yang_ben || yi_you_yang_ben) {
         const jia_fen = jia.gu_suan_yan_chi + jia_lian_bai * 600
         const yi_fen = yi.gu_suan_yan_chi + yi_lian_bai * 600
         if (Math.abs(jia_fen - yi_fen) >= 30) return jia_fen - yi_fen
       }
+      if (jia.priorIdx !== yi.priorIdx) return jia.priorIdx - yi.priorIdx
       return jia.yuan_suo_yin - yi.yuan_suo_yin
     })
 

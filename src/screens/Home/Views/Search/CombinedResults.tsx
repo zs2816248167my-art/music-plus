@@ -9,6 +9,7 @@ import { useTheme } from '@/store/theme/hook'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import searchState from '@/store/search/state'
+import { prefetchMusicUrl } from '@/core/player/player'
 import { toast } from '@/utils/tools'
 
 export interface CombinedResultsType { loadList: (text: string, source?: string) => void }
@@ -60,6 +61,27 @@ export default forwardRef<CombinedResultsType, {}>((shu_xing, yin_yong) => {
   }
   useImperativeHandle(yin_yong, () => ({ loadList: wen_ben => { void jia_zai(wen_ben) } }))
   useEffect(() => () => { bian_liang_generation.current++ }, [])
+  useEffect(() => {
+    if (jie_guo?.page !== 1 || pai_xu_zhong) return
+    const generation = bian_liang_generation.current
+    let active = true
+    const timer = setTimeout(() => {
+      if (generation !== bian_liang_generation.current) return
+      const visible = filterCombinedSearch(jie_guo, lai_yuan)
+      const songs = sortedSongs(visible.songs, pai_xu, guan_jian_ci, visible.artists).slice(0, 3)
+      const next = () => {
+        if (!active || generation !== bian_liang_generation.current) return
+        const song = songs.shift()
+        if (song) prefetchMusicUrl(song.music, next)
+      }
+      next()
+      next()
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [jie_guo, lai_yuan, pai_xu, guan_jian_ci, pai_xu_zhong])
   const bian_geng_lai_yuan = (xia_yi_2: SearchSource) => {
     xuan_qu.current.source = xia_yi_2
     ji_he_lai_yuan(xia_yi_2)

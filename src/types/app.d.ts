@@ -37,6 +37,7 @@ interface GlobalData {
   qualityList: LX.QualityList
   apis: Partial<LX.UserApi.UserApiSources>
   apiInitPromise: [Promise<boolean>, boolean, (success: boolean) => void]
+  standbyUserApis?: Array<NonNullable<GlobalData['standbyUserApi']>>
   standbyUserApi?: {
     getApiId: () => string
     supportsMusicUrl: (source: string) => boolean

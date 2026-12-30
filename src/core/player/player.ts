@@ -46,7 +46,7 @@ import {
 } from '@/utils/data'
 import { requestMsg } from '@/utils/message'
 import { getRandom } from '@/utils/common'
-import { createPlaybackUrlResolver, withPlaybackTimeout } from './urlResolver'
+import { createPlaybackUrlResolver, isEncryptedAudioUrl, withPlaybackTimeout } from './urlResolver'
 import { filterList } from './utils'
 import BackgroundTimer from 'react-native-background-timer'
 import { checkIgnoringBatteryOptimization, checkNotificationPermission } from '@/utils/tools'
@@ -173,7 +173,7 @@ export const setMusicUrl = (ge_qu_xin_xi: LX.Player.PlayMusic, shi_fou_shua_xin 
 
   const kai_shi_jie_xi_bing_bo_fang = (yu_zhi_huan_cun_zhuang_tai: 'disk_partial' | null = null) => {
     const yu_yi_huan_cun = !shi_fou_shua_xin && yuan_shi_xin_xi.source != 'local' && !('progress' in ge_qu_xin_xi) &&
-      hasMusicUrlMemoryCache(yuan_shi_xin_xi, mu_biao_yin_zhi)
+      hasMusicUrlMemoryCache(yuan_shi_xin_xi, mu_biao_yin_zhi, dang_qian_api_id)
     void jie_xi_bo_fang_di_zhi(shi_fou_shua_xin).then((di_zhi) => {
       if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
       // Native load/playing events may arrive immediately when setting a track.
@@ -392,12 +392,12 @@ const yan_chi_bo_fang_yuan_shu_ju = (ge_qu_xin_xi: LX.Player.PlayMusic, xuan_ze:
 
 const yu_re_huo_yue = new Set<string>()
 const yu_re_zui_jin = new Map<string, number>()
-export const prefetchMusicUrl = (ge_qu_xin_xi: LX.Music.MusicInfo) => {
-  if (ge_qu_xin_xi.source == 'local' || yu_re_huo_yue.size >= 2) return
+export const prefetchMusicUrl = (ge_qu_xin_xi: LX.Music.MusicInfo, onComplete?: () => void) => {
+  if (ge_qu_xin_xi.source == 'local' || yu_re_huo_yue.size >= 2) return onComplete?.()
   const yin_zhi = getPlayQuality(settingState.setting['player.playQuality'], ge_qu_xin_xi)
   const jian = `${ge_qu_xin_xi.id}_${yin_zhi}`
   const dang_qian_shi_jian = Date.now()
-  if ((yu_re_zui_jin.get(jian) ?? 0) > dang_qian_shi_jian - 30_000) return
+  if ((yu_re_zui_jin.get(jian) ?? 0) > dang_qian_shi_jian - 30_000) return onComplete?.()
   yu_re_zui_jin.set(jian, dang_qian_shi_jian)
   yu_re_huo_yue.add(jian)
   const yin_yuan_id = settingState.setting['common.apiSource'] ?? ''
@@ -410,7 +410,7 @@ export const prefetchMusicUrl = (ge_qu_xin_xi: LX.Music.MusicInfo) => {
       if (zhuang_tai?.fullyCached ?? zhuang_tai?.hasStart) return
     }
     const di_zhi = await getMusicUrl({ musicInfo: ge_qu_xin_xi, allowToggleSource: false }).catch(() => '')
-    if (!di_zhi || !/^https?:\/\//i.test(di_zhi)) return
+    if (!di_zhi || isEncryptedAudioUrl(di_zhi) || !/^https?:\/\//i.test(di_zhi)) return
     if (huan_cun_jian && typeof prefetchToCache == 'function') {
       const qing_qiu_tou = typeof buildAudioRequestHeaders == 'function' ? buildAudioRequestHeaders(di_zhi) : undefined
       const yi_xie_ru = await prefetchToCache(di_zhi, huan_cun_jian, 256 * 1024, qing_qiu_tou)
@@ -428,6 +428,7 @@ export const prefetchMusicUrl = (ge_qu_xin_xi: LX.Music.MusicInfo) => {
     }
   })().catch(() => {}).finally(() => {
     yu_re_huo_yue.delete(jian)
+    onComplete?.()
   })
 }
 

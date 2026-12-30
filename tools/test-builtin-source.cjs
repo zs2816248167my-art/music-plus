@@ -27,6 +27,7 @@ function fixture() {
   }
   const stubs = {
     '@/plugins/storage': storage,
+    '@/utils': { toOldMusicInfo: noop },
     '@/utils/common': { throttle: callback => callback },
     '@/utils/nativeModules/userApi': { onScriptAction: noop, sendAction: noop },
     '@/core/userApi': { log: {}, setUserApiList: list => { available = list }, setUserApiStatus: noop },
