@@ -1,4 +1,4 @@
-import musicSdk, { findMusic } from '@/utils/musicSdk'
+import musicSdk, { findMusic, findMusicIncremental } from '@/utils/musicSdk'
 import {
   // getOtherSource as getOtherSourceFromStore,
   // saveOtherSource as saveOtherSourceFromStore,
@@ -73,6 +73,59 @@ export const getOtherSource = async(yin_yue_xin_xi_12: LX.Music.MusicInfo | LX.D
   })
   huo_qu_qi_ta_lai_yuan_cheng_nuo_zu.set(jian_ming, cheng_nuo)
   return cheng_nuo
+}
+
+export const getOtherSourceIncremental = async(
+  yin_yue_xin_xi_12: LX.Music.MusicInfo | LX.Download.ListItem,
+  hui_diao_hou_xuan: (hou_xuan_zu: LX.Music.MusicInfoOnline[]) => void,
+): Promise<LX.Music.MusicInfoOnline[]> => {
+  const yi_huan_cun = qi_ta_lai_yuan_huan_cun.get(yin_yue_xin_xi_12)
+  if (yi_huan_cun) {
+    try { hui_diao_hou_xuan(yi_huan_cun) } catch {}
+    return yi_huan_cun
+  }
+  const sou_suo_yin_yue_xin_xi = 'progress' in yin_yue_xin_xi_12
+    ? {
+        name: yin_yue_xin_xi_12.metadata.musicInfo.name,
+        singer: yin_yue_xin_xi_12.metadata.musicInfo.singer,
+        source: yin_yue_xin_xi_12.metadata.musicInfo.source,
+        albumName: yin_yue_xin_xi_12.metadata.musicInfo.meta.albumName,
+        interval: yin_yue_xin_xi_12.metadata.musicInfo.interval ?? '',
+      }
+    : {
+        name: yin_yue_xin_xi_12.name,
+        singer: yin_yue_xin_xi_12.singer,
+        source: yin_yue_xin_xi_12.source,
+        albumName: yin_yue_xin_xi_12.meta.albumName,
+        interval: yin_yue_xin_xi_12.interval ?? '',
+      }
+  return new Promise<LX.Music.MusicInfoOnline[]>((resolve, reject) => {
+    let yi_jie_shu = false
+    const chao_shi = BackgroundTimer.setTimeout(() => {
+      if (yi_jie_shu) return
+      yi_jie_shu = true
+      reject(new Error('find music timeout'))
+    }, 12_000)
+    findMusicIncremental(sou_suo_yin_yue_xin_xi, (pi_ci: any[]) => {
+      if (yi_jie_shu || !Array.isArray(pi_ci) || !pi_ci.length) return
+      try {
+        hui_diao_hou_xuan(pi_ci.map(toNewMusicInfo) as LX.Music.MusicInfoOnline[])
+      } catch {}
+    }).then((quan_bu: any[]) => {
+      if (yi_jie_shu) return
+      yi_jie_shu = true
+      BackgroundTimer.clearTimeout(chao_shi)
+      if (qi_ta_lai_yuan_huan_cun.size > 10) qi_ta_lai_yuan_huan_cun.clear()
+      const lai_yuan = quan_bu.map(toNewMusicInfo) as LX.Music.MusicInfoOnline[]
+      qi_ta_lai_yuan_huan_cun.set(yin_yue_xin_xi_12, lai_yuan)
+      resolve(lai_yuan)
+    }).catch((cuo_wu: unknown) => {
+      if (yi_jie_shu) return
+      yi_jie_shu = true
+      BackgroundTimer.clearTimeout(chao_shi)
+      reject(cuo_wu)
+    })
+  })
 }
 
 

@@ -1,8 +1,9 @@
 import TrackPlayer, { Capability, Event, RepeatMode, State } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
-import { playMusic as handlePlayMusic } from './playList'
+import { playMusic as handlePlayMusic, type TrackPlayOptions } from './playList'
 import { existsFile, moveFile, privateStorageDirectoryPath, temporaryDirectoryPath, unlink } from '@/utils/fs'
 import { toast } from '@/utils/tools'
+import { clearTrackCacheMeta } from '@/utils/data'
 // import { PlayerMusicInfo } from '@/store/modules/player/playInfo'
 
 
@@ -106,15 +107,15 @@ export const isTempId = (qu_mu_biao_shi = global.lx.playerTrackId) => !qu_mu_bia
 //   },
 // }
 
-const bo_fang_yin_yue = (yin_yue_xin_xi_2: LX.Player.PlayMusic, di_zhi_3: string, shi_jian_2: number) => {
-  void handlePlayMusic(yin_yue_xin_xi_2, di_zhi_3, shi_jian_2).catch((cuo_wu_3: unknown) => {
+const bo_fang_yin_yue = (yin_yue_xin_xi_2: LX.Player.PlayMusic, di_zhi_3: string, shi_jian_2: number, xuan_xiang?: TrackPlayOptions) => {
+  void handlePlayMusic(yin_yue_xin_xi_2, di_zhi_3, shi_jian_2, true, xuan_xiang).catch((cuo_wu_3: unknown) => {
     console.warn('Audio load failed', cuo_wu_3)
     global.app_event.playerError()
   })
 }
 
-export const setResource = (yin_yue_xin_xi: LX.Player.PlayMusic, di_zhi_2: string, shi_chang?: number) => {
-  bo_fang_yin_yue(yin_yue_xin_xi, di_zhi_2, shi_chang ?? 0)
+export const setResource = (yin_yue_xin_xi: LX.Player.PlayMusic, di_zhi_2: string, shi_chang?: number, xuan_xiang?: TrackPlayOptions) => {
+  bo_fang_yin_yue(yin_yue_xin_xi, di_zhi_2, shi_chang ?? 0, xuan_xiang)
 }
 
 export const setPlay = async() => TrackPlayer.play()
@@ -144,9 +145,86 @@ export const updateNowPlayingTitles = async(biao_ti_zu: NowPlayingTitles) => {
 
 export const resetPlay = async() => Promise.all([setPause(), setCurrentTime(0)])
 
+export interface AudioCacheStatus {
+  cachedBytes: number
+  contentLength: number
+  fullyCached: boolean
+  hasStart: boolean
+}
+
+export const buildAudioCacheKey = (yin_yuan_biao_shi: string, lai_yuan: string, ge_qu_id: string, yin_zhi: string) =>
+  `v2:${yin_yuan_biao_shi || 'default'}:${lai_yuan}:${ge_qu_id}:${yin_zhi}`
+
+export const buildAudioRequestHeaders = (di_zhi: string): Record<string, string> | undefined => {
+  const xiao_xie = di_zhi.toLowerCase()
+  if (xiao_xie.includes('kuwo') || xiao_xie.includes('kwcdn')) return { Referer: 'https://www.kuwo.cn/' }
+  if (xiao_xie.includes('kugou') || xiao_xie.includes('kgimg')) return { Referer: 'https://www.kugou.com/' }
+  if (xiao_xie.includes('qq.com') || xiao_xie.includes('gtimg')) return { Referer: 'https://y.qq.com/' }
+  if (xiao_xie.includes('migu')) return { Referer: 'https://music.migu.cn/' }
+  if (xiao_xie.includes('163.com') || xiao_xie.includes('126.net')) return { Referer: 'https://music.163.com/' }
+  return undefined
+}
+
 export const isCached = async(di_zhi: string) => TrackPlayer.isCached(di_zhi)
+export const getCacheStatus = async(huan_cun_jian: string): Promise<AudioCacheStatus> => {
+  if (!huan_cun_jian || !global.lx.playerStatus.isInitialized) {
+    return { cachedBytes: 0, contentLength: -1, fullyCached: false, hasStart: false }
+  }
+  const fang_fa = (TrackPlayer as unknown as {
+    getCacheStatus?: (cacheKey: string) => Promise<AudioCacheStatus>
+  }).getCacheStatus
+  if (typeof fang_fa != 'function') {
+    const ming_zhong = await TrackPlayer.isCached(huan_cun_jian).catch(() => false)
+    return { cachedBytes: ming_zhong ? 1 : 0, contentLength: -1, fullyCached: false, hasStart: Boolean(ming_zhong) }
+  }
+  try {
+    const jie_guo = await fang_fa(huan_cun_jian)
+    return jie_guo ?? { cachedBytes: 0, contentLength: -1, fullyCached: false, hasStart: false }
+  } catch {
+    return { cachedBytes: 0, contentLength: -1, fullyCached: false, hasStart: false }
+  }
+}
+
+export const prefetchToCache = async(
+  di_zhi: string,
+  huan_cun_jian: string,
+  zui_da_zi_jie = 384 * 1024,
+  qing_qiu_tou?: Record<string, string>,
+): Promise<boolean> => {
+  if (!di_zhi || !huan_cun_jian || !global.lx.playerStatus.isInitialized) return false
+  const fang_fa = (TrackPlayer as unknown as {
+    prefetchToCache?: (url: string, cacheKey: string, maxBytes: number, headers?: Record<string, string>) => Promise<boolean>
+  }).prefetchToCache
+  if (typeof fang_fa != 'function') return false
+  try {
+    return Boolean(await fang_fa(di_zhi, huan_cun_jian, zui_da_zi_jie, qing_qiu_tou ?? buildAudioRequestHeaders(di_zhi)))
+  } catch {
+    return false
+  }
+}
+
+export const cancelPrefetch = async(huan_cun_jian = ''): Promise<void> => {
+  const fang_fa = (TrackPlayer as unknown as { cancelPrefetch?: (cacheKey: string) => Promise<void> }).cancelPrefetch
+  if (typeof fang_fa != 'function') return
+  try {
+    await fang_fa(huan_cun_jian)
+  } catch {}
+}
+
+export const removeCache = async(huan_cun_jian: string): Promise<void> => {
+  if (!huan_cun_jian || !global.lx.playerStatus.isInitialized) return
+  const fang_fa = (TrackPlayer as unknown as { removeCache?: (cacheKey: string) => Promise<void> }).removeCache
+  if (typeof fang_fa != 'function') return
+  try {
+    await fang_fa(huan_cun_jian)
+  } catch {}
+}
+
 export const getCacheSize = async() => TrackPlayer.getCacheSize()
-export const clearCache = async() => TrackPlayer.clearCache()
+export const clearCache = async() => {
+  await clearTrackCacheMeta()
+  return TrackPlayer.clearCache()
+}
 export const clearPlayerCacheFiles = async() => {
   await Promise.all([privateStorageDirectoryPath + '/TrackPlayer', temporaryDirectoryPath + '/TrackPlayer'].map(async lu_jing => {
     if (await existsFile(lu_jing)) {

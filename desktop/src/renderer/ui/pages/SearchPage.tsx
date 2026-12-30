@@ -30,7 +30,8 @@ export interface SearchPageProps {
   onOpenPlaylist: (playlist: PlaylistCard) => void
   proxyImage?: (url: string) => Promise<string>
   isFavorite?: (track: Track) => boolean
-  onPrefetch?: (track: Track) => void
+  onPrefetch?: (track: Track, priority?: 'high' | 'normal') => void
+  onVisibleTracksChange?: (tracks: Track[], start: number, end: number) => void
   onFavorite?: (track: Track) => void
   onDownload?: (track: Track) => void
   onComments?: (track: Track) => void
@@ -61,6 +62,7 @@ export default function SearchPage({
   proxyImage: dai_li_tu_pian,
   isFavorite: pan_duan_shi_fou_xi_huan,
   onPrefetch: yu_qu_qu_mu,
+  onVisibleTracksChange: ke_jian_qu_mu_bian_geng,
   onFavorite: qie_huan_xi_huan,
   onDownload: xia_zai_qu_mu,
   onComments: da_kai_ping_lun,
@@ -131,6 +133,7 @@ export default function SearchPage({
           <VirtualTrackList
             items={qu_mu_lie_biao}
             itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+            onVisibleRangeChange={ke_jian_qu_mu_bian_geng ? (qi_shi, jie_shu) => ke_jian_qu_mu_bian_geng(qu_mu_lie_biao, qi_shi, jie_shu) : undefined}
             renderItem={(qu_mu) => (
               <TrackRow
                 key={`${qu_mu.source}:${qu_mu.id}`}
@@ -144,7 +147,7 @@ export default function SearchPage({
                 liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
                 proxyImage={dai_li_tu_pian}
                 onPlay={() => bo_fang_qu_mu(qu_mu)}
-                onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                onPrefetch={yu_qu_qu_mu ? (you_xian_ji) => yu_qu_qu_mu(qu_mu, you_xian_ji) : undefined}
                 onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
                 onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
                 onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}

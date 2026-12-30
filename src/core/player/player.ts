@@ -1,4 +1,20 @@
-import { isInitialized, initial as playerInitial, isEmpty, setPause, setPlay, setResource, setStop, initTrackInfo, getPosition, prepareSwitch as preparePlayerSwitch } from '@/plugins/player'
+import {
+  isInitialized,
+  initial as playerInitial,
+  isEmpty,
+  setPause,
+  setPlay,
+  setResource,
+  setStop,
+  initTrackInfo,
+  getPosition,
+  prepareSwitch as preparePlayerSwitch,
+  buildAudioCacheKey,
+  buildAudioRequestHeaders,
+  getCacheStatus,
+  removeCache,
+  prefetchToCache,
+} from '@/plugins/player'
 import {
   setStatusText,
 } from '@/core/player/playStatus'
@@ -21,7 +37,13 @@ import {
 } from '@/core/player/tempPlayList'
 import { getMusicUrl, getPicPath, getLyricInfo } from '@/core/music'
 import { getPlayQuality } from '@/core/music/utils'
-import { hasMusicUrlMemoryCache } from '@/utils/data'
+import {
+  hasMusicUrlMemoryCache,
+  getTrackCacheMeta,
+  getTrackCacheMetaSync,
+  saveTrackCacheMeta,
+  removeTrackCacheMeta,
+} from '@/utils/data'
 import { requestMsg } from '@/utils/message'
 import { getRandom } from '@/utils/common'
 import { createPlaybackUrlResolver, withPlaybackTimeout } from './urlResolver'
@@ -33,7 +55,7 @@ import { addListMusics, removeListMusics, updateListMusics } from '@/core/list'
 import { addDislikeInfo } from '@/core/dislikeList'
 import { setNowPlayTime } from './progress'
 import { setApiSource } from '@/core/apiSource'
-import { markPlayStart, markUrlResolved } from './ttfs'
+import { markPlayStart, markUrlResolved, markCacheChecked, markNativeSubmitted } from './ttfs'
 
 const zhun_bei_qie_huan = () => {
   if (typeof preparePlayerSwitch == 'function') preparePlayerSwitch()
@@ -79,6 +101,7 @@ let di_zhi_xuan_ze_ban_ben = 0
 let di_zhi_yin_yuan_lai_yuan: string | undefined
 let jie_xi_bo_fang_di_zhi: ReturnType<typeof createPlaybackUrlResolver>
 let huo_yue_di_zhi_qing_qiu: object | null = null
+let shang_ci_cache_only_jian = ''
 
 export const setMusicUrl = (ge_qu_xin_xi: LX.Player.PlayMusic, shi_fou_shua_xin = false, qiang_zhi_shou_xuan = false) => {
   const xuan_ze = playerState.playMusicInfo
@@ -126,21 +149,132 @@ export const setMusicUrl = (ge_qu_xin_xi: LX.Player.PlayMusic, shi_fou_shua_xin 
   setStatusText(global.i18n.t(shi_fou_shua_xin ? 'player__refresh_url' : 'player__getting_url'))
   tian_jia_jia_zai_chao_shi()
   const yuan_shi_xin_xi = 'progress' in ge_qu_xin_xi ? ge_qu_xin_xi.metadata.musicInfo : ge_qu_xin_xi
-  const yu_yi_huan_cun = !shi_fou_shua_xin && yuan_shi_xin_xi.source != 'local' && !('progress' in ge_qu_xin_xi) &&
-    hasMusicUrlMemoryCache(yuan_shi_xin_xi, getPlayQuality(settingState.setting['player.playQuality'], yuan_shi_xin_xi))
-  void jie_xi_bo_fang_di_zhi(shi_fou_shua_xin).then((di_zhi) => {
-    if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
-    // Native load/playing events may arrive immediately when setting a track.
-    fa_xing()
-    setStatusText('')
-    markUrlResolved(ge_qu_xin_xi, { cache: yu_yi_huan_cun ? 'hit' : 'miss' })
-    setResource(ge_qu_xin_xi, di_zhi, playerState.progress.nowPlayTime)
-  }).catch((cuo_wu: Error) => {
-    if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu || cuo_wu.message == requestMsg.cancelRequest) return
-    setStatusText(cuo_wu.message)
-    global.app_event.error()
-    tian_jia_yan_chi_xia_yi_ge_chao_shi()
-  }).finally(fa_xing)
+  const dang_qian_api_id = settingState.setting['common.apiSource'] ?? ''
+  const mu_biao_yin_zhi = yuan_shi_xin_xi.source != 'local' && !('progress' in ge_qu_xin_xi)
+    ? getPlayQuality(settingState.setting['player.playQuality'], yuan_shi_xin_xi)
+    : '128k'
+  const suo_yin_jian = `${dang_qian_api_id}:${yuan_shi_xin_xi.source}:${yuan_shi_xin_xi.id}:${mu_biao_yin_zhi}`
+  if (shi_fou_shua_xin) {
+    const jiu_yuan_shu_ju = typeof getTrackCacheMetaSync == 'function' ? getTrackCacheMetaSync(suo_yin_jian) : null
+    if (typeof removeTrackCacheMeta == 'function') removeTrackCacheMeta(suo_yin_jian)
+    const dai_shan_jian = new Set<string>()
+    if (jiu_yuan_shu_ju?.cacheKey) dai_shan_jian.add(jiu_yuan_shu_ju.cacheKey)
+    if (shang_ci_cache_only_jian) {
+      dai_shan_jian.add(shang_ci_cache_only_jian)
+      shang_ci_cache_only_jian = ''
+    }
+    if (typeof buildAudioCacheKey == 'function' && yuan_shi_xin_xi.source != 'local') {
+      dai_shan_jian.add(buildAudioCacheKey(dang_qian_api_id, yuan_shi_xin_xi.source, yuan_shi_xin_xi.id, mu_biao_yin_zhi))
+    }
+    if (typeof removeCache == 'function') {
+      for (const jian of dai_shan_jian) void removeCache(jian)
+    }
+  }
+
+  const kai_shi_jie_xi_bing_bo_fang = (yu_zhi_huan_cun_zhuang_tai: 'disk_partial' | null = null) => {
+    const yu_yi_huan_cun = !shi_fou_shua_xin && yuan_shi_xin_xi.source != 'local' && !('progress' in ge_qu_xin_xi) &&
+      hasMusicUrlMemoryCache(yuan_shi_xin_xi, mu_biao_yin_zhi)
+    void jie_xi_bo_fang_di_zhi(shi_fou_shua_xin).then((di_zhi) => {
+      if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
+      // Native load/playing events may arrive immediately when setting a track.
+      fa_xing()
+      setStatusText('')
+      const huan_cun_zhuang_tai = yu_zhi_huan_cun_zhuang_tai ?? (yu_yi_huan_cun ? 'url_hit' : 'miss')
+      markUrlResolved(ge_qu_xin_xi, { cache: huan_cun_zhuang_tai })
+      let bo_fang_xuan_xiang: { cacheKey?: string, cacheOnly?: boolean, headers?: Record<string, string> } | undefined
+      if (
+        yuan_shi_xin_xi.source != 'local' &&
+        !('progress' in ge_qu_xin_xi) &&
+        typeof buildAudioCacheKey == 'function' &&
+        /^https?:\/\//i.test(di_zhi)
+      ) {
+        const jie_xi_yuan_shu_ju = typeof jie_xi_bo_fang_di_zhi.getLastResolvedMeta == 'function'
+          ? jie_xi_bo_fang_di_zhi.getLastResolvedMeta()
+          : null
+        const shi_ji_api_id = jie_xi_yuan_shu_ju?.apiId ?? dang_qian_api_id
+        const shi_ji_lai_yuan = jie_xi_yuan_shu_ju?.source ?? yuan_shi_xin_xi.source
+        const shi_ji_ge_qu_id = jie_xi_yuan_shu_ju?.musicId ?? yuan_shi_xin_xi.id
+        const shi_ji_yin_zhi = jie_xi_yuan_shu_ju?.quality ?? mu_biao_yin_zhi
+        const huan_cun_jian = buildAudioCacheKey(shi_ji_api_id, shi_ji_lai_yuan, shi_ji_ge_qu_id, shi_ji_yin_zhi)
+        const qing_qiu_tou = typeof buildAudioRequestHeaders == 'function' ? buildAudioRequestHeaders(di_zhi) : undefined
+        // 仅当实际音质匹配请求音质时写入该逻辑索引，防止 128k 降级长期污染 320k/flac
+        if (typeof saveTrackCacheMeta == 'function' && shi_ji_yin_zhi === mu_biao_yin_zhi) {
+          saveTrackCacheMeta(suo_yin_jian, {
+            cacheKey: huan_cun_jian,
+            apiId: shi_ji_api_id,
+            source: shi_ji_lai_yuan,
+            musicId: shi_ji_ge_qu_id,
+            quality: shi_ji_yin_zhi,
+            url: di_zhi,
+            updatedAt: Date.now(),
+          })
+        }
+        bo_fang_xuan_xiang = { cacheKey: huan_cun_jian, headers: qing_qiu_tou }
+      }
+      shang_ci_cache_only_jian = ''
+      if (typeof markNativeSubmitted == 'function') markNativeSubmitted(ge_qu_xin_xi)
+      if (bo_fang_xuan_xiang) setResource(ge_qu_xin_xi, di_zhi, playerState.progress.nowPlayTime, bo_fang_xuan_xiang)
+      else setResource(ge_qu_xin_xi, di_zhi, playerState.progress.nowPlayTime)
+    }).catch((cuo_wu: Error) => {
+      if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu || cuo_wu.message == requestMsg.cancelRequest) return
+      setStatusText(cuo_wu.message)
+      global.app_event.error()
+      tian_jia_yan_chi_xia_yi_ge_chao_shi()
+    }).finally(fa_xing)
+  }
+
+  // 非强刷在线单曲：先探测本地 ExoPlayer SimpleCache，整曲命中直接 0 联网解析秒播
+  if (
+    !shi_fou_shua_xin &&
+    yuan_shi_xin_xi.source != 'local' &&
+    !('progress' in ge_qu_xin_xi) &&
+    typeof getCacheStatus == 'function' &&
+    typeof buildAudioCacheKey == 'function'
+  ) {
+    void (async() => {
+      try {
+        const ben_di_yuan_shu_ju_yuan_shi = (typeof getTrackCacheMetaSync == 'function' ? getTrackCacheMetaSync(suo_yin_jian) : null) ??
+          (typeof getTrackCacheMeta == 'function' ? await withPlaybackTimeout(getTrackCacheMeta(suo_yin_jian), 120).catch(() => null) : null)
+        if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
+        const ben_di_yuan_shu_ju = ben_di_yuan_shu_ju_yuan_shi && ben_di_yuan_shu_ju_yuan_shi.quality === mu_biao_yin_zhi
+          ? ben_di_yuan_shu_ju_yuan_shi
+          : null
+        const hou_xuan_huan_cun_jian = ben_di_yuan_shu_ju?.cacheKey ??
+          buildAudioCacheKey(dang_qian_api_id, yuan_shi_xin_xi.source, yuan_shi_xin_xi.id, mu_biao_yin_zhi)
+        const huan_cun_zhuang_tai = await withPlaybackTimeout(getCacheStatus(hou_xuan_huan_cun_jian), 300).catch(() => null)
+        if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
+        if (huan_cun_zhuang_tai?.fullyCached) {
+          fa_xing()
+          setStatusText('')
+          shang_ci_cache_only_jian = hou_xuan_huan_cun_jian
+          if (typeof markCacheChecked == 'function') markCacheChecked(ge_qu_xin_xi, 'disk_full')
+          markUrlResolved(ge_qu_xin_xi, { cache: 'disk_full' })
+          if (typeof markNativeSubmitted == 'function') markNativeSubmitted(ge_qu_xin_xi)
+          const ben_di_can_kao_di_zhi = ben_di_yuan_shu_ju?.url && /^https?:\/\//i.test(ben_di_yuan_shu_ju.url)
+            ? ben_di_yuan_shu_ju.url
+            : `https://cache.local/${encodeURIComponent(hou_xuan_huan_cun_jian)}`
+          const qing_qiu_tou = typeof buildAudioRequestHeaders == 'function' ? buildAudioRequestHeaders(ben_di_can_kao_di_zhi) : undefined
+          setResource(ge_qu_xin_xi, ben_di_can_kao_di_zhi, playerState.progress.nowPlayTime, {
+            cacheKey: hou_xuan_huan_cun_jian,
+            cacheOnly: true,
+            headers: qing_qiu_tou,
+          })
+          return
+        }
+        if (huan_cun_zhuang_tai?.hasStart) {
+          if (typeof markCacheChecked == 'function') markCacheChecked(ge_qu_xin_xi, 'disk_partial')
+          kai_shi_jie_xi_bing_bo_fang('disk_partial')
+          return
+        }
+        if (typeof markCacheChecked == 'function') markCacheChecked(ge_qu_xin_xi)
+      } catch {}
+      if (!shi_fou_dang_qian() || huo_yue_di_zhi_qing_qiu !== qing_qiu) return
+      kai_shi_jie_xi_bing_bo_fang()
+    })()
+    return
+  }
+
+  kai_shi_jie_xi_bing_bo_fang()
 }
 
 export const observePlaybackSource = (wei_zhi: number) => {
@@ -248,35 +382,51 @@ const yan_chi_bo_fang_yuan_shu_ju = (ge_qu_xin_xi: LX.Player.PlayMusic, xuan_ze:
     })
   }
 
-  if (typeof queueMicrotask == 'function') {
-    queueMicrotask(geng_xin_feng_mian)
-    queueMicrotask(geng_xin_ge_ci)
-  } else {
-    setTimeout(geng_xin_feng_mian, 0)
-    setTimeout(geng_xin_ge_ci, 0)
-  }
+  // 封面与歌词错峰 50ms 拉取，优先将主线程与 RN Bridge 留给音频起播
+  setTimeout(() => {
+    if (!shi_fou_dang_qian()) return
+    geng_xin_feng_mian()
+    geng_xin_ge_ci()
+  }, 50)
 }
 
 const yu_re_huo_yue = new Set<string>()
 const yu_re_zui_jin = new Map<string, number>()
 export const prefetchMusicUrl = (ge_qu_xin_xi: LX.Music.MusicInfo) => {
   if (ge_qu_xin_xi.source == 'local' || yu_re_huo_yue.size >= 2) return
-  const jian = `${ge_qu_xin_xi.id}_${settingState.setting['player.playQuality']}`
+  const yin_zhi = getPlayQuality(settingState.setting['player.playQuality'], ge_qu_xin_xi)
+  const jian = `${ge_qu_xin_xi.id}_${yin_zhi}`
   const dang_qian_shi_jian = Date.now()
   if ((yu_re_zui_jin.get(jian) ?? 0) > dang_qian_shi_jian - 30_000) return
   yu_re_zui_jin.set(jian, dang_qian_shi_jian)
   yu_re_huo_yue.add(jian)
-  void getMusicUrl({ musicInfo: ge_qu_xin_xi, allowToggleSource: false }).then(async(di_zhi) => {
-    if (!di_zhi || typeof global.fetch != 'function') return
-    const kong_zhi_qi = typeof AbortController == 'function' ? new AbortController() : null
-    const chao_shi = setTimeout(() => kong_zhi_qi?.abort(), 2_000)
-    try {
-      const xiang_ying = await global.fetch(di_zhi, { headers: { Range: 'bytes=0-1' }, signal: kong_zhi_qi?.signal })
-      void xiang_ying?.body?.cancel?.().catch(() => {})
-    } catch {} finally {
-      clearTimeout(chao_shi)
+  const yin_yuan_id = settingState.setting['common.apiSource'] ?? ''
+  const huan_cun_jian = typeof buildAudioCacheKey == 'function'
+    ? buildAudioCacheKey(yin_yuan_id, ge_qu_xin_xi.source, ge_qu_xin_xi.id, yin_zhi)
+    : ''
+  void (async() => {
+    if (huan_cun_jian && typeof getCacheStatus == 'function') {
+      const zhuang_tai = await getCacheStatus(huan_cun_jian).catch(() => null)
+      if (zhuang_tai?.fullyCached ?? zhuang_tai?.hasStart) return
     }
-  }).catch(() => {}).finally(() => {
+    const di_zhi = await getMusicUrl({ musicInfo: ge_qu_xin_xi, allowToggleSource: false }).catch(() => '')
+    if (!di_zhi || !/^https?:\/\//i.test(di_zhi)) return
+    if (huan_cun_jian && typeof prefetchToCache == 'function') {
+      const qing_qiu_tou = typeof buildAudioRequestHeaders == 'function' ? buildAudioRequestHeaders(di_zhi) : undefined
+      const yi_xie_ru = await prefetchToCache(di_zhi, huan_cun_jian, 256 * 1024, qing_qiu_tou)
+      if (yi_xie_ru && typeof saveTrackCacheMeta == 'function') {
+        saveTrackCacheMeta(`${yin_yuan_id}:${ge_qu_xin_xi.source}:${ge_qu_xin_xi.id}:${yin_zhi}`, {
+          cacheKey: huan_cun_jian,
+          apiId: yin_yuan_id,
+          source: ge_qu_xin_xi.source,
+          musicId: ge_qu_xin_xi.id,
+          quality: yin_zhi,
+          url: di_zhi,
+          updatedAt: Date.now(),
+        })
+      }
+    }
+  })().catch(() => {}).finally(() => {
     yu_re_huo_yue.delete(jian)
   })
 }

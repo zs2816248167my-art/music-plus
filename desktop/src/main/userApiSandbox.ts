@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import vm from 'node:vm'
 import { createCipheriv, createHash, publicEncrypt, randomBytes } from 'node:crypto'
 import { deflate, inflate } from 'node:zlib'
@@ -233,10 +234,46 @@ const gui_fan_hua_biao_dan_zi_duan = (yuan_shi_zi_duan: unknown): Record<string,
   )
 }
 
+const sha_xiang_qing_qiu_xin_hao_cun_chu = new AsyncLocalStorage<AbortSignal>()
+
+const he_bing_zhong_zhi_xin_hao = (
+  chao_shi_hao_miao: number,
+  wai_bu_xin_hao?: AbortSignal,
+): { signal: AbortSignal; cleanup: () => void } => {
+  const kong_zhi_qi = new AbortController()
+  const chao_shi_ding_shi_qi = setTimeout(() => {
+    if (!kong_zhi_qi.signal.aborted) kong_zhi_qi.abort(new Error('请求超时'))
+  }, chao_shi_hao_miao)
+  const xiang_ying_wai_bu = (): void => {
+    clearTimeout(chao_shi_ding_shi_qi)
+    if (!kong_zhi_qi.signal.aborted) {
+      const yuan_yin = wai_bu_xin_hao?.reason ?? Object.assign(new Error('请求已取消'), { name: 'AbortError' })
+      kong_zhi_qi.abort(yuan_yin)
+    }
+  }
+  if (wai_bu_xin_hao) {
+    if (wai_bu_xin_hao.aborted) xiang_ying_wai_bu()
+    else wai_bu_xin_hao.addEventListener('abort', xiang_ying_wai_bu, { once: true })
+  }
+  return {
+    signal: kong_zhi_qi.signal,
+    cleanup: () => {
+      clearTimeout(chao_shi_ding_shi_qi)
+      if (wai_bu_xin_hao) wai_bu_xin_hao.removeEventListener('abort', xiang_ying_wai_bu)
+    },
+  }
+}
+
 export const requestFromSandbox = async (
   qing_qiu_di_zhi: string,
   qing_qiu_xuan_xiang: Record<string, unknown> = {},
+  wai_bu_xin_hao?: AbortSignal,
 ): Promise<{ statusCode: number; statusMessage: string; headers: Record<string, string>; body: unknown }> => {
+  if (wai_bu_xin_hao?.aborted) {
+    const cuo_wu = new Error('请求已取消')
+    cuo_wu.name = 'AbortError'
+    throw cuo_wu
+  }
   if (shi_fou_bei_lan_jie_di_zhi(qing_qiu_di_zhi)) throw new Error('请求地址被安全策略拒绝')
   const qing_qiu_fang_fa = String(qing_qiu_xuan_xiang.method ?? 'GET').toUpperCase()
   const qing_qiu_tou = gui_fan_hua_qing_qiu_tou(qing_qiu_xuan_xiang.headers)
@@ -272,16 +309,29 @@ export const requestFromSandbox = async (
   let dang_qian_qing_qiu_ti = qing_qiu_ti
   let yuan_shi_xiang_ying: Response | null = null
 
+  let zui_zhong_qing_li_xin_hao: (() => void) | null = null
   for (let yi_tiao_ci_shu = 0; yi_tiao_ci_shu <= yun_xu_zui_da_tiao_shu; yi_tiao_ci_shu += 1) {
+    if (wai_bu_xin_hao?.aborted) {
+      const cuo_wu = new Error('请求已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
     if (shi_fou_bei_lan_jie_di_zhi(dang_qian_di_zhi)) throw new Error('请求地址被安全策略拒绝')
     const sheng_yu_chao_shi = Math.max(1, jie_zhi_shi_ke - Date.now())
-    const ben_ci_xiang_ying = await fetch(dang_qian_di_zhi, {
-      method: dang_qian_fang_fa,
-      headers: dang_qian_qing_qiu_tou,
-      body: dang_qian_fang_fa === 'GET' || dang_qian_fang_fa === 'HEAD' ? undefined : (dang_qian_qing_qiu_ti as any),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(sheng_yu_chao_shi),
-    })
+    const { signal: ben_ci_xin_hao, cleanup: qing_li_xin_hao } = he_bing_zhong_zhi_xin_hao(sheng_yu_chao_shi, wai_bu_xin_hao)
+    let ben_ci_xiang_ying: Response
+    try {
+      ben_ci_xiang_ying = await fetch(dang_qian_di_zhi, {
+        method: dang_qian_fang_fa,
+        headers: dang_qian_qing_qiu_tou,
+        body: dang_qian_fang_fa === 'GET' || dang_qian_fang_fa === 'HEAD' ? undefined : (dang_qian_qing_qiu_ti as any),
+        redirect: 'manual',
+        signal: ben_ci_xin_hao,
+      })
+    } catch (cuo_wu) {
+      qing_li_xin_hao()
+      throw cuo_wu
+    }
     const chong_ding_xiang_di_zhi = ben_ci_xiang_ying.headers.get('location')
     const shi_chong_ding_xiang =
       ben_ci_xiang_ying.status >= 300 &&
@@ -289,8 +339,10 @@ export const requestFromSandbox = async (
       Boolean(chong_ding_xiang_di_zhi)
     if (!shi_chong_ding_xiang || yun_xu_zui_da_tiao_shu === 0) {
       yuan_shi_xiang_ying = ben_ci_xiang_ying
+      zui_zhong_qing_li_xin_hao = qing_li_xin_hao
       break
     }
+    qing_li_xin_hao()
     void ben_ci_xiang_ying.body?.cancel().catch(() => undefined)
     if (yi_tiao_ci_shu >= yun_xu_zui_da_tiao_shu) {
       throw new Error('请求重定向次数超过安全限制')
@@ -326,11 +378,19 @@ export const requestFromSandbox = async (
     dang_qian_di_zhi = xia_yi_di_zhi.toString()
   }
 
-  if (!yuan_shi_xiang_ying) throw new Error('请求未获得有效响应')
-  const yuan_shi_nei_rong =
-    qing_qiu_xuan_xiang.binary === true
-      ? Buffer.from(await yuan_shi_xiang_ying.arrayBuffer())
-      : await yuan_shi_xiang_ying.text()
+  if (!yuan_shi_xiang_ying) {
+    zui_zhong_qing_li_xin_hao?.()
+    throw new Error('请求未获得有效响应')
+  }
+  let yuan_shi_nei_rong: string | Buffer
+  try {
+    yuan_shi_nei_rong =
+      qing_qiu_xuan_xiang.binary === true
+        ? Buffer.from(await yuan_shi_xiang_ying.arrayBuffer())
+        : await yuan_shi_xiang_ying.text()
+  } finally {
+    zui_zhong_qing_li_xin_hao?.()
+  }
   let jie_xi_hou_nei_rong: unknown = yuan_shi_nei_rong
   if (typeof yuan_shi_nei_rong === 'string') {
     try {
@@ -465,7 +525,19 @@ const chuang_jian_sha_xiang_yun_xing_shi = (yin_yuan_ji_lu: UserApiRecord): sha_
         typeof xuan_xiang_huo_hui_diao === 'function' ? {} : (xuan_xiang_huo_hui_diao ?? {})
       if (!zui_zhong_hui_diao) throw new Error('request callback required')
       let yi_qu_xiao = false
-      void requestFromSandbox(String(qing_qiu_di_zhi), qing_qiu_can_shu)
+      const ben_di_kong_zhi_qi = new AbortController()
+      const shang_you_xin_hao = sha_xiang_qing_qiu_xin_hao_cun_chu.getStore()
+      const xiang_ying_shang_you = (): void => {
+        yi_qu_xiao = true
+        if (!ben_di_kong_zhi_qi.signal.aborted) {
+          ben_di_kong_zhi_qi.abort(shang_you_xin_hao?.reason ?? Object.assign(new Error('请求已取消'), { name: 'AbortError' }))
+        }
+      }
+      if (shang_you_xin_hao) {
+        if (shang_you_xin_hao.aborted) xiang_ying_shang_you()
+        else shang_you_xin_hao.addEventListener('abort', xiang_ying_shang_you, { once: true })
+      }
+      void requestFromSandbox(String(qing_qiu_di_zhi), qing_qiu_can_shu, ben_di_kong_zhi_qi.signal)
         .then(xiang_ying_jie_guo => {
           if (!yi_qu_xiao) zui_zhong_hui_diao(null, xiang_ying_jie_guo, xiang_ying_jie_guo.body)
         })
@@ -474,8 +546,14 @@ const chuang_jian_sha_xiang_yun_xing_shi = (yin_yuan_ji_lu: UserApiRecord): sha_
             zui_zhong_hui_diao(cuo_wu instanceof Error ? cuo_wu : new Error(String(cuo_wu)), null, null)
           }
         })
+        .finally(() => {
+          if (shang_you_xin_hao) shang_you_xin_hao.removeEventListener('abort', xiang_ying_shang_you)
+        })
       return () => {
         yi_qu_xiao = true
+        if (!ben_di_kong_zhi_qi.signal.aborted) {
+          ben_di_kong_zhi_qi.abort(Object.assign(new Error('请求已取消'), { name: 'AbortError' }))
+        }
       }
     },
     utils: {
@@ -509,7 +587,9 @@ const chuang_jian_sha_xiang_yun_xing_shi = (yin_yuan_ji_lu: UserApiRecord): sha_
     lx: lx_xie_yi_dui_xiang,
     globalThis: undefined,
     console: sha_xiang_kong_zhi_tai,
-    setTimeout,
+    // 脱离单次 requestMusicUrl 的 ALS 取消信号，避免脚本内部延迟续签/后台任务被误中止
+    setTimeout: (hui_diao: (...can_shu: unknown[]) => void, yan_chi?: number, ...can_shu: unknown[]) =>
+      setTimeout(() => sha_xiang_qing_qiu_xin_hao_cun_chu.exit(() => hui_diao(...can_shu)), yan_chi),
     clearTimeout,
     Buffer,
     URL,
@@ -605,13 +685,27 @@ export class UserApiManager {
     ping_tai_yuan: string,
     ge_qu_xin_xi: Track,
     yin_zhi: string,
-    chao_shi_hao_miao = 10000,
+    chao_shi_huo_xuan_xiang: number | { timeoutMs?: number; signal?: AbortSignal } = 10000,
   ): Promise<string> {
+    const chao_shi_hao_miao = typeof chao_shi_huo_xuan_xiang === 'number'
+      ? chao_shi_huo_xuan_xiang
+      : (chao_shi_huo_xuan_xiang?.timeoutMs ?? 10000)
+    const wai_bu_xin_hao = typeof chao_shi_huo_xuan_xiang === 'object' ? chao_shi_huo_xuan_xiang?.signal : undefined
+    if (wai_bu_xin_hao?.aborted) {
+      const cuo_wu = new Error('音源请求已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
     const yin_yuan_ji_lu =
       this.yun_xing_shi_ying_she.get(yin_yuan_biao_shi)?.yin_yuan_ji_lu ??
       nei_zhi_yong_hu_jie_kou_zu.find(nei_zhi_xiang => nei_zhi_xiang.id === yin_yuan_biao_shi)
     if (!yin_yuan_ji_lu) throw new Error('音源不存在')
     await this.ensureLoaded(yin_yuan_ji_lu)
+    if (wai_bu_xin_hao?.aborted) {
+      const cuo_wu = new Error('音源请求已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
     const yun_xing_shi = this.yun_xing_shi_ying_she.get(yin_yuan_biao_shi)
     if (!yun_xing_shi || yun_xing_shi.yun_xing_zhuang_tai !== 'ready') throw new Error('音源尚未就绪')
     const ping_tai_neng_li = yun_xing_shi.ping_tai_neng_li_ying_she[ping_tai_yuan]
@@ -651,12 +745,62 @@ export class UserApiManager {
       musicInfo: lx_ge_qu_zi_liao,
     }
     const xian_zhi_chao_shi = Math.min(Math.max(Number(chao_shi_hao_miao) || 10000, 1), 15000)
-    const chu_li_jie_guo = await Promise.race([
-      Promise.resolve(yun_xing_shi.qing_qiu_chu_li_qi({ source: ping_tai_yuan, action: 'musicUrl', info: qing_qiu_xin_xi })),
-      new Promise<never>((_, shi_bai_hui_diao) =>
-        setTimeout(() => shi_bai_hui_diao(new Error('音源请求超时')), xian_zhi_chao_shi),
-      ),
-    ])
+    const ben_ci_kong_zhi_qi = new AbortController()
+    let chao_shi_ding_shi_qi: ReturnType<typeof setTimeout> | undefined
+    const xiang_ying_wai_bu = (): void => {
+      if (!ben_ci_kong_zhi_qi.signal.aborted) {
+        const cuo_wu = new Error('音源请求已取消')
+        cuo_wu.name = 'AbortError'
+        ben_ci_kong_zhi_qi.abort(cuo_wu)
+      }
+    }
+    if (wai_bu_xin_hao) {
+      if (wai_bu_xin_hao.aborted) xiang_ying_wai_bu()
+      else wai_bu_xin_hao.addEventListener('abort', xiang_ying_wai_bu, { once: true })
+    }
+    let chu_li_jie_guo: unknown
+    let yi_zheng_chang_wan_cheng = false
+    try {
+      chu_li_jie_guo = await new Promise<unknown>((wan_cheng_hui_diao, shi_bai_hui_diao) => {
+        const yi_qu_xiao_hui_diao = (): void => {
+          const yuan_yin = ben_ci_kong_zhi_qi.signal.reason
+          if (yuan_yin instanceof Error) shi_bai_hui_diao(yuan_yin)
+          else {
+            const cuo_wu = new Error('音源请求已取消')
+            cuo_wu.name = 'AbortError'
+            shi_bai_hui_diao(cuo_wu)
+          }
+        }
+        if (ben_ci_kong_zhi_qi.signal.aborted) {
+          yi_qu_xiao_hui_diao()
+          return
+        }
+        ben_ci_kong_zhi_qi.signal.addEventListener('abort', yi_qu_xiao_hui_diao, { once: true })
+        chao_shi_ding_shi_qi = setTimeout(() => {
+          if (!ben_ci_kong_zhi_qi.signal.aborted) {
+            ben_ci_kong_zhi_qi.abort(new Error('音源请求超时'))
+          }
+        }, xian_zhi_chao_shi)
+        const ren_wu = sha_xiang_qing_qiu_xin_hao_cun_chu.run(ben_ci_kong_zhi_qi.signal, () =>
+          Promise.resolve(yun_xing_shi.qing_qiu_chu_li_qi!({ source: ping_tai_yuan, action: 'musicUrl', info: qing_qiu_xin_xi })),
+        )
+        ren_wu.then(
+          jie_guo => {
+            yi_zheng_chang_wan_cheng = true
+            ben_ci_kong_zhi_qi.signal.removeEventListener('abort', yi_qu_xiao_hui_diao)
+            wan_cheng_hui_diao(jie_guo)
+          },
+          cuo_wu => {
+            ben_ci_kong_zhi_qi.signal.removeEventListener('abort', yi_qu_xiao_hui_diao)
+            shi_bai_hui_diao(cuo_wu)
+          },
+        )
+      })
+    } finally {
+      if (chao_shi_ding_shi_qi) clearTimeout(chao_shi_ding_shi_qi)
+      if (wai_bu_xin_hao) wai_bu_xin_hao.removeEventListener('abort', xiang_ying_wai_bu)
+      if (!yi_zheng_chang_wan_cheng && !ben_ci_kong_zhi_qi.signal.aborted) ben_ci_kong_zhi_qi.abort()
+    }
     const bo_fang_di_zhi = typeof chu_li_jie_guo === 'string' ? chu_li_jie_guo : (chu_li_jie_guo as { url?: unknown })?.url
     if (typeof bo_fang_di_zhi !== 'string' || !/^https?:\/\/[^\s]+$/i.test(bo_fang_di_zhi)) {
       throw new Error('音源返回了无效播放地址')

@@ -55,15 +55,20 @@ export const getMusicUrl = async({ musicInfo: ge_qu_xin_xi, quality: yin_zhi, is
   //   // return Promise.reject(new Error('该歌曲没有可播放的音频'))
   // }
   const mu_biao_yin_zhi = yin_zhi ?? getPlayQuality(settingState.setting['player.playQuality'], ge_qu_xin_xi)
-  const yi_huan_cun_di_zhi = await getStoreMusicUrl(ge_qu_xin_xi, mu_biao_yin_zhi)
-  if (yi_huan_cun_di_zhi && !shi_fou_shua_xin) return yi_huan_cun_di_zhi
+  const dang_qian_yin_yuan = settingState.setting['common.apiSource'] ?? ''
+  const qing_qiu_jian = `${dang_qian_yin_yuan}_${ge_qu_xin_xi.id}_${mu_biao_yin_zhi}`
 
-  const qing_qiu_jian = `${ge_qu_xin_xi.id}_${mu_biao_yin_zhi}`
-  const jia_zai = async() => handleGetOnlineMusicUrl({ musicInfo: ge_qu_xin_xi, quality: mu_biao_yin_zhi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(({ url: di_zhi, quality: yi_jie_xi_yin_zhi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
-    if (mu_biao_ge_qu_xin_xi.id != ge_qu_xin_xi.id && !shi_fou_lai_zi_huan_cun) void saveMusicUrl(mu_biao_ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi)
-    void saveMusicUrl(ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi)
-    return di_zhi
-  })
+  const jia_zai = async() => {
+    if (!shi_fou_shua_xin) {
+      const yi_huan_cun_di_zhi = await getStoreMusicUrl(ge_qu_xin_xi, mu_biao_yin_zhi, dang_qian_yin_yuan)
+      if (yi_huan_cun_di_zhi) return yi_huan_cun_di_zhi
+    }
+    return handleGetOnlineMusicUrl({ musicInfo: ge_qu_xin_xi, quality: mu_biao_yin_zhi, onToggleSource: jian_ting_qie_huan_lai_yuan, isRefresh: shi_fou_shua_xin, allowToggleSource: yun_xu_qie_huan_lai_yuan }).then(({ url: di_zhi, quality: yi_jie_xi_yin_zhi, musicInfo: mu_biao_ge_qu_xin_xi, isFromCache: shi_fou_lai_zi_huan_cun }) => {
+      if (mu_biao_ge_qu_xin_xi.id != ge_qu_xin_xi.id && !shi_fou_lai_zi_huan_cun) void saveMusicUrl(mu_biao_ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi, dang_qian_yin_yuan)
+      void saveMusicUrl(ge_qu_xin_xi, yi_jie_xi_yin_zhi, di_zhi, dang_qian_yin_yuan)
+      return di_zhi
+    })
+  }
   if (shi_fou_shua_xin) return jia_zai()
   const dai_chu_li = ge_qu_di_zhi_qing_qiu_lie_biao.get(qing_qiu_jian)
   if (dai_chu_li) return dai_chu_li

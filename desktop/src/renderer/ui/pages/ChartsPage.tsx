@@ -24,7 +24,8 @@ export interface ChartsPageProps {
   onRefresh: () => void
   onPlayAll: () => void
   onPlay: (track: Track) => void
-  onPrefetch?: (track: Track) => void
+  onPrefetch?: (track: Track, priority?: 'high' | 'normal') => void
+  onVisibleTracksChange?: (tracks: Track[], start: number, end: number) => void
   onFavorite?: (track: Track) => void
   onDownload?: (track: Track) => void
   onComments?: (track: Track) => void
@@ -50,6 +51,7 @@ export default function ChartsPage({
   onPlayAll: bo_fang_quan_bu,
   onPlay: bo_fang_qu_mu,
   onPrefetch: yu_qu_qu_mu,
+  onVisibleTracksChange: ke_jian_qu_mu_bian_geng,
   onFavorite: qie_huan_xi_huan,
   onDownload: xia_zai_qu_mu,
   onComments: da_kai_ping_lun,
@@ -139,6 +141,7 @@ export default function ChartsPage({
                   style={{ marginTop: 14 }}
                   items={qu_mu_lie_biao}
                   itemKey={(qu_mu, hang_suo_yin) => `${qu_mu.source}:${qu_mu.id}:${hang_suo_yin}`}
+                  onVisibleRangeChange={ke_jian_qu_mu_bian_geng ? (qi_shi, jie_shu) => ke_jian_qu_mu_bian_geng(qu_mu_lie_biao, qi_shi, jie_shu) : undefined}
                   renderItem={(qu_mu, hang_suo_yin) => {
                     const shi_fou_dang_qian =
                       zheng_zai_bo_fang_qu_mu?.id === qu_mu.id && zheng_zai_bo_fang_qu_mu?.source === qu_mu.source
@@ -151,7 +154,7 @@ export default function ChartsPage({
                         liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
                         onPlay={() => bo_fang_qu_mu(qu_mu)}
                         onDoubleClick={() => bo_fang_qu_mu(qu_mu)}
-                        onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                        onPrefetch={yu_qu_qu_mu ? (you_xian_ji) => yu_qu_qu_mu(qu_mu, you_xian_ji) : undefined}
                         onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
                         onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
                         onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}

@@ -3,6 +3,7 @@ package cn.toside.music.mobile.userApi;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.util.Base64;
 import android.util.Log;
@@ -19,12 +20,12 @@ import java.security.MessageDigest;
 import java.util.UUID;
 
 public class QuickJS {
+  private static boolean loaderInitialized;
   private final Handler eventHandler;
-  private String key;
+  private final String key = UUID.randomUUID().toString();
   private final ReactApplicationContext reactContext;
-  private boolean isInited = false;
   private QuickJSContext jsContext = null;
-  final Handler timeoutHandler = new Handler();
+  private final Handler timeoutHandler = new Handler(Looper.myLooper());
   private boolean inited = false;
 
   public QuickJS(ReactApplicationContext context, Handler eventHandler) {
@@ -32,11 +33,10 @@ public class QuickJS {
     this.eventHandler = eventHandler;
   }
 
-  private void init() {
-    if (this.isInited) return;
+  private static synchronized void initLoader() {
+    if (loaderInitialized) return;
     QuickJSLoader.init();
-    this.key = UUID.randomUUID().toString();
-    this.isInited = true;
+    loaderInitialized = true;
   }
 
   private String getPreloadScript() {
@@ -131,9 +131,8 @@ public class QuickJS {
   }
 
   private boolean createJSEnv(String id, String name, String desc, String version, String author, String homepage, String rawScript) {
-    init();
-    QuickJSContext quickJSContext = this.jsContext;
-    if (quickJSContext != null) quickJSContext.destroy();
+    initLoader();
+    destroy();
     this.jsContext = QuickJSContext.create();
     this.jsContext.setConsole(new Console(this.eventHandler));
     String preloadScript = getPreloadScript();
@@ -194,6 +193,7 @@ public class QuickJS {
     return callJS(params);
   }
   public Object callJS(Object[] params) {
+    if (this.jsContext == null) return null;
     try {
       return this.jsContext.getGlobalObject().getJSFunction("__lx_native__").call(params);
     } catch (Exception e) {
@@ -213,8 +213,10 @@ public class QuickJS {
     }
   }
 
-  public void destroy () {
-    this.jsContext.destroy();
+  public void destroy() {
+    this.timeoutHandler.removeCallbacksAndMessages(null);
+    QuickJSContext context = this.jsContext;
     this.jsContext = null;
+    if (context != null) context.destroy();
   }
 }

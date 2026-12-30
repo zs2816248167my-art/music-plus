@@ -42,7 +42,18 @@ const huo_qu_dang_qian_wan_zheng_ge_ci = (mu_biao_biao_shi: string | null) => {
     : undefined
 }
 
-const gou_jian_yin_gui = (ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi?: LX.Player.Track['url'], shi_chang?: LX.Player.Track['duration']): LX.Player.Track[] => {
+export interface TrackPlayOptions {
+  cacheKey?: string
+  cacheOnly?: boolean
+  headers?: Record<string, string>
+}
+
+const gou_jian_yin_gui = (
+  ge_qu_xin_xi: LX.Player.PlayMusic,
+  bo_fang_di_zhi?: LX.Player.Track['url'],
+  shi_chang?: LX.Player.Track['duration'],
+  xuan_xiang?: TrackPlayOptions,
+): LX.Player.Track[] => {
   const ge_qu_zi_liao = zheng_li_ge_qu_xin_xi(ge_qu_xin_xi)
   const yin_gui = [] as LX.Player.Track[]
   const xian_shi_tong_zhi_feng_mian = settingState.setting['player.isShowNotificationImage']
@@ -61,6 +72,9 @@ const gou_jian_yin_gui = (ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi?: LX
       musicId: ge_qu_zi_liao.id,
       lyric: ge_ci,
       duration: shi_chang,
+      ...(xuan_xiang?.cacheKey ? { cacheKey: xuan_xiang.cacheKey } : {}),
+      ...(xuan_xiang?.cacheOnly ? { cacheOnly: true } : {}),
+      ...(xuan_xiang?.headers ? { headers: xuan_xiang.headers } : {}),
     })
   }
   yin_gui.push({
@@ -141,9 +155,31 @@ const an_pai_dui_lie_qing_li = (yin_gui_zu: LX.Player.Track[]) => {
   qing_li_cheng_nuo = ben_ci_qing_li
 }
 
-const zhi_xing_bo_fang = async(ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi: string, qi_bo_shi_jian: number, zi_dong_bo_fang = true, shi_fou_guo_qi = () => false) => {
-  const yin_gui_zu = gou_jian_yin_gui(ge_qu_xin_xi, bo_fang_di_zhi)
+const zhi_xing_bo_fang = async(
+  ge_qu_xin_xi: LX.Player.PlayMusic,
+  bo_fang_di_zhi: string,
+  qi_bo_shi_jian: number,
+  zi_dong_bo_fang = true,
+  shi_fou_guo_qi = () => false,
+  xuan_xiang?: TrackPlayOptions,
+  dai_ci = 0,
+) => {
+  const yin_gui_zu = gou_jian_yin_gui(ge_qu_xin_xi, bo_fang_di_zhi, undefined, xuan_xiang)
   const yin_gui = yin_gui_zu[0]
+
+  // 优先走原生原子 playTrackNow：将 5~8 次 RN Bridge 异步往返压成 1 次原生调用
+  const yuan_sheng_bo_fang = (TrackPlayer as unknown as {
+    playTrackNow?: (tracks: LX.Player.Track[], seekSeconds: number, autoPlay: boolean, generation: number) => Promise<number>
+  }).playTrackNow
+  if (typeof yuan_sheng_bo_fang == 'function') {
+    if (shi_fou_guo_qi()) return
+    const shi_ji_zi_dong_bo_fang = global.lx.restorePlayInfo != null ? false : zi_dong_bo_fang
+    if (global.lx.restorePlayInfo != null) global.lx.restorePlayInfo = null
+    const jie_guo_suo_yin = await yuan_sheng_bo_fang(yin_gui_zu, Math.max(0, qi_bo_shi_jian), shi_ji_zi_dong_bo_fang, dai_ci)
+    if (shi_fou_guo_qi() || jie_guo_suo_yin < 0) return
+    bo_fang_dui_lie.splice(0, bo_fang_dui_lie.length, ...yin_gui_zu)
+    return
+  }
 
   await qing_li_cheng_nuo.catch(() => {})
   if (shi_fou_guo_qi()) return
@@ -199,17 +235,28 @@ let cao_zuo_xu_hao = 0
 let qie_ge_zan_ting_cheng_nuo = Promise.resolve()
 export const prepareSwitch = () => {
   const ben_ci_xu_hao = ++cao_zuo_xu_hao
-  qie_ge_zan_ting_cheng_nuo = Promise.resolve(TrackPlayer.pause()).catch(() => {})
+  const yuan_sheng_kai_shi = (TrackPlayer as unknown as { beginSwitch?: (generation: number) => Promise<void> }).beginSwitch
+  if (typeof yuan_sheng_kai_shi == 'function') {
+    qie_ge_zan_ting_cheng_nuo = Promise.resolve(yuan_sheng_kai_shi(ben_ci_xu_hao)).catch(() => {})
+  } else {
+    qie_ge_zan_ting_cheng_nuo = Promise.resolve(TrackPlayer.pause()).catch(() => {})
+  }
   void qie_ge_zan_ting_cheng_nuo
   return ben_ci_xu_hao
 }
-export const playMusic = async(ge_qu_xin_xi: LX.Player.PlayMusic, bo_fang_di_zhi: string, qi_bo_shi_jian: number, zi_dong_bo_fang = true) => {
+export const playMusic = async(
+  ge_qu_xin_xi: LX.Player.PlayMusic,
+  bo_fang_di_zhi: string,
+  qi_bo_shi_jian: number,
+  zi_dong_bo_fang = true,
+  xuan_xiang?: TrackPlayOptions,
+) => {
   const ben_ci_xu_hao = ++cao_zuo_xu_hao
   const bo_fang_ren_wu = bo_fang_cheng_nuo.catch(() => {}).then(async() => {
     if (ben_ci_xu_hao != cao_zuo_xu_hao) return
     await qie_ge_zan_ting_cheng_nuo
     if (ben_ci_xu_hao != cao_zuo_xu_hao) return
-    await zhi_xing_bo_fang(ge_qu_xin_xi, bo_fang_di_zhi, qi_bo_shi_jian, zi_dong_bo_fang, () => ben_ci_xu_hao != cao_zuo_xu_hao)
+    await zhi_xing_bo_fang(ge_qu_xin_xi, bo_fang_di_zhi, qi_bo_shi_jian, zi_dong_bo_fang, () => ben_ci_xu_hao != cao_zuo_xu_hao, xuan_xiang, ben_ci_xu_hao)
   })
   bo_fang_cheng_nuo = bo_fang_ren_wu
   return bo_fang_ren_wu

@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { JsonStorage } from './storage'
 import { AccountSync } from './accountSync'
 import { AudioProxy } from './audioProxy'
+import { AudioDiskCache } from './audioDiskCache'
+import { SourceHealthTracker } from './sourceHealth'
 import { registerIpc } from './ipc'
 import { UserApiManager } from './userApiSandbox'
 import { MusicService } from './musicService'
@@ -22,6 +24,8 @@ let xi_tong_tuo_pan: Tray | null = null
 let zheng_zai_tui_chu = false
 let ben_di_cun_chu: JsonStorage | null = null
 let yin_pin_dai_li: AudioProxy | null = null
+let yin_pin_ci_pan_huan_cun: AudioDiskCache | null = null
+let yin_yuan_jian_kang: SourceHealthTracker | null = null
 let xia_zai_fu_wu: DownloadService | null = null
 const kuai_jie_jian_zhuang_tai = { playPause: false, next: false, previous: false }
 const yin_yuan_guan_li_qi = new UserApiManager()
@@ -146,14 +150,19 @@ if (!huo_de_dan_shi_li_suo) {
   })
   app.whenReady().then(async () => {
     ben_di_cun_chu = new JsonStorage()
-    const yin_pin_dai_li_shi_li = new AudioProxy(join(app.getPath('userData'), 'cache', 'images'))
+    const huan_cun_gen_mu_lu = join(app.getPath('userData'), 'cache')
+    yin_pin_ci_pan_huan_cun = new AudioDiskCache(join(huan_cun_gen_mu_lu, 'audio'))
+    yin_yuan_jian_kang = new SourceHealthTracker(join(huan_cun_gen_mu_lu, 'source-health.json'))
+    const yin_pin_dai_li_shi_li = new AudioProxy(join(huan_cun_gen_mu_lu, 'images'), yin_pin_ci_pan_huan_cun)
     yin_pin_dai_li = yin_pin_dai_li_shi_li
     const zhang_hao_tong_bu = new AccountSync(ben_di_cun_chu)
     const yin_yue_fu_wu = new MusicService(
       ben_di_cun_chu,
       yin_yuan_guan_li_qi,
       yin_pin_dai_li_shi_li,
-      join(app.getPath('userData'), 'cache', 'api-cache.json'),
+      join(huan_cun_gen_mu_lu, 'api-cache.json'),
+      yin_pin_ci_pan_huan_cun,
+      yin_yuan_jian_kang,
     )
     xia_zai_fu_wu = new DownloadService(ben_di_cun_chu, yin_yue_fu_wu, ji_lu_lie_biao => {
       fa_song_dao_chuang_kou('downloads:progress', ji_lu_lie_biao)
@@ -170,7 +179,7 @@ if (!huo_de_dan_shi_li_suo) {
       xia_zai_fu_wu,
     )
 
-    // 启动预热当前主音源和默认排序前两个启用内置音源。
+    // 启动按健康与延迟排序预热当前主音源及最快 3 个启用内置音源，消除首次点击冷启动初始化等待。
     const dang_qian_zhuang_tai = ben_di_cun_chu.getSnapshot()
     const nei_zhi_kong_zhi = Array.isArray(dang_qian_zhuang_tai.setting.disabledBuiltinApiIds)
       ? dang_qian_zhuang_tai.setting.disabledBuiltinApiIds
@@ -178,16 +187,9 @@ if (!huo_de_dan_shi_li_suo) {
         ? false
         : true
     const quan_bu_yin_yuan = yin_yuan_guan_li_qi.getRuntimeList(dang_qian_zhuang_tai.userApis, nei_zhi_kong_zhi)
-    const dang_qian_zhu_yin_yuan = quan_bu_yin_yuan.find(
-      yin_yuan => yin_yuan.id === dang_qian_zhuang_tai.selectedApiId && yin_yuan.enabled !== false,
-    )
-    const yu_re_yin_yuan_lie_biao = [
-      ...(dang_qian_zhu_yin_yuan ? [dang_qian_zhu_yin_yuan] : []),
-      ...quan_bu_yin_yuan
-        .filter(yin_yuan => yin_yuan.builtin && yin_yuan.enabled !== false && yin_yuan.id !== dang_qian_zhu_yin_yuan?.id)
-        .slice(0, 2),
-    ]
-    for (const yin_yuan of yu_re_yin_yuan_lie_biao) void yin_yuan_guan_li_qi.ensureLoaded(yin_yuan).catch(() => undefined)
+      .filter(yin_yuan => yin_yuan.enabled !== false)
+    const pai_xu_yu_re = yin_yuan_jian_kang.rankApis(quan_bu_yin_yuan, 'wy', dang_qian_zhuang_tai.selectedApiId)
+    for (const yin_yuan of pai_xu_yu_re.slice(0, 4)) void yin_yuan_guan_li_qi.ensureLoaded(yin_yuan).catch(() => undefined)
 
     chuang_jian_zhu_chuang_kou()
     chuang_jian_xi_tong_tuo_pan()
@@ -207,6 +209,8 @@ if (!huo_de_dan_shi_li_suo) {
     xia_zai_fu_wu?.abortAllSync()
     globalShortcut.unregisterAll()
     ben_di_cun_chu?.flushSync()
+    yin_yuan_jian_kang?.flushSync()
+    yin_pin_ci_pan_huan_cun?.flushSync()
     yin_pin_dai_li?.close()
     xi_tong_tuo_pan?.destroy()
     xi_tong_tuo_pan = null

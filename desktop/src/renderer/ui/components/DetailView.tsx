@@ -18,7 +18,8 @@ interface DetailViewProps {
   onBack: () => void
   onPlayAll: () => void
   onPlay: (track: Track) => void
-  onPrefetch?: (track: Track) => void
+  onPrefetch?: (track: Track, priority?: 'high' | 'normal') => void
+  onVisibleTracksChange?: (tracks: Track[], start: number, end: number) => void
   onFavorite?: (track: Track) => void
   isFavorite?: (track: Track) => boolean
   onAdd?: (listId: string, track: Track) => void
@@ -48,6 +49,7 @@ export default function DetailView({
   onPlayAll: bo_fang_quan_bu,
   onPlay: bo_fang_qu_mu,
   onPrefetch: yu_qu_qu_mu,
+  onVisibleTracksChange: ke_jian_qu_mu_bian_geng,
   onFavorite: qie_huan_xi_huan,
   isFavorite: pan_duan_shi_fou_xi_huan,
   onAdd: tian_jia_dao_ge_dan,
@@ -152,6 +154,7 @@ export default function DetailView({
             className="detail-list"
             items={ke_jian_qu_mu_lie_biao}
             itemKey={(qu_mu, hang_suo_yin) => `${qu_mu.source}-${qu_mu.id}-${hang_suo_yin}`}
+            onVisibleRangeChange={ke_jian_qu_mu_bian_geng ? (qi_shi, jie_shu) => ke_jian_qu_mu_bian_geng(ke_jian_qu_mu_lie_biao, qi_shi, jie_shu) : undefined}
             renderItem={(qu_mu) => (
               <TrackRow
                 track={qu_mu}
@@ -163,7 +166,7 @@ export default function DetailView({
                 }
                 liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
                 onPlay={() => bo_fang_qu_mu(qu_mu)}
-                onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                onPrefetch={yu_qu_qu_mu ? (you_xian_ji) => yu_qu_qu_mu(qu_mu, you_xian_ji) : undefined}
                 onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
                 onAdd={tian_jia_dao_ge_dan ? (ge_dan_biao_shi) => tian_jia_dao_ge_dan(ge_dan_biao_shi, qu_mu) : undefined}
                 lists={ke_xuan_ge_dan_lie_biao}

@@ -16,8 +16,8 @@ export interface SettingsPageProps {
   onSelectDownloadDir?: () => void
   onExportBackup?: () => void
   onImportBackup?: () => void
-  onGetCacheInfo?: () => Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
-  onClearCache?: () => Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number } | void>
+  onGetCacheInfo?: () => Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; audioBytes?: number; audioFiles?: number; totalBytes: number }>
+  onClearCache?: () => Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; audioBytes?: number; audioFiles?: number; totalBytes: number } | void>
 }
 
 const zhu_ti_xuan_xiang_lie_biao: Array<{
@@ -56,7 +56,7 @@ export default function SettingsPage({
   onGetCacheInfo: huo_qu_huan_cun_xin_xi,
   onClearCache: qing_li_huan_cun,
 }: SettingsPageProps) {
-  const [huan_cun_xin_xi, she_zhi_huan_cun_xin_xi] = useState<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number } | null>(null)
+  const [huan_cun_xin_xi, she_zhi_huan_cun_xin_xi] = useState<{ imageBytes: number; imageFiles: number; apiBytes: number; audioBytes?: number; audioFiles?: number; totalBytes: number } | null>(null)
   const [zheng_zai_qing_li, she_zhi_zheng_zai_qing_li] = useState(false)
   useEffect(() => {
     let huo_yue = true
@@ -203,7 +203,12 @@ export default function SettingsPage({
             <Trash2 size={14} /> {zheng_zai_qing_li ? '清理中…' : '清理缓存'}
           </button>
         </div>
-        {huan_cun_xin_xi && <p className="muted" style={{ marginBottom: 0 }}>封面与接口缓存：{ge_shi_hua_mb(huan_cun_xin_xi.totalBytes)} MB（{huan_cun_xin_xi.imageFiles} 个封面文件）</p>}
+        {huan_cun_xin_xi && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            本地缓存总计：{ge_shi_hua_mb(huan_cun_xin_xi.totalBytes)} MB
+            （音频 {ge_shi_hua_mb(huan_cun_xin_xi.audioBytes ?? 0)} MB / {huan_cun_xin_xi.audioFiles ?? 0} 首，封面 {huan_cun_xin_xi.imageFiles} 个）
+          </p>
+        )}
         <p className="muted" style={{ marginBottom: 0, overflowWrap: 'anywhere' }}>
           当前目录：{zhuo_mian_she_zhi.downloadDir || '使用系统默认目录'}
         </p>

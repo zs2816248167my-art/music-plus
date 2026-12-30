@@ -103,6 +103,12 @@ export {
   isEmpty,
   useBufferProgress,
   initTrackInfo,
+  getCacheStatus,
+  removeCache,
+  prefetchToCache,
+  cancelPrefetch,
+  buildAudioCacheKey,
+  buildAudioRequestHeaders,
 } from './utils'
 
 export { prepareSwitch } from './playList'

@@ -1,9 +1,9 @@
 import { LIST_IDS } from '@/config/constant'
-import { addListMusics } from '@/core/list'
 import { playList, playNext } from '@/core/player/player'
 import { addTempPlayList } from '@/core/player/tempPlayList'
 import settingState from '@/store/setting/state'
-import { getListMusicSync } from '@/utils/listManage'
+import { getListMusicSync, listMusicAdd } from '@/utils/listManage'
+import { checkUpdateList } from '@/event/listEvent'
 import { confirmDialog, openUrl, shareMusic, toast } from '@/utils/tools'
 import { addDislikeInfo, hasDislike } from '@/core/dislikeList'
 import playerState from '@/store/player/state'
@@ -11,11 +11,39 @@ import musicSdk from '@/utils/musicSdk'
 import { toOldMusicInfo } from '@/utils'
 import { clearMusicUrlByMusic } from '@/utils/data'
 
+let mo_ren_lie_biao_luo_pan_dui_lie = Promise.resolve()
+
 export const handlePlay = (yin_yue_xin_xi_5: LX.Music.MusicInfoOnline) => {
-  void addListMusics(LIST_IDS.DEFAULT, [yin_yue_xin_xi_5], settingState.setting['list.addMusicLocationType']).then(() => {
+  const dang_qian_lie_biao = getListMusicSync(LIST_IDS.DEFAULT)
+  const yi_cun_suo_yin = dang_qian_lie_biao.findIndex(qu_mu => qu_mu.id == yin_yue_xin_xi_5.id)
+  if (yi_cun_suo_yin >= 0) {
+    // 曲目已在默认列表时零写盘直接起播
+    void playList(LIST_IDS.DEFAULT, yi_cun_suo_yin)
+    return
+  }
+  const tian_jia_wei_zhi = settingState.setting['list.addMusicLocationType']
+  void listMusicAdd(LIST_IDS.DEFAULT, [yin_yue_xin_xi_5], tian_jia_wei_zhi).then((yi_bian_geng_biao_shi_zu) => {
     const suo_yin = getListMusicSync(LIST_IDS.DEFAULT).findIndex(qu_mu => qu_mu.id == yin_yue_xin_xi_5.id)
-    if (suo_yin < 0) return
-    void playList(LIST_IDS.DEFAULT, suo_yin)
+    if (suo_yin >= 0) void playList(LIST_IDS.DEFAULT, suo_yin)
+    // 将整张默认歌单的磁盘落盘与同步广播移到起播之后串行异步完成，绝不二次 listMusicAdd 避免“删歌复活”
+    if (yi_bian_geng_biao_shi_zu.length) {
+      mo_ren_lie_biao_luo_pan_dui_lie = mo_ren_lie_biao_luo_pan_dui_lie
+        .catch(() => {})
+        .then(async() => {
+          if (typeof global.list_event?.persist_music_add_after_play == 'function') {
+            await global.list_event.persist_music_add_after_play(
+              yi_bian_geng_biao_shi_zu,
+              LIST_IDS.DEFAULT,
+              [yin_yue_xin_xi_5],
+              tian_jia_wei_zhi,
+              false,
+            )
+          } else {
+            await checkUpdateList(yi_bian_geng_biao_shi_zu)
+          }
+        })
+        .catch(() => {})
+    }
   })
 }
 export const handlePlayLater = (yin_yue_xin_xi_4: LX.Music.MusicInfoOnline, xuan_zhong_lie_biao: LX.Music.MusicInfoOnline[], xiang_ying_qu_xiao_xuan_ze: () => void) => {

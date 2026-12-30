@@ -28,7 +28,8 @@ export interface PlaylistPageProps {
   onRemove?: (track: Track) => void
   onFavorite?: (track: Track) => void
   isFavorite?: (track: Track) => boolean
-  onPrefetch?: (track: Track) => void
+  onPrefetch?: (track: Track, priority?: 'high' | 'normal') => void
+  onVisibleTracksChange?: (tracks: Track[], start: number, end: number) => void
   onDownload?: (track: Track) => void
   onComments?: (track: Track) => void
   onArtistClick?: (artist: string) => void
@@ -69,6 +70,7 @@ export default function PlaylistPage({
   onFavorite: qie_huan_xi_huan,
   isFavorite: pan_duan_shi_fou_xi_huan,
   onPrefetch: yu_qu_qu_mu,
+  onVisibleTracksChange: ke_jian_qu_mu_bian_geng,
   onDownload: xia_zai_qu_mu,
   onComments: da_kai_ping_lun,
   onArtistClick: dian_ji_ge_shou,
@@ -197,6 +199,7 @@ export default function PlaylistPage({
         <VirtualTrackList
           items={pai_xu_hou_qu_mu}
           itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+          onVisibleRangeChange={ke_jian_qu_mu_bian_geng ? (qi_shi, jie_shu) => ke_jian_qu_mu_bian_geng(pai_xu_hou_qu_mu, qi_shi, jie_shu) : undefined}
           renderItem={(qu_mu) => (
             <div className={xuan_ze_qu_mu ? 'playlist-track' : undefined} key={`${qu_mu.source}:${qu_mu.id}`}>
               {xuan_ze_qu_mu && (
@@ -216,7 +219,7 @@ export default function PlaylistPage({
                 selected={pan_duan_yi_xuan_zhong(qu_mu)}
                 liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
                 onPlay={() => bo_fang_qu_mu(qu_mu)}
-                onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                onPrefetch={yu_qu_qu_mu ? (you_xian_ji) => yu_qu_qu_mu(qu_mu, you_xian_ji) : undefined}
                 onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
                 onRemove={yi_chu_qu_mu ? () => yi_chu_qu_mu(qu_mu) : undefined}
                 onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}

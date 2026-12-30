@@ -8,6 +8,7 @@ export interface VirtualTrackListProps<T> {
   overscan?: number
   className?: string
   style?: CSSProperties
+  onVisibleRangeChange?: (start: number, end: number) => void
 }
 
 const cha_zhao_gun_dong_rong_qi = (yuan_su: HTMLElement): HTMLElement | null => {
@@ -28,9 +29,21 @@ export default function VirtualTrackList<T>({
   overscan: yu_xuan_ran_hang_shu = 8,
   className: lei_ming = 'track-list',
   style: yang_shi,
+  onVisibleRangeChange: ke_jian_fan_wei_bian_geng,
 }: VirtualTrackListProps<T>) {
   const rong_qi_yin_yong = useRef<HTMLDivElement>(null)
+  const hui_diao_yin_yong = useRef(ke_jian_fan_wei_bian_geng)
+  hui_diao_yin_yong.current = ke_jian_fan_wei_bian_geng
   const [ke_jian_fan_wei, she_zhi_ke_jian_fan_wei] = useState({ start: 0, end: Math.min(tiao_mu_lie_biao.length, 40) })
+
+  useEffect(() => {
+    if (!tiao_mu_lie_biao.length) return
+    if (tiao_mu_lie_biao.length <= 40) {
+      hui_diao_yin_yong.current?.(0, Math.min(tiao_mu_lie_biao.length, 10))
+      return
+    }
+    hui_diao_yin_yong.current?.(ke_jian_fan_wei.start, ke_jian_fan_wei.end)
+  }, [tiao_mu_lie_biao, ke_jian_fan_wei.start, ke_jian_fan_wei.end])
 
   useEffect(() => {
     if (tiao_mu_lie_biao.length <= 40) return undefined

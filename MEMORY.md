@@ -570,3 +570,30 @@
 - **版本升级**：根目录 `package.json` 升级至 `2.0.4`（`versionCode: 18`），`desktop/package.json` 同步升级至 `2.0.4`，并更新 `package-lock.json`、`desktop/package-lock.json`、`publish/release-notes.md` 与 `publish/version.json`。
 - **本地校验与桌面端构建**：根目录 `npm run typecheck`、`npm run lint`、`npm test` 全通过；桌面端 `npm run typecheck`、`npm test`（84/84）全通过，`npm run dist:win` 成功构建 `desktop/release/Auralis-2.0.4-x64.exe` 与 `desktop/release/Auralis-2.0.4-portable.exe`，`npm run pack:win` 同步更新本机 `desktop/release/win-unpacked/Auralis.exe`。
 - **发布流程**：推送 `main` 与 `v2.0.4` 标签触发 GitHub Actions `Android release` 构建 5 架构正式签名 APK 与 `SHA256SUMS.txt`，随后上传 Windows 安装包至 `v2.0.4` Release。
+
+### 32. 双端歌曲加载与播放速度极致优化（Antigravity + Codex，2026-12-30）
+- **协同方式**：Antigravity 与 Codex CLI（`codex-b exec`）双路协作——前期由双路只读 Codex CLI 深度审计桌面端与 Android 端全链路播放瓶颈并完成实网基线测速；随后 Codex Worker B 完成 Android 原生 `PlaybackCache.java` / `dependencies-patch.js` / 双 QuickJS 池基础实现，Antigravity 完成桌面端全栈（主进程加速引擎 + 渲染层分级调度与双槽）及 Android JS 播放核心改造；最后经独立红队全量 diff 审查捕获并一次性闭环全部 3 项 P0、10 项 P1 与多项 P2 边界缺陷。
+- **核心架构升级（45 个修改文件 + 5 个新增文件）**：
+  1. **Windows 桌面端主进程加速引擎（`desktop/src/main/{sourceHealth,audioDiskCache,audioProxy,userApiSandbox,musicService,downloadService,ipc,index}.ts`）**：
+     - **动态健康测速与自适应阶梯竞速（`sourceHealth.ts`、`musicService.ts`、`userApiSandbox.ts`）**：按 `(apiId, platform)` 维护 EWMA 延迟与健康画像（含防抖持久化与时间衰减），自动识别慢源并动态切快源；自适应阶梯竞速（健康 `300ms` / 偏慢 `150ms` / 故障 `0ms` 双发）并通过 `AsyncLocalStorage` + `AbortSignal` 真实中断败者底层 `fetch`（败者不记失败冷却，仅温和记录慢源观测耗时 `recordSlowLoss`）；增量跨平台换源取消 `Promise.all` 最慢搜索屏障，单平台返回即进并发解析队列；
+     - **流式首包校验 + 单连接共享流 + L2 512 MB 音频磁盘缓存（`audioProxy.ts`、`audioDiskCache.ts`、`ipc.ts`、`index.ts`）**：前台热播改为读满 `24 KiB` 首包完成音频魔数校验即放行，底层同一条上游流持续为 `<audio>` 实时接力（零重连、单连接、含订阅者异常隔离与背压）并同步 `.part` 原子提交至默认上限 **512 MB** 的受控 L2 磁盘缓存（两层 key 严格隔离音质防 `128k` 污染 `320k`/`flac`，支持设置页统计与一键清理）；补齐响应体读取空闲超时 `readIdleTimeoutMs`（修复 Web Streams `cancel()` 早于 `reject` 掩盖超时隐患）、206 `Content-Range` 起点校验、截断流保护，并修复后缀 Range `bytes=-4096` 误报 `416` Bug；`downloadService.ts` 显式传 `skipDiskCache: true` 保证下载安全校验不变。
+  2. **Windows 桌面渲染层分级预热与双槽秒切（`desktop/src/renderer/ui/{prefetchScheduler,playbackSlotGuard,App}.ts(x)` 及列表/页面组件）**：
+     - 新增 `PrefetchScheduler`（`high > normal > low` 分级排队，返回 `null` 仅短冷却 8s，前台点播抢占取消低优任务，支持首屏停留 350ms 轻预热前 3 首、`onPointerDown` 高优抢跑、`hover` 普通预热）；
+     - 备槽预热提前至 `500ms` 并追踪真实 `onCanPlay` 就绪态，锁定随机模式下一曲消除预热失配，切源/停用/清缓存同步释放备槽音频句柄；设置页新增音频磁盘缓存容量与曲数展示及清理。
+  3. **Android 原生层深度升级（`android/player-patches/PlaybackCache.java`、`dependencies-patch.js`、`android/app/src/main/java/cn/toside/music/mobile/userApi/*.java`）**：
+     - 通过幂等 `dependencies-patch.js` 注入 `PlaybackCache.java`（复用 `LocalPlayback` 唯一 `SimpleCache`、带硬字节预算与取消的 `BoundedDataSource` + `CacheWriter` 真实预下载、后台异步 `getCacheStatus` 含 40KB 有效门槛、`removeCache`、`cancelPrefetch`）、原生原子切歌 `beginSwitch` / `playTrackNow`（将 5~8 次 RN Bridge 往返压成 1 次并按 `generation` 丢弃过期切歌）、`Track.java` 稳定 `customCacheKey` 与 `cacheOnly` 只读模式、调优 HTTP 5s/6s 超时与 `DefaultLoadControl` rebuffer，并顺带修复 `ExoPlayback.onPlayerError` 无 `cause` 时的潜在 NPE；
+     - 升级 `UserApiModule` / `JavaScriptThread` / `JsHandler` / `QuickJS` 支持多运行时热备池（`default` + `standby`，最多 3 实例）、`onLooperPrepared` 无锁非阻塞线程启动与 `quitSafely()` 安全销毁，消除同步桥接持锁卡死 JS 线程风险。
+  4. **Android JS 层缓存直播、双 QuickJS 热备竞速与零阻塞点播（`src/core/player/{player,urlResolver,sourceReliability,ttfs,utils}.ts`、`src/plugins/player/*.ts`、`src/core/init/{userApi/index,player/{index,preloadNextMusic}}.ts`、`src/components/OnlineList/listAction.ts`、`src/event/listEvent.ts`、`src/utils/{data,listManage,musicSdk/index}.ts(js)`、`src/core/music/{online,utils}.ts`）**：
+     - 在线点播 `handlePlay` 命中默认列表零写盘秒播，未命中先内存插入立播再串行异步落盘与广播同步事件（无二次插入删歌复活隐患）；`filterMusicList` 降至 $O(N+M)$；URL 缓存与缓存索引全面按 `apiId + quality` 隔离并加 15 分钟 TTL；
+     - `setMusicUrl` 先查 `SimpleCache` 缓存状态，`fullyCached` 走 `cacheOnly: true` 零联网秒播（强刷自动调 `removeCache` 清理坏缓存防死循环），触摸抢跑 `prefetchMusicUrl`（256 KiB）与 1.5s 下一曲预载 `preloadNextMusic`（384 KiB）真实写入 `SimpleCache`；
+     - `urlResolver.ts` 移除冷启动 1s 阻塞、接入双 QuickJS 热备阶梯竞速与流式增量跨平台换源 `findMusicIncremental`。
+- **已实测通过（2026-12-30）**：
+  - **Windows 桌面端（`desktop/`）**：`npm run typecheck` 通过、`npm run build`（Vite 1.70s）通过、`npm test` **89/89 全通过**（含新增 `desktop-speed-engine.test.mjs` 5 大专项用例）；
+  - **Windows 实网基准对比**：优化前默认 `fish` 源冷点击普遍 `4000~5000ms+` 超时；优化后实网 3 首连续冷点播降至 **`547~622ms`**（其中第 2~3 首阶梯延迟经 `recordSlowLoss` 自动从 300ms 降至 150ms），整首 10MB 单连接共享流自动原子入盘；清空内存缓存模拟重启后的 **L2 磁盘缓存命中仅 `0.34~0.68ms`**（首 32KB 读取 `1.98~6.98ms`，较 5000ms 基线提速 **> 600x~2000x**）；预热命中 **`resolve=0.02ms` + 首 32KB `1.31ms`**；
+  - **本机桌面版同步更新**：执行 `cd desktop && npm run pack:win` 原位更新本机 `desktop/release/win-unpacked/Auralis.exe`（`188,784,128` 字节，2026-12-30 19:29），更新前后 `%APPDATA%\music-plus-desktop\music-plus.json` SHA-256 均为 `1CD899C6647DA9727C5308F95615B340DE32DA9B24BAB5ED77F892F49F0C5071`（用户数据零损）；
+  - **根目录与 Android 原生**：`node dependencies-patch.js` 连续运行两次幂等零报错；根目录 `npm run typecheck`、`npm run lint`（0 错 0 警）、`npm test` **339/339 全通过**（扩充 5 项新引擎回归测试）；`cd android && .\gradlew.bat :app:compileDebugJavaWithJavac :app:testDebugUnitTest` **BUILD SUCCESSFUL**；`node tools/build-android-debug.cjs --architectures x86_64` 成功构建 Standalone Debug APK（`build/apk/music-plus-v2.0.4-debug-universal.apk`）；
+  - **Android Studio 模拟器（`emulator-5554`）实机点播验证**：安装启动零崩溃，logcat 实证双 QuickJS 线程（Thread 80 `default` + Thread 90 `standby`）1.4s 内双初始化成功、`Cache Size = 262144`；实机点击热歌榜歌曲抓取真实端到端出声 `[TTFS]`：首次冷点播 **`1049ms`**（`url=697ms, native=352ms`），陌生切歌 **`688ms`**（`url=411ms, native=277ms`），缓存命中回点 **`195ms / 222ms / 337ms`**（`cacheCheck=24~43ms, url=25~47ms, native=170~290ms, cache=disk_partial`），全程进程存活零报错。
+- **未验证项**：
+  - 本轮 Android 模拟器短时实测每首播放约 3~10 秒（已实证 `disk_partial` 195~337ms 秒播），尚未连续播完整首 3~5 分钟歌曲后再跨重启实机点测 `disk_full`（`cacheOnly: true`）分支（该分支已通过 `tools/test-playback-speed.cjs` 单元测试验证）；
+  - Windows 桌面端 GUI 窗口内人工点击验证（设置页音频缓存展示与清理按钮、双槽无缝切换体感）留待用户直接启动桌面快捷方式体验；
+  - 本次改动未推送远程亦未发布新 GitHub Release，仅在本地完成规范提交留痕。

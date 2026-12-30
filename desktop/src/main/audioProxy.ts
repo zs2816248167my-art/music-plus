@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, stat, unlink, utimes, writeFile } from 'node:
 import { basename, extname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
+import type { AudioDiskCache, AudioDiskCacheWriteMeta, AudioDiskCacheWriter } from './audioDiskCache'
 
 const yin_pin_bian_liang_mime_biao: Record<string, string> = {
   '.mp3': 'audio/mpeg',
@@ -13,6 +14,34 @@ const yin_pin_bian_liang_mime_biao: Record<string, string> = {
   '.aac': 'audio/aac',
   '.ogg': 'audio/ogg',
   '.opus': 'audio/opus',
+}
+
+export interface PrefetchCacheContext {
+  logicalKey: string
+  actualSource: string
+  actualId: string
+  actualQuality: string
+  requestedQuality?: string
+  apiId?: string
+}
+
+export interface PrefetchVerifyOptions {
+  mode?: 'preroll' | 'stream'
+  prerollBytes?: number
+  verifyBytes?: number
+  timeoutMs?: number
+  readIdleTimeoutMs?: number
+  signal?: AbortSignal
+  cacheContext?: PrefetchCacheContext
+}
+
+export interface PrefetchVerifyResult {
+  contentType: string
+  totalSize: number
+  cachedBytes: number
+  cacheHit: boolean
+  firstByteMs?: number
+  verifyMs?: number
 }
 
 const jian_ce_yin_pin_mo_shu = (huan_chong: Buffer): { supportedMime?: string; rejectedReason?: string } => {
@@ -127,6 +156,8 @@ const yu_re_huan_cun_bian_liang_ttl_hao_miao = 15 * 60 * 1000
 const yu_re_zui_da_tiao_mu = 32
 const yu_re_zui_da_zi_jie = 16 * 1024 * 1024
 const mo_ren_yu_re_zi_jie = 320 * 1024
+const mo_ren_liu_shi_jiao_yan_zi_jie = 24 * 1024
+const huo_yue_liu_nei_cun_shang_xian = 1024 * 1024
 const ben_di_wen_jian_zui_da_shu_liang = 512
 const tu_pian_chang_du_1_zui_da_tiao_mu = 256
 const tu_pian_chang_du_1_zui_da_zi_jie = 32 * 1024 * 1024
@@ -135,7 +166,41 @@ const tu_pian_huan_cun_kong_zhi = 'public, max-age=604800, immutable'
 
 type TuPianHuanCunTiaoMu = { buffer: Buffer; contentType: string; lastUsedAt: number }
 type TuPianCiPanYuanShuJu = { url: string; contentType: string; fileName: string; size: number; lastUsedAt: number }
-type YuReHuanCunTiaoMu = { buffer: Buffer; contentType: string; totalSize: number; expiresAt: number; lastUsedAt: number }
+type YuReHuanCunTiaoMu = {
+  buffer: Buffer
+  contentType: string
+  totalSize: number
+  expiresAt: number
+  lastUsedAt: number
+  cacheContext?: PrefetchCacheContext
+}
+
+type LiuDingYueZhe = {
+  res: ServerResponse
+  req: IncomingMessage
+  maxEnd: number // -1 表示不限终点（直到流结束）
+  sentOffset: number
+  cleanup: () => void
+}
+
+type HuoYueYinPinLiu = {
+  url: string
+  contentType: string
+  totalSize: number
+  chunks: Buffer[]
+  bufferedBytes: number
+  receivedBytes: number
+  memoryCapped: boolean
+  ended: boolean
+  error: Error | null
+  controller: AbortController
+  subscribers: Set<LiuDingYueZhe>
+  idleTimer: ReturnType<typeof setTimeout> | null
+  diskWriter: AudioDiskCacheWriter | null
+  cacheContext?: PrefetchCacheContext
+  hasConsumer: boolean
+  abortedByIdle: boolean
+}
 
 const shu_chu_json_cuo_wu = (xiang_ying: ServerResponse, zhuang_tai_ma: number, xiao_xi: string): void => {
   if (xiang_ying.headersSent) return
@@ -224,13 +289,9 @@ export const isPrivateHost = (zhu_ji_ming: string): boolean => {
   if (bian_liang_ipv6_bian_liang_ba_duan) {
     const qian_wu_duan_quan_ling = bian_liang_ipv6_bian_liang_ba_duan.slice(0, 5).every(duan_zhi => duan_zhi === 0)
     const qian_qi_duan_quan_ling = qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0 && bian_liang_ipv6_bian_liang_ba_duan[6] === 0
-    // 未指定地址 ::/128 或回环地址 ::1/128
     if (qian_qi_duan_quan_ling && (bian_liang_ipv6_bian_liang_ba_duan[7] === 0 || bian_liang_ipv6_bian_liang_ba_duan[7] === 1)) return true
-    // 链路本地地址 fe80::/10（首段 fe80 ~ febf）
     if ((bian_liang_ipv6_bian_liang_ba_duan[0] & 0xffc0) === 0xfe80) return true
-    // 唯一本地地址 fc00::/7（首段 fc00 ~ fdff）
     if ((bian_liang_ipv6_bian_liang_ba_duan[0] & 0xfe00) === 0xfc00) return true
-    // IPv4-mapped IPv6 ::ffff:0:0/96，还原为点分 IPv4 递归判定
     if (qian_wu_duan_quan_ling && bian_liang_ipv6_bian_liang_ba_duan[5] === 0xffff) {
       const huan_yuan_ipv4 = [
         (bian_liang_ipv6_bian_liang_ba_duan[6] >> 8) & 0xff,
@@ -243,7 +304,6 @@ export const isPrivateHost = (zhu_ji_ming: string): boolean => {
     return false
   }
 
-  // 对整数/十六进制/简写 IPv4 形式借助 WHATWG URL 规范化后二次校验
   if (/^(?:0x[0-9a-f]+|\d+(?:\.\d+){0,3})$/i.test(qing_xi_zhu_ji)) {
     try {
       const gui_fan_zhu_ji = new URL(`http://${qing_xi_zhu_ji}`).hostname
@@ -278,10 +338,17 @@ export const platformHeaders = (zhu_ji_ming: string): Record<string, string> => 
 }
 
 const jie_xi_zi_jie_fan_wei = (fan_wei_tou: string | undefined, wen_jian_da_xiao: number): { start: number; end: number } | null => {
-  if (!fan_wei_tou) return null
+  if (!fan_wei_tou || wen_jian_da_xiao <= 0) return null
   const pi_pei = /^bytes=(\d*)-(\d*)$/i.exec(fan_wei_tou.trim())
-  if (!pi_pei) return null
-  const qi_shi_zi_jie = pi_pei[1] ? Number(pi_pei[1]) : Math.max(0, wen_jian_da_xiao - Number(pi_pei[2] || 0))
+  if (!pi_pei || (!pi_pei[1] && !pi_pei[2])) return null
+  // 修复后缀 Range（如 bytes=-4096）：从文件尾部倒数 N 字节至 fileSize - 1
+  if (!pi_pei[1]) {
+    const hou_zhui_chang_du = Number(pi_pei[2])
+    if (!Number.isInteger(hou_zhui_chang_du) || hou_zhui_chang_du <= 0) return null
+    const qi_shi_zi_jie = Math.max(0, wen_jian_da_xiao - hou_zhui_chang_du)
+    return { start: qi_shi_zi_jie, end: wen_jian_da_xiao - 1 }
+  }
+  const qi_shi_zi_jie = Number(pi_pei[1])
   const jie_shu_zi_jie = pi_pei[2] ? Number(pi_pei[2]) : wen_jian_da_xiao - 1
   if (
     !Number.isInteger(qi_shi_zi_jie) ||
@@ -299,20 +366,67 @@ const shi_yun_xu_yuan_cheng_di_zhi = (jie_xi_di_zhi: URL): boolean =>
   (jie_xi_di_zhi.protocol === 'http:' || jie_xi_di_zhi.protocol === 'https:') &&
   !isPrivateHost(jie_xi_di_zhi.hostname)
 
+const dai_chao_shi_du_qu = async (
+  du_qu_qi: ReadableStreamDefaultReader<Uint8Array>,
+  kong_xian_chao_shi_hao_miao: number,
+  zhong_zhi_kong_zhi_qi: AbortController,
+): Promise<ReadableStreamReadResult<Uint8Array>> => {
+  let ding_shi_qi: ReturnType<typeof setTimeout> | undefined
+  let chao_shi_cuo_wu: Error | null = null
+  try {
+    const jie_guo = await Promise.race([
+      du_qu_qi.read(),
+      new Promise<never>((_, shi_bai) => {
+        ding_shi_qi = setTimeout(() => {
+          chao_shi_cuo_wu = new Error('上游音频读取空闲超时')
+          // 必须先 reject 再 cancel reader，否则 Web Streams 会先让 read() resolve 为 { done: true } 掩盖超时
+          shi_bai(chao_shi_cuo_wu)
+          if (!zhong_zhi_kong_zhi_qi.signal.aborted) zhong_zhi_kong_zhi_qi.abort(chao_shi_cuo_wu)
+          void du_qu_qi.cancel(chao_shi_cuo_wu).catch(() => undefined)
+        }, kong_xian_chao_shi_hao_miao)
+      }),
+    ])
+    if (chao_shi_cuo_wu) throw chao_shi_cuo_wu
+    return jie_guo
+  } finally {
+    if (ding_shi_qi) clearTimeout(ding_shi_qi)
+  }
+}
+
+const jie_qu_huan_chong_qu_jian = (kuai_lie_biao: Buffer[], qi_shi: number, jie_shu_bu_han: number): Buffer => {
+  if (jie_shu_bu_han <= qi_shi) return Buffer.alloc(0)
+  const jie_guo_kuai: Buffer[] = []
+  let dang_qian_pian_yi = 0
+  for (const kuai of kuai_lie_biao) {
+    const kuai_jie_shu = dang_qian_pian_yi + kuai.length
+    if (kuai_jie_shu > qi_shi && dang_qian_pian_yi < jie_shu_bu_han) {
+      const nei_bu_qi_shi = Math.max(0, qi_shi - dang_qian_pian_yi)
+      const nei_bu_jie_shu = Math.min(kuai.length, jie_shu_bu_han - dang_qian_pian_yi)
+      jie_guo_kuai.push(kuai.subarray(nei_bu_qi_shi, nei_bu_jie_shu))
+    }
+    dang_qian_pian_yi = kuai_jie_shu
+    if (dang_qian_pian_yi >= jie_shu_bu_han) break
+  }
+  return jie_guo_kuai.length === 1 ? jie_guo_kuai[0] : Buffer.concat(jie_guo_kuai)
+}
+
 export class AudioProxy {
   private readonly fu_wu_qi: Server
   private readonly ben_di_wen_jian_biao = new Map<string, string>()
   private readonly ben_di_lu_jing_ling_pai_biao = new Map<string, string>()
   private readonly yu_re_huan_cun_biao = new Map<string, YuReHuanCunTiaoMu>()
-  private readonly jin_xing_zhong_yu_re_biao = new Map<string, Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }>>()
+  private readonly jin_xing_zhong_yu_re_biao = new Map<string, { promise: Promise<PrefetchVerifyResult>; mode: 'preroll' | 'stream'; controller: AbortController }>()
+  private readonly huo_yue_liu_biao = new Map<string, HuoYueYinPinLiu>()
   private readonly tu_pian_huan_cun_biao = new Map<string, TuPianHuanCunTiaoMu>()
   private readonly jin_xing_zhong_tu_pian_biao = new Map<string, Promise<TuPianHuanCunTiaoMu>>()
   private readonly tu_pian_huan_cun_mu_lu?: string
+  private readonly yin_pin_ci_pan_huan_cun?: AudioDiskCache
   private tu_pian_huan_cun_zi_jie_shu = 0
   private yuan_di_zhi = ''
 
-  constructor(huan_cun_mu_lu?: string) {
+  constructor(huan_cun_mu_lu?: string, yin_pin_ci_pan_huan_cun?: AudioDiskCache) {
     this.tu_pian_huan_cun_mu_lu = huan_cun_mu_lu
+    this.yin_pin_ci_pan_huan_cun = yin_pin_ci_pan_huan_cun
     this.fu_wu_qi = createServer((qing_qiu, xiang_ying) => {
       xiang_ying.setHeader('access-control-allow-origin', '*')
       xiang_ying.setHeader('access-control-allow-headers', 'range, content-type')
@@ -379,6 +493,10 @@ export class AudioProxy {
     return `${this.yuan_di_zhi}/local?token=${encodeURIComponent(xin_ling_pai)}`
   }
 
+  registerDiskCacheFile(wen_jian_lu_jing: string): string {
+    return this.registerLocalFile(wen_jian_lu_jing)
+  }
+
   wrapAudio(yuan_shi_di_zhi: string): string {
     if (/^https?:\/\/127\.0\.0\.1(?::\d+)?\//i.test(yuan_shi_di_zhi) || /^https?:\/\/localhost(?::\d+)?\//i.test(yuan_shi_di_zhi)) {
       return yuan_shi_di_zhi
@@ -401,22 +519,60 @@ export class AudioProxy {
     this.tu_pian_huan_cun_biao.clear()
     this.jin_xing_zhong_tu_pian_biao.clear()
     this.tu_pian_huan_cun_zi_jie_shu = 0
-    if (this.fu_wu_qi.listening) this.fu_wu_qi.close()
+    if (this.fu_wu_qi.listening) {
+      this.fu_wu_qi.close()
+      this.fu_wu_qi.closeAllConnections?.()
+    }
   }
 
   hasPreroll(yuan_shi_di_zhi: string): boolean {
+    if (this.huo_yue_liu_biao.has(yuan_shi_di_zhi)) return true
     const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(yuan_shi_di_zhi)
     return Boolean(huan_cun_xiang)
   }
 
   evictPreroll(yuan_shi_di_zhi: string): void {
     this.yu_re_huan_cun_biao.delete(yuan_shi_di_zhi)
-    this.jin_xing_zhong_yu_re_biao.delete(yuan_shi_di_zhi)
+    const jin_xing_zhong = this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi)
+    if (jin_xing_zhong) {
+      this.jin_xing_zhong_yu_re_biao.delete(yuan_shi_di_zhi)
+      if (!jin_xing_zhong.controller.signal.aborted) {
+        const cuo_wu = new Error('预热已被淘汰')
+        cuo_wu.name = 'AbortError'
+        jin_xing_zhong.controller.abort(cuo_wu)
+      }
+    }
+    const huo_yue_liu = this.huo_yue_liu_biao.get(yuan_shi_di_zhi)
+    if (huo_yue_liu) {
+      this.guan_bi_huo_yue_liu(huo_yue_liu, false)
+    }
   }
 
   clearPrerollCache(): void {
     this.yu_re_huan_cun_biao.clear()
+    for (const [, jin_xing_zhong] of [...this.jin_xing_zhong_yu_re_biao.entries()]) {
+      if (!jin_xing_zhong.controller.signal.aborted) {
+        const cuo_wu = new Error('预热缓存已清空')
+        cuo_wu.name = 'AbortError'
+        jin_xing_zhong.controller.abort(cuo_wu)
+      }
+    }
     this.jin_xing_zhong_yu_re_biao.clear()
+    for (const huo_yue_liu of [...this.huo_yue_liu_biao.values()]) {
+      this.guan_bi_huo_yue_liu(huo_yue_liu, false)
+    }
+    this.huo_yue_liu_biao.clear()
+  }
+
+  async getAudioCacheStats(): Promise<{ bytes: number; files: number }> {
+    if (!this.yin_pin_ci_pan_huan_cun) return { bytes: 0, files: 0 }
+    return this.yin_pin_ci_pan_huan_cun.getStats()
+  }
+
+  async clearAudioCache(): Promise<number> {
+    this.clearPrerollCache()
+    if (!this.yin_pin_ci_pan_huan_cun) return 0
+    return this.yin_pin_ci_pan_huan_cun.clear()
   }
 
   async getImageCacheStats(): Promise<{ bytes: number; files: number }> {
@@ -471,27 +627,85 @@ export class AudioProxy {
 
   async prefetchAndVerify(
     yuan_shi_di_zhi: string,
-    xuan_xiang?: { prerollBytes?: number; timeoutMs?: number },
-  ): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
+    xuan_xiang?: PrefetchVerifyOptions,
+  ): Promise<PrefetchVerifyResult> {
+    const huo_yue_liu = this.huo_yue_liu_biao.get(yuan_shi_di_zhi)
+    if (huo_yue_liu && !huo_yue_liu.error) {
+      if (xuan_xiang?.cacheContext && !huo_yue_liu.cacheContext) {
+        huo_yue_liu.cacheContext = xuan_xiang.cacheContext
+      }
+      return {
+        contentType: huo_yue_liu.contentType,
+        totalSize: huo_yue_liu.totalSize,
+        cachedBytes: huo_yue_liu.bufferedBytes,
+        cacheHit: true,
+        firstByteMs: 0,
+        verifyMs: 0,
+      }
+    }
     const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(yuan_shi_di_zhi)
     if (huan_cun_xiang) {
+      if (xuan_xiang?.cacheContext && !huan_cun_xiang.cacheContext) {
+        huan_cun_xiang.cacheContext = xuan_xiang.cacheContext
+      }
       return {
         contentType: huan_cun_xiang.contentType,
         totalSize: huan_cun_xiang.totalSize,
         cachedBytes: huan_cun_xiang.buffer.length,
         cacheHit: true,
+        firstByteMs: 0,
+        verifyMs: 0,
       }
     }
-    const jin_xing_zhong_ren_wu = this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi)
-    if (jin_xing_zhong_ren_wu) return jin_xing_zhong_ren_wu
-    const yu_re_zi_jie_shu = Math.max(1, Math.min(Number(xuan_xiang?.prerollBytes ?? mo_ren_yu_re_zi_jie), yu_re_zui_da_zi_jie))
+    const mo_shi = xuan_xiang?.mode ?? 'preroll'
+    const jin_xing_zhong = this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi)
+    // 同模式且未自带独立外部取消信号时才合并复用，防止前台 stream 误复用到会被取消的后台 preroll
+    if (jin_xing_zhong && jin_xing_zhong.mode === mo_shi && !xuan_xiang?.signal) {
+      return jin_xing_zhong.promise
+    }
+
     const chao_shi_hao_miao = Math.max(100, Number(xuan_xiang?.timeoutMs ?? 6000))
-    const yu_re_ren_wu = this.yu_re_yuan_cheng_yin_pin(yuan_shi_di_zhi, yu_re_zi_jie_shu, chao_shi_hao_miao)
-    this.jin_xing_zhong_yu_re_biao.set(yuan_shi_di_zhi, yu_re_ren_wu)
+    const du_qu_kong_xian_chao_shi = Math.max(500, Number(xuan_xiang?.readIdleTimeoutMs ?? 4000))
+    const ren_wu_kong_zhi_qi = new AbortController()
+    const wai_bu = xuan_xiang?.signal
+    const zhuan_fa_qu_xiao = (): void => {
+      if (!ren_wu_kong_zhi_qi.signal.aborted) {
+        const cuo_wu = new Error('音频校验已取消')
+        cuo_wu.name = 'AbortError'
+        ren_wu_kong_zhi_qi.abort(cuo_wu)
+      }
+    }
+    if (wai_bu) {
+      if (wai_bu.aborted) zhuan_fa_qu_xiao()
+      else wai_bu.addEventListener('abort', zhuan_fa_qu_xiao, { once: true })
+    }
+    const yu_re_ren_wu = (mo_shi === 'stream'
+      ? this.liu_shi_jiao_yan_bing_gong_xiang(
+          yuan_shi_di_zhi,
+          Math.max(4096, Math.min(Number(xuan_xiang?.verifyBytes ?? mo_ren_liu_shi_jiao_yan_zi_jie), 64 * 1024)),
+          chao_shi_hao_miao,
+          du_qu_kong_xian_chao_shi,
+          ren_wu_kong_zhi_qi.signal,
+          xuan_xiang?.cacheContext,
+        )
+      : this.yu_re_yuan_cheng_yin_pin(
+          yuan_shi_di_zhi,
+          Math.max(1, Math.min(Number(xuan_xiang?.prerollBytes ?? mo_ren_yu_re_zi_jie), yu_re_zui_da_zi_jie)),
+          chao_shi_hao_miao,
+          du_qu_kong_xian_chao_shi,
+          ren_wu_kong_zhi_qi.signal,
+          xuan_xiang?.cacheContext,
+        )).finally(() => {
+      if (wai_bu) wai_bu.removeEventListener('abort', zhuan_fa_qu_xiao)
+    })
+    const deng_ji_xiang = { promise: yu_re_ren_wu, mode: mo_shi, controller: ren_wu_kong_zhi_qi }
+    if (!jin_xing_zhong || mo_shi === 'stream') {
+      this.jin_xing_zhong_yu_re_biao.set(yuan_shi_di_zhi, deng_ji_xiang)
+    }
     try {
       return await yu_re_ren_wu
     } finally {
-      if (this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi) === yu_re_ren_wu) {
+      if (this.jin_xing_zhong_yu_re_biao.get(yuan_shi_di_zhi) === deng_ji_xiang) {
         this.jin_xing_zhong_yu_re_biao.delete(yuan_shi_di_zhi)
       }
     }
@@ -516,7 +730,6 @@ export class AudioProxy {
     const wen_jian_lu_jing = this.ben_di_wen_jian_biao.get(ling_pai)
     if (!wen_jian_lu_jing || !existsSync(wen_jian_lu_jing)) return shu_chu_json_cuo_wu(xiang_ying, 404, '本地音频不存在')
 
-    // 刷新本地文件令牌最近使用顺序
     this.ben_di_wen_jian_biao.delete(ling_pai)
     this.ben_di_wen_jian_biao.set(ling_pai, wen_jian_lu_jing)
     if (this.ben_di_lu_jing_ling_pai_biao.get(wen_jian_lu_jing) === ling_pai) {
@@ -573,8 +786,16 @@ export class AudioProxy {
       return shu_chu_json_cuo_wu(xiang_ying, 400, '音频地址被安全策略拒绝')
     }
 
-    const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(mu_biao_di_zhi)
     const fan_wei_qing_qiu_tou = qing_qiu.headers.range
+    // 1. 优先复用活跃共享流（单连接零重连边下边播，同步写 L2 磁盘缓存）
+    const huo_yue_liu = this.huo_yue_liu_biao.get(mu_biao_di_zhi)
+    if (huo_yue_liu && !huo_yue_liu.error) {
+      const yi_chu_li = await this.chang_shi_fu_yong_huo_yue_liu(qing_qiu, xiang_ying, jie_xi_di_zhi, huo_yue_liu, fan_wei_qing_qiu_tou)
+      if (yi_chu_li) return
+    }
+
+    // 2. 命中 L1 内存预热缓冲（覆盖预热 48KB/256KB/320KB 前段 + 无缝续传，并顺手落盘写入 L2）
+    const huan_cun_xiang = this.huo_qu_yu_re_huan_cun(mu_biao_di_zhi)
     const zong_zi_jie_shu = huan_cun_xiang?.totalSize ?? 0
     const zi_jie_fan_wei = fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0 ? jie_xi_zi_jie_fan_wei(fan_wei_qing_qiu_tou, zong_zi_jie_shu) : null
     const yuan_shi_fan_wei = fan_wei_qing_qiu_tou ? /^bytes=(\d*)-(\d*)$/i.exec(fan_wei_qing_qiu_tou.trim()) : null
@@ -614,6 +835,22 @@ export class AudioProxy {
       }
       xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
       xiang_ying.write(huan_cun_xiang.buffer.subarray(qi_shi_wei_zhi))
+
+      // 从 0 偏移完整拉流续传时，顺带把预热前段 + 后续续传流落盘到 L2 音频磁盘缓存
+      const ke_xie_ci_pan =
+        qi_shi_wei_zhi === 0 &&
+        zong_zi_jie_shu > 0 &&
+        (xu_chuan_jie_shu === undefined || xu_chuan_jie_shu >= zong_zi_jie_shu - 1) &&
+        Boolean(huan_cun_xiang.cacheContext) &&
+        Boolean(this.yin_pin_ci_pan_huan_cun?.isEnabled())
+      const ci_pan_xie_ru_qi = ke_xie_ci_pan
+        ? this.yin_pin_ci_pan_huan_cun!.createWriter({
+            ...huan_cun_xiang.cacheContext!,
+            contentType: huan_cun_xiang.contentType,
+          })
+        : null
+      if (ci_pan_xie_ru_qi) ci_pan_xie_ru_qi.write(huan_cun_xiang.buffer)
+
       try {
         const zui_da_xu_chuan_zi_jie =
           xu_chuan_jie_shu !== undefined ? Math.max(0, xu_chuan_jie_shu - huan_cun_xiang.buffer.length + 1) : undefined
@@ -625,14 +862,206 @@ export class AudioProxy {
           huan_cun_xiang.buffer.length,
           huan_cun_xiang.contentType,
           zui_da_xu_chuan_zi_jie,
+          ci_pan_xie_ru_qi ?? undefined,
+          zong_zi_jie_shu,
         )
       } catch {
+        ci_pan_xie_ru_qi?.abort()
         if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
       }
       return
     }
 
     await this.zhuan_fa_yuan_cheng_yin_pin(qing_qiu, xiang_ying, jie_xi_di_zhi, fan_wei_qing_qiu_tou, 0)
+  }
+
+  private async chang_shi_fu_yong_huo_yue_liu(
+    qing_qiu: IncomingMessage,
+    xiang_ying: ServerResponse,
+    jie_xi_di_zhi: URL,
+    huo_yue_liu: HuoYueYinPinLiu,
+    fan_wei_qing_qiu_tou: string | undefined,
+  ): Promise<boolean> {
+    const zong_zi_jie_shu = huo_yue_liu.totalSize
+    const zi_jie_fan_wei = fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0 ? jie_xi_zi_jie_fan_wei(fan_wei_qing_qiu_tou, zong_zi_jie_shu) : null
+    const yuan_shi_fan_wei = fan_wei_qing_qiu_tou ? /^bytes=(\d*)-(\d*)$/i.exec(fan_wei_qing_qiu_tou.trim()) : null
+    if (fan_wei_qing_qiu_tou && zong_zi_jie_shu > 0 && !zi_jie_fan_wei) {
+      xiang_ying.writeHead(416, { 'content-range': `bytes */${zong_zi_jie_shu}`, 'accept-ranges': 'bytes' })
+      xiang_ying.end()
+      return true
+    }
+    const qi_shi_wei_zhi = zi_jie_fan_wei?.start ?? (yuan_shi_fan_wei?.[1] ? Number(yuan_shi_fan_wei[1]) : 0)
+    const jie_shu_wei_zhi = zi_jie_fan_wei?.end ?? (yuan_shi_fan_wei?.[2] ? Number(yuan_shi_fan_wei[2]) : (zong_zi_jie_shu > 0 ? zong_zi_jie_shu - 1 : -1))
+
+    if (qi_shi_wei_zhi >= huo_yue_liu.bufferedBytes) return false
+    if (zong_zi_jie_shu <= 0 && qi_shi_wei_zhi > 0) return false
+
+    huo_yue_liu.hasConsumer = true
+    if (huo_yue_liu.idleTimer) {
+      clearTimeout(huo_yue_liu.idleTimer)
+      huo_yue_liu.idleTimer = null
+    }
+
+    // 请求范围全部已在内存缓冲内：立即 0 毫秒写出
+    if (jie_shu_wei_zhi >= 0 && jie_shu_wei_zhi < huo_yue_liu.bufferedBytes) {
+      const shu_ju = jie_qu_huan_chong_qu_jian(huo_yue_liu.chunks, qi_shi_wei_zhi, jie_shu_wei_zhi + 1)
+      const ke_fan_hui_206 = Boolean(fan_wei_qing_qiu_tou) && zong_zi_jie_shu > 0
+      const xiang_ying_tou: Record<string, string | number> = {
+        'content-type': huo_yue_liu.contentType,
+        'accept-ranges': 'bytes',
+        'content-length': shu_ju.length,
+      }
+      if (ke_fan_hui_206) {
+        xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${qi_shi_wei_zhi + shu_ju.length - 1}/${zong_zi_jie_shu}`
+      }
+      xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
+      xiang_ying.end(shu_ju)
+      this.diao_du_huo_yue_liu_kong_xian_hui_shou(huo_yue_liu, 2500)
+      return true
+    }
+
+    // 流已完全结束且全部字节在内存缓冲内
+    if (huo_yue_liu.ended && !huo_yue_liu.memoryCapped) {
+      const shu_ju = jie_qu_huan_chong_qu_jian(
+        huo_yue_liu.chunks,
+        qi_shi_wei_zhi,
+        jie_shu_wei_zhi >= 0 ? Math.min(jie_shu_wei_zhi + 1, huo_yue_liu.bufferedBytes) : huo_yue_liu.bufferedBytes,
+      )
+      const ke_fan_hui_206 = Boolean(fan_wei_qing_qiu_tou) && zong_zi_jie_shu > 0
+      const xiang_ying_tou: Record<string, string | number> = {
+        'content-type': huo_yue_liu.contentType,
+        'accept-ranges': 'bytes',
+        'content-length': shu_ju.length,
+      }
+      if (ke_fan_hui_206) {
+        xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${qi_shi_wei_zhi + shu_ju.length - 1}/${zong_zi_jie_shu}`
+      }
+      xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
+      xiang_ying.end(shu_ju)
+      return true
+    }
+
+    const xu_chuan_jie_shu = jie_shu_wei_zhi >= 0 ? jie_shu_wei_zhi : undefined
+    const ke_fan_hui_206 = Boolean(fan_wei_qing_qiu_tou) && xu_chuan_jie_shu !== undefined && zong_zi_jie_shu > 0
+    const xiang_ying_tou: Record<string, string | number> = {
+      'content-type': huo_yue_liu.contentType,
+      'accept-ranges': 'bytes',
+    }
+    if (ke_fan_hui_206) {
+      xiang_ying_tou['content-length'] = xu_chuan_jie_shu - qi_shi_wei_zhi + 1
+      xiang_ying_tou['content-range'] = `bytes ${qi_shi_wei_zhi}-${xu_chuan_jie_shu}/${zong_zi_jie_shu}`
+    } else if (zong_zi_jie_shu > 0) {
+      xiang_ying_tou['content-length'] = zong_zi_jie_shu - qi_shi_wei_zhi
+    }
+    xiang_ying.writeHead(ke_fan_hui_206 ? 206 : 200, xiang_ying_tou)
+
+    // 先把内存已有前缀立刻刷出给 <audio> 播放器，音频瞬间解码出声
+    const yi_you_qian_zhui = jie_qu_huan_chong_qu_jian(huo_yue_liu.chunks, qi_shi_wei_zhi, huo_yue_liu.bufferedBytes)
+    if (yi_you_qian_zhui.length > 0 && !xiang_ying.destroyed && !xiang_ying.writableEnded) {
+      xiang_ying.write(yi_you_qian_zhui)
+    }
+    const yi_fa_pian_yi = huo_yue_liu.bufferedBytes
+
+    // 若活跃流已经超过内存前缀上限（或已结束但截断），从 yi_fa_pian_yi 平滑切到独立上游续传
+    if (huo_yue_liu.ended || huo_yue_liu.memoryCapped) {
+      try {
+        const zui_da_xu_chuan = xu_chuan_jie_shu !== undefined ? Math.max(0, xu_chuan_jie_shu - yi_fa_pian_yi + 1) : undefined
+        await this.zhuan_fa_yuan_cheng_yin_pin(
+          qing_qiu,
+          xiang_ying,
+          jie_xi_di_zhi,
+          `bytes=${yi_fa_pian_yi}-${xu_chuan_jie_shu ?? ''}`,
+          yi_fa_pian_yi,
+          huo_yue_liu.contentType,
+          zui_da_xu_chuan,
+        )
+      } catch {
+        if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
+      }
+      return true
+    }
+
+    // 核心零重连路径：直接订阅同一条上游活跃流，实时接力后续全部数据块！
+    await new Promise<void>(wan_cheng_xiao_fei => {
+      let yi_tui_ding = false
+      const ding_yue_zhe: LiuDingYueZhe = {
+        res: xiang_ying,
+        req: qing_qiu,
+        maxEnd: xu_chuan_jie_shu ?? -1,
+        sentOffset: yi_fa_pian_yi,
+        cleanup: () => {
+          if (yi_tui_ding) return
+          yi_tui_ding = true
+          qing_qiu.off('close', chu_li_duan_kai)
+          xiang_ying.off('close', chu_li_duan_kai)
+          xiang_ying.off('error', chu_li_duan_kai)
+          huo_yue_liu.subscribers.delete(ding_yue_zhe)
+          if (huo_yue_liu.subscribers.size === 0 && !huo_yue_liu.ended) {
+            this.diao_du_huo_yue_liu_kong_xian_hui_shou(huo_yue_liu, 2000)
+          }
+          wan_cheng_xiao_fei()
+        },
+      }
+      const chu_li_duan_kai = (): void => {
+        ding_yue_zhe.cleanup()
+      }
+      qing_qiu.once('close', chu_li_duan_kai)
+      xiang_ying.once('close', chu_li_duan_kai)
+      xiang_ying.once('error', chu_li_duan_kai)
+      huo_yue_liu.subscribers.add(ding_yue_zhe)
+    })
+    return true
+  }
+
+  private diao_du_huo_yue_liu_kong_xian_hui_shou(huo_yue_liu: HuoYueYinPinLiu, yan_chi_hao_miao: number): void {
+    if (huo_yue_liu.ended || huo_yue_liu.subscribers.size > 0) return
+    if (huo_yue_liu.idleTimer) clearTimeout(huo_yue_liu.idleTimer)
+    huo_yue_liu.idleTimer = setTimeout(() => {
+      huo_yue_liu.idleTimer = null
+      if (huo_yue_liu.subscribers.size > 0 || huo_yue_liu.ended) return
+      this.guan_bi_huo_yue_liu(huo_yue_liu, true)
+    }, yan_chi_hao_miao)
+    huo_yue_liu.idleTimer.unref?.()
+  }
+
+  private chen_dian_huo_yue_liu_dao_l1(huo_yue_liu: HuoYueYinPinLiu): void {
+    if (huo_yue_liu.bufferedBytes < 1) return
+    const qian_duan_chang_du = Math.min(huo_yue_liu.bufferedBytes, mo_ren_yu_re_zi_jie)
+    const he_bing = jie_qu_huan_chong_qu_jian(huo_yue_liu.chunks, 0, qian_duan_chang_du)
+    if (he_bing.length < 1) return
+    this.yu_re_huan_cun_biao.set(huo_yue_liu.url, {
+      buffer: he_bing,
+      contentType: huo_yue_liu.contentType,
+      totalSize: huo_yue_liu.totalSize,
+      expiresAt: Date.now() + yu_re_huan_cun_bian_liang_ttl_hao_miao,
+      lastUsedAt: Date.now(),
+      cacheContext: huo_yue_liu.cacheContext,
+    })
+    this.tao_tai_yu_re_huan_cun()
+  }
+
+  private guan_bi_huo_yue_liu(huo_yue_liu: HuoYueYinPinLiu, bao_liu_l1: boolean): void {
+    if (huo_yue_liu.idleTimer) {
+      clearTimeout(huo_yue_liu.idleTimer)
+      huo_yue_liu.idleTimer = null
+    }
+    if (bao_liu_l1 && !huo_yue_liu.error) {
+      this.chen_dian_huo_yue_liu_dao_l1(huo_yue_liu)
+    }
+    huo_yue_liu.abortedByIdle = true
+    huo_yue_liu.ended = true
+    if (this.huo_yue_liu_biao.get(huo_yue_liu.url) === huo_yue_liu) {
+      this.huo_yue_liu_biao.delete(huo_yue_liu.url)
+    }
+    huo_yue_liu.diskWriter?.abort()
+    huo_yue_liu.diskWriter = null
+    if (!huo_yue_liu.controller.signal.aborted) {
+      huo_yue_liu.controller.abort(new Error('共享音频流已关闭'))
+    }
+    for (const ding_yue_zhe of [...huo_yue_liu.subscribers]) {
+      if (!ding_yue_zhe.res.destroyed && !ding_yue_zhe.res.writableEnded) ding_yue_zhe.res.end()
+      ding_yue_zhe.cleanup()
+    }
   }
 
   private huo_qu_yu_re_huan_cun(yuan_shi_di_zhi: string): YuReHuanCunTiaoMu | null {
@@ -646,11 +1075,19 @@ export class AudioProxy {
     return huan_cun_xiang
   }
 
-  private async yu_re_yuan_cheng_yin_pin(
+  private async liu_shi_jiao_yan_bing_gong_xiang(
     yuan_shi_di_zhi: string,
-    yu_re_zi_jie_shu: number,
+    jiao_yan_zi_jie_shu: number,
     chao_shi_hao_miao: number,
-  ): Promise<{ contentType: string; totalSize: number; cachedBytes: number; cacheHit: boolean }> {
+    du_qu_kong_xian_chao_shi: number,
+    wai_bu_xin_hao?: AbortSignal,
+    huan_cun_shang_xia_wen?: PrefetchCacheContext,
+  ): Promise<PrefetchVerifyResult> {
+    if (wai_bu_xin_hao?.aborted) {
+      const cuo_wu = new Error('流式校验已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
     let jie_xi_di_zhi: URL
     try {
       jie_xi_di_zhi = new URL(yuan_shi_di_zhi)
@@ -658,8 +1095,361 @@ export class AudioProxy {
       throw new Error('音频地址无效')
     }
     if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) throw new Error('音频地址被安全策略拒绝')
+
+    const kai_shi_shi_ke = performance.now()
+    const liu_kong_zhi_qi = new AbortController()
+    const lian_jie_chao_shi_qi = setTimeout(() => {
+      if (!liu_kong_zhi_qi.signal.aborted) liu_kong_zhi_qi.abort(new Error('上游音频连接超时'))
+    }, chao_shi_hao_miao)
+    const xiang_ying_wai_bu_qu_xiao = (): void => {
+      clearTimeout(lian_jie_chao_shi_qi)
+      if (!liu_kong_zhi_qi.signal.aborted) {
+        const cuo_wu = new Error('流式校验已取消')
+        cuo_wu.name = 'AbortError'
+        liu_kong_zhi_qi.abort(cuo_wu)
+      }
+    }
+    if (wai_bu_xin_hao) {
+      if (wai_bu_xin_hao.aborted) xiang_ying_wai_bu_qu_xiao()
+      else wai_bu_xin_hao.addEventListener('abort', xiang_ying_wai_bu_qu_xiao, { once: true })
+    }
+
+    let shang_you_xiang_ying: Response
+    try {
+      shang_you_xiang_ying = await fetch(jie_xi_di_zhi, {
+        method: 'GET',
+        headers: platformHeaders(jie_xi_di_zhi.hostname),
+        redirect: 'follow',
+        signal: liu_kong_zhi_qi.signal,
+      })
+    } finally {
+      clearTimeout(lian_jie_chao_shi_qi)
+    }
+
+    const shou_bao_hao_miao = Math.max(0, Math.round(performance.now() - kai_shi_shi_ke))
+    const qing_li_shi_bai = (): void => {
+      if (wai_bu_xin_hao) wai_bu_xin_hao.removeEventListener('abort', xiang_ying_wai_bu_qu_xiao)
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+      if (!liu_kong_zhi_qi.signal.aborted) liu_kong_zhi_qi.abort()
+    }
+
+    if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      qing_li_shi_bai()
+      throw new Error('上游重定向到内网地址，已拒绝')
+    }
+    const yuan_shi_nei_rong_lei_xing = shang_you_xiang_ying.headers.get('content-type')?.toLowerCase() ?? ''
+    if (
+      (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
+      shi_fou_ju_jue_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing)
+    ) {
+      qing_li_shi_bai()
+      throw new Error(`上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${yuan_shi_nei_rong_lei_xing || 'unknown'}）`)
+    }
+    const nei_rong_fan_wei = shang_you_xiang_ying.headers.get('content-range') ?? ''
+    if (shang_you_xiang_ying.status === 206 && nei_rong_fan_wei && !/^bytes\s+0-/i.test(nei_rong_fan_wei.trim())) {
+      qing_li_shi_bai()
+      throw new Error(`上游音频 206 起始字节错位（${nei_rong_fan_wei}）`)
+    }
+    const zong_zi_jie_shu = Number(/\/(\d+)$/.exec(nei_rong_fan_wei)?.[1] ?? shang_you_xiang_ying.headers.get('content-length') ?? 0)
+    if (zong_zi_jie_shu > 0 && zong_zi_jie_shu < 40960) {
+      qing_li_shi_bai()
+      throw new Error('上游返回过短占位流')
+    }
+    if (!shang_you_xiang_ying.body) {
+      qing_li_shi_bai()
+      throw new Error('上游未返回音频数据')
+    }
+
+    const du_qu_qi = shang_you_xiang_ying.body.getReader()
+    const shou_pi_kuai: Buffer[] = []
+    let yi_du_zi_jie = 0
+    let liu_yi_wan_jie = false
+    try {
+      while (yi_du_zi_jie < jiao_yan_zi_jie_shu) {
+        const xia_yi_kuai = await dai_chao_shi_du_qu(du_qu_qi, du_qu_kong_xian_chao_shi, liu_kong_zhi_qi)
+        if (xia_yi_kuai.done) {
+          liu_yi_wan_jie = true
+          break
+        }
+        const huan_chong_kuai = Buffer.from(xia_yi_kuai.value)
+        if (huan_chong_kuai.length > 0) {
+          shou_pi_kuai.push(huan_chong_kuai)
+          yi_du_zi_jie += huan_chong_kuai.length
+        }
+      }
+    } catch (cuo_wu) {
+      du_qu_qi.releaseLock()
+      qing_li_shi_bai()
+      throw cuo_wu
+    }
+
+    if (yi_du_zi_jie < 1) {
+      du_qu_qi.releaseLock()
+      qing_li_shi_bai()
+      throw new Error('上游未返回音频数据')
+    }
+
+    const jiao_yan_qian_zhui = jie_qu_huan_chong_qu_jian(shou_pi_kuai, 0, Math.min(yi_du_zi_jie, 64 * 1024))
+    const mo_shu_jian_ce = jian_ce_yin_pin_mo_shu(jiao_yan_qian_zhui)
+    if (mo_shu_jian_ce.rejectedReason) {
+      void du_qu_qi.cancel().catch(() => undefined)
+      du_qu_qi.releaseLock()
+      qing_li_shi_bai()
+      throw new Error(mo_shu_jian_ce.rejectedReason)
+    }
+    if (shi_fou_fan_hua_lei_xing(yuan_shi_nei_rong_lei_xing) && !mo_shu_jian_ce.supportedMime) {
+      void du_qu_qi.cancel().catch(() => undefined)
+      du_qu_qi.releaseLock()
+      qing_li_shi_bai()
+      throw new Error(`上游返回无法识别的二进制流（${yuan_shi_nei_rong_lei_xing || 'unknown'}）`)
+    }
+
+    // 校验通过前再次确认未被竞速取消，杜绝已 aborted 的死流进入活跃表
+    if (liu_kong_zhi_qi.signal.aborted || wai_bu_xin_hao?.aborted) {
+      void du_qu_qi.cancel().catch(() => undefined)
+      du_qu_qi.releaseLock()
+      qing_li_shi_bai()
+      const cuo_wu = new Error('流式校验已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
+    // 校验通过！从此刻起脱离竞速取消信号，避免竞速收尾误杀胜者的共享流
+    if (wai_bu_xin_hao) wai_bu_xin_hao.removeEventListener('abort', xiang_ying_wai_bu_qu_xiao)
+
+    const nei_rong_lei_xing = gui_fan_yin_pin_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing, mo_shu_jian_ce.supportedMime)
+    const jiao_yan_hao_miao = Math.max(0, Math.round(performance.now() - kai_shi_shi_ke))
+
+    // 初始化 L2 磁盘写流（仅当启用了磁盘缓存且响应总长明确有效）
+    let ci_pan_xie_ru_qi: AudioDiskCacheWriter | null = null
+    if (huan_cun_shang_xia_wen && zong_zi_jie_shu > 0 && this.yin_pin_ci_pan_huan_cun?.isEnabled()) {
+      const yuan_shu_ju: AudioDiskCacheWriteMeta = {
+        ...huan_cun_shang_xia_wen,
+        contentType: nei_rong_lei_xing,
+      }
+      ci_pan_xie_ru_qi = this.yin_pin_ci_pan_huan_cun.createWriter(yuan_shu_ju)
+      if (ci_pan_xie_ru_qi) {
+        for (const kuai of shou_pi_kuai) ci_pan_xie_ru_qi.write(kuai)
+      }
+    }
+
+    const huo_yue_liu: HuoYueYinPinLiu = {
+      url: yuan_shi_di_zhi,
+      contentType: nei_rong_lei_xing,
+      totalSize: zong_zi_jie_shu,
+      chunks: shou_pi_kuai,
+      bufferedBytes: yi_du_zi_jie,
+      receivedBytes: yi_du_zi_jie,
+      memoryCapped: false,
+      ended: liu_yi_wan_jie,
+      error: null,
+      controller: liu_kong_zhi_qi,
+      subscribers: new Set(),
+      idleTimer: null,
+      diskWriter: ci_pan_xie_ru_qi,
+      cacheContext: huan_cun_shang_xia_wen,
+      hasConsumer: false,
+      abortedByIdle: false,
+    }
+
+    // 替换同 URL 的旧活跃流（若存在）
+    const jiu_liu = this.huo_yue_liu_biao.get(yuan_shi_di_zhi)
+    if (jiu_liu) this.guan_bi_huo_yue_liu(jiu_liu, false)
+    this.huo_yue_liu_biao.set(yuan_shi_di_zhi, huo_yue_liu)
+
+    if (liu_yi_wan_jie) {
+      du_qu_qi.releaseLock()
+      this.chen_dian_huo_yue_liu_dao_l1(huo_yue_liu)
+      const xie_ru_qi = huo_yue_liu.diskWriter
+      huo_yue_liu.diskWriter = null
+      if (xie_ru_qi) void xie_ru_qi.commit(zong_zi_jie_shu > 0 ? zong_zi_jie_shu : yi_du_zi_jie)
+      this.huo_yue_liu_biao.delete(yuan_shi_di_zhi)
+    } else {
+      // 若 6 秒内无人消费（例如上层已切歌），自动回收并仅保留前段 L1
+      this.diao_du_huo_yue_liu_kong_xian_hui_shou(huo_yue_liu, 6000)
+      void this.beng_song_huo_yue_liu(huo_yue_liu, du_qu_qi, Math.max(15_000, du_qu_kong_xian_chao_shi))
+    }
+
+    return {
+      contentType: nei_rong_lei_xing,
+      totalSize: zong_zi_jie_shu,
+      cachedBytes: yi_du_zi_jie,
+      cacheHit: false,
+      firstByteMs: shou_bao_hao_miao,
+      verifyMs: jiao_yan_hao_miao,
+    }
+  }
+
+  private async beng_song_huo_yue_liu(
+    huo_yue_liu: HuoYueYinPinLiu,
+    du_qu_qi: ReadableStreamDefaultReader<Uint8Array>,
+    du_qu_kong_xian_chao_shi: number,
+  ): Promise<void> {
+    let yi_chen_dian_l1 = false
+    try {
+      while (!huo_yue_liu.ended && !huo_yue_liu.controller.signal.aborted) {
+        const xia_yi_kuai = await dai_chao_shi_du_qu(du_qu_qi, du_qu_kong_xian_chao_shi, huo_yue_liu.controller)
+        if (xia_yi_kuai.done) break
+        const kuai = Buffer.from(xia_yi_kuai.value)
+        if (!kuai.length) continue
+        const kuai_qi_shi = huo_yue_liu.receivedBytes
+        huo_yue_liu.receivedBytes += kuai.length
+
+        // 1. 维护前 1 MiB 连续内存缓冲
+        if (!huo_yue_liu.memoryCapped) {
+          const sheng_yu_nei_cun = huo_yue_liu_nei_cun_shang_xian - huo_yue_liu.bufferedBytes
+          if (sheng_yu_nei_cun > 0) {
+            const bao_liu_kuai = kuai.length <= sheng_yu_nei_cun ? kuai : kuai.subarray(0, sheng_yu_nei_cun)
+            huo_yue_liu.chunks.push(bao_liu_kuai)
+            huo_yue_liu.bufferedBytes += bao_liu_kuai.length
+            if (kuai.length > sheng_yu_nei_cun) huo_yue_liu.memoryCapped = true
+          } else {
+            huo_yue_liu.memoryCapped = true
+          }
+          if (!yi_chen_dian_l1 && huo_yue_liu.bufferedBytes >= mo_ren_yu_re_zi_jie) {
+            yi_chen_dian_l1 = true
+            this.chen_dian_huo_yue_liu_dao_l1(huo_yue_liu)
+          }
+        }
+
+        // 2. 异步顺序写入 L2 音频磁盘临时文件
+        huo_yue_liu.diskWriter?.write(kuai)
+
+        // 3. 实时广播给所有正在收听的 <audio> 订阅者（隔离单订阅者异常，并对单订阅者响应背压）
+        let dai_deng_drain_res: ServerResponse | null = null
+        for (const ding_yue_zhe of [...huo_yue_liu.subscribers]) {
+          if (ding_yue_zhe.res.destroyed || ding_yue_zhe.res.writableEnded) {
+            ding_yue_zhe.cleanup()
+            continue
+          }
+          const kuai_jie_shu_bu_han = kuai_qi_shi + kuai.length
+          if (kuai_jie_shu_bu_han <= ding_yue_zhe.sentOffset) continue
+          const nei_bu_qi_shi = Math.max(0, ding_yue_zhe.sentOffset - kuai_qi_shi)
+          const nei_bu_jie_shu = ding_yue_zhe.maxEnd >= 0
+            ? Math.min(kuai.length, ding_yue_zhe.maxEnd - kuai_qi_shi + 1)
+            : kuai.length
+          try {
+            if (nei_bu_jie_shu > nei_bu_qi_shi) {
+              const dai_fa = kuai.subarray(nei_bu_qi_shi, nei_bu_jie_shu)
+              ding_yue_zhe.sentOffset += dai_fa.length
+              const ke_ji_xu = ding_yue_zhe.res.write(dai_fa)
+              if (!ke_ji_xu && huo_yue_liu.subscribers.size === 1) {
+                dai_deng_drain_res = ding_yue_zhe.res
+              }
+            }
+            if (ding_yue_zhe.maxEnd >= 0 && ding_yue_zhe.sentOffset > ding_yue_zhe.maxEnd) {
+              ding_yue_zhe.res.end()
+              ding_yue_zhe.cleanup()
+            }
+          } catch {
+            ding_yue_zhe.cleanup()
+          }
+        }
+        if (dai_deng_drain_res && !dai_deng_drain_res.destroyed && !dai_deng_drain_res.writableEnded) {
+          await new Promise<void>(wan_cheng => {
+            const xian_shi = setTimeout(wan_cheng, 10_000)
+            const jie_shu = (): void => {
+              clearTimeout(xian_shi)
+              dai_deng_drain_res!.off('drain', jie_shu)
+              dai_deng_drain_res!.off('close', jie_shu)
+              dai_deng_drain_res!.off('error', jie_shu)
+              wan_cheng()
+            }
+            dai_deng_drain_res!.once('drain', jie_shu)
+            dai_deng_drain_res!.once('close', jie_shu)
+            dai_deng_drain_res!.once('error', jie_shu)
+          })
+        }
+      }
+
+      if (!huo_yue_liu.abortedByIdle) {
+        huo_yue_liu.ended = true
+        const shi_wan_zheng_liu = huo_yue_liu.totalSize <= 0 || huo_yue_liu.receivedBytes >= huo_yue_liu.totalSize
+        if (shi_wan_zheng_liu) {
+          if (!yi_chen_dian_l1) this.chen_dian_huo_yue_liu_dao_l1(huo_yue_liu)
+          const xie_ru_qi = huo_yue_liu.diskWriter
+          huo_yue_liu.diskWriter = null
+          if (xie_ru_qi) {
+            const mu_biao_da_xiao = huo_yue_liu.totalSize > 0 ? huo_yue_liu.totalSize : huo_yue_liu.receivedBytes
+            void xie_ru_qi.commit(mu_biao_da_xiao)
+          }
+          for (const ding_yue_zhe of [...huo_yue_liu.subscribers]) {
+            if (!ding_yue_zhe.res.destroyed && !ding_yue_zhe.res.writableEnded) ding_yue_zhe.res.end()
+            ding_yue_zhe.cleanup()
+          }
+        } else {
+          // 上游 TCP 提前 FIN 截断：拒绝提交残损缓存，并显式断开订阅者避免 Chromium 误判完整流
+          huo_yue_liu.error = new Error('上游音频流提前中断')
+          huo_yue_liu.diskWriter?.abort()
+          huo_yue_liu.diskWriter = null
+          for (const ding_yue_zhe of [...huo_yue_liu.subscribers]) {
+            if (!ding_yue_zhe.res.destroyed) ding_yue_zhe.res.destroy(huo_yue_liu.error)
+            ding_yue_zhe.cleanup()
+          }
+        }
+      }
+    } catch (cuo_wu) {
+      if (!huo_yue_liu.abortedByIdle) {
+        huo_yue_liu.error = cuo_wu instanceof Error ? cuo_wu : new Error(String(cuo_wu))
+        huo_yue_liu.ended = true
+        huo_yue_liu.diskWriter?.abort()
+        huo_yue_liu.diskWriter = null
+        for (const ding_yue_zhe of [...huo_yue_liu.subscribers]) {
+          if (!ding_yue_zhe.res.destroyed && !ding_yue_zhe.res.writableEnded) ding_yue_zhe.res.end()
+          ding_yue_zhe.cleanup()
+        }
+      }
+    } finally {
+      if (huo_yue_liu.idleTimer) {
+        clearTimeout(huo_yue_liu.idleTimer)
+        huo_yue_liu.idleTimer = null
+      }
+      if (this.huo_yue_liu_biao.get(huo_yue_liu.url) === huo_yue_liu) {
+        this.huo_yue_liu_biao.delete(huo_yue_liu.url)
+      }
+      void du_qu_qi.cancel().catch(() => undefined)
+      try {
+        du_qu_qi.releaseLock()
+      } catch {
+        // 忽略已释放的 reader lock
+      }
+    }
+  }
+
+  private async yu_re_yuan_cheng_yin_pin(
+    yuan_shi_di_zhi: string,
+    yu_re_zi_jie_shu: number,
+    chao_shi_hao_miao: number,
+    du_qu_kong_xian_chao_shi: number,
+    wai_bu_xin_hao?: AbortSignal,
+    huan_cun_shang_xia_wen?: PrefetchCacheContext,
+  ): Promise<PrefetchVerifyResult> {
+    if (wai_bu_xin_hao?.aborted) {
+      const cuo_wu = new Error('音频预热已取消')
+      cuo_wu.name = 'AbortError'
+      throw cuo_wu
+    }
+    let jie_xi_di_zhi: URL
+    try {
+      jie_xi_di_zhi = new URL(yuan_shi_di_zhi)
+    } catch {
+      throw new Error('音频地址无效')
+    }
+    if (!shi_yun_xu_yuan_cheng_di_zhi(jie_xi_di_zhi)) throw new Error('音频地址被安全策略拒绝')
+    const kai_shi_shi_ke = performance.now()
     const kong_zhi_qi = new AbortController()
     const chao_shi_ding_shi_qi = setTimeout(() => kong_zhi_qi.abort(new Error('上游音频连接超时')), chao_shi_hao_miao)
+    const xiang_ying_wai_bu = (): void => {
+      clearTimeout(chao_shi_ding_shi_qi)
+      if (!kong_zhi_qi.signal.aborted) {
+        const cuo_wu = new Error('音频预热已取消')
+        cuo_wu.name = 'AbortError'
+        kong_zhi_qi.abort(cuo_wu)
+      }
+    }
+    if (wai_bu_xin_hao) {
+      if (wai_bu_xin_hao.aborted) xiang_ying_wai_bu()
+      else wai_bu_xin_hao.addEventListener('abort', xiang_ying_wai_bu, { once: true })
+    }
     let shang_you_xiang_ying: Response
     try {
       shang_you_xiang_ying = await fetch(jie_xi_di_zhi, {
@@ -671,7 +1461,12 @@ export class AudioProxy {
     } finally {
       clearTimeout(chao_shi_ding_shi_qi)
     }
+    const shou_bao_hao_miao = Math.max(0, Math.round(performance.now() - kai_shi_shi_ke))
+    const jie_bang_wai_bu = (): void => {
+      if (wai_bu_xin_hao) wai_bu_xin_hao.removeEventListener('abort', xiang_ying_wai_bu)
+    }
     if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      jie_bang_wai_bu()
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('上游重定向到内网地址，已拒绝')
     }
@@ -680,37 +1475,48 @@ export class AudioProxy {
       (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
       shi_fou_ju_jue_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing)
     ) {
+      jie_bang_wai_bu()
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error(`上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${yuan_shi_nei_rong_lei_xing || 'unknown'}）`)
     }
     const nei_rong_fan_wei = shang_you_xiang_ying.headers.get('content-range') ?? ''
+    if (shang_you_xiang_ying.status === 206 && nei_rong_fan_wei && !/^bytes\s+0-/i.test(nei_rong_fan_wei.trim())) {
+      jie_bang_wai_bu()
+      void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+      throw new Error(`上游音频 206 起始字节错位（${nei_rong_fan_wei}）`)
+    }
     const zong_zi_jie_shu = Number(/\/(\d+)$/.exec(nei_rong_fan_wei)?.[1] ?? shang_you_xiang_ying.headers.get('content-length') ?? 0)
     if (zong_zi_jie_shu > 0 && zong_zi_jie_shu < 40960) {
+      jie_bang_wai_bu()
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       throw new Error('上游返回过短占位流')
     }
     const shu_ju_kuai_lie_biao: Buffer[] = []
     let yi_du_zi_jie = 0
-    if (shang_you_xiang_ying.body) {
-      const du_qu_qi = shang_you_xiang_ying.body.getReader()
-      try {
-        while (yi_du_zi_jie < yu_re_zi_jie_shu) {
-          const xia_yi_kuai = await du_qu_qi.read()
-          if (xia_yi_kuai.done) break
-          const huan_chong_kuai = Buffer.from(xia_yi_kuai.value)
-          const jie_qu_chang_du = Math.min(huan_chong_kuai.length, yu_re_zi_jie_shu - yi_du_zi_jie)
-          if (jie_qu_chang_du > 0) {
-            shu_ju_kuai_lie_biao.push(huan_chong_kuai.subarray(0, jie_qu_chang_du))
-            yi_du_zi_jie += jie_qu_chang_du
+    try {
+      if (shang_you_xiang_ying.body) {
+        const du_qu_qi = shang_you_xiang_ying.body.getReader()
+        try {
+          while (yi_du_zi_jie < yu_re_zi_jie_shu) {
+            const xia_yi_kuai = await dai_chao_shi_du_qu(du_qu_qi, du_qu_kong_xian_chao_shi, kong_zhi_qi)
+            if (xia_yi_kuai.done) break
+            const huan_chong_kuai = Buffer.from(xia_yi_kuai.value)
+            const jie_qu_chang_du = Math.min(huan_chong_kuai.length, yu_re_zi_jie_shu - yi_du_zi_jie)
+            if (jie_qu_chang_du > 0) {
+              shu_ju_kuai_lie_biao.push(huan_chong_kuai.subarray(0, jie_qu_chang_du))
+              yi_du_zi_jie += jie_qu_chang_du
+            }
+            if (yi_du_zi_jie >= yu_re_zi_jie_shu) {
+              await du_qu_qi.cancel().catch(() => undefined)
+              break
+            }
           }
-          if (yi_du_zi_jie >= yu_re_zi_jie_shu) {
-            await du_qu_qi.cancel().catch(() => undefined)
-            break
-          }
+        } finally {
+          du_qu_qi.releaseLock()
         }
-      } finally {
-        du_qu_qi.releaseLock()
       }
+    } finally {
+      jie_bang_wai_bu()
     }
     if (yi_du_zi_jie < 1) throw new Error('上游未返回音频数据')
     const he_bing_huan_chong = Buffer.concat(shu_ju_kuai_lie_biao, yi_du_zi_jie)
@@ -726,9 +1532,17 @@ export class AudioProxy {
       totalSize: zong_zi_jie_shu,
       expiresAt: Date.now() + yu_re_huan_cun_bian_liang_ttl_hao_miao,
       lastUsedAt: Date.now(),
+      cacheContext: huan_cun_shang_xia_wen,
     })
     this.tao_tai_yu_re_huan_cun()
-    return { contentType: nei_rong_lei_xing, totalSize: zong_zi_jie_shu, cachedBytes: he_bing_huan_chong.length, cacheHit: false }
+    return {
+      contentType: nei_rong_lei_xing,
+      totalSize: zong_zi_jie_shu,
+      cachedBytes: he_bing_huan_chong.length,
+      cacheHit: false,
+      firstByteMs: shou_bao_hao_miao,
+      verifyMs: Math.max(0, Math.round(performance.now() - kai_shi_shi_ke)),
+    }
   }
 
   private tao_tai_yu_re_huan_cun(): void {
@@ -749,6 +1563,8 @@ export class AudioProxy {
     tiao_guo_zi_jie_shu = 0,
     hui_tui_lei_xing = 'audio/mpeg',
     zui_da_xie_ru_zi_jie_shu?: number,
+    ci_pan_xie_ru_qi?: AudioDiskCacheWriter,
+    yu_qi_zong_zi_jie = 0,
   ): Promise<void> {
     const qing_qiu_tou = platformHeaders(jie_xi_di_zhi.hostname)
     if (fan_wei_tou) qing_qiu_tou.range = fan_wei_tou
@@ -767,6 +1583,7 @@ export class AudioProxy {
       qing_qiu.off('close', ke_hu_duan_guan_bi_zhong_zhi)
     }
     if (shang_you_xiang_ying.url && !shi_yun_xu_yuan_cheng_di_zhi(new URL(shang_you_xiang_ying.url))) {
+      ci_pan_xie_ru_qi?.abort()
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, '上游重定向到内网地址，已拒绝')
       return
@@ -777,10 +1594,21 @@ export class AudioProxy {
       (shang_you_xiang_ying.status !== 200 && shang_you_xiang_ying.status !== 206) ||
       shi_fou_ju_jue_nei_rong_lei_xing(yuan_shi_nei_rong_lei_xing)
     ) {
+      ci_pan_xie_ru_qi?.abort()
       void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
       if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, `上游音频响应无效（HTTP ${shang_you_xiang_ying.status}，${yuan_shi_nei_rong_lei_xing || nei_rong_lei_xing}）`)
       else if (!xiang_ying.writableEnded) xiang_ying.end()
       return
+    }
+    if (shang_you_xiang_ying.status === 206 && tiao_guo_zi_jie_shu > 0) {
+      const fan_wei_xiang_ying = shang_you_xiang_ying.headers.get('content-range')?.trim() ?? ''
+      if (fan_wei_xiang_ying && !fan_wei_xiang_ying.toLowerCase().startsWith(`bytes ${tiao_guo_zi_jie_shu}-`)) {
+        ci_pan_xie_ru_qi?.abort()
+        void shang_you_xiang_ying.body?.cancel().catch(() => undefined)
+        if (!xiang_ying.headersSent) shu_chu_json_cuo_wu(xiang_ying, 502, `上游音频续传偏移错位（${fan_wei_xiang_ying}）`)
+        else if (!xiang_ying.destroyed) xiang_ying.destroy(new Error('上游音频续传偏移错位'))
+        return
+      }
     }
     if (!xiang_ying.headersSent) {
       const xiang_ying_tou: Record<string, string> = {
@@ -794,6 +1622,7 @@ export class AudioProxy {
       xiang_ying.writeHead(shang_you_xiang_ying.status === 206 ? 206 : 200, xiang_ying_tou)
     }
     if (!shang_you_xiang_ying.body) {
+      ci_pan_xie_ru_qi?.abort()
       if (!xiang_ying.writableEnded) xiang_ying.end()
       return
     }
@@ -801,23 +1630,29 @@ export class AudioProxy {
     let sheng_yu_tiao_guo = shang_you_xiang_ying.status === 200 && tiao_guo_zi_jie_shu > 0 ? tiao_guo_zi_jie_shu : 0
     let sheng_yu_xie_ru = typeof zui_da_xie_ru_zi_jie_shu === 'number' ? Math.max(0, zui_da_xie_ru_zi_jie_shu) : Number.POSITIVE_INFINITY
     let yi_qing_li = false
-    const guan_bi_liu = (): void => {
+    let yi_wan_cheng_ci_pan = false
+    const guan_bi_liu = (zi_ran_jie_shu = false): void => {
       if (yi_qing_li) return
       yi_qing_li = true
-      qing_qiu.off('close', guan_bi_liu)
-      xiang_ying.off('close', guan_bi_liu)
+      qing_qiu.off('close', guan_bi_liu_zhong_duan)
+      xiang_ying.off('close', guan_bi_liu_zhong_duan)
+      if (!zi_ran_jie_shu && ci_pan_xie_ru_qi && !yi_wan_cheng_ci_pan) {
+        ci_pan_xie_ru_qi.abort()
+      }
       if (!ke_du_liu.destroyed) ke_du_liu.destroy()
       if (!kong_zhi_qi.signal.aborted) kong_zhi_qi.abort()
     }
+    const guan_bi_liu_zhong_duan = (): void => guan_bi_liu(false)
     const xie_ru_shu_ju_kuai = (shu_ju_kuai: Buffer): void => {
       if (xiang_ying.destroyed || xiang_ying.writableEnded) return
       if (sheng_yu_xie_ru <= 0) {
-        guan_bi_liu()
+        guan_bi_liu(true)
         if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
         return
       }
       const dai_xie_ru = shu_ju_kuai.length > sheng_yu_xie_ru ? shu_ju_kuai.subarray(0, sheng_yu_xie_ru) : shu_ju_kuai
       if (Number.isFinite(sheng_yu_xie_ru)) sheng_yu_xie_ru -= dai_xie_ru.length
+      ci_pan_xie_ru_qi?.write(dai_xie_ru)
       if (!xiang_ying.write(dai_xie_ru)) {
         ke_du_liu.pause()
         xiang_ying.once('drain', () => {
@@ -825,7 +1660,11 @@ export class AudioProxy {
         })
       }
       if (sheng_yu_xie_ru <= 0) {
-        guan_bi_liu()
+        if (ci_pan_xie_ru_qi && yu_qi_zong_zi_jie > 0) {
+          yi_wan_cheng_ci_pan = true
+          void ci_pan_xie_ru_qi.commit(yu_qi_zong_zi_jie)
+        }
+        guan_bi_liu(true)
         if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
       }
     }
@@ -844,15 +1683,19 @@ export class AudioProxy {
       xie_ru_shu_ju_kuai(shu_ju_kuai)
     })
     ke_du_liu.on('error', () => {
-      guan_bi_liu()
+      guan_bi_liu(false)
       if (!xiang_ying.destroyed && !xiang_ying.writableEnded) xiang_ying.end()
     })
-    xiang_ying.once('error', guan_bi_liu)
-    qing_qiu.once('close', guan_bi_liu)
-    xiang_ying.once('close', guan_bi_liu)
+    xiang_ying.once('error', guan_bi_liu_zhong_duan)
+    qing_qiu.once('close', guan_bi_liu_zhong_duan)
+    xiang_ying.once('close', guan_bi_liu_zhong_duan)
     ke_du_liu.once('end', () => {
-      qing_qiu.off('close', guan_bi_liu)
-      xiang_ying.off('close', guan_bi_liu)
+      if (ci_pan_xie_ru_qi && !yi_wan_cheng_ci_pan && yu_qi_zong_zi_jie > 0) {
+        yi_wan_cheng_ci_pan = true
+        void ci_pan_xie_ru_qi.commit(yu_qi_zong_zi_jie)
+      }
+      qing_qiu.off('close', guan_bi_liu_zhong_duan)
+      xiang_ying.off('close', guan_bi_liu_zhong_duan)
       if (!xiang_ying.writableEnded && !xiang_ying.destroyed) xiang_ying.end()
     })
   }

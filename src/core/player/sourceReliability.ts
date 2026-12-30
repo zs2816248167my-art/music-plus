@@ -7,7 +7,7 @@ const qu_mu_bian_liang_cooldown_hao_miao = 15 * 60 * 1000
 const bian_liang_failure_chuang_kou_hao_miao = 30 * 60 * 1000
 const lai_yuan_lie_biao_2 = new Set(['kw', 'kg', 'tx', 'wy', 'mg'])
 
-interface SourceRecord { api: string, source: string, successAt: number, failures: Array<{ track: string, at: number }>, until: number }
+interface SourceRecord { api: string, source: string, successAt: number, failures: Array<{ track: string, at: number }>, until: number, latencyEwmaMs?: number }
 interface TrackRecord { api: string, track: string, source: string, id: string, successAt: number, failures: Array<{ source: string, until: number }> }
 interface History { version: 1, sources: SourceRecord[], tracks: TrackRecord[] }
 interface Options { load: () => Promise<unknown>, save: (history: History) => Promise<void>, now?: () => number }
@@ -20,7 +20,9 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
   let qu_mu_lie_biao: TrackRecord[] = []
   const zui_jin_xin_xi = new Map<string, LX.Music.MusicInfoOnline>()
   let jia_zai_zhong: Promise<void> | undefined
+  let yi_jiu_xu = false
   let bao_cun_zhong = Promise.resolve()
+  let dai_bao_cun = false
   const ying_she_jian = (yin_yuan: string, qu_mu: string) => JSON.stringify([yin_yuan, qu_mu])
   const you_xiao_shi_jian = (zhi: unknown): zhi is number => typeof zhi == 'number' && Number.isFinite(zhi) && zhi >= 0 && zhi <= dang_qian_shi_jian()
   const xiu_jian = () => {
@@ -33,11 +35,24 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
   }
   const chi_jiu_hua = () => {
     xiu_jian()
-    const kuai_zhao: History = JSON.parse(JSON.stringify({ version: 1, sources: lai_yuan_lie_biao, tracks: qu_mu_lie_biao }))
-    bao_cun_zhong = bao_cun_zhong.then(async() => bao_cun(kuai_zhao)).catch(cuo_wu => { console.warn('Playback source history save failed', cuo_wu) })
+    if (dai_bao_cun) return
+    dai_bao_cun = true
+    bao_cun_zhong = bao_cun_zhong.then(async() => {
+      dai_bao_cun = false
+      const kuai_zhao: History = {
+        version: 1,
+        sources: lai_yuan_lie_biao.map(xiang => ({ ...xiang, failures: xiang.failures.map(f => ({ ...f })) })),
+        tracks: qu_mu_lie_biao.map(xiang => ({ ...xiang, failures: xiang.failures.map(f => ({ ...f })) })),
+      }
+      await bao_cun(kuai_zhao)
+    }).catch(cuo_wu => {
+      dai_bao_cun = false
+      console.warn('Playback source history save failed', cuo_wu)
+    })
   }
   const jiu_xu = async() => {
     jia_zai_zhong ??= jia_zai().then(zhi => {
+      yi_jiu_xu = true
       if (!ji_lu(zhi) || zhi.version !== 1) return
       if (Array.isArray(zhi.sources)) {
         for (const xiang of zhi.sources.slice(-40)) {
@@ -45,12 +60,14 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
           if (lai_yuan_lie_biao.some(yi_cun => yi_cun.api == xiang.api && yi_cun.source == xiang.source)) continue
           const shi_bai_ji_lu = Array.isArray(xiang.failures) ? xiang.failures.filter((shi_bai): shi_bai is { track: string, at: number } =>
             ji_lu(shi_bai) && jian_wen_ben(shi_bai.track) && you_xiao_shi_jian(shi_bai.at)).slice(-3) : []
+          const yan_chi = typeof xiang.latencyEwmaMs == 'number' && Number.isFinite(xiang.latencyEwmaMs) && xiang.latencyEwmaMs > 0 ? xiang.latencyEwmaMs : undefined
           lai_yuan_lie_biao.push({
             api: xiang.api,
             source: xiang.source,
             successAt: xiang.successAt,
             failures: shi_bai_ji_lu,
             until: typeof xiang.until == 'number' && Number.isFinite(xiang.until) && xiang.until <= dang_qian_shi_jian() + SOURCE_COOLDOWN_MS ? Math.max(0, xiang.until) : 0,
+            ...(yan_chi != null ? { latencyEwmaMs: yan_chi } : {}),
           })
         }
       }
@@ -66,7 +83,10 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
         }
       }
       xiu_jian()
-    }).catch(cuo_wu => { console.warn('Playback source history load failed', cuo_wu) })
+    }).catch(cuo_wu => {
+      yi_jiu_xu = true
+      console.warn('Playback source history load failed', cuo_wu)
+    })
     await jia_zai_zhong
   }
   const lai_yuan_ji_lu = (yin_yuan: string, lai_yuan: string) => lai_yuan_lie_biao.find(xiang => xiang.api == yin_yuan && xiang.source == lai_yuan)
@@ -80,22 +100,42 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
   }
   const pai_xu = <T extends LX.Music.MusicInfo>(yin_yuan: string, qu_mu: string, hou_xuan_lie_biao: T[]): T[] => {
     const yi_ji_zhu = shou_xuan(yin_yuan, qu_mu)
-    return hou_xuan_lie_biao.map((xin_xi, suo_yin) => ({
-      info: xin_xi,
-      index: suo_yin,
-      recent: yi_ji_zhu?.source == xin_xi.source && yi_ji_zhu.id == xin_xi.id,
-      success: lai_yuan_ji_lu(yin_yuan, xin_xi.source)?.successAt ?? 0,
-    }))
+    return hou_xuan_lie_biao.map((xin_xi, suo_yin) => {
+      const ji_lu_xiang = lai_yuan_ji_lu(yin_yuan, xin_xi.source)
+      return {
+        info: xin_xi,
+        index: suo_yin,
+        recent: yi_ji_zhu?.source == xin_xi.source && yi_ji_zhu.id == xin_xi.id,
+        success: ji_lu_xiang?.successAt ?? 0,
+        latency: ji_lu_xiang?.latencyEwmaMs ?? 1500,
+      }
+    })
       .sort((qian_xiang, hou_xiang) => Number(hou_xiang.recent) - Number(qian_xiang.recent) ||
-        Number(hou_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) - Number(qian_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) || hou_xiang.success - qian_xiang.success || qian_xiang.index - hou_xiang.index)
+        Number(hou_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) - Number(qian_xiang.success > dang_qian_shi_jian() - SOURCE_HISTORY_MS) ||
+        (qian_xiang.latency - hou_xiang.latency) ||
+        hou_xiang.success - qian_xiang.success || qian_xiang.index - hou_xiang.index)
       .map(xiang => xiang.info)
   }
   return {
     ready: jiu_xu,
+    isReady: () => yi_jiu_xu,
     blockedTrack: yi_lan_jie_qu_mu,
     blockedSource: yi_lan_jie_lai_yuan,
     preferred: shou_xuan,
     sort: pai_xu,
+    latencyMs: (yin_yuan: string, lai_yuan: string) => lai_yuan_ji_lu(yin_yuan, lai_yuan)?.latencyEwmaMs,
+    recordLatency(yin_yuan: string, lai_yuan: string, hao_miao: number) {
+      if (!lai_yuan_lie_biao_2.has(lai_yuan) || !Number.isFinite(hao_miao) || hao_miao <= 0) return
+      const qian_zhi_hao_miao = Math.max(1, Math.min(15_000, Math.round(hao_miao)))
+      let xiang = lai_yuan_ji_lu(yin_yuan, lai_yuan)
+      if (!xiang) {
+        xiang = { api: yin_yuan, source: lai_yuan, successAt: dang_qian_shi_jian(), failures: [], until: 0, latencyEwmaMs: qian_zhi_hao_miao }
+        lai_yuan_lie_biao.push(xiang)
+      } else {
+        xiang.latencyEwmaMs = xiang.latencyEwmaMs == null ? qian_zhi_hao_miao : Math.round(xiang.latencyEwmaMs * 0.75 + qian_zhi_hao_miao * 0.25)
+      }
+      chi_jiu_hua()
+    },
     remembered: (yin_yuan: string, qu_mu: string) => shou_xuan(yin_yuan, qu_mu) ? zui_jin_xin_xi.get(ying_she_jian(yin_yuan, qu_mu)) : undefined,
     cooldownUntil: (yin_yuan: string, lai_yuan: string) => lai_yuan_ji_lu(yin_yuan, lai_yuan)?.until ?? 0,
     failure(yin_yuan: string, qu_mu: string, lai_yuan: string, ge_qu_shen_fen = qu_mu) {
@@ -114,8 +154,9 @@ export const createSourceReliability = ({ load: jia_zai, save: bao_cun, now: dan
     },
     success(yin_yuan: string, qu_mu: string, xin_xi: LX.Music.MusicInfoOnline) {
       xiu_jian()
+      const jiu_yan_chi = lai_yuan_ji_lu(yin_yuan, xin_xi.source)?.latencyEwmaMs
       lai_yuan_lie_biao = lai_yuan_lie_biao.filter(xiang => xiang.api != yin_yuan || xiang.source != xin_xi.source)
-      lai_yuan_lie_biao.push({ api: yin_yuan, source: xin_xi.source, successAt: dang_qian_shi_jian(), failures: [], until: 0 })
+      lai_yuan_lie_biao.push({ api: yin_yuan, source: xin_xi.source, successAt: dang_qian_shi_jian(), failures: [], until: 0, ...(jiu_yan_chi != null ? { latencyEwmaMs: jiu_yan_chi } : {}) })
       const shang_yi_ge = qu_mu_ji_lu(yin_yuan, qu_mu)
       qu_mu_lie_biao = qu_mu_lie_biao.filter(xiang => xiang.api != yin_yuan || xiang.track != qu_mu)
       qu_mu_lie_biao.push({

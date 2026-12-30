@@ -53,7 +53,8 @@ import ReportPage from './pages/ReportPage'
 import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 import { getPlaybackSnapshot, setPlaybackTime } from './playbackClock'
-import { canResumeAudioElement, canReuseAudioSource, PlaybackSlotGuard } from './playbackSlotGuard'
+import { canResumeAudioElement, canReuseAudioSource, isStandbyAudioReady, isStandbyAudioUsable, PlaybackSlotGuard } from './playbackSlotGuard'
+import { buildPrefetchKey, PrefetchScheduler } from './prefetchScheduler'
 import { createListeningClock, getHeardSeconds, resetListeningClock, sampleListeningClock, type ListeningClockState } from './listeningClock'
 import { cleanError, createPrefetchCache, createRequestGuard, dayKey, formatPlaybackError, isAbortPlaybackError, isUnsupportedMediaError, sourceName } from './utils'
 import { repairSavedPlaylistTracks } from '../../shared/trackMetadata'
@@ -195,7 +196,8 @@ const he_bing_zhuang_tai = (zhi: DesktopState): DesktopState => ({
   accountSyncState: { ...mo_ren_zhuang_tai.accountSyncState, ...(zhi.accountSyncState ?? {}) },
 })
 
-const qu_mu_jian_de = (qu_mu: Track, yin_zhi?: string): string => `${qu_mu.source}:${qu_mu.id}:${yin_zhi ?? ''}`
+const qu_mu_jian_de = (qu_mu: Track, yin_zhi?: string, yin_yuan_biao_shi?: string | null): string =>
+  buildPrefetchKey(qu_mu, yin_zhi ?? '', yin_yuan_biao_shi)
 const tong_yi_qu_mu = (qian_xiang?: Track | null, hou_xiang?: Track | null): boolean => Boolean(qian_xiang && hou_xiang && qian_xiang.id === hou_xiang.id && qian_xiang.source === hou_xiang.source)
 const jie_xi_shi_chang = (zhi?: string): number => {
   const fen_duan_lie_biao = String(zhi ?? '').split(':').map(Number)
@@ -367,7 +369,30 @@ export default function app() {
   const qi_bo_zhong_xu_hao_yin_yong = useRef<number | null>(null)
   const ge_ci_xu_hao_yin_yong = useRef(0)
   const bei_cao_yi_zhun_bei_yin_yong = useRef<{ slot: 0 | 1; key: string; resolved: ResolveResult; ready: boolean } | null>(null)
-  const yi_yu_re_jian_ji_yin_yong = useRef(createPrefetchCache(300, 12 * 60 * 1000))
+  const sui_ji_xia_yi_qu_yin_yong = useRef<Track | null>(null)
+  const ttfs_zhui_zong_yin_yong = useRef<{
+    seq: number
+    clickedAt: number
+    slotSwap: boolean
+    canPlayReady: boolean
+    resolveMs: number
+    apiMs?: number
+    firstByteMs?: number
+    cacheSource?: string
+    playPromiseMs?: number
+    loggedPlaying: boolean
+    trackName: string
+  } | null>(null)
+  const yu_re_tiao_du_qi_yin_yong = useRef<PrefetchScheduler | null>(null)
+  const huo_qu_yu_re_tiao_du_qi = useCallback(() => {
+    if (!yu_re_tiao_du_qi_yin_yong.current) {
+      yu_re_tiao_du_qi_yin_yong.current = new PrefetchScheduler({
+        prefetch: (qu_mu, xuan_xiang) => window.musicPlus.music.prefetch(qu_mu, xuan_xiang),
+        cancelPrefetch: (jian) => window.musicPlus.music.cancelPrefetch?.(jian),
+      })
+    }
+    return yu_re_tiao_du_qi_yin_yong.current
+  }, [])
   const bo_fang_qi_dong_xin_xi_yin_yong = useRef<({ track: Track; startedAt: number } & ListeningClockState) | null>(null)
   const man_you_la_qu_yin_yong = useRef(false)
   const lian_xiang_xu_hao_yin_yong = useRef(0)
@@ -684,17 +709,29 @@ export default function app() {
     }
   }, [tui_ge_qu_ti_shi])
 
-  // 预热音轨
-  const yu_re_qu_mu = useCallback((qu_mu: Track) => {
-    if (qu_mu.source === 'local') return
+  // 预热音轨（悬停 normal / pointerdown high，返回 null 仅短冷却不误抑制 12 分钟）
+  const yu_re_qu_mu = useCallback((qu_mu: Track, you_xian_ji: 'high' | 'normal' = 'normal') => {
+    if (qu_mu.source === 'local' || qu_mu.filePath) return
     const yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
-    const jian = qu_mu_jian_de(qu_mu, yin_zhi)
-    if (yi_yu_re_jian_ji_yin_yong.current.has(jian)) return
-    yi_yu_re_jian_ji_yin_yong.current.mark(jian)
-    void window.musicPlus.music.prefetch(qu_mu, { quality: yin_zhi }).catch(() => {
-      yi_yu_re_jian_ji_yin_yong.current.delete(jian)
+    const yin_yuan_biao_shi = zhuang_tai_yin_yong.current.selectedApiId
+    void huo_qu_yu_re_tiao_du_qi().enqueue(qu_mu, {
+      quality: yin_zhi,
+      apiId: yin_yuan_biao_shi,
+      priority: you_xian_ji,
+      depth: 'full',
     })
-  }, [])
+  }, [huo_qu_yu_re_tiao_du_qi])
+
+  // 列表首屏/可见区域停留稳定后低优先级轻预热前 3 首在线曲目
+  const yu_re_ke_jian_qu_mu = useCallback((qu_mu_lie_biao: Track[], qi_shi: number, jie_shu: number) => {
+    if (!qu_mu_lie_biao.length) return
+    const yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
+    const yin_yuan_biao_shi = zhuang_tai_yin_yong.current.selectedApiId
+    huo_qu_yu_re_tiao_du_qi().scheduleVisibleTracks(qu_mu_lie_biao, qi_shi, jie_shu, yin_zhi, yin_yuan_biao_shi, {
+      delayMs: 350,
+      maxTracks: 3,
+    })
+  }, [huo_qu_yu_re_tiao_du_qi])
 
   // 核心极速起播逻辑（保留双槽位秒切 + 挂载 Web Audio 分析器）
   const bo_fang_qu_mu = useCallback(async (qu_mu: Track, xia_yi_dui_lie?: Track[], qiang_zhi_shua_xin = false) => {
@@ -717,13 +754,17 @@ export default function app() {
       }
     }
     jie_suan_ting_ge_shi_jian()
+    sui_ji_xia_yi_qu_yin_yong.current = null
     if (xia_yi_dui_lie && xia_yi_dui_lie.length > 0) she_zhi_dui_lie(xia_yi_dui_lie)
     const shou_wei = bo_fang_shou_wei_yin_yong.current
     const xu_hao = shou_wei.nextSequence()
     shou_wei.pauseAll(yin_pin_shuang_cao_yin_yong.current)
     shou_wei.unbindAll()
     const yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
-    const jian = qu_mu_jian_de(qu_mu, yin_zhi)
+    const yin_yuan_biao_shi = zhuang_tai_yin_yong.current.selectedApiId
+    const jian = qu_mu_jian_de(qu_mu, yin_zhi, yin_yuan_biao_shi)
+    huo_qu_yu_re_tiao_du_qi().notifyForegroundPlay(jian)
+    if (qiang_zhi_shua_xin) huo_qu_yu_re_tiao_du_qi().invalidateKey(jian)
 
     she_zhi_dang_qian_qu_mu(qu_mu)
     setPlaybackTime(0, 0, 0)
@@ -756,10 +797,9 @@ export default function app() {
       bei_cao &&
       bei_cao.key === jian &&
       bei_cao_yin_pin &&
-      !bei_cao_yin_pin.error &&
-      bei_cao_yin_pin.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE &&
-      (bei_cao_yin_pin.src === bei_cao.resolved.url || bei_cao_yin_pin.currentSrc === bei_cao.resolved.url)
+      isStandbyAudioUsable(bei_cao_yin_pin, bei_cao.resolved.url)
     ) {
+      const bei_cao_zhen_jiu_xu = bei_cao.ready || isStandbyAudioReady(bei_cao_yin_pin, bei_cao.resolved.url)
       const shang_yi_yin_pin_2 = huo_qu_huo_yue_yin_pin()
       shou_wei.pauseSlot(shang_yi_yin_pin_2)
       if (shang_yi_yin_pin_2 && shang_yi_yin_pin_2 !== bei_cao_yin_pin) shang_yi_yin_pin_2.currentTime = 0
@@ -774,6 +814,16 @@ export default function app() {
       yin_pin.muted = Boolean(zhuang_tai_yin_yong.current.setting.muted)
       yin_pin.playbackRate = zhuang_tai_yin_yong.current.setting.playbackRate ?? 1
       qi_bo_zhong_xu_hao_yin_yong.current = xu_hao
+      ttfs_zhui_zong_yin_yong.current = {
+        seq: xu_hao,
+        clickedAt: dian_ji_at,
+        slotSwap: true,
+        canPlayReady: bei_cao_zhen_jiu_xu,
+        resolveMs: 0,
+        cacheSource: bei_cao.resolved.cacheSource ?? 'memory',
+        loggedPlaying: false,
+        trackName: qu_mu.name,
+      }
       try {
         await yin_pin.play()
         if (qi_bo_zhong_xu_hao_yin_yong.current === xu_hao) qi_bo_zhong_xu_hao_yin_yong.current = null
@@ -782,7 +832,9 @@ export default function app() {
         setPlaybackTime(yin_pin.currentTime, Number.isFinite(yin_pin.duration) ? yin_pin.duration : 0, yin_pin.buffered.length > 0 ? yin_pin.buffered.end(yin_pin.buffered.length - 1) : 0)
         window.musicPlus.playback.update(qu_mu, true)
         bo_fang_qi_dong_xin_xi_yin_yong.current = { track: qu_mu, startedAt: Date.now(), ...createListeningClock(yin_pin.currentTime, performance.now()) }
-        console.info(`[TTFS] slotSwap=true totalMs=${(performance.now() - dian_ji_at).toFixed(1)} track=${qu_mu.name}`)
+        const bo_fang_hao_shi = performance.now() - dian_ji_at
+        if (ttfs_zhui_zong_yin_yong.current?.seq === xu_hao) ttfs_zhui_zong_yin_yong.current.playPromiseMs = bo_fang_hao_shi
+        console.info(`[TTFS] slotSwap=true canPlayReady=${bei_cao_zhen_jiu_xu} playMs=${bo_fang_hao_shi.toFixed(1)} cacheSource=${bei_cao.resolved.cacheSource ?? 'memory'} track=${qu_mu.name}`)
         // 后台记录最近播放
         const zui_jin = [qu_mu, ...zhuang_tai_yin_yong.current.recentTracks.filter((xiang) => !tong_yi_qu_mu(xiang, qu_mu))].slice(0, 100)
         const ri_qi_lie_biao = [...new Set([...zhuang_tai_yin_yong.current.listeningDays, dayKey()])]
@@ -841,6 +893,18 @@ export default function app() {
         ...(pai_chu_di_zhi_lie_biao.length ? { excludeUrls: pai_chu_di_zhi_lie_biao } : {}),
       })
       if (shou_wei.pauseIfStale(null, xu_hao)) return
+      ttfs_zhui_zong_yin_yong.current = {
+        seq: xu_hao,
+        clickedAt: dian_ji_at,
+        slotSwap: false,
+        canPlayReady: false,
+        resolveMs: yi_jie_xi.timing?.resolveMs ?? Math.round(performance.now() - dian_ji_at),
+        apiMs: yi_jie_xi.timing?.apiMs,
+        firstByteMs: yi_jie_xi.timing?.firstByteMs,
+        cacheSource: yi_jie_xi.cacheSource ?? (yi_jie_xi.timing?.diskHit ? 'disk' : yi_jie_xi.timing?.cacheHit ? 'memory' : 'network'),
+        loggedPlaying: false,
+        trackName: qu_mu.name,
+      }
       let yin_pin_2: HTMLAudioElement | null = null
       try {
         yin_pin_2 = await chang_shi_jia_zai_bo_fang(yi_jie_xi)
@@ -867,8 +931,10 @@ export default function app() {
       she_zhi_shi_fou_bo_fang_zhong(true)
       window.musicPlus.playback.update(qu_mu, true)
       bo_fang_qi_dong_xin_xi_yin_yong.current = { track: qu_mu, startedAt: Date.now(), ...createListeningClock(yin_pin_2.currentTime, performance.now()) }
+      const bo_fang_hao_shi_2 = performance.now() - dian_ji_at
+      if (ttfs_zhui_zong_yin_yong.current?.seq === xu_hao) ttfs_zhui_zong_yin_yong.current.playPromiseMs = bo_fang_hao_shi_2
       console.info(
-        `[TTFS] slotSwap=false totalMs=${(performance.now() - dian_ji_at).toFixed(1)} resolveMs=${yi_jie_xi.timing?.resolveMs ?? 0} cacheHit=${Boolean(yi_jie_xi.timing?.cacheHit)} prerollHit=${Boolean(yi_jie_xi.timing?.prerollHit)}`,
+        `[TTFS] slotSwap=false playMs=${bo_fang_hao_shi_2.toFixed(1)} resolveMs=${yi_jie_xi.timing?.resolveMs ?? 0} apiMs=${yi_jie_xi.timing?.apiMs ?? '-'} firstByteMs=${yi_jie_xi.timing?.firstByteMs ?? '-'} cacheSource=${yi_jie_xi.cacheSource ?? 'network'} cacheHit=${Boolean(yi_jie_xi.timing?.cacheHit)} prerollHit=${Boolean(yi_jie_xi.timing?.prerollHit)}`,
       )
       if (yi_jie_xi.switchedFrom) {
         tui_ge_qu_ti_shi(`已自动换源至 ${sourceName(yi_jie_xi.source)} 播放`, 'info')
@@ -886,7 +952,7 @@ export default function app() {
         }
       }
     }
-  }, [jie_suan_ting_ge_shi_jian, chi_jiu_hua_geng_xin, tui_ge_qu_ti_shi, lai_yuan, man_you_mo_shi])
+  }, [jie_suan_ting_ge_shi_jian, chi_jiu_hua_geng_xin, tui_ge_qu_ti_shi, lai_yuan, man_you_mo_shi, huo_qu_yu_re_tiao_du_qi])
 
   const dang_qian_tui_jian_mo_shi: RecommendationMode =
     zhuang_tai.recommendationFeedback?.mode === 'taste' || zhuang_tai.recommendationFeedback?.mode === 'discovery'
@@ -917,7 +983,7 @@ export default function app() {
     tui_ge_qu_ti_shi('已减少类似推荐', 'success', 1800)
   }, [bo_fang_qu_mu, tui_ge_qu_ti_shi, ting_zhi_quan_bu_bo_fang])
 
-  // 稳定播放 1.2s 后自动预热下一曲并装入备用 <audio> 槽位
+  // 稳定播放 500ms 后自动预热下一曲并装入备用 <audio> 槽位，随机模式锁定候选防三首失配
   const ji_suan_xia_yi_qu_mu = useCallback((bu_chang: 1 | -1, zi_dong_jie_shu = false): Track | null => {
     const lie_biao = dui_lie_yin_yong.current
     const dang_qian = dang_qian_qu_mu_yin_yong.current
@@ -928,18 +994,49 @@ export default function app() {
     const suo_yin = dang_qian ? lie_biao.findIndex((xiang) => tong_yi_qu_mu(xiang, dang_qian)) : -1
     if (mo_shi === 'shuffle') {
       if (lie_biao.length === 1) return lie_biao[0]
+      if (bu_chang === 1 && sui_ji_xia_yi_qu_yin_yong.current) {
+        const suo_ding_reng_zai = lie_biao.find((xiang) => tong_yi_qu_mu(xiang, sui_ji_xia_yi_qu_yin_yong.current))
+        if (suo_ding_reng_zai && (!dang_qian || !tong_yi_qu_mu(suo_ding_reng_zai, dang_qian))) return suo_ding_reng_zai
+      }
+      let xuan_zhong: Track
       if (dang_qian) {
         const hou_xuan_chi = lie_biao.filter((xiang) => !tong_yi_qu_mu(xiang, dang_qian))
-        if (hou_xuan_chi.length) return hou_xuan_chi[Math.floor(Math.random() * hou_xuan_chi.length)]
+        xuan_zhong = hou_xuan_chi.length ? hou_xuan_chi[Math.floor(Math.random() * hou_xuan_chi.length)] : lie_biao[0]
+      } else {
+        let xia_yi_suo_yin = suo_yin
+        while (xia_yi_suo_yin === suo_yin) xia_yi_suo_yin = Math.floor(Math.random() * lie_biao.length)
+        xuan_zhong = lie_biao[xia_yi_suo_yin]
       }
-      let xia_yi_suo_yin = suo_yin
-      while (xia_yi_suo_yin === suo_yin) xia_yi_suo_yin = Math.floor(Math.random() * lie_biao.length)
-      return lie_biao[xia_yi_suo_yin]
+      if (bu_chang === 1) sui_ji_xia_yi_qu_yin_yong.current = xuan_zhong
+      return xuan_zhong
     }
     if (zi_dong_jie_shu && mo_shi === 'order' && suo_yin >= lie_biao.length - 1) return null
     const xia_yi_suo_yin_2 = suo_yin < 0 ? 0 : (suo_yin + bu_chang + lie_biao.length) % lie_biao.length
     return lie_biao[xia_yi_suo_yin_2]
   }, [])
+
+  const qing_kong_bei_cao_bing_chong_zhi = useCallback(() => {
+    const bei_cao_cao_wei = huo_qu_bei_cao_cao_wei()
+    const bei_cao_yin_pin = yin_pin_shuang_cao_yin_yong.current[bei_cao_cao_wei]
+    if (bei_cao_yin_pin) {
+      bei_cao_yin_pin.pause()
+      bei_cao_yin_pin.removeAttribute('src')
+      bei_cao_yin_pin.load()
+    }
+    bei_cao_yi_zhun_bei_yin_yong.current = null
+    huo_qu_yu_re_tiao_du_qi().reset()
+  }, [huo_qu_bei_cao_cao_wei, huo_qu_yu_re_tiao_du_qi])
+
+  useEffect(() => {
+    if (zhuang_tai.setting.playMode !== 'shuffle') {
+      sui_ji_xia_yi_qu_yin_yong.current = null
+      return
+    }
+    const yi_suo_ding = sui_ji_xia_yi_qu_yin_yong.current
+    if (yi_suo_ding && !dui_lie.some((xiang) => tong_yi_qu_mu(xiang, yi_suo_ding))) {
+      sui_ji_xia_yi_qu_yin_yong.current = null
+    }
+  }, [zhuang_tai.setting.playMode, dui_lie])
 
   useEffect(() => {
     if (!shi_fou_bo_fang_zhong || !dang_qian_qu_mu || !dui_lie.length) return
@@ -947,33 +1044,59 @@ export default function app() {
       const xia_yi = ji_suan_xia_yi_qu_mu(1, false)
       if (!xia_yi || tong_yi_qu_mu(xia_yi, dang_qian_qu_mu) || xia_yi.source === 'local') return
       const yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
-      const jian = qu_mu_jian_de(xia_yi, yin_zhi)
+      const yin_yuan_biao_shi = zhuang_tai_yin_yong.current.selectedApiId
+      const jian = qu_mu_jian_de(xia_yi, yin_zhi, yin_yuan_biao_shi)
       if (bei_cao_yi_zhun_bei_yin_yong.current?.key === jian) return
       const qing_qiu_xu_hao = bo_fang_shou_wei_yin_yong.current.seq
       const qing_qiu_jian = jian
-      void window.musicPlus.music.prefetch(xia_yi, { quality: yin_zhi }).then((yi_jie_xi) => {
-        if (!yi_jie_xi) return
-        const bei_cao_cao_wei = huo_qu_bei_cao_cao_wei()
-        const bei_cao_yin_pin = yin_pin_shuang_cao_yin_yong.current[bei_cao_cao_wei]
-        const zui_xin_xia_yi = ji_suan_xia_yi_qu_mu(1, false)
-        const zui_xin_yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
-        const yu_qi_xia_yi_jian = zui_xin_xia_yi ? qu_mu_jian_de(zui_xin_xia_yi, zui_xin_yin_zhi) : ''
-        bo_fang_shou_wei_yin_yong.current.applyPrefetchToStandby({
-          requestSeq: qing_qiu_xu_hao,
-          key: qing_qiu_jian,
-          currentKey: yu_qi_xia_yi_jian,
-          standbySlot: bei_cao_cao_wei,
-          audio: bei_cao_yin_pin,
-          resolved: yi_jie_xi,
-          getUrl: (zhi) => zhi.url,
-          accept: (zhi) => {
-            bei_cao_yi_zhun_bei_yin_yong.current = { ...zhi, ready: true }
-          },
+      void huo_qu_yu_re_tiao_du_qi()
+        .enqueue(xia_yi, { quality: yin_zhi, apiId: yin_yuan_biao_shi, priority: 'high', depth: 'full' })
+        .then((yi_jie_xi) => {
+          if (!yi_jie_xi) return
+          const bei_cao_cao_wei = huo_qu_bei_cao_cao_wei()
+          const bei_cao_yin_pin = yin_pin_shuang_cao_yin_yong.current[bei_cao_cao_wei]
+          const zui_xin_xia_yi = ji_suan_xia_yi_qu_mu(1, false)
+          const zui_xin_yin_zhi = zhuang_tai_yin_yong.current.setting.playQuality
+          const zui_xin_yin_yuan = zhuang_tai_yin_yong.current.selectedApiId
+          const yu_qi_xia_yi_jian = zui_xin_xia_yi ? qu_mu_jian_de(zui_xin_xia_yi, zui_xin_yin_zhi, zui_xin_yin_yuan) : ''
+          bo_fang_shou_wei_yin_yong.current.applyPrefetchToStandby({
+            requestSeq: qing_qiu_xu_hao,
+            key: qing_qiu_jian,
+            currentKey: yu_qi_xia_yi_jian,
+            standbySlot: bei_cao_cao_wei,
+            audio: bei_cao_yin_pin,
+            resolved: yi_jie_xi,
+            getUrl: (zhi) => zhi.url,
+            accept: (zhi) => {
+              bei_cao_yi_zhun_bei_yin_yong.current = {
+                ...zhi,
+                ready: isStandbyAudioReady(bei_cao_yin_pin, zhi.resolved.url),
+              }
+            },
+          })
+          // 下一曲入备槽后，低优先级顺带预解析上一曲与下下曲 URL（零大流量消耗）
+          const shang_yi = ji_suan_xia_yi_qu_mu(-1, false)
+          if (shang_yi && !tong_yi_qu_mu(shang_yi, dang_qian_qu_mu) && !tong_yi_qu_mu(shang_yi, xia_yi) && shang_yi.source !== 'local') {
+            void huo_qu_yu_re_tiao_du_qi().enqueue(shang_yi, {
+              quality: zui_xin_yin_zhi,
+              apiId: zui_xin_yin_yuan,
+              priority: 'low',
+              depth: 'url',
+            })
+          }
         })
-      }).catch(() => undefined)
-    }, 1200)
+        .catch(() => undefined)
+    }, 500)
     return () => window.clearTimeout(ding_shi_qi)
-  }, [ji_suan_xia_yi_qu_mu, dang_qian_qu_mu, shi_fou_bo_fang_zhong, dui_lie])
+  }, [
+    ji_suan_xia_yi_qu_mu,
+    dang_qian_qu_mu,
+    shi_fou_bo_fang_zhong,
+    dui_lie,
+    huo_qu_yu_re_tiao_du_qi,
+    zhuang_tai.selectedApiId,
+    zhuang_tai.setting.playQuality,
+  ])
 
   useEffect(() => {
     if (!man_you_mo_shi || !dui_lie.length || man_you_la_qu_yin_yong.current) return
@@ -1541,11 +1664,28 @@ export default function app() {
       jie_suan_ting_ge_shi_jian()
       bo_fang_bu_chang(1, true)
     },
+    onCanPlay: (shi_jian: React.SyntheticEvent<HTMLAudioElement>) => {
+      const bei_cao = bei_cao_yi_zhun_bei_yin_yong.current
+      if (bei_cao && bei_cao.slot === cao_wei) {
+        const yin_pin = shi_jian.currentTarget
+        if (isStandbyAudioReady(yin_pin, bei_cao.resolved.url)) {
+          bei_cao.ready = true
+        }
+      }
+    },
     onPlaying: (shi_jian: React.SyntheticEvent<HTMLAudioElement>) => {
       if (!bo_fang_shou_wei_yin_yong.current.canAcceptSlotEvent(cao_wei)) return
       const yin_pin = shi_jian.currentTarget
       const xin_xi = bo_fang_qi_dong_xin_xi_yin_yong.current
       if (xin_xi) Object.assign(xin_xi, resetListeningClock(xin_xi, yin_pin.currentTime, performance.now()))
+      const zhui_zong = ttfs_zhui_zong_yin_yong.current
+      if (zhui_zong && !zhui_zong.loggedPlaying && zhui_zong.seq === bo_fang_shou_wei_yin_yong.current.seq) {
+        zhui_zong.loggedPlaying = true
+        const playingMs = performance.now() - zhui_zong.clickedAt
+        console.info(
+          `[TTFS:playing] playingMs=${playingMs.toFixed(1)} slotSwap=${zhui_zong.slotSwap} canPlayReady=${zhui_zong.canPlayReady} resolveMs=${zhui_zong.resolveMs} cacheSource=${zhui_zong.cacheSource ?? 'network'} track=${zhui_zong.trackName}`,
+        )
+      }
     },
     onSeeking: () => {
       if (!bo_fang_shou_wei_yin_yong.current.canAcceptSlotEvent(cao_wei)) return
@@ -1686,6 +1826,7 @@ export default function app() {
               onPlayAll={() => xiang_qing.tracks.length && void bo_fang_qu_mu(xiang_qing.tracks[0], xiang_qing.tracks)}
               onPlay={(qu_mu) => void bo_fang_qu_mu(qu_mu, xiang_qing.tracks)}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               onFavoritePlaylist={() => void chuang_jian_ge_dan(xiang_qing.title, xiang_qing.tracks, xiang_qing.cover)}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
@@ -1725,6 +1866,7 @@ export default function app() {
                onPrefetchDetail={(ben_di_biao_shi_2, lai_yuan) => yu_re_xiang_qing(lai_yuan, 'playlist', ben_di_biao_shi_2)}
               onOpenReport={() => dao_hang({ page: 'report' })}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
               onComments={da_kai_ping_lun}
@@ -1778,6 +1920,7 @@ export default function app() {
               onPlayAll={() => bang_dan_qu_mu_lie_biao.length && void bo_fang_qu_mu(bang_dan_qu_mu_lie_biao[0], bang_dan_qu_mu_lie_biao)}
               onPlay={(qu_mu) => void bo_fang_qu_mu(qu_mu, bang_dan_qu_mu_lie_biao)}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
               onComments={da_kai_ping_lun}
@@ -1815,6 +1958,7 @@ export default function app() {
               proxyImage={dai_li_image}
               isFavorite={shi_fou_qu_mu_shou_cang}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
               onComments={da_kai_ping_lun}
@@ -1885,6 +2029,7 @@ export default function app() {
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               isFavorite={shi_fou_qu_mu_shou_cang}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
               onComments={da_kai_ping_lun}
               onArtistClick={(ge_shou) => void da_kai_ge_shou(ge_shou)}
@@ -1997,6 +2142,7 @@ export default function app() {
               proxyImage={dai_li_image}
               isFavorite={shi_fou_qu_mu_shou_cang}
               onPrefetch={yu_re_qu_mu}
+              onVisibleTracksChange={yu_re_ke_jian_qu_mu}
               onFavorite={(qu_mu) => void qie_huan_shou_cang(qu_mu)}
               onDownload={(qu_mu) => void qi_dong_xia_zai(qu_mu)}
               onComments={da_kai_ping_lun}
@@ -2018,10 +2164,12 @@ export default function app() {
               onSelect={(yin_yuan) => void window.musicPlus.apis.select(yin_yuan.id).then((lie_biao) => {
                 she_zhi_yin_yuan_lie_biao(lie_biao)
                 she_zhi_zhuang_tai((shang_yi) => ({ ...shang_yi, selectedApiId: yin_yuan.id }))
+                qing_kong_bei_cao_bing_chong_zhi()
                 tui_ge_qu_ti_shi(`已切换主音源为「${yin_yuan.name}」`, 'success')
               }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onToggle={(yin_yuan, qi_yong) => void window.musicPlus.apis.toggle(yin_yuan.id, qi_yong).then((lie_biao) => {
                 she_zhi_yin_yuan_lie_biao(lie_biao)
+                qing_kong_bei_cao_bing_chong_zhi()
                 tui_ge_qu_ti_shi(`${yin_yuan.name} 已${qi_yong ? '启用' : '停用'}`, 'info')
               }).catch((cuo_wu) => tui_ge_qu_ti_shi(cleanError(cuo_wu), 'error'))}
               onTest={(yin_yuan) => {
@@ -2081,6 +2229,7 @@ export default function app() {
               onPatchSetting={(zhi_ji_he) => void geng_xin_she_zhi(zhi_ji_he)}
               onGetCacheInfo={() => window.musicPlus.app.getCacheInfo()}
               onClearCache={async () => {
+                qing_kong_bei_cao_bing_chong_zhi()
                 const jie_guo = await window.musicPlus.app.clearCache()
                 tui_ge_qu_ti_shi(`已释放 ${(jie_guo.clearedBytes / (1024 * 1024)).toFixed(2)} MB 缓存`, 'success')
                 return jie_guo

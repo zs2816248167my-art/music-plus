@@ -33,7 +33,8 @@ export interface RecommendPageProps {
   onOpenPlaylist?: (id: string, source: OnlineMusicSource) => void
   onPrefetchDetail?: (id: string, source: OnlineMusicSource) => void
   onOpenReport?: () => void
-  onPrefetch?: (track: Track) => void
+  onPrefetch?: (track: Track, priority?: 'high' | 'normal') => void
+  onVisibleTracksChange?: (tracks: Track[], start: number, end: number) => void
   onFavorite?: (track: Track) => void
   onDownload?: (track: Track) => void
   onComments?: (track: Track) => void
@@ -92,6 +93,7 @@ export default function RecommendPage({
   onPrefetchDetail: yu_qu_ge_dan_xiang_qing,
   onOpenReport: da_kai_ting_ge_bao_gao,
   onPrefetch: yu_qu_qu_mu,
+  onVisibleTracksChange: ke_jian_qu_mu_bian_geng,
   onFavorite: qie_huan_xi_huan,
   onDownload: xia_zai_qu_mu,
   onComments: da_kai_ping_lun,
@@ -342,6 +344,7 @@ export default function RecommendPage({
           <VirtualTrackList
             items={tui_jian_jie_guo.songs}
             itemKey={(qu_mu) => `${qu_mu.source}:${qu_mu.id}`}
+            onVisibleRangeChange={ke_jian_qu_mu_bian_geng ? (qi_shi, jie_shu) => ke_jian_qu_mu_bian_geng(tui_jian_jie_guo.songs, qi_shi, jie_shu) : undefined}
             renderItem={(qu_mu) => {
               const shi_fou_dang_qian =
                 zheng_zai_bo_fang_qu_mu?.id === qu_mu.id && zheng_zai_bo_fang_qu_mu?.source === qu_mu.source
@@ -354,7 +357,7 @@ export default function RecommendPage({
                   liked={pan_duan_shi_fou_xi_huan?.(qu_mu)}
                   onPlay={() => bo_fang_qu_mu(qu_mu, tui_jian_jie_guo.songs)}
                   onDoubleClick={() => bo_fang_qu_mu(qu_mu, tui_jian_jie_guo.songs)}
-                  onPrefetch={yu_qu_qu_mu ? () => yu_qu_qu_mu(qu_mu) : undefined}
+                  onPrefetch={yu_qu_qu_mu ? (you_xian_ji) => yu_qu_qu_mu(qu_mu, you_xian_ji) : undefined}
                   onFavorite={qie_huan_xi_huan ? () => qie_huan_xi_huan(qu_mu) : undefined}
                   onDownload={xia_zai_qu_mu ? () => xia_zai_qu_mu(qu_mu) : undefined}
                   onComments={da_kai_ping_lun ? () => da_kai_ping_lun(qu_mu) : undefined}

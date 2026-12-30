@@ -77,6 +77,9 @@ declare global {
 
       interface Track extends RNTrack {
         musicId: string
+        cacheKey?: string
+        cacheOnly?: boolean
+        headers?: Record<string, string>
         // original: PlayMusic
         // quality: LX.Quality
       }

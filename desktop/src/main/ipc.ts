@@ -98,8 +98,12 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
     return jie_guo
   })
   zhu_ce_chu_li_qi('music:pic', (qu_mu: Track, xuan_xiang?: { refresh?: boolean }) => yin_yue_bian_liang_service.pic(qu_mu, xuan_xiang))
-  zhu_ce_chu_li_qi('music:resolve', (qu_mu: Track, xuan_xiang?: { quality?: string; refresh?: boolean; excludeUrls?: string[] }) => yin_yue_bian_liang_service.resolve(qu_mu, xuan_xiang as any))
-  zhu_ce_chu_li_qi('music:prefetch', (qu_mu: Track, xuan_xiang?: { quality?: string }) => yin_yue_bian_liang_service.prefetch(qu_mu, xuan_xiang as any))
+  zhu_ce_chu_li_qi('music:resolve', (qu_mu: Track, xuan_xiang?: { quality?: string; refresh?: boolean; excludeUrls?: string[]; skipDiskCache?: boolean; traceId?: string }) => yin_yue_bian_liang_service.resolve(qu_mu, xuan_xiang as any))
+  zhu_ce_chu_li_qi('music:prefetch', (qu_mu: Track, xuan_xiang?: { quality?: string; depth?: 'url' | 'light' | 'full'; priority?: 'high' | 'normal' | 'low' }) => yin_yue_bian_liang_service.prefetch(qu_mu, xuan_xiang as any))
+  zhu_ce_chu_li_qi('music:cancelPrefetch', (qu_mu_jian: string) => {
+    yin_yue_bian_liang_service.cancelPrefetch(qu_mu_jian)
+    return undefined
+  })
   zhu_ce_chu_li_qi('music:prefetchDetail', (lai_yuan: string, lei_xing: 'playlist' | 'chartTracks', mu_biao_shi: string) => {
     void yin_yue_bian_liang_service.prefetchDetail(lai_yuan as any, lei_xing, mu_biao_shi).catch(() => undefined)
     return undefined
@@ -203,27 +207,30 @@ export function registerIpc(cun_chu: JsonStorage, tong_bu: AccountSync, dai_li: 
     return { ok: true, filePath: jie_guo.filePath }
   })
   const huo_qu_huan_cun_tong_ji = async () => {
-    const [tu_pian_tong_ji, jie_kou_tong_ji] = await Promise.all([
+    const [tu_pian_tong_ji, jie_kou_tong_ji, yin_pin_tong_ji] = await Promise.all([
       dai_li.getImageCacheStats(),
       yin_yue_bian_liang_service.getApiCacheStats(),
+      dai_li.getAudioCacheStats(),
     ])
     return {
       imageBytes: tu_pian_tong_ji.bytes,
       imageFiles: tu_pian_tong_ji.files,
       apiBytes: jie_kou_tong_ji.bytes,
-      totalBytes: tu_pian_tong_ji.bytes + jie_kou_tong_ji.bytes,
+      audioBytes: yin_pin_tong_ji.bytes,
+      audioFiles: yin_pin_tong_ji.files,
+      totalBytes: tu_pian_tong_ji.bytes + jie_kou_tong_ji.bytes + yin_pin_tong_ji.bytes,
     }
   }
   zhu_ce_chu_li_qi('app:getCacheInfo', () => huo_qu_huan_cun_tong_ji())
   zhu_ce_chu_li_qi('app:clearCache', async () => {
-    dai_li.clearPrerollCache()
-    const [tu_pian_qing_li_zi_jie, jie_kou_qing_li_zi_jie] = await Promise.all([
+    const [tu_pian_qing_li_zi_jie, jie_kou_qing_li_zi_jie, yin_pin_qing_li_zi_jie] = await Promise.all([
       dai_li.clearImageCache(),
       yin_yue_bian_liang_service.clearCaches(),
+      dai_li.clearAudioCache(),
     ])
     const zui_xin_tong_ji = await huo_qu_huan_cun_tong_ji()
     return {
-      clearedBytes: tu_pian_qing_li_zi_jie + jie_kou_qing_li_zi_jie,
+      clearedBytes: tu_pian_qing_li_zi_jie + jie_kou_qing_li_zi_jie + yin_pin_qing_li_zi_jie,
       ...zui_xin_tong_ji,
     }
   })

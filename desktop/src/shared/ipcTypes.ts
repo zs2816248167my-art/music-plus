@@ -318,10 +318,20 @@ export interface ResolveResult {
   rawUrl: string
   quality: string
   source: string
+  apiId?: string
   apiName?: string
   switchedFrom?: string
   matchedTrack?: Track
-  timing?: { resolveMs: number; cacheHit: boolean; prerollHit: boolean }
+  cacheSource?: 'disk' | 'memory' | 'network' | 'local'
+  timing?: {
+    resolveMs: number
+    cacheHit: boolean
+    prerollHit: boolean
+    diskHit?: boolean
+    apiMs?: number
+    firstByteMs?: number
+    verifyMs?: number
+  }
 }
 
 export interface UserApiSourceCapability {
@@ -440,8 +450,9 @@ export interface MusicPlusApi {
     fmNext(source?: OnlineMusicSource, options?: { reset?: boolean; mode?: RecommendationMode }): Promise<FMNextResult>
     lyric(track: Track, options?: MusicCacheOptions): Promise<LyricResult>
     pic(track: Track, options?: MusicCacheOptions): Promise<string>
-    resolve(track: Track, options?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[] }): Promise<ResolveResult>
-    prefetch(track: Track, options?: { quality?: AudioQuality }): Promise<ResolveResult | null>
+    resolve(track: Track, options?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[]; skipDiskCache?: boolean; traceId?: string }): Promise<ResolveResult>
+    prefetch(track: Track, options?: { quality?: AudioQuality; depth?: 'url' | 'light' | 'full'; priority?: 'high' | 'normal' | 'low' }): Promise<ResolveResult | null>
+    cancelPrefetch?(trackKey: string): Promise<void>
     prefetchDetail(source: OnlineMusicSource, kind: 'playlist' | 'chartTracks', id: string): Promise<void>
     proxyImage(url: string): Promise<string>
   }
@@ -505,8 +516,8 @@ export interface MusicPlusApi {
     getVersion(): Promise<string>
     getShortcutStatus(): Promise<ShortcutStatus>
     openExternal(url: string): Promise<void>
-    getCacheInfo(): Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
-    clearCache(): Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; totalBytes: number }>
+    getCacheInfo(): Promise<{ imageBytes: number; imageFiles: number; apiBytes: number; audioBytes?: number; audioFiles?: number; totalBytes: number }>
+    clearCache(): Promise<{ clearedBytes: number; imageBytes: number; imageFiles: number; apiBytes: number; audioBytes?: number; audioFiles?: number; totalBytes: number }>
   }
 }
 

@@ -76,3 +76,33 @@ export const findMusic = async(yin_yue_xin_xi) => {
   const hou_xuan_zu = lie_biao_zu.flatMap(lai_yuan => rankMusicVersions(yin_yue_xin_xi, Array.isArray(lai_yuan.list) ? lai_yuan.list : []).slice(0, 1))
   return rankMusicVersions(yin_yue_xin_xi, hou_xuan_zu)
 }
+
+
+/**
+ * 流式增量跨平台搜索：每个平台返回后立即执行严格版本匹配并回调推送，
+ * 避免被最慢平台拖住整个换源起播路径。
+ */
+export const findMusicIncremental = (yin_yue_xin_xi, hui_diao_hou_xuan, xian_zhi = 25) => {
+  const qu_kong_zi_fu_chuan = zi_fu_chuan => typeof zi_fu_chuan == 'string' ? zi_fu_chuan.trim() : zi_fu_chuan
+  const yin_yue_ming_cheng = qu_kong_zi_fu_chuan(yin_yue_xin_xi.name)
+  const bian_liang_exclude_lai_yuan = ['xm']
+  const quan_bu_hou_xuan = []
+  const ren_wu_zu = []
+  for (const lai_yuan_2 of lai_yuan_zu.sources) {
+    if (!lai_yuan_zu[lai_yuan_2.id].musicSearch || lai_yuan_2.id == yin_yue_xin_xi.source || bian_liang_exclude_lai_yuan.includes(lai_yuan_2.id)) continue
+    const dan_ping_tai = lai_yuan_zu[lai_yuan_2.id].musicSearch
+      .search(`${yin_yue_ming_cheng} ${yin_yue_xin_xi.singer || ''}`.trim(), 1, xian_zhi)
+      .then(jie_guo => {
+        const lie_biao = Array.isArray(jie_guo?.list) ? jie_guo.list : []
+        const zui_jia = rankMusicVersions(yin_yue_xin_xi, lie_biao).slice(0, 1)
+        if (zui_jia.length) {
+          quan_bu_hou_xuan.push(...zui_jia)
+          try { hui_diao_hou_xuan?.(zui_jia) } catch {}
+        }
+        return zui_jia
+      })
+      .catch(() => [])
+    ren_wu_zu.push(dan_ping_tai)
+  }
+  return Promise.all(ren_wu_zu).then(() => rankMusicVersions(yin_yue_xin_xi, quan_bu_hou_xuan))
+}

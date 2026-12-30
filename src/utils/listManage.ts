@@ -227,6 +227,7 @@ export const listMusicAdd = async(biao_shi_5: string, yin_yue_xin_xi_zu_3: LX.Mu
     lie_biao_ji_he_2.add(tiao_mu_3.id)
     return true
   })
+  if (!yin_yue_xin_xi_zu_3.length) return []
   switch (tian_jia_yin_yue_wei_zhi_lei_xing_2) {
     case 'top':
       arrUnshift(mu_biao_lie_biao_4, yin_yue_xin_xi_zu_3)

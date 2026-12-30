@@ -7,7 +7,9 @@ import { applyFMFeedback, buildUserProfile, createEmptyFeedbackState, createFMSe
 import { computeListeningReport, inferTrackLanguage, inferTrackStyles } from './listeningStats'
 import type { Store } from './storage'
 import type { UserApiManager } from './userApiSandbox'
-import type { AudioProxy } from './audioProxy'
+import type { AudioProxy, PrefetchCacheContext } from './audioProxy'
+import { buildAudioLogicalKey, type AudioDiskCache } from './audioDiskCache'
+import { SourceHealthTracker } from './sourceHealth'
 import { SWRCache } from './cache'
 import { readTrackMetadata } from '../shared/trackMetadata'
 
@@ -345,12 +347,20 @@ const wang_yi_yun_ge_dan_hou_bei = async (biao_shi_biao_shi_9: string, ye_ma: nu
 
 export class MusicService {
   private readonly jie_kou_huan_cun: SWRCache<unknown>
+  private readonly yin_pin_ci_pan_huan_cun?: AudioDiskCache
+  private readonly yin_yuan_jian_kang: SourceHealthTracker
   private readonly jie_xi_huan_cun = new Map<string, { value: ResolveResult; expiresAt: number }>()
   private readonly jie_xi_dai_ci_biao = new Map<string, number>()
-  private readonly jin_xing_zhong_jie_xi_biao = new Map<string, Promise<ResolveResult | null>>()
-  private readonly yin_yuan_shi_bai_leng_que_biao = new Map<string, { count: number; cooldownUntil: number }>()
+  private readonly jin_xing_zhong_jie_xi_biao = new Map<string, { promise: Promise<ResolveResult | null>; directOnly: boolean; wasAborted?: () => boolean }>()
+  private readonly yu_re_kong_zhi_qi_biao = new Map<string, { controller: AbortController; priority: 'high' | 'normal' | 'low'; trackKey: string }>()
   private yu_re_bing_fa_shu = 0
-  private readonly yu_re_deng_dai_dui_lie: Array<() => void> = []
+  private readonly yu_re_deng_dai_dui_lie: Array<{
+    priority: number
+    key: string
+    trackKey: string
+    canceled: boolean
+    resolve: (huo_de_cao: boolean) => void
+  }> = []
   private fmSession: FMSession | null = null
   private man_you_ping_tai: OnlineMusicSource | null = null
   private man_you_hui_hua_id = 0
@@ -358,8 +368,17 @@ export class MusicService {
   private man_you_bu_chi_ren_wu: Promise<void> | null = null
   private readonly man_you_li_you_biao = new Map<string, string[]>()
 
-  constructor(private readonly cun_chu: StoreLike, private readonly yin_yuan_guan_li_qi: UserApiManager, private readonly yin_pin_dai_li: AudioProxy, huan_cun_wen_jian_lu_jing?: string) {
+  constructor(
+    private readonly cun_chu: StoreLike,
+    private readonly yin_yuan_guan_li_qi: UserApiManager,
+    private readonly yin_pin_dai_li: AudioProxy,
+    huan_cun_wen_jian_lu_jing?: string,
+    yin_pin_ci_pan_huan_cun?: AudioDiskCache,
+    yin_yuan_jian_kang?: SourceHealthTracker,
+  ) {
     this.jie_kou_huan_cun = new SWRCache({ maxEntries: 512, diskPath: huan_cun_wen_jian_lu_jing })
+    this.yin_pin_ci_pan_huan_cun = yin_pin_ci_pan_huan_cun
+    this.yin_yuan_jian_kang = yin_yuan_jian_kang ?? new SourceHealthTracker()
   }
 
   async getApiCacheStats(): Promise<{ bytes: number }> {
@@ -368,7 +387,75 @@ export class MusicService {
 
   async clearCaches(): Promise<number> {
     this.jie_xi_huan_cun.clear()
+    this.cancelAllPrefetch()
     return this.jie_kou_huan_cun.clearDisk()
+  }
+
+  getSourceHealth(): SourceHealthTracker {
+    return this.yin_yuan_jian_kang
+  }
+
+  cancelPrefetch(qu_mu_huo_huan_cun_jian: string): void {
+    if (!qu_mu_huo_huan_cun_jian) return
+    for (const [huan_cun_jian, ren_wu_kong_zhi] of [...this.yu_re_kong_zhi_qi_biao.entries()]) {
+      if (huan_cun_jian === qu_mu_huo_huan_cun_jian || ren_wu_kong_zhi.trackKey === qu_mu_huo_huan_cun_jian) {
+        if (!ren_wu_kong_zhi.controller.signal.aborted) {
+          const cuo_wu = new Error('预热已取消')
+          cuo_wu.name = 'AbortError'
+          ren_wu_kong_zhi.controller.abort(cuo_wu)
+        }
+        this.yu_re_kong_zhi_qi_biao.delete(huan_cun_jian)
+      }
+    }
+    for (let suo_yin = this.yu_re_deng_dai_dui_lie.length - 1; suo_yin >= 0; suo_yin -= 1) {
+      const deng_dai_xiang = this.yu_re_deng_dai_dui_lie[suo_yin]
+      if (deng_dai_xiang.key === qu_mu_huo_huan_cun_jian || deng_dai_xiang.trackKey === qu_mu_huo_huan_cun_jian) {
+        deng_dai_xiang.canceled = true
+        this.yu_re_deng_dai_dui_lie.splice(suo_yin, 1)
+        deng_dai_xiang.resolve(false)
+      }
+    }
+  }
+
+  private cancelAllPrefetch(): void {
+    for (const ren_wu_kong_zhi of [...this.yu_re_kong_zhi_qi_biao.values()]) {
+      if (!ren_wu_kong_zhi.controller.signal.aborted) {
+        const cuo_wu = new Error('预热已清空')
+        cuo_wu.name = 'AbortError'
+        ren_wu_kong_zhi.controller.abort(cuo_wu)
+      }
+    }
+    this.yu_re_kong_zhi_qi_biao.clear()
+    while (this.yu_re_deng_dai_dui_lie.length > 0) {
+      const deng_dai_xiang = this.yu_re_deng_dai_dui_lie.shift()
+      if (deng_dai_xiang) {
+        deng_dai_xiang.canceled = true
+        deng_dai_xiang.resolve(false)
+      }
+    }
+  }
+
+  private qiang_zhan_di_you_yu_re(bao_liu_huan_cun_jian: string): void {
+    // 前台点播抢占：取消其他低优/普通后台预热，但保留同曲在途预热以直接复用
+    for (const [huan_cun_jian, ren_wu_kong_zhi] of [...this.yu_re_kong_zhi_qi_biao.entries()]) {
+      if (huan_cun_jian === bao_liu_huan_cun_jian) continue
+      if (ren_wu_kong_zhi.priority === 'low' || ren_wu_kong_zhi.priority === 'normal') {
+        if (!ren_wu_kong_zhi.controller.signal.aborted) {
+          const cuo_wu = new Error('被前台播放抢占取消')
+          cuo_wu.name = 'AbortError'
+          ren_wu_kong_zhi.controller.abort(cuo_wu)
+        }
+        this.yu_re_kong_zhi_qi_biao.delete(huan_cun_jian)
+      }
+    }
+    for (let suo_yin = this.yu_re_deng_dai_dui_lie.length - 1; suo_yin >= 0; suo_yin -= 1) {
+      const deng_dai_xiang = this.yu_re_deng_dai_dui_lie[suo_yin]
+      if (deng_dai_xiang.key !== bao_liu_huan_cun_jian && deng_dai_xiang.priority <= 1) {
+        deng_dai_xiang.canceled = true
+        this.yu_re_deng_dai_dui_lie.splice(suo_yin, 1)
+        deng_dai_xiang.resolve(false)
+      }
+    }
   }
 
   async warmup(lai_yuan: OnlineMusicSource = 'wy'): Promise<void> {
@@ -1347,87 +1434,254 @@ export class MusicService {
     }, 30 * 60_000, 24 * 60 * 60_000, xuan_xiang?.refresh)
   }
 
-  async resolve(qu_mu: Track, xuan_xiang?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[] }): Promise<ResolveResult> {
+  async resolve(
+    qu_mu: Track,
+    xuan_xiang?: { quality?: AudioQuality; refresh?: boolean; excludeUrls?: string[]; skipDiskCache?: boolean; traceId?: string },
+  ): Promise<ResolveResult> {
     if (qu_mu.source === 'local' || qu_mu.filePath) {
       if (!qu_mu.filePath) throw new Error('本地歌曲缺少文件路径')
       const di_zhi = this.yin_pin_dai_li.registerLocalFile(qu_mu.filePath)
-      return { url: di_zhi, rawUrl: di_zhi, quality: 'local', source: 'local', timing: { resolveMs: 0, cacheHit: false, prerollHit: false } }
+      return {
+        url: di_zhi,
+        rawUrl: di_zhi,
+        quality: 'local',
+        source: 'local',
+        cacheSource: 'local',
+        timing: { resolveMs: 0, cacheHit: false, prerollHit: false, diskHit: false },
+      }
     }
     const dang_qian_cun_chu = this.du_qu_cun_chu()
     const yin_zhi = xuan_xiang?.quality ?? (dang_qian_cun_chu.setting.playQuality as AudioQuality) ?? '320k'
-    const huan_cun_jian = `${qu_mu.source}:${qu_mu.id}:${yin_zhi}:${dang_qian_cun_chu.selectedApiId ?? ''}`
+    const xuan_zhong_yin_yuan_id = dang_qian_cun_chu.selectedApiId ?? ''
+    const huan_cun_jian = buildAudioLogicalKey(qu_mu.source, qu_mu.id, yin_zhi, xuan_zhong_yin_yuan_id)
     const pai_chu_di_zhi_ji = new Set((xuan_xiang?.excludeUrls ?? []).filter((di_zhi): di_zhi is string => typeof di_zhi === 'string' && di_zhi.length > 0))
     const xu_yao_qiang_shua = Boolean(xuan_xiang?.refresh) || pai_chu_di_zhi_ji.size > 0
     const kai_shi_shi_jian = performance.now()
+
+    this.qiang_zhan_di_you_yu_re(huan_cun_jian)
+
     if (xu_yao_qiang_shua) {
       const jiu_huan_cun = this.jie_xi_huan_cun.get(huan_cun_jian)
       if (jiu_huan_cun?.value.rawUrl) this.yin_pin_dai_li.evictPreroll?.(jiu_huan_cun.value.rawUrl)
+      this.yin_pin_ci_pan_huan_cun?.evictByLogicalKey(huan_cun_jian)
       this.jie_xi_huan_cun.delete(huan_cun_jian)
       this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
       this.jie_xi_dai_ci_biao.set(huan_cun_jian, (this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0) + 1)
       for (const shi_xiao_di_zhi of pai_chu_di_zhi_ji) this.yin_pin_dai_li.evictPreroll?.(shi_xiao_di_zhi)
     } else {
+      // 1. 优先查 L2 完整音频磁盘缓存：0 联网请求、0 音源脚本、本地直播秒出声
+      if (!xuan_xiang?.skipDiskCache && this.yin_pin_ci_pan_huan_cun?.isEnabled()) {
+        const ci_pan_ming_zhong = this.yin_pin_ci_pan_huan_cun.getCompleteFile(huan_cun_jian, { requestedQuality: yin_zhi })
+        if (ci_pan_ming_zhong) {
+          try {
+            const ben_di_dai_li_di_zhi = this.yin_pin_dai_li.registerLocalFile(ci_pan_ming_zhong.filePath)
+            return {
+              url: ben_di_dai_li_di_zhi,
+              rawUrl: ci_pan_ming_zhong.filePath,
+              quality: ci_pan_ming_zhong.actualQuality,
+              source: ci_pan_ming_zhong.actualSource,
+              apiId: ci_pan_ming_zhong.apiId,
+              cacheSource: 'disk',
+              timing: {
+                resolveMs: Math.round(performance.now() - kai_shi_shi_jian),
+                cacheHit: true,
+                prerollHit: true,
+                diskHit: true,
+              },
+            }
+          } catch {
+            this.yin_pin_ci_pan_huan_cun.evictByLogicalKey(huan_cun_jian)
+          }
+        }
+      }
+      // 2. 查内存 URL 缓存（若 skipDiskCache 如用于高音质下载，确保不命中先前降级后的低音质缓存）
       const huan_cun_xiang = this.jie_xi_huan_cun.get(huan_cun_jian)
-      if (huan_cun_xiang && huan_cun_xiang.expiresAt > Date.now()) {
-        return { ...huan_cun_xiang.value, timing: { resolveMs: Math.round(performance.now() - kai_shi_shi_jian), cacheHit: true, prerollHit: this.yin_pin_dai_li.hasPreroll(huan_cun_xiang.value.rawUrl) } }
+      if (
+        huan_cun_xiang &&
+        huan_cun_xiang.expiresAt > Date.now() &&
+        (!xuan_xiang?.skipDiskCache || huan_cun_xiang.value.quality === yin_zhi)
+      ) {
+        return {
+          ...huan_cun_xiang.value,
+          cacheSource: 'memory',
+          timing: {
+            resolveMs: Math.round(performance.now() - kai_shi_shi_jian),
+            cacheHit: true,
+            prerollHit: this.yin_pin_dai_li.hasPreroll(huan_cun_xiang.value.rawUrl),
+            diskHit: false,
+          },
+        }
       }
     }
+
     const qing_qiu_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
-    const gong_xiang_ren_wu = xu_yao_qiang_shua ? undefined : this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
-    let ren_wu = gong_xiang_ren_wu
+    const gong_xiang_xiang = xu_yao_qiang_shua ? undefined : this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
+    let ren_wu = gong_xiang_xiang?.promise
     if (!ren_wu) {
-      ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci, pai_chu_di_zhi_ji)
+      const xin_ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci, pai_chu_di_zhi_ji)
+      ren_wu = xin_ren_wu
       if (!xu_yao_qiang_shua) {
-        this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, ren_wu)
-        void ren_wu.finally(() => {
-          if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+        this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, { promise: xin_ren_wu, directOnly: false })
+        void xin_ren_wu.finally(() => {
+          if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)?.promise === xin_ren_wu) {
+            this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+          }
         }).catch(() => undefined)
       }
     }
     let jie_guo = await ren_wu
-    if (!jie_guo && gong_xiang_ren_wu) {
+    if (!jie_guo && gong_xiang_xiang) {
       const zui_xin_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
-      const hou_bei_ren_wu = this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, zui_xin_dai_ci, pai_chu_di_zhi_ji)
-      this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, hou_bei_ren_wu)
+      // 仅当共享的直连预热是“真实失败”而非“被取消”时，才直接跳到增量跨源；若被取消则照常执行完整直连+跨源
+      const zhi_lian_zhen_shi_bai = gong_xiang_xiang.directOnly && !gong_xiang_xiang.wasAborted?.()
+      const hou_bei_ren_wu = zhi_lian_zhen_shi_bai
+        ? this.kua_ping_tai_zeng_liang_jie_xi(qu_mu, yin_zhi, huan_cun_jian, zui_xin_dai_ci, pai_chu_di_zhi_ji)
+        : this.jie_xi_xin_xian(qu_mu, yin_zhi, huan_cun_jian, zui_xin_dai_ci, pai_chu_di_zhi_ji)
+      this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, { promise: hou_bei_ren_wu, directOnly: false })
       void hou_bei_ren_wu.finally(() => {
-        if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === hou_bei_ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+        if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)?.promise === hou_bei_ren_wu) {
+          this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+        }
       }).catch(() => undefined)
       jie_guo = await hou_bei_ren_wu
     }
     if (!jie_guo) throw new Error('未获取到可播放地址（内置或当前音源节点可能暂不可用），请前往「自定义音源」导入/切换有效 LX 音源后重试')
-    return { ...jie_guo, timing: { resolveMs: Math.round(performance.now() - kai_shi_shi_jian), cacheHit: false, prerollHit: this.yin_pin_dai_li.hasPreroll(jie_guo.rawUrl) } }
-  }
-
-  async prefetch(qu_mu: Track, xuan_xiang?: { quality?: AudioQuality }): Promise<ResolveResult | null> {
-    const dang_qian_cun_chu = this.du_qu_cun_chu()
-    const yin_zhi = xuan_xiang?.quality ?? (dang_qian_cun_chu.setting.playQuality as AudioQuality) ?? '320k'
-    if (qu_mu.source === 'local' || qu_mu.filePath) return this.resolve(qu_mu, { quality: yin_zhi })
-    const huan_cun_jian = `${qu_mu.source}:${qu_mu.id}:${yin_zhi}:${dang_qian_cun_chu.selectedApiId ?? ''}`
-    const huan_cun_xiang = this.jie_xi_huan_cun.get(huan_cun_jian)
-    if (huan_cun_xiang && huan_cun_xiang.expiresAt > Date.now() && this.yin_pin_dai_li.hasPreroll(huan_cun_xiang.value.rawUrl)) return { ...huan_cun_xiang.value, timing: { resolveMs: 0, cacheHit: true, prerollHit: true } }
-    if (this.yu_re_bing_fa_shu >= 2) await new Promise<void>(wan_cheng_hui_diao => this.yu_re_deng_dai_dui_lie.push(wan_cheng_hui_diao))
-    this.yu_re_bing_fa_shu += 1
-    try {
-      let ren_wu = this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)
-      if (!ren_wu) {
-        const qing_qiu_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
-        ren_wu = this.jin_zhi_lian_jie_xi(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci)
-        this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, ren_wu)
-        void ren_wu.finally(() => {
-          if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian) === ren_wu) this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
-        }).catch(() => undefined)
-      }
-      const jie_guo = await ren_wu
-      return jie_guo ? { ...jie_guo, timing: { resolveMs: 0, cacheHit: false, prerollHit: this.yin_pin_dai_li.hasPreroll(jie_guo.rawUrl) } } : null
-    } catch {
-      return null
-    } finally {
-      this.yu_re_bing_fa_shu -= 1
-      this.yu_re_deng_dai_dui_lie.shift()?.()
+    return {
+      ...jie_guo,
+      cacheSource: jie_guo.cacheSource ?? 'network',
+      timing: {
+        ...(jie_guo.timing ?? {}),
+        resolveMs: Math.round(performance.now() - kai_shi_shi_jian),
+        cacheHit: false,
+        prerollHit: Boolean(jie_guo.timing?.prerollHit),
+        diskHit: false,
+      },
     }
   }
 
-  private huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu: Store): any[] {
+  async prefetch(
+    qu_mu: Track,
+    xuan_xiang?: { quality?: AudioQuality; depth?: 'url' | 'light' | 'full'; priority?: 'high' | 'normal' | 'low' },
+  ): Promise<ResolveResult | null> {
+    const dang_qian_cun_chu = this.du_qu_cun_chu()
+    const yin_zhi = xuan_xiang?.quality ?? (dang_qian_cun_chu.setting.playQuality as AudioQuality) ?? '320k'
+    if (qu_mu.source === 'local' || qu_mu.filePath) return this.resolve(qu_mu, { quality: yin_zhi })
+    const shen_du = xuan_xiang?.depth ?? 'full'
+    const you_xian_ji = xuan_xiang?.priority ?? 'normal'
+    const you_xian_zhi = you_xian_ji === 'high' ? 2 : you_xian_ji === 'normal' ? 1 : 0
+    const qu_mu_jian = `${qu_mu.source}:${qu_mu.id}`
+    const huan_cun_jian = buildAudioLogicalKey(qu_mu.source, qu_mu.id, yin_zhi, dang_qian_cun_chu.selectedApiId ?? '')
+
+    const jian_cha_yi_ming_zhong = (): ResolveResult | null => {
+      if (this.yin_pin_ci_pan_huan_cun?.isEnabled()) {
+        const ci_pan_ming_zhong = this.yin_pin_ci_pan_huan_cun.getCompleteFile(huan_cun_jian, { requestedQuality: yin_zhi })
+        if (ci_pan_ming_zhong) {
+          try {
+            const ben_di_dai_li_di_zhi = this.yin_pin_dai_li.registerLocalFile(ci_pan_ming_zhong.filePath)
+            return {
+              url: ben_di_dai_li_di_zhi,
+              rawUrl: ci_pan_ming_zhong.filePath,
+              quality: ci_pan_ming_zhong.actualQuality,
+              source: ci_pan_ming_zhong.actualSource,
+              apiId: ci_pan_ming_zhong.apiId,
+              cacheSource: 'disk',
+              timing: { resolveMs: 0, cacheHit: true, prerollHit: true, diskHit: true },
+            }
+          } catch {
+            this.yin_pin_ci_pan_huan_cun.evictByLogicalKey(huan_cun_jian)
+          }
+        }
+      }
+      const huan_cun_xiang = this.jie_xi_huan_cun.get(huan_cun_jian)
+      if (huan_cun_xiang && huan_cun_xiang.expiresAt > Date.now()) {
+        const yi_yu_re = this.yin_pin_dai_li.hasPreroll(huan_cun_xiang.value.rawUrl)
+        if (shen_du === 'url' || yi_yu_re) {
+          return {
+            ...huan_cun_xiang.value,
+            cacheSource: 'memory',
+            timing: { resolveMs: 0, cacheHit: true, prerollHit: yi_yu_re, diskHit: false },
+          }
+        }
+      }
+      return null
+    }
+
+    const chu_ci_ming_zhong = jian_cha_yi_ming_zhong()
+    if (chu_ci_ming_zhong) return chu_ci_ming_zhong
+
+    if (this.yu_re_bing_fa_shu >= 2) {
+      const huo_de_cao = await new Promise<boolean>(wan_cheng_hui_diao => {
+        const deng_dai_xiang = {
+          priority: you_xian_zhi,
+          key: huan_cun_jian,
+          trackKey: qu_mu_jian,
+          canceled: false,
+          resolve: wan_cheng_hui_diao,
+        }
+        const cha_ru_suo_yin = this.yu_re_deng_dai_dui_lie.findIndex(xiang => xiang.priority < you_xian_zhi)
+        if (cha_ru_suo_yin === -1) this.yu_re_deng_dai_dui_lie.push(deng_dai_xiang)
+        else this.yu_re_deng_dai_dui_lie.splice(cha_ru_suo_yin, 0, deng_dai_xiang)
+      })
+      if (!huo_de_cao) return null
+    }
+
+    this.yu_re_bing_fa_shu += 1
+    const kong_zhi_qi = new AbortController()
+    this.yu_re_kong_zhi_qi_biao.set(huan_cun_jian, { controller: kong_zhi_qi, priority: you_xian_ji, trackKey: qu_mu_jian })
+    try {
+      // 出队后二次检查缓存，避免排队期间已被其他预热或前台点播解析完成而重复发请求
+      const er_ci_ming_zhong = jian_cha_yi_ming_zhong()
+      if (er_ci_ming_zhong) return er_ci_ming_zhong
+
+      let ren_wu = this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)?.promise
+      if (!ren_wu) {
+        const qing_qiu_dai_ci = this.jie_xi_dai_ci_biao.get(huan_cun_jian) ?? 0
+        const xin_ren_wu = this.jin_zhi_lian_jie_xi(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci, {
+          depth: shen_du,
+          signal: kong_zhi_qi.signal,
+        })
+        ren_wu = xin_ren_wu
+        // 仅 depth === 'full' 允许共享为完整直连在途任务；light 单源试探失败不应阻止前台全源解析
+        if (shen_du === 'full') {
+          this.jin_xing_zhong_jie_xi_biao.set(huan_cun_jian, {
+            promise: xin_ren_wu,
+            directOnly: true,
+            wasAborted: () => kong_zhi_qi.signal.aborted,
+          })
+          void xin_ren_wu.finally(() => {
+            if (this.jin_xing_zhong_jie_xi_biao.get(huan_cun_jian)?.promise === xin_ren_wu) {
+              this.jin_xing_zhong_jie_xi_biao.delete(huan_cun_jian)
+            }
+          }).catch(() => undefined)
+        }
+      }
+      const jie_guo = await ren_wu
+      return jie_guo
+        ? {
+            ...jie_guo,
+            cacheSource: jie_guo.cacheSource ?? 'network',
+            timing: {
+              ...(jie_guo.timing ?? {}),
+              resolveMs: 0,
+              cacheHit: false,
+              prerollHit: this.yin_pin_dai_li.hasPreroll(jie_guo.rawUrl),
+              diskHit: false,
+            },
+          }
+        : null
+    } catch {
+      return null
+    } finally {
+      if (this.yu_re_kong_zhi_qi_biao.get(huan_cun_jian)?.controller === kong_zhi_qi) {
+        this.yu_re_kong_zhi_qi_biao.delete(huan_cun_jian)
+      }
+      this.yu_re_bing_fa_shu -= 1
+      const xia_yi_xiang = this.yu_re_deng_dai_dui_lie.shift()
+      if (xia_yi_xiang && !xia_yi_xiang.canceled) xia_yi_xiang.resolve(true)
+    }
+  }
+
+  private huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu: Store, ping_tai?: string): any[] {
     const nei_zhi_kai_guan = Array.isArray(dang_qian_cun_chu.setting.disabledBuiltinApiIds)
       ? dang_qian_cun_chu.setting.disabledBuiltinApiIds
       : dang_qian_cun_chu.setting.builtinApiEnabled === false
@@ -1438,7 +1692,8 @@ export class MusicService {
     const yi_xuan_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id === yi_xuan_yin_yuan_biao_shi)
     const zi_ding_yi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_biao_shi && yin_yuan_ji_lu.builtin !== true)
     const nei_zhi_yin_yuan = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => yin_yuan_ji_lu.id !== yi_xuan_yin_yuan_biao_shi && yin_yuan_ji_lu.builtin === true)
-    return [...yi_xuan_yin_yuan, ...zi_ding_yi_yin_yuan, ...nei_zhi_yin_yuan]
+    const ji_chu_pai_xu = [...yi_xuan_yin_yuan, ...zi_ding_yi_yin_yuan, ...nei_zhi_yin_yuan]
+    return ping_tai ? this.yin_yuan_jian_kang.rankApis(ji_chu_pai_xu, ping_tai, yi_xuan_yin_yuan_biao_shi) : ji_chu_pai_xu
   }
 
   private xie_ru_jie_xi_huan_cun(huan_cun_jian: string, qing_qiu_dai_ci: number, shu_zhi: ResolveResult): void {
@@ -1446,91 +1701,324 @@ export class MusicService {
     this.jie_xi_huan_cun.set(huan_cun_jian, { value: shu_zhi, expiresAt: Date.now() + 15 * 60 * 1000 })
   }
 
-  private async jie_xi_xin_xian(qu_mu: Track, yin_zhi: AudioQuality, huan_cun_jian: string, qing_qiu_dai_ci: number, pai_chu_di_zhi_ji?: ReadonlySet<string>): Promise<ResolveResult | null> {
+  private async jie_xi_xin_xian(
+    qu_mu: Track,
+    yin_zhi: AudioQuality,
+    huan_cun_jian: string,
+    qing_qiu_dai_ci: number,
+    pai_chu_di_zhi_ji?: ReadonlySet<string>,
+  ): Promise<ResolveResult | null> {
     const dang_qian_cun_chu = this.du_qu_cun_chu()
-    const pai_xu_yin_yuan_lie_biao = this.huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu)
-    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
+    const pai_xu_yin_yuan_lie_biao = this.huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu, qu_mu.source)
+    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji, {
+      mode: 'stream',
+      logicalKey: huan_cun_jian,
+      requestedQuality: yin_zhi,
+    })
     if (zhi_lian_jie_guo) {
-      const shu_zhi = { ...zhi_lian_jie_guo, source: qu_mu.source }
+      const shu_zhi: ResolveResult = { ...zhi_lian_jie_guo, source: qu_mu.source, cacheSource: 'network' }
       this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
       return shu_zhi
     }
-    if (dang_qian_cun_chu.setting.autoSwitchSource !== false) {
-      const hou_xuan_lie_biao = (await Promise.all(zai_xian_ping_tai_lie_biao.filter(lai_yuan => lai_yuan !== qu_mu.source).map(lai_yuan => this.search(`${qu_mu.name} ${qu_mu.singer}`.trim(), lai_yuan, 1).catch(() => null)))).flatMap(shu_zhi => shu_zhi?.list ?? [])
-      const pai_xu_hou_lie_biao = yin_yue_sdk.rankMusicVersions(qu_mu, hou_xuan_lie_biao)
-      const shou_pi_bang_dan = pai_xu_hou_lie_biao.slice(0, 3)
-      if (shou_pi_bang_dan.length > 0) {
+    return this.kua_ping_tai_zeng_liang_jie_xi(qu_mu, yin_zhi, huan_cun_jian, qing_qiu_dai_ci, pai_chu_di_zhi_ji)
+  }
+
+  private async kua_ping_tai_zeng_liang_jie_xi(
+    qu_mu: Track,
+    yin_zhi: AudioQuality,
+    huan_cun_jian: string,
+    qing_qiu_dai_ci: number,
+    pai_chu_di_zhi_ji?: ReadonlySet<string>,
+  ): Promise<ResolveResult | null> {
+    const dang_qian_cun_chu = this.du_qu_cun_chu()
+    if (dang_qian_cun_chu.setting.autoSwitchSource === false) return null
+
+    const mu_biao_ping_tai_lie_biao = zai_xian_ping_tai_lie_biao.filter(lai_yuan => lai_yuan !== qu_mu.source)
+    if (mu_biao_ping_tai_lie_biao.length === 0) return null
+
+    // 增量跨平台换源：不再等 4 个平台最慢的搜索返回；每个平台一返回立刻推送高分候选进入有限并发解析队列
+    const kua_yuan_kong_zhi_qi = new AbortController()
+    const dai_jie_xi_dui_lie: Array<{ track: Track; score: number }> = []
+    const yi_ru_dui_qu_mu = new Set<string>()
+    let wei_wan_cheng_sou_suo_shu = mu_biao_ping_tai_lie_biao.length
+    let zheng_zai_jie_xi_shu = 0
+    let sheng_chu_jie_guo: ResolveResult | null = null
+    let huan_xing_lie_biao: Array<() => void> = []
+
+    const huan_xing_suo_you = (): void => {
+      const lie_biao = huan_xing_lie_biao
+      huan_xing_lie_biao = []
+      for (const han_shu of lie_biao) han_shu()
+    }
+
+    const guan_jian_ci = `${qu_mu.name} ${qu_mu.singer}`.trim()
+    for (const lai_yuan of mu_biao_ping_tai_lie_biao) {
+      void this.search(guan_jian_ci, lai_yuan, 1)
+        .then(sou_suo_jie_guo => {
+          if (sheng_chu_jie_guo || kua_yuan_kong_zhi_qi.signal.aborted) return
+          const pi_pei_hou_xuan = yin_yue_sdk.rankMusicVersions(qu_mu, sou_suo_jie_guo.list)
+          for (const hou_xuan_qu_mu of pi_pei_hou_xuan.slice(0, 3)) {
+            const jian = `${hou_xuan_qu_mu.source}:${hou_xuan_qu_mu.id}`
+            if (yi_ru_dui_qu_mu.has(jian)) continue
+            yi_ru_dui_qu_mu.add(jian)
+            const fen_shu = Number(yin_yue_sdk.musicVersionScore(qu_mu, hou_xuan_qu_mu)) || 0
+            dai_jie_xi_dui_lie.push({ track: hou_xuan_qu_mu, score: fen_shu })
+          }
+          dai_jie_xi_dui_lie.sort((jia, yi) => yi.score - jia.score)
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          wei_wan_cheng_sou_suo_shu -= 1
+          huan_xing_suo_you()
+        })
+    }
+
+    const gong_zuo_xie_cheng = async (): Promise<void> => {
+      while (!sheng_chu_jie_guo && !kua_yuan_kong_zhi_qi.signal.aborted) {
+        const xia_yi_ge = dai_jie_xi_dui_lie.shift()
+        if (!xia_yi_ge) {
+          if (wei_wan_cheng_sou_suo_shu <= 0) break
+          await new Promise<void>(wan_cheng => huan_xing_lie_biao.push(wan_cheng))
+          continue
+        }
+        zheng_zai_jie_xi_shu += 1
         try {
-          const sheng_chu_jie_guo = await Promise.any(shou_pi_bang_dan.map(async hou_xuan_qu_mu => {
-            const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
-            if (!yi_qie_huan_ping_tai) throw new Error('unresolved')
-            return { ...yi_qie_huan_ping_tai, switchedFrom: qu_mu.source, matchedTrack: hou_xuan_qu_mu }
-          }))
-          this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, sheng_chu_jie_guo)
-          return sheng_chu_jie_guo
+          const ping_tai_yin_yuan = this.huo_qu_pai_xu_yin_yuan(dang_qian_cun_chu, xia_yi_ge.track.source)
+          const yi_qie_huan = await this.chang_shi_jie_xi(xia_yi_ge.track, yin_zhi, ping_tai_yin_yuan, pai_chu_di_zhi_ji, {
+            mode: 'stream',
+            signal: kua_yuan_kong_zhi_qi.signal,
+            logicalKey: huan_cun_jian,
+            requestedQuality: yin_zhi,
+          })
+          if (yi_qie_huan && !sheng_chu_jie_guo) {
+            sheng_chu_jie_guo = {
+              ...yi_qie_huan,
+              switchedFrom: qu_mu.source,
+              matchedTrack: xia_yi_ge.track,
+              cacheSource: 'network',
+            }
+            if (!kua_yuan_kong_zhi_qi.signal.aborted) {
+              const cuo_wu = new Error('跨源竞速已胜出')
+              cuo_wu.name = 'AbortError'
+              kua_yuan_kong_zhi_qi.abort(cuo_wu)
+            }
+            huan_xing_suo_you()
+            return
+          } else if (yi_qie_huan) {
+            const yi_sheng = sheng_chu_jie_guo as ResolveResult | null
+            if (yi_sheng && yi_qie_huan.rawUrl !== yi_sheng.rawUrl) {
+              this.yin_pin_dai_li.evictPreroll?.(yi_qie_huan.rawUrl)
+            }
+          }
         } catch {
-          // 继续尝试剩余候选。
+          // 忽略单个跨源候选解析失败或取消
+        } finally {
+          zheng_zai_jie_xi_shu -= 1
         }
       }
-      for (const hou_xuan_qu_mu of pai_xu_hou_lie_biao.slice(3)) {
-        const yi_qie_huan_ping_tai = await this.chang_shi_jie_xi(hou_xuan_qu_mu, yin_zhi, pai_xu_yin_yuan_lie_biao, pai_chu_di_zhi_ji)
-        if (yi_qie_huan_ping_tai) {
-          const shu_zhi = { ...yi_qie_huan_ping_tai, switchedFrom: qu_mu.source, matchedTrack: hou_xuan_qu_mu }
-          this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
-          return shu_zhi
-        }
-      }
+    }
+
+    await Promise.all([gong_zuo_xie_cheng(), gong_zuo_xie_cheng()])
+    if (sheng_chu_jie_guo) {
+      this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, sheng_chu_jie_guo)
+      return sheng_chu_jie_guo
     }
     return null
   }
 
-  private async jin_zhi_lian_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, huan_cun_jian: string, qing_qiu_dai_ci: number): Promise<ResolveResult | null> {
-    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, shou_xuan_yin_yuan, this.huo_qu_pai_xu_yin_yuan(this.du_qu_cun_chu()))
+  private async jin_zhi_lian_jie_xi(
+    qu_mu: Track,
+    shou_xuan_yin_yuan: AudioQuality,
+    huan_cun_jian: string,
+    qing_qiu_dai_ci: number,
+    xuan_xiang?: { depth?: 'url' | 'light' | 'full'; signal?: AbortSignal },
+  ): Promise<ResolveResult | null> {
+    const shen_du = xuan_xiang?.depth ?? 'full'
+    const pai_xu_yin_yuan = this.huo_qu_pai_xu_yin_yuan(this.du_qu_cun_chu(), qu_mu.source)
+    const zhi_lian_jie_guo = await this.chang_shi_jie_xi(qu_mu, shou_xuan_yin_yuan, pai_xu_yin_yuan, undefined, {
+      mode: 'preroll',
+      prerollBytes: shen_du === 'light' ? 48 * 1024 : 256 * 1024,
+      skipVerify: shen_du === 'url',
+      maxApis: shen_du === 'light' ? 1 : undefined,
+      signal: xuan_xiang?.signal,
+      logicalKey: huan_cun_jian,
+      requestedQuality: shou_xuan_yin_yuan,
+    })
     if (!zhi_lian_jie_guo) return null
-    const shu_zhi = { ...zhi_lian_jie_guo, source: qu_mu.source }
+    const shu_zhi: ResolveResult = { ...zhi_lian_jie_guo, source: qu_mu.source, cacheSource: 'network' }
     this.xie_ru_jie_xi_huan_cun(huan_cun_jian, qing_qiu_dai_ci, shu_zhi)
     return shu_zhi
   }
 
-  private async chang_shi_jie_xi(qu_mu: Track, shou_xuan_yin_yuan: AudioQuality, yin_yuan_ji_lu_lie_biao: any[], pai_chu_di_zhi_ji?: ReadonlySet<string>): Promise<{ url: string; rawUrl: string; quality: string; source: string; apiName?: string } | null> {
-    const dang_qian_shi_jian = Date.now()
-    const leng_que_zhong = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => (this.yin_yuan_shi_bai_leng_que_biao.get(`${yin_yuan_ji_lu.id}:${qu_mu.source}`)?.cooldownUntil ?? 0) > dang_qian_shi_jian)
-    const pai_xu_jie_guo = leng_que_zhong.length === yin_yuan_ji_lu_lie_biao.length ? yin_yuan_ji_lu_lie_biao : yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => !leng_que_zhong.includes(yin_yuan_ji_lu))
-    const jie_xi_dan_yin_yuan = async (yin_yuan_ji_lu: any): Promise<{ url: string; rawUrl: string; quality: string; source: string; apiName?: string } | null> => {
-      const shi_bai_leng_que_jian = `${yin_yuan_ji_lu.id}:${qu_mu.source}`
+  private async chang_shi_jie_xi(
+    qu_mu: Track,
+    shou_xuan_yin_yuan: AudioQuality,
+    yin_yuan_ji_lu_lie_biao: any[],
+    pai_chu_di_zhi_ji?: ReadonlySet<string>,
+    xuan_xiang?: {
+      mode?: 'stream' | 'preroll'
+      prerollBytes?: number
+      skipVerify?: boolean
+      maxApis?: number
+      signal?: AbortSignal
+      logicalKey?: string
+      requestedQuality?: AudioQuality
+    },
+  ): Promise<ResolveResult | null> {
+    if (xuan_xiang?.signal?.aborted) return null
+    const xian_zai = Date.now()
+    const leng_que_zhong = yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu =>
+      this.yin_yuan_jian_kang.isCoolingDown(yin_yuan_ji_lu.id, qu_mu.source, xian_zai),
+    )
+    const ke_yong_lie_biao = leng_que_zhong.length === yin_yuan_ji_lu_lie_biao.length
+      ? yin_yuan_ji_lu_lie_biao
+      : yin_yuan_ji_lu_lie_biao.filter(yin_yuan_ji_lu => !leng_que_zhong.includes(yin_yuan_ji_lu))
+    const pai_xu_jie_guo = xuan_xiang?.maxApis ? ke_yong_lie_biao.slice(0, xuan_xiang.maxApis) : ke_yong_lie_biao
+    if (pai_xu_jie_guo.length === 0) return null
+
+    const shi_qu_xiao_cuo_wu = (cuo_wu: unknown, xin_hao?: AbortSignal): boolean => {
+      if (xin_hao?.aborted) return true
+      if (cuo_wu instanceof Error && (cuo_wu.name === 'AbortError' || /已取消|被前台播放抢占|跨源竞速已胜出/.test(cuo_wu.message))) return true
+      return false
+    }
+
+    const jie_xi_dan_yin_yuan = async (yin_yuan_ji_lu: any, dan_yuan_xin_hao?: AbortSignal): Promise<ResolveResult | null> => {
+      if (dan_yuan_xin_hao?.aborted) return null
+      let yu_dao_chao_shi = false
+      let yu_dao_xian_liu = false
       try {
         const yi_jia_zai = await this.yin_yuan_guan_li_qi.ensureLoaded(yin_yuan_ji_lu)
+        if (dan_yuan_xin_hao?.aborted) return null
         const neng_li_miao_shu = yi_jia_zai.runtime?.sources?.[qu_mu.source]
         if (!neng_li_miao_shu?.actions.includes('musicUrl')) return null
         const yin_zhi_lie_biao = yin_zhi_you_xian_shun_xu[shou_xuan_yin_yuan] ?? yin_zhi_you_xian_shun_xu['320k']
-        const ke_yong_jie_guo = yin_zhi_lie_biao.filter(tiao_mu => neng_li_miao_shu.qualitys.length === 0 || neng_li_miao_shu.qualitys.includes(tiao_mu)).slice(0, pai_chu_di_zhi_ji?.size ? 4 : 2)
+        const ke_yong_jie_guo = yin_zhi_lie_biao
+          .filter(tiao_mu => neng_li_miao_shu.qualitys.length === 0 || neng_li_miao_shu.qualitys.includes(tiao_mu))
+          .slice(0, pai_chu_di_zhi_ji?.size ? 4 : 2)
         if (ke_yong_jie_guo.length === 0) return null
+
         for (const hou_xuan_yin_zhi of ke_yong_jie_guo) {
+          if (dan_yuan_xin_hao?.aborted) return null
+          const api_qi_shi = performance.now()
           try {
-            const yuan_shi_di_zhi = await this.yin_yuan_guan_li_qi.requestMusicUrl(yin_yuan_ji_lu.id, qu_mu.source, qu_mu, hou_xuan_yin_zhi)
+            const yuan_shi_di_zhi = await this.yin_yuan_guan_li_qi.requestMusicUrl(
+              yin_yuan_ji_lu.id,
+              qu_mu.source,
+              qu_mu,
+              hou_xuan_yin_zhi,
+              dan_yuan_xin_hao ? { timeoutMs: 8000, signal: dan_yuan_xin_hao } : 8000,
+            )
+            const api_hao_miao = Math.max(1, Math.round(performance.now() - api_qi_shi))
+            if (dan_yuan_xin_hao?.aborted) return null
             if (pai_chu_di_zhi_ji?.has(yuan_shi_di_zhi)) continue
-            await this.yin_pin_dai_li.prefetchAndVerify(yuan_shi_di_zhi)
-            this.yin_yuan_shi_bai_leng_que_biao.delete(shi_bai_leng_que_jian)
-            return { url: this.yin_pin_dai_li.wrapAudio(yuan_shi_di_zhi), rawUrl: yuan_shi_di_zhi, quality: hou_xuan_yin_zhi, source: qu_mu.source, apiName: yin_yuan_ji_lu.name }
-          } catch {
-            // 继续尝试下一兼容音质。
+
+            let jiao_yan_jie_guo: { firstByteMs?: number; verifyMs?: number; cacheHit?: boolean } = {}
+            if (!xuan_xiang?.skipVerify) {
+              const qing_qiu_yin_zhi = xuan_xiang?.requestedQuality ?? shou_xuan_yin_yuan
+              // 若发生音质降级（如请求 320k 拿到 128k），以实际音质构建落盘逻辑键，杜绝低音质长期污染高音质缓存
+              const xie_pan_luo_ji_jian = xuan_xiang?.logicalKey
+                ? (hou_xuan_yin_zhi === qing_qiu_yin_zhi
+                    ? xuan_xiang.logicalKey
+                    : buildAudioLogicalKey(qu_mu.source, qu_mu.id, hou_xuan_yin_zhi, this.du_qu_cun_chu().selectedApiId ?? ''))
+                : undefined
+              const huan_cun_shang_xia_wen: PrefetchCacheContext | undefined = xie_pan_luo_ji_jian
+                ? {
+                    logicalKey: xie_pan_luo_ji_jian,
+                    actualSource: qu_mu.source,
+                    actualId: qu_mu.id,
+                    actualQuality: hou_xuan_yin_zhi,
+                    requestedQuality: hou_xuan_yin_zhi,
+                    apiId: yin_yuan_ji_lu.id,
+                  }
+                : undefined
+              jiao_yan_jie_guo = await this.yin_pin_dai_li.prefetchAndVerify(yuan_shi_di_zhi, {
+                mode: xuan_xiang?.mode ?? 'stream',
+                prerollBytes: xuan_xiang?.prerollBytes,
+                verifyBytes: 24 * 1024,
+                signal: dan_yuan_xin_hao,
+                cacheContext: huan_cun_shang_xia_wen,
+              })
+            }
+            if (dan_yuan_xin_hao?.aborted) {
+              // 若在最后微任务落败，立即清理已建立的孤儿流，防止后台空跑与误写盘
+              this.yin_pin_dai_li.evictPreroll?.(yuan_shi_di_zhi)
+              return null
+            }
+
+            this.yin_yuan_jian_kang.recordSuccess(yin_yuan_ji_lu.id, qu_mu.source, api_hao_miao, jiao_yan_jie_guo.firstByteMs)
+            return {
+              url: this.yin_pin_dai_li.wrapAudio(yuan_shi_di_zhi),
+              rawUrl: yuan_shi_di_zhi,
+              quality: hou_xuan_yin_zhi,
+              source: qu_mu.source,
+              apiId: yin_yuan_ji_lu.id,
+              apiName: yin_yuan_ji_lu.name,
+              timing: {
+                resolveMs: 0,
+                cacheHit: false,
+                prerollHit: Boolean(jiao_yan_jie_guo.cacheHit),
+                apiMs: api_hao_miao,
+                firstByteMs: jiao_yan_jie_guo.firstByteMs,
+                verifyMs: jiao_yan_jie_guo.verifyMs,
+              },
+            }
+          } catch (cuo_wu) {
+            if (shi_qu_xiao_cuo_wu(cuo_wu, dan_yuan_xin_hao)) return null
+            const xiao_xi = cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu)
+            if (/timeout|超时/i.test(xiao_xi)) yu_dao_chao_shi = true
+            if (/429|rate.?limit|频繁|限流/i.test(xiao_xi)) yu_dao_xian_liu = true
           }
         }
-        const ji_you_huan_cun = this.yin_yuan_shi_bai_leng_que_biao.get(shi_bai_leng_que_jian)
-        const shu_liang = (ji_you_huan_cun?.count ?? 0) + 1
-        this.yin_yuan_shi_bai_leng_que_biao.set(shi_bai_leng_que_jian, { count: shu_liang, cooldownUntil: shu_liang >= 2 ? Date.now() + 90_000 : 0 })
-      } catch {
-        const ji_you_huan_cun = this.yin_yuan_shi_bai_leng_que_biao.get(shi_bai_leng_que_jian)
-        const shu_liang = (ji_you_huan_cun?.count ?? 0) + 1
-        this.yin_yuan_shi_bai_leng_que_biao.set(shi_bai_leng_que_jian, { count: shu_liang, cooldownUntil: shu_liang >= 2 ? Date.now() + 90_000 : 0 })
+
+        if (!dan_yuan_xin_hao?.aborted) {
+          this.yin_yuan_jian_kang.recordFailure(yin_yuan_ji_lu.id, qu_mu.source, {
+            timeout: yu_dao_chao_shi,
+            rateLimited: yu_dao_xian_liu,
+          })
+        }
+      } catch (cuo_wu) {
+        if (shi_qu_xiao_cuo_wu(cuo_wu, dan_yuan_xin_hao)) return null
+        const xiao_xi = cuo_wu instanceof Error ? cuo_wu.message : String(cuo_wu)
+        this.yin_yuan_jian_kang.recordFailure(yin_yuan_ji_lu.id, qu_mu.source, {
+          timeout: /timeout|超时/i.test(xiao_xi),
+          rateLimited: /429|rate.?limit|频繁|限流/i.test(xiao_xi),
+        })
       }
       return null
     }
+
+    const chuang_jian_lian_dong_kong_zhi_qi = (): { controller: AbortController; detach: () => void } => {
+      const kong_zhi_qi = new AbortController()
+      const wai_bu = xuan_xiang?.signal
+      const zhuan_fa = (): void => {
+        if (!kong_zhi_qi.signal.aborted) {
+          const cuo_wu = new Error('上层取消')
+          cuo_wu.name = 'AbortError'
+          kong_zhi_qi.abort(cuo_wu)
+        }
+      }
+      if (wai_bu) {
+        if (wai_bu.aborted) zhuan_fa()
+        else wai_bu.addEventListener('abort', zhuan_fa, { once: true })
+      }
+      return {
+        controller: kong_zhi_qi,
+        detach: () => {
+          if (wai_bu) wai_bu.removeEventListener('abort', zhuan_fa)
+        },
+      }
+    }
+
+    // 自适应阶梯竞速：主源健康 300ms、偏慢 150ms、故障 0ms 双发；胜出即真实 Abort 败者
     if (pai_xu_jie_guo.length >= 2) {
+      const jing_su_qi_shi = performance.now()
+      const jing_su_yan_chi = this.yin_yuan_jian_kang.getHedgeDelayMs(pai_xu_jie_guo[0].id, qu_mu.source, xian_zai)
+      const zhu_kong_zhi = chuang_jian_lian_dong_kong_zhi_qi()
+      const ci_kong_zhi = chuang_jian_lian_dong_kong_zhi_qi()
       let ci_yuan_yi_qi_dong = false
       let ci_yuan_ding_shi_qi: ReturnType<typeof setTimeout> | undefined
-      let jie_xi_ci_yuan_jie_guo!: (value: { index: number; value: Awaited<ReturnType<typeof jie_xi_dan_yin_yuan>> }) => void
-      const ci_xiang = new Promise<{ index: number; value: Awaited<ReturnType<typeof jie_xi_dan_yin_yuan>> }>(wan_cheng_hui_diao => {
+      let jie_xi_ci_yuan_jie_guo!: (value: { index: number; value: ResolveResult | null }) => void
+      const ci_xiang = new Promise<{ index: number; value: ResolveResult | null }>(wan_cheng_hui_diao => {
         jie_xi_ci_yuan_jie_guo = wan_cheng_hui_diao
       })
       const qi_dong_ci_yuan = (): void => {
@@ -1540,38 +2028,88 @@ export class MusicService {
           clearTimeout(ci_yuan_ding_shi_qi)
           ci_yuan_ding_shi_qi = undefined
         }
-        void jie_xi_dan_yin_yuan(pai_xu_jie_guo[1]).then(shu_zhi => jie_xi_ci_yuan_jie_guo({ index: 1, value: shu_zhi }))
+        if (ci_kong_zhi.controller.signal.aborted) {
+          jie_xi_ci_yuan_jie_guo({ index: 1, value: null })
+          return
+        }
+        void jie_xi_dan_yin_yuan(pai_xu_jie_guo[1], ci_kong_zhi.controller.signal)
+          .then(shu_zhi => jie_xi_ci_yuan_jie_guo({ index: 1, value: shu_zhi }))
       }
-      ci_yuan_ding_shi_qi = setTimeout(qi_dong_ci_yuan, 900)
-      const shou_xiang = jie_xi_dan_yin_yuan(pai_xu_jie_guo[0]).then(shu_zhi => {
+
+      if (jing_su_yan_chi <= 0) {
+        qi_dong_ci_yuan()
+      } else {
+        ci_yuan_ding_shi_qi = setTimeout(qi_dong_ci_yuan, jing_su_yan_chi)
+      }
+
+      const shou_xiang = jie_xi_dan_yin_yuan(pai_xu_jie_guo[0], zhu_kong_zhi.controller.signal).then(shu_zhi => {
         if (shu_zhi) {
           if (ci_yuan_ding_shi_qi) {
             clearTimeout(ci_yuan_ding_shi_qi)
             ci_yuan_ding_shi_qi = undefined
           }
+          if (!ci_kong_zhi.controller.signal.aborted) {
+            const cuo_wu = new Error('主源已胜出')
+            cuo_wu.name = 'AbortError'
+            ci_kong_zhi.controller.abort(cuo_wu)
+          }
         } else {
-          // 主音源快速失败时无需干等 900ms，立即启动备用源
+          // 主源快速失败时无需干等阶梯延迟，立刻启动备用源
           qi_dong_ci_yuan()
         }
         return { index: 0, value: shu_zhi }
       })
-      const shou_yuan_jie_guo = await Promise.race([shou_xiang, ci_xiang])
-      if (shou_yuan_jie_guo.value) return shou_yuan_jie_guo.value
-      if (shou_yuan_jie_guo.index === 0) {
-        const ci_yuan_jie_guo = await ci_xiang
-        if (ci_yuan_jie_guo.value) return ci_yuan_jie_guo.value
-      } else {
-        const jing_su_shou_yuan_jie_guo = await shou_xiang
-        if (jing_su_shou_yuan_jie_guo.value) return jing_su_shou_yuan_jie_guo.value
+
+      try {
+        const shou_yuan_jie_guo = await Promise.race([shou_xiang, ci_xiang])
+        if (shou_yuan_jie_guo.value) {
+          if (shou_yuan_jie_guo.index === 0) {
+            if (!ci_kong_zhi.controller.signal.aborted) {
+              const cuo_wu = new Error('主源已胜出')
+              cuo_wu.name = 'AbortError'
+              ci_kong_zhi.controller.abort(cuo_wu)
+            }
+          } else {
+            if (!zhu_kong_zhi.controller.signal.aborted) {
+              const cuo_wu = new Error('备源已胜出')
+              cuo_wu.name = 'AbortError'
+              zhu_kong_zhi.controller.abort(cuo_wu)
+            }
+            // 主源在阶梯竞速中被备源反超：温和记录观测耗时（不记失败、不冷却），让后续冷点播直选最快源
+            this.yin_yuan_jian_kang.recordSlowLoss(pai_xu_jie_guo[0].id, qu_mu.source, Math.round(performance.now() - jing_su_qi_shi))
+          }
+          // 清理另一路若在同刻落败但已建成的活跃孤儿流
+          void (shou_yuan_jie_guo.index === 0 ? ci_xiang : shou_xiang).then(bai_zhe => {
+            if (bai_zhe.value && bai_zhe.value.rawUrl !== shou_yuan_jie_guo.value!.rawUrl) {
+              this.yin_pin_dai_li.evictPreroll?.(bai_zhe.value.rawUrl)
+            }
+          }).catch(() => undefined)
+          return shou_yuan_jie_guo.value
+        }
+        if (shou_yuan_jie_guo.index === 0) {
+          const ci_yuan_jie_guo = await ci_xiang
+          if (ci_yuan_jie_guo.value) return ci_yuan_jie_guo.value
+        } else {
+          const jing_su_shou_yuan_jie_guo = await shou_xiang
+          if (jing_su_shou_yuan_jie_guo.value) return jing_su_shou_yuan_jie_guo.value
+        }
+      } finally {
+        if (ci_yuan_ding_shi_qi) clearTimeout(ci_yuan_ding_shi_qi)
+        zhu_kong_zhi.detach()
+        ci_kong_zhi.detach()
       }
+
       for (const yin_yuan_ji_lu of pai_xu_jie_guo.slice(2)) {
-        const jie_guo = await jie_xi_dan_yin_yuan(yin_yuan_ji_lu)
+        if (xuan_xiang?.signal?.aborted) return null
+        const jie_guo = await jie_xi_dan_yin_yuan(yin_yuan_ji_lu, xuan_xiang?.signal)
         if (jie_guo) return jie_guo
       }
       return null
     }
+
     for (const yin_yuan_ji_lu of pai_xu_jie_guo) {
-      const jie_guo = await jie_xi_dan_yin_yuan(yin_yuan_ji_lu)
+      if (xuan_xiang?.signal?.aborted) return null
+      const jie_guo = await jie_xi_dan_yin_yuan(yin_yuan_ji_lu, xuan_xiang?.signal)
       if (jie_guo) return jie_guo
     }
     return null

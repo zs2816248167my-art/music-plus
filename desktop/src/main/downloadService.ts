@@ -302,7 +302,7 @@ export class DownloadService {
     let shi_fou_lian_jie_chao_shi = false
 
     try {
-      const jie_xi_jie_guo = await this.yin_yue_fu_wu.resolve(ji_lu.track, { quality: ji_lu.quality as AudioQuality })
+      const jie_xi_jie_guo = await this.yin_yue_fu_wu.resolve(ji_lu.track, { quality: ji_lu.quality as AudioQuality, skipDiskCache: true })
       if (kong_zhi_qi.signal.aborted) {
         this.geng_xin_ji_lu(ji_lu.id, { status: 'canceled' })
         return

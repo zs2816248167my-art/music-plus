@@ -3,6 +3,7 @@ package cn.toside.music.mobile.userApi;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
 
@@ -10,47 +11,58 @@ import androidx.annotation.NonNull;
 
 import com.facebook.react.bridge.ReactApplicationContext;
 
+import java.util.ArrayDeque;
+
 public class JavaScriptThread extends HandlerThread {
-  private Handler handler;
+  private final Object lock = new Object();
+  private final ArrayDeque<String[]> queuedActions = new ArrayDeque<>();
+  private volatile Handler handler;
   private QuickJS javaScriptExecutor;
   private final ReactApplicationContext reactContext;
   private final Bundle scriptInfo;
+  private final JsHandler eventHandler;
+  private final Runnable onStopped;
+  private volatile boolean stopping;
 
-  JavaScriptThread(ReactApplicationContext context, Bundle info) {
-    super("JavaScriptThread");
+  JavaScriptThread(ReactApplicationContext context, Bundle info, JsHandler eventHandler,
+                   Runnable onStopped, String runtimeId) {
+    super("QuickJS-" + runtimeId);
     this.reactContext = context;
     this.scriptInfo = info;
+    this.eventHandler = eventHandler;
+    this.onStopped = onStopped;
   }
 
-  public void prepareHandler(final Handler mainHandler) {
+  public void startRuntime() {
     start();
-    Log.d("UserApi [thread]", "running 2");
-    this.handler = new Handler(getLooper()) {
+  }
+
+  @Override
+  protected void onLooperPrepared() {
+    Looper looper = getLooper();
+    if (looper == null) return;
+    Handler created = new Handler(looper) {
       @Override
       public void handleMessage(@NonNull Message message) {
-        if (javaScriptExecutor == null) {
-          javaScriptExecutor = new QuickJS(reactContext, mainHandler);
-          Log.d("UserApi [thread]", "javaScript executor created");
-          String result = javaScriptExecutor.loadScript(scriptInfo);
-          if ("".equals(result)) {
-            Log.d("UserApi [thread]", "script loaded");
-            mainHandler.sendEmptyMessage(HandlerWhat.INIT_SUCCESS);
-          } else {
-            Log.w("UserApi [thread]", "script load failed: " + result);
-            mainHandler.sendMessage(mainHandler.obtainMessage(HandlerWhat.INIT_FAILED, result));
-          }
-        }
         switch (message.what) {
-          case HandlerWhat.INIT: break;
-          case HandlerWhat.ACTION: {
-            Object[] data = (Object[]) message.obj;
-            // Log.d("UserApi [handler]", "handler action: " + data[0]);
-            javaScriptExecutor.callJS((String) data[0], data[1]);
-            return;
-          }
+          case HandlerWhat.INIT:
+            if (stopping) return;
+            javaScriptExecutor = new QuickJS(reactContext, eventHandler);
+            String result = javaScriptExecutor.loadScript(scriptInfo);
+            if ("".equals(result)) {
+              eventHandler.sendEmptyMessage(HandlerWhat.INIT_SUCCESS);
+            } else {
+              eventHandler.sendMessage(eventHandler.obtainMessage(HandlerWhat.INIT_FAILED, result));
+            }
+            break;
+          case HandlerWhat.ACTION:
+            if (!stopping && javaScriptExecutor != null) {
+              String[] data = (String[]) message.obj;
+              javaScriptExecutor.callJS(data[0], data[1]);
+            }
+            break;
           case HandlerWhat.DESTROY:
-            javaScriptExecutor.destroy();
-            javaScriptExecutor = null;
+            destroyContext();
             break;
           default:
             Log.w("UserApi [handler]", "Unknown message what: " + message.what);
@@ -58,13 +70,70 @@ public class JavaScriptThread extends HandlerThread {
         }
       }
     };
+    synchronized (lock) {
+      this.handler = created;
+      if (stopping) {
+        queuedActions.clear();
+        created.sendEmptyMessage(HandlerWhat.DESTROY);
+        quitSafely();
+        return;
+      }
+      created.sendEmptyMessage(HandlerWhat.INIT);
+      while (!queuedActions.isEmpty()) {
+        String[] action = queuedActions.poll();
+        if (action != null) {
+          created.sendMessage(created.obtainMessage(HandlerWhat.ACTION, action));
+        }
+      }
+    }
   }
 
-  public Handler getHandler() {
-    return this.handler;
+  @Override
+  public void run() {
+    try {
+      super.run();
+    } catch (RuntimeException | LinkageError ex) {
+      Log.e("UserApi", "QuickJS thread failed", ex);
+      eventHandler.sendMessage(eventHandler.obtainMessage(HandlerWhat.INIT_FAILED, ex.toString()));
+    } finally {
+      try {
+        destroyContext();
+      } finally {
+        onStopped.run();
+      }
+    }
+  }
+
+  private void destroyContext() {
+    QuickJS executor = javaScriptExecutor;
+    javaScriptExecutor = null;
+    if (executor != null) executor.destroy();
+  }
+
+  public boolean sendAction(String action, String info) {
+    synchronized (lock) {
+      if (stopping) return false;
+      Handler current = this.handler;
+      if (current == null) {
+        queuedActions.add(new String[]{action, info});
+        return true;
+      }
+      return current.sendMessage(current.obtainMessage(HandlerWhat.ACTION, new String[]{action, info}));
+    }
   }
 
   public void stopThread() {
-    quit();
+    synchronized (lock) {
+      if (stopping) return;
+      stopping = true;
+      queuedActions.clear();
+      eventHandler.close();
+      Handler current = this.handler;
+      if (current != null) {
+        current.removeCallbacksAndMessages(null);
+        current.sendEmptyMessage(HandlerWhat.DESTROY);
+        quitSafely();
+      }
+    }
   }
 }

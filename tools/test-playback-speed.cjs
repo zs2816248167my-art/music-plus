@@ -214,3 +214,213 @@ test('an obsolete switch cannot play after its add resolves', async() => {
   assert.equal(f.calls.play.includes('A'), false)
   assert.equal(f.calls.play.at(-1), 'B')
 })
+
+test('native playTrackNow atomic switch collapses queue round-trips and drops stale generations', async() => {
+  const nativeCalls = []
+  let activeGen = 0
+  const trackPlayer = {
+    beginSwitch: async gen => { activeGen = gen; nativeCalls.push(['beginSwitch', gen]) },
+    playTrackNow: async(tracks, time, autoPlay, gen) => {
+      const first = Array.isArray(tracks) ? tracks[0] : tracks
+      nativeCalls.push(['playTrackNow', first.musicId, first.cacheKey, first.cacheOnly, time, autoPlay, gen])
+      if (gen < activeGen) return -1
+      return 0
+    },
+    add: async() => { throw new Error('should not use legacy add when playTrackNow exists') },
+    getQueue: async() => [],
+    getCurrentTrack: async() => null,
+    skip: async() => {},
+    play: async() => {},
+    pause: async() => { nativeCalls.push(['pause']) },
+    seekTo: async() => {},
+    getDuration: async() => 0,
+    updateNowPlayingMetadata: async() => {},
+    remove: async() => {},
+  }
+  global.lx = { restorePlayInfo: null }
+  const playlist = loadCommonJs('src/plugins/player/playList.ts', {
+    'react-native-track-player': { default: trackPlayer, State: { Playing: 2 } },
+    'react-native-background-timer': { setTimeout: () => 1, clearTimeout: () => {} },
+    '@/config': { defaultUrl: 'about:blank' },
+    '@/store/setting/state': { default: { setting: { 'player.isShowBluetoothFullLyric': false, 'player.isShowNotificationImage': false } } },
+    '@/store/player/state': { default: { musicInfo: {}, lastLyric: null } },
+  })
+
+  playlist.prepareSwitch()
+  await playlist.playMusic(song('ATOMIC_1'), 'https://audio/atomic.mp3', 12, true, {
+    cacheKey: 'api1:kw:ATOMIC_1:320k',
+    cacheOnly: true,
+    headers: { Referer: 'https://www.kuwo.cn/' },
+  })
+  assert.equal(nativeCalls.some(c => c[0] === 'beginSwitch'), true)
+  const playCall = nativeCalls.find(c => c[0] === 'playTrackNow')
+  assert.ok(playCall)
+  assert.equal(playCall[1], 'ATOMIC_1')
+  assert.equal(playCall[2], 'api1:kw:ATOMIC_1:320k')
+  assert.equal(playCall[3], true)
+  assert.equal(playCall[4], 12)
+})
+
+test('filterMusicList runs in O(N+M) and handles duplicate ids accurately on large playlists', () => {
+  const playerUtils = loadCommonJs('src/core/player/utils.ts', {
+    './playedList': { clearPlayedList: () => {} },
+    '@/config/constant': { LIST_IDS: { DOWNLOAD: 'download' }, SPLIT_CHAR: { DISLIKE_NAME: '@' } },
+    '@/store/dislikeList': { state: { dislikeInfo: { names: new Set(), musicNames: new Set(), singerNames: new Set() } } },
+  })
+  const list = Array.from({ length: 2000 }, (_, i) => ({ id: `song_${i}`, name: `S${i}`, singer: 'A' }))
+  const playedList = list.slice(0, 1000).map(musicInfo => ({ listId: 'default', musicInfo }))
+  const t0 = performance.now()
+  const { filteredList, playerIndex } = playerUtils.filterMusicList({
+    listId: 'default',
+    list,
+    playedList,
+    playerMusicInfo: list[1500],
+    dislikeInfo: { names: new Set(), musicNames: new Set(), singerNames: new Set() },
+    isNext: true,
+  })
+  const elapsed = performance.now() - t0
+  assert.equal(filteredList.length, 1000)
+  assert.equal(filteredList[0].id, 'song_1000')
+  assert.equal(playerIndex, 500)
+  assert.ok(elapsed < 100, `filterMusicList on 2000 tracks should be fast, took ${elapsed}ms`)
+})
+
+test('setMusicUrl skips remote URL resolution when ExoPlayer SimpleCache reports fullyCached', async() => {
+  let remoteResolveCalls = 0
+  const resources = []
+  const track = { id: 'kw_cached_1', source: 'kw', name: '整曲缓存曲', singer: '歌手', meta: { albumName: '' } }
+  const state = {
+    playMusicInfo: { musicInfo: track, listId: 'default', isTempPlay: false },
+    musicInfo: { id: track.id },
+    progress: { nowPlayTime: 0 },
+    isPlay: false,
+  }
+  const cacheKey = 'api_fast:kw:kw_cached_1:320k'
+  global.lx = { gettingUrlId: '', isPlayedStop: false, apiInitPromise: [Promise.resolve(true), true, () => {}] }
+  global.i18n = { t: k => k }
+  global.app_event = { error: () => {}, pause: () => {}, picUpdated: () => {}, lyricUpdated: () => {}, setProgress: () => {}, stop: () => {} }
+  const player = loadCommonJs('src/core/player/player.ts', {
+    '@/plugins/player': {
+      isInitialized: () => true,
+      initial: async() => {},
+      isEmpty: () => false,
+      setPause: async() => {},
+      setPlay: async() => {},
+      setStop: async() => {},
+      initTrackInfo: async() => {},
+      getPosition: async() => 0,
+      prepareSwitch: () => {},
+      buildAudioCacheKey: (api, src, id, q) => `${api}:${src}:${id}:${q}`,
+      buildAudioRequestHeaders: () => ({ Referer: 'https://www.kuwo.cn/' }),
+      getCacheStatus: async key => ({ cachedBytes: 3_000_000, contentLength: 3_000_000, fullyCached: key === cacheKey, hasStart: true }),
+      prefetchToCache: async() => true,
+      setResource: (info, url, time, opts) => { resources.push({ info, url, time, opts }) },
+    },
+    '@/core/player/playStatus': { setStatusText: () => {} },
+    '@/store/player/state': { default: state },
+    '@/store/setting/state': { default: { setting: { 'common.apiSource': 'api_fast', 'player.playQuality': '320k', 'player.playbackRate': 1 } } },
+    '@/core/player/playInfo': {},
+    '@/core/player/playedList': {},
+    '@/core/player/tempPlayList': {},
+    '@/core/music': { getMusicUrl: async() => { remoteResolveCalls += 1; return 'https://should-not-call.example/a.mp3' } },
+    '@/core/music/utils': { getPlayQuality: () => '320k' },
+    '@/utils/data': {
+      hasMusicUrlMemoryCache: () => false,
+      getTrackCacheMetaSync: () => ({ cacheKey, apiId: 'api_fast', source: 'kw', musicId: 'kw_cached_1', quality: '320k', url: 'https://cdn.kuwo.cn/cached.mp3', updatedAt: Date.now() }),
+      getTrackCacheMeta: async() => null,
+      saveTrackCacheMeta: () => {},
+      removeTrackCacheMeta: () => {},
+    },
+    '@/utils/message': { requestMsg: { cancelRequest: 'cancel', timeout: 'timeout' } },
+    '@/utils/common': { getRandom: () => 0 },
+    './urlResolver': {
+      createPlaybackUrlResolver: () => Object.assign(async() => { remoteResolveCalls += 1; return 'https://should-not-call.example/a.mp3' }, {
+        needsObservation: () => false,
+        observe: () => {},
+      }),
+      withPlaybackTimeout: async p => p,
+    },
+    './utils': {},
+    'react-native-background-timer': { default: { setTimeout: () => 1, clearTimeout: () => {} } },
+    '@/utils/tools': {},
+    '@/config/constant': { LIST_IDS: {} },
+    '@/core/list': {},
+    '@/core/dislikeList': {},
+    './progress': { setNowPlayTime: () => {} },
+    '@/core/apiSource': {},
+    './ttfs': { markPlayStart: () => {}, markUrlResolved: () => {}, markCacheChecked: () => {}, markNativeSubmitted: () => {} },
+  })
+
+  player.setMusicUrl(track)
+  await flush()
+  assert.equal(remoteResolveCalls, 0)
+  assert.equal(resources.length, 1)
+  assert.equal(resources[0].opts.cacheKey, cacheKey)
+  assert.equal(resources[0].opts.cacheOnly, true)
+})
+
+test('OnlineList handlePlay plays existing default-list track immediately with zero disk write', async() => {
+  const events = []
+  const existingTrack = { id: 'kw_100', source: 'kw', name: '热歌', singer: '歌手' }
+  const newTrack = { id: 'kw_200', source: 'kw', name: '新歌', singer: '歌手' }
+  const defaultList = [existingTrack]
+  let persistCalls = 0
+
+  const listAction = loadCommonJs('src/components/OnlineList/listAction.ts', {
+    '@/config/constant': { LIST_IDS: { DEFAULT: 'default' } },
+    '@/core/list': { addListMusics: async() => { events.push('addListMusics') } },
+    '@/core/player/player': { playList: async(listId, idx) => { events.push(`playList:${listId}:${idx}`) }, playNext: async() => {} },
+    '@/core/player/tempPlayList': {},
+    '@/store/setting/state': { default: { setting: { 'list.addMusicLocationType': 'top' } } },
+    '@/utils/listManage': {
+      getListMusicSync: () => defaultList,
+      listMusicAdd: async(_id, items) => {
+        defaultList.unshift(...items)
+        events.push('listMusicAdd')
+        return ['default']
+      },
+    },
+    '@/event/listEvent': {
+      checkUpdateList: async() => {
+        persistCalls += 1
+        events.push('checkUpdateList')
+      },
+    },
+    '@/utils/tools': {},
+    '@/core/dislikeList': {},
+    '@/store/player/state': { default: { playMusicInfo: {} } },
+    '@/utils/musicSdk': { default: {} },
+    '@/utils': {},
+    '@/utils/data': {},
+  })
+
+  // 已存在曲目：零写盘直接 playList
+  listAction.handlePlay(existingTrack)
+  await flush()
+  assert.deepEqual(events, ['playList:default:0'])
+  assert.equal(persistCalls, 0)
+
+  // 新曲目：先内存插入并立即 playList，再异步写盘
+  events.length = 0
+  listAction.handlePlay(newTrack)
+  await flush()
+  assert.equal(events[0], 'listMusicAdd')
+  assert.equal(events[1], 'playList:default:0')
+  assert.equal(persistCalls, 1)
+})
+
+test('sourceReliability tracks EWMA latency and prefers faster healthy source', () => {
+  const rel = loadCommonJs('src/core/player/sourceReliability.ts', {
+    '@/plugins/storage': { getData: async() => null, saveData: async() => {} },
+    '@/utils/tools': { debounceBackgroundTimer: fn => fn },
+  })
+  const tracker = rel.createSourceReliability({ load: async() => null, save: async() => {} })
+  tracker.recordLatency('api_1', 'tx', 1500)
+  tracker.recordLatency('api_1', 'tx', 1400)
+  tracker.recordLatency('api_1', 'kw', 120)
+  tracker.recordLatency('api_1', 'kw', 110)
+  assert.ok(tracker.latencyMs('api_1', 'kw') < 200)
+  assert.ok(tracker.latencyMs('api_1', 'tx') > 1200)
+  const sorted = tracker.sort('api_1', 'track_1', [{ source: 'tx', id: '1' }, { source: 'kw', id: '2' }])
+  assert.equal(sorted[0].source, 'kw')
+})

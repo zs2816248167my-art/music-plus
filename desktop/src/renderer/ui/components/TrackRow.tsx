@@ -11,7 +11,7 @@ interface TrackRowProps {
   active?: boolean
   playing?: boolean
   onPlay: () => void
-  onPrefetch?: () => void
+  onPrefetch?: (priority?: 'high' | 'normal') => void
   onFavorite?: () => void
   onRemove?: () => void
   onAdd?: (listId: string) => void
@@ -59,8 +59,8 @@ function TrackRow({
     if (!chu_fa_yu_re || xuan_ting_ding_shi_qi.current !== undefined) return
     xuan_ting_ding_shi_qi.current = window.setTimeout(() => {
       xuan_ting_ding_shi_qi.current = undefined
-      chu_fa_yu_re()
-    }, 140)
+      chu_fa_yu_re('normal')
+    }, 100)
   }
   const qu_xiao_yu_re = (): void => {
     if (xuan_ting_ding_shi_qi.current !== undefined) window.clearTimeout(xuan_ting_ding_shi_qi.current)
@@ -79,7 +79,7 @@ function TrackRow({
     }} onAnimationEnd={(shi_jian) => {
       if (shi_jian.animationName === 'track-sweep') shi_jian.currentTarget.classList.remove('just-clicked')
     }}>
-      <button className="track-play icon-btn" disabled={yi_jin_yong} onPointerDown={() => chu_fa_yu_re?.()} onClick={(shi_jian) => {
+      <button className="track-play icon-btn" disabled={yi_jin_yong} onPointerDown={() => chu_fa_yu_re?.('high')} onClick={(shi_jian) => {
         sao_guang(shi_jian.currentTarget.parentElement)
         chu_fa_bo_fang()
       }} aria-label={zheng_zai_bo_fang ? '暂停' : '播放'}>

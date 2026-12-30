@@ -39,6 +39,28 @@ export const canResumeAudioElement = (
   return (yin_pin.readyState ?? 0) >= 1
 }
 
+// 判断备槽是否已达到真正可即时起播状态（HAVE_FUTURE_DATA 及以上且无错）
+export const isStandbyAudioReady = (
+  yin_pin: Pick<AudioSlotLike, 'src' | 'currentSrc' | 'error' | 'networkState' | 'readyState'> | null | undefined,
+  mu_biao_di_zhi: string,
+): boolean => {
+  if (!yin_pin || !mu_biao_di_zhi) return false
+  const tong_yi_di_zhi = yin_pin.src === mu_biao_di_zhi || yin_pin.currentSrc === mu_biao_di_zhi
+  if (!tong_yi_di_zhi || yin_pin.error || yin_pin.networkState === wang_luo_wu_lai_yuan_zhuang_tai) return false
+  return (yin_pin.readyState ?? 0) >= 3
+}
+
+// 判断备槽是否处于可用状态（已装载同 URL 且未报错，即使尚在加载中也可复用免重新 load）
+export const isStandbyAudioUsable = (
+  yin_pin: Pick<AudioSlotLike, 'src' | 'currentSrc' | 'error' | 'networkState'> | null | undefined,
+  mu_biao_di_zhi: string,
+): boolean => {
+  if (!yin_pin || !mu_biao_di_zhi) return false
+  const tong_yi_di_zhi = yin_pin.src === mu_biao_di_zhi || yin_pin.currentSrc === mu_biao_di_zhi
+  if (!tong_yi_di_zhi || yin_pin.error || yin_pin.networkState === wang_luo_wu_lai_yuan_zhuang_tai) return false
+  return true
+}
+
 export interface PrefetchApplyArgs<TResolved> {
   requestSeq: number
   key: string
@@ -125,10 +147,13 @@ export class PlaybackSlotGuard {
       !can_shu.audio
     ) return false
     const yin_pin_di_zhi = can_shu.getUrl(can_shu.resolved)
+    const yi_tong_yuan_ke_yong = isStandbyAudioUsable(can_shu.audio, yin_pin_di_zhi)
     this.pauseSlot(can_shu.audio)
-    can_shu.audio.src = yin_pin_di_zhi
-    can_shu.audio.preload = 'auto'
-    can_shu.audio.load()
+    if (!yi_tong_yuan_ke_yong) {
+      can_shu.audio.src = yin_pin_di_zhi
+      can_shu.audio.preload = 'auto'
+      can_shu.audio.load()
+    }
     can_shu.accept({ slot: can_shu.standbySlot, key: can_shu.key, resolved: can_shu.resolved })
     return true
   }

@@ -37,6 +37,17 @@ interface GlobalData {
   qualityList: LX.QualityList
   apis: Partial<LX.UserApi.UserApiSources>
   apiInitPromise: [Promise<boolean>, boolean, (success: boolean) => void]
+  standbyUserApi?: {
+    getApiId: () => string
+    supportsMusicUrl: (source: string) => boolean
+    getQualityList: (source: string) => LX.Quality[]
+    requestMusicUrl: (
+      source: string,
+      musicInfo: LX.Music.MusicInfo,
+      quality: LX.Quality,
+      timeoutMs?: number,
+    ) => { promise: Promise<{ type: LX.Quality, url: string, apiId: string }>, cancel: () => void } | null
+  }
 
   jumpMyListPosition: boolean
 

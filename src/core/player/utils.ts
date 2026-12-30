@@ -37,7 +37,12 @@ export const filterMusicList = ({ playedList: yi_bo_fang_lie_biao_2, listId: lie
   let bo_fang_qi_suo_yin_2 = -1
 
   let ke_yi_bo_fang_lie_biao_2: Array<LX.Music.MusicInfo | LX.Download.ListItem> = []
-  const yi_shai_xuan_yi_bo_fang_lie_biao = yi_bo_fang_lie_biao_2.filter(bian_liang_pm_xin_xi => bian_liang_pm_xin_xi.listId == lie_biao_shi_2 && !bian_liang_pm_xin_xi.isTempPlay).map(({ musicInfo: yin_yue_xin_xi }) => yin_yue_xin_xi)
+  const yi_bo_ji_shu = new Map<string, number>()
+  for (const bian_liang_pm_xin_xi of yi_bo_fang_lie_biao_2) {
+    if (bian_liang_pm_xin_xi.listId != lie_biao_shi_2 || bian_liang_pm_xin_xi.isTempPlay) continue
+    const ge_qu_id = bian_liang_pm_xin_xi.musicInfo.id
+    yi_bo_ji_shu.set(ge_qu_id, (yi_bo_ji_shu.get(ge_qu_id) ?? 0) + 1)
+  }
   const you_bu_xi_huan = (xin_xi: LX.Music.MusicInfo) => {
     const ming_cheng = xin_xi.name?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
     const ge_shou = xin_xi.singer?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
@@ -58,9 +63,10 @@ export const filterMusicList = ({ playedList: yi_bo_fang_lie_biao_2, listId: lie
 
     ke_yi_bo_fang_lie_biao_2.push(wen_ben)
 
-    let suo_yin = yi_shai_xuan_yi_bo_fang_lie_biao.findIndex(qu_mu_4 => qu_mu_4.id == wen_ben.id)
-    if (suo_yin > -1) {
-      yi_shai_xuan_yi_bo_fang_lie_biao.splice(suo_yin, 1)
+    const sheng_yu_ci_shu = yi_bo_ji_shu.get(wen_ben.id) ?? 0
+    if (sheng_yu_ci_shu > 0) {
+      if (sheng_yu_ci_shu === 1) yi_bo_ji_shu.delete(wen_ben.id)
+      else yi_bo_ji_shu.set(wen_ben.id, sheng_yu_ci_shu - 1)
       return false
     }
     return true

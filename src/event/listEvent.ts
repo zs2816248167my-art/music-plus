@@ -173,6 +173,20 @@ export class ListEvent extends Event {
   }
 
   /**
+   * 仅持久化已写入内存的新增曲目并广播同步事件，避免二次 listMusicAdd 导致已删除曲目复活
+   */
+  async persist_music_add_after_play(
+    yi_bian_geng_biao_shi_zu: string[],
+    lie_biao_shi_3: string,
+    yin_yue_xin_xi_zu_3: LX.Music.MusicInfo[],
+    tian_jia_yin_yue_wei_zhi_lei_xing_2: LX.AddMusicLocationType,
+    shi_fou_yuan_cheng_6: boolean = false,
+  ) {
+    await checkUpdateList(yi_bian_geng_biao_shi_zu)
+    this.emit('list_music_add', lie_biao_shi_3, yin_yue_xin_xi_zu_3, tian_jia_yin_yue_wei_zhi_lei_xing_2, shi_fou_yuan_cheng_6)
+  }
+
+  /**
    * 批量移动歌曲
    * @param lai_zi_biao_shi 源列表id
    * @param mu_biao_shi 目标列表id

@@ -27,6 +27,7 @@ const zhu_jin_cheng_jie_kou: MusicPlusApi = {
     pic: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:pic', qu_mu, xuan_xiang),
     resolve: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:resolve', qu_mu, xuan_xiang),
     prefetch: (qu_mu, xuan_xiang) => ipcRenderer.invoke('music:prefetch', qu_mu, xuan_xiang),
+    cancelPrefetch: qu_mu_jian => ipcRenderer.invoke('music:cancelPrefetch', qu_mu_jian),
     prefetchDetail: (lai_yuan, lei_xing, mu_biao_shi) => ipcRenderer.invoke('music:prefetchDetail', lai_yuan, lei_xing, mu_biao_shi),
     proxyImage: di_zhi => ipcRenderer.invoke('music:proxyImage', di_zhi),
   },

@@ -58,6 +58,77 @@ export const createMusicUrlMemoryCache = (zui_da_tiao_mu_zu = 200, bian_liang_tt
 }
 
 const yin_yue_di_zhi_nei_cun_huan_cun = createMusicUrlMemoryCache()
+const yin_yue_di_zhi_ci_pan_ttl_hao_miao = 15 * 60 * 1000
+const qu_mu_huan_cun_suo_yin_jian = '@musicplus_audio_cache_index_v1'
+
+export interface TrackAudioCacheMeta {
+  cacheKey: string
+  apiId: string
+  source: string
+  musicId: string
+  quality: LX.Quality
+  url?: string
+  updatedAt: number
+}
+
+let qu_mu_huan_cun_suo_yin: Record<string, TrackAudioCacheMeta> | null = null
+let qu_mu_huan_cun_suo_yin_jia_zai: Promise<Record<string, TrackAudioCacheMeta>> | null = null
+const bao_cun_qu_mu_huan_cun_suo_yin_jie_liu = throttle(() => {
+  if (!qu_mu_huan_cun_suo_yin) return
+  void saveData(qu_mu_huan_cun_suo_yin_jian, qu_mu_huan_cun_suo_yin).catch(() => {})
+}, 800)
+
+const que_bao_qu_mu_huan_cun_suo_yin = async() => {
+  if (qu_mu_huan_cun_suo_yin) return qu_mu_huan_cun_suo_yin
+  qu_mu_huan_cun_suo_yin_jia_zai ??= getData<Record<string, TrackAudioCacheMeta>>(qu_mu_huan_cun_suo_yin_jian)
+    .then(shu_ju => {
+      qu_mu_huan_cun_suo_yin = shu_ju && typeof shu_ju == 'object' && !Array.isArray(shu_ju) ? shu_ju : {}
+      return qu_mu_huan_cun_suo_yin
+    })
+    .catch(() => {
+      qu_mu_huan_cun_suo_yin = {}
+      return qu_mu_huan_cun_suo_yin
+    })
+    .finally(() => { qu_mu_huan_cun_suo_yin_jia_zai = null })
+  return qu_mu_huan_cun_suo_yin_jia_zai
+}
+
+export const prewarmTrackCacheIndex = () => {
+  void que_bao_qu_mu_huan_cun_suo_yin()
+}
+
+export const getTrackCacheMetaSync = (qu_mu_jian: string): TrackAudioCacheMeta | null => {
+  return qu_mu_huan_cun_suo_yin?.[qu_mu_jian] ?? null
+}
+
+export const getTrackCacheMeta = async(qu_mu_jian: string): Promise<TrackAudioCacheMeta | null> => {
+  const suo_yin = await que_bao_qu_mu_huan_cun_suo_yin()
+  return suo_yin[qu_mu_jian] ?? null
+}
+
+export const saveTrackCacheMeta = (qu_mu_jian: string, yuan_shu_ju: TrackAudioCacheMeta) => {
+  qu_mu_huan_cun_suo_yin ??= {}
+  qu_mu_huan_cun_suo_yin[qu_mu_jian] = yuan_shu_ju
+  const jian_lie_biao = Object.keys(qu_mu_huan_cun_suo_yin)
+  if (jian_lie_biao.length > 400) {
+    jian_lie_biao
+      .sort((a, b) => (qu_mu_huan_cun_suo_yin![a]?.updatedAt ?? 0) - (qu_mu_huan_cun_suo_yin![b]?.updatedAt ?? 0))
+      .slice(0, jian_lie_biao.length - 400)
+      .forEach(jian => { delete qu_mu_huan_cun_suo_yin![jian] })
+  }
+  bao_cun_qu_mu_huan_cun_suo_yin_jie_liu()
+}
+
+export const removeTrackCacheMeta = (qu_mu_jian: string) => {
+  if (!qu_mu_huan_cun_suo_yin?.[qu_mu_jian]) return
+  delete qu_mu_huan_cun_suo_yin[qu_mu_jian]
+  bao_cun_qu_mu_huan_cun_suo_yin_jie_liu()
+}
+
+export const clearTrackCacheMeta = async() => {
+  qu_mu_huan_cun_suo_yin = {}
+  await removeData(qu_mu_huan_cun_suo_yin_jian).catch(() => {})
+}
 
 // const defaultListKey = listPrefix + 'default'
 // const loveListKey = listPrefix + 'love'
@@ -369,37 +440,81 @@ export const removeListMusics = async(biao_shi_zu_2: string[]): Promise<void> =>
 }
 
 export const qualitys = ['128k', '320k', 'flac', 'flac24bit']
-export const hasMusicUrlByMusic = async(yin_yue_xin_xi_10: LX.Music.MusicInfo) => {
-  return qualitys.some(cha_xun_3 => !!yin_yue_di_zhi_nei_cun_huan_cun.get(`${storageDataPrefix.musicUrl}${yin_yue_xin_xi_10.id}_${cha_xun_3}`)) ||
+const gou_jian_di_zhi_nei_cun_jian = (qu_mu_id: string, lei_xing: string, yin_yuan_biao_shi = '') =>
+  yin_yuan_biao_shi ? `${storageDataPrefix.musicUrl}${qu_mu_id}_${lei_xing}__${yin_yuan_biao_shi}` : `${storageDataPrefix.musicUrl}${qu_mu_id}_${lei_xing}`
+
+const jie_xi_ci_pan_di_zhi_ji_lu = (yuan_shi: unknown, yin_yuan_biao_shi = ''): string => {
+  if (!yuan_shi) return ''
+  if (typeof yuan_shi == 'string') {
+    // 兼容旧版未携带 TTL 的纯字符串记录，仅在未指定 apiId 时读取
+    return yin_yuan_biao_shi ? '' : yuan_shi
+  }
+  if (typeof yuan_shi == 'object' && yuan_shi != null) {
+    const ji_lu = yuan_shi as { url?: unknown, expiresAt?: unknown, apiId?: unknown }
+    if (typeof ji_lu.url != 'string' || !ji_lu.url) return ''
+    if (typeof ji_lu.expiresAt == 'number' && ji_lu.expiresAt <= Date.now()) return ''
+    if (yin_yuan_biao_shi && typeof ji_lu.apiId == 'string' && ji_lu.apiId && ji_lu.apiId !== yin_yuan_biao_shi) return ''
+    return ji_lu.url
+  }
+  return ''
+}
+
+export const hasMusicUrlByMusic = async(yin_yue_xin_xi_10: LX.Music.MusicInfo, yin_yuan_biao_shi = '') => {
+  return qualitys.some(cha_xun_3 => !!yin_yue_di_zhi_nei_cun_huan_cun.get(gou_jian_di_zhi_nei_cun_jian(yin_yue_xin_xi_10.id, cha_xun_3, yin_yuan_biao_shi))) ||
     getDataMultiple(qualitys.map(cha_xun_2 => `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_10.id}_${cha_xun_2}`)).then((di_zhi_zu) => {
-      for (const [jian_ming_12, di_zhi_5] of di_zhi_zu) if (di_zhi_5) yin_yue_di_zhi_nei_cun_huan_cun.set(jian_ming_12, di_zhi_5 as string)
-      return di_zhi_zu.some(([, di_zhi_4]) => !!di_zhi_4)
+      let ming_zhong = false
+      for (const [jian_ming_12, di_zhi_5] of di_zhi_zu) {
+        const you_xiao = jie_xi_ci_pan_di_zhi_ji_lu(di_zhi_5, yin_yuan_biao_shi)
+        if (you_xiao) {
+          ming_zhong = true
+          const lei_xing_hou_zhui = jian_ming_12.slice(`${storageDataPrefix.musicUrl}${yin_yue_xin_xi_10.id}_`.length)
+          yin_yue_di_zhi_nei_cun_huan_cun.set(gou_jian_di_zhi_nei_cun_jian(yin_yue_xin_xi_10.id, lei_xing_hou_zhui, yin_yuan_biao_shi), you_xiao)
+        }
+      }
+      return ming_zhong
     })
 }
 export const clearMusicUrlByMusic = async(yin_yue_xin_xi_9: LX.Music.MusicInfo) => {
-  const jian_ming_zu_8 = qualitys.map(cha_xun => `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_9.id}_${cha_xun}`)
-  for (const jian_ming_11 of jian_ming_zu_8) yin_yue_di_zhi_nei_cun_huan_cun.remove(jian_ming_11)
-  await removeDataMultiple(jian_ming_zu_8)
+  const qian_zhui = `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_9.id}_`
+  yin_yue_di_zhi_nei_cun_huan_cun.removeByPrefix(qian_zhui)
+  const quan_bu_jian = (await getAllKeys()).filter(jian => jian.startsWith(qian_zhui))
+  const jiu_jian = qualitys.map(cha_xun => `${qian_zhui}${cha_xun}`)
+  await removeDataMultiple(Array.from(new Set([...quan_bu_jian, ...jiu_jian])))
 }
-export const getMusicUrl = async(yin_yue_xin_xi_8: LX.Music.MusicInfo, lei_xing_3: LX.Quality) => {
-  const jian_ming_10 = `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_8.id}_${lei_xing_3}`
-  const nei_cun_di_zhi = yin_yue_di_zhi_nei_cun_huan_cun.get(jian_ming_10)
+export const getMusicUrl = async(yin_yue_xin_xi_8: LX.Music.MusicInfo, lei_xing_3: LX.Quality, yin_yuan_biao_shi = '') => {
+  const nei_cun_jian = gou_jian_di_zhi_nei_cun_jian(yin_yue_xin_xi_8.id, lei_xing_3, yin_yuan_biao_shi)
+  const nei_cun_di_zhi = yin_yue_di_zhi_nei_cun_huan_cun.get(nei_cun_jian)
   if (nei_cun_di_zhi) return nei_cun_di_zhi
-  const di_zhi_3 = await getData<string>(jian_ming_10)
-  if (di_zhi_3) yin_yue_di_zhi_nei_cun_huan_cun.set(jian_ming_10, di_zhi_3)
-  return di_zhi_3 ?? ''
+  const ci_pan_jian = yin_yuan_biao_shi
+    ? `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_8.id}_${lei_xing_3}_${yin_yuan_biao_shi}`
+    : `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_8.id}_${lei_xing_3}`
+  const yuan_shi = await getData<unknown>(ci_pan_jian)
+  let di_zhi_3 = jie_xi_ci_pan_di_zhi_ji_lu(yuan_shi, yin_yuan_biao_shi)
+  if (!di_zhi_3 && yin_yuan_biao_shi) {
+    const jiu_yuan_shi = await getData<unknown>(`${storageDataPrefix.musicUrl}${yin_yue_xin_xi_8.id}_${lei_xing_3}`)
+    di_zhi_3 = jie_xi_ci_pan_di_zhi_ji_lu(jiu_yuan_shi, yin_yuan_biao_shi)
+  }
+  if (di_zhi_3) yin_yue_di_zhi_nei_cun_huan_cun.set(nei_cun_jian, di_zhi_3)
+  return di_zhi_3
 }
-export const hasMusicUrlMemoryCache = (yin_yue_xin_xi_7: LX.Music.MusicInfo, lei_xing_2: LX.Quality) => {
-  return !!yin_yue_di_zhi_nei_cun_huan_cun.get(`${storageDataPrefix.musicUrl}${yin_yue_xin_xi_7.id}_${lei_xing_2}`)
+export const hasMusicUrlMemoryCache = (yin_yue_xin_xi_7: LX.Music.MusicInfo, lei_xing_2: LX.Quality, yin_yuan_biao_shi = '') => {
+  return !!yin_yue_di_zhi_nei_cun_huan_cun.get(gou_jian_di_zhi_nei_cun_jian(yin_yue_xin_xi_7.id, lei_xing_2, yin_yuan_biao_shi))
 }
-export const saveMusicUrl = async(yin_yue_xin_xi_6: LX.Music.MusicInfo, lei_xing: LX.Quality, di_zhi_2: string) => {
-  const jian_ming_9 = `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_6.id}_${lei_xing}`
-  yin_yue_di_zhi_nei_cun_huan_cun.set(jian_ming_9, di_zhi_2)
-  await saveData(jian_ming_9, di_zhi_2)
+export const saveMusicUrl = async(yin_yue_xin_xi_6: LX.Music.MusicInfo, lei_xing: LX.Quality, di_zhi_2: string, yin_yuan_biao_shi = '') => {
+  const nei_cun_jian = gou_jian_di_zhi_nei_cun_jian(yin_yue_xin_xi_6.id, lei_xing, yin_yuan_biao_shi)
+  const ci_pan_jian = yin_yuan_biao_shi
+    ? `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_6.id}_${lei_xing}_${yin_yuan_biao_shi}`
+    : `${storageDataPrefix.musicUrl}${yin_yue_xin_xi_6.id}_${lei_xing}`
+  yin_yue_di_zhi_nei_cun_huan_cun.set(nei_cun_jian, di_zhi_2)
+  await saveData(ci_pan_jian, {
+    url: di_zhi_2,
+    apiId: yin_yuan_biao_shi,
+    expiresAt: Date.now() + yin_yue_di_zhi_ci_pan_ttl_hao_miao,
+  })
 }
 export const clearMusicUrl = async(jian_ming_zu_7?: string[]) => {
   if (!jian_ming_zu_7) jian_ming_zu_7 = (await getAllKeys()).filter(jian_ming_8 => jian_ming_8.startsWith(storageDataPrefix.musicUrl))
-  for (const jian_ming_7 of jian_ming_zu_7) yin_yue_di_zhi_nei_cun_huan_cun.remove(jian_ming_7)
+  for (const jian_ming_7 of jian_ming_zu_7) yin_yue_di_zhi_nei_cun_huan_cun.removeByPrefix(jian_ming_7)
   await removeDataMultiple(jian_ming_zu_7)
 }
 
